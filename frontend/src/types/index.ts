@@ -1,0 +1,626 @@
+export type Role = 'STUDENT' | 'ADMIN';
+export type PlanTier = 'FREE' | 'PRO';
+export type JlptLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
+export type ProgressStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+
+export interface ApiMeta {
+  page?: number;
+  limit?: number;
+  total?: number;
+  totalPages?: number;
+  locked?: boolean;
+}
+
+export interface ApiEnvelope<T> {
+  data: T;
+  meta?: ApiMeta;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string | null;
+  avatarUrl?: string | null;
+  role: Role;
+  plan: PlanTier;
+  proExpiresAt?: string | null;
+  jlptLevel: JlptLevel;
+  streakDays: number;
+  createdAt?: string;
+}
+
+export interface FuriganaSegment {
+  text: string;
+  reading?: string;
+}
+
+export interface DialogueLine {
+  speaker: string;
+  gender?: 'female' | 'male';
+  segments: FuriganaSegment[];
+  romaji?: string;
+  meaningVi: string;
+}
+
+export interface DialogueScene {
+  id: string;
+  title: string;
+  context: string;
+  lines: DialogueLine[];
+}
+
+export interface LessonPassage {
+  titleJp: string;
+  titleVi: string;
+  topicTag: string;
+  paragraphs: {
+    jp: string;
+    vi: string;
+  }[];
+}
+
+export interface LessonContent {
+  objectives?: string[];
+  dialogue?: DialogueLine[];
+  dialogues?: DialogueScene[];
+  passage?: LessonPassage;
+  cultureTip?: string;
+}
+
+export interface Course {
+  id: string;
+  level: JlptLevel;
+  title: string;
+  slug: string;
+  description: string | null;
+  order: number;
+  lessons: {
+    id: string;
+    slug: string;
+    title: string;
+    summary: string | null;
+    isPro: boolean;
+    order: number;
+    _count?: { vocabulary: number; grammar: number };
+  }[];
+}
+
+export interface KanjiRadicalInfo {
+  id: string;
+  char: string;
+  variants?: string;
+  sinoVi: string;
+  meaningVi: string;
+  strokeCount: number;
+}
+
+export interface KanjiLessonRef {
+  id: string;
+  order: number;
+  title: string;
+  slug: string;
+}
+
+export interface KanjiFiltersResponse {
+  lessons: (KanjiLessonRef & {
+    level: JlptLevel;
+    kanjiCount: number;
+  })[];
+  radicals: (KanjiRadicalInfo & {
+    kanjiCount: number;
+  })[];
+}
+
+export interface LessonFilterEntry {
+  id: string;
+  order: number;
+  title: string;
+  slug: string;
+  level: JlptLevel;
+  isPro: boolean;
+  locked: boolean;
+  vocabCount?: number;
+  grammarCount?: number;
+}
+
+export interface LessonFiltersResponse {
+  lessons: LessonFilterEntry[];
+}
+
+export interface Kanji {
+  id: string;
+  char: string;
+  onyomi: string;
+  kunyomi: string;
+  sinoVi: string;
+  meaningVi: string;
+  strokeCount: number;
+  strokesSvg: string[] | null;
+  mnemonicVi?: string | null;
+  level: JlptLevel;
+  radical?: KanjiRadicalInfo;
+  lessons?: KanjiLessonRef[];
+  vocabulary?: {
+    id: string;
+    word: string;
+    reading: string;
+    meaningVi: string;
+  }[];
+}
+
+export interface Vocabulary {
+  id: string;
+  word: string;
+  reading: string;
+  romaji: string | null;
+  sinoVi: string | null;
+  meaningVi: string;
+  exampleJp: string | null;
+  exampleVi: string | null;
+  audioUrl: string | null;
+  pitchPattern?: string | null;
+  level: JlptLevel;
+  lessonId: string | null;
+  lesson?: {
+    id: string;
+    title: string;
+    slug: string;
+    order?: number;
+    isPro?: boolean;
+  } | null;
+  locked?: boolean;
+  kanji?: Kanji[];
+}
+
+export interface GrammarExercise {
+  id: string;
+  type: 'CHOICE' | 'FILL_BLANK';
+  prompt: string;
+  hint?: string | null;
+  options: string[];
+  order: number;
+  grammar?: {
+    id: string;
+    pattern: string;
+    meaningVi: string;
+    level: JlptLevel;
+    isPro: boolean;
+  };
+}
+
+export interface Grammar {
+  id: string;
+  pattern: string;
+  meaningVi: string;
+  explanation: string;
+  structure: string | null;
+  examples: { jp: string; vi: string }[];
+  level: JlptLevel;
+  isPro: boolean;
+  lessonId: string | null;
+  lesson?: {
+    id: string;
+    title: string;
+    slug: string;
+    order?: number;
+    isPro?: boolean;
+  } | null;
+  _count?: { exercises: number };
+  locked?: boolean;
+  exercises?: GrammarExercise[];
+}
+
+export interface LessonComment {
+  id: string;
+  body: string;
+  createdAt: string;
+  user: { id: string; name: string | null; avatarUrl?: string | null };
+  replies?: LessonComment[];
+}
+
+export interface LessonDetail {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  content: LessonContent;
+  audioUrl: string | null;
+  isPro: boolean;
+  locked?: boolean;
+  order: number;
+  totalVocabularyCount?: number;
+  totalGrammarCount?: number;
+  totalExerciseCount?: number;
+  lessonTest?: {
+    id: string;
+    title: string;
+    timeLimit: number;
+    isPro: boolean;
+    _count: { questions: number };
+  } | null;
+  nextLessons?: {
+    id: string;
+    slug: string;
+    title: string;
+    isPro: boolean;
+    order: number;
+  }[];
+  course: { id: string; title: string; level: JlptLevel; slug: string };
+  vocabulary: Vocabulary[];
+  grammar: Grammar[];
+  comments: LessonComment[];
+  userProgress?: { status: ProgressStatus; completedAt: string | null } | null;
+}
+
+export interface SrsCard {
+  id: string;
+  userId: string;
+  vocabId: string;
+  ease: number;
+  interval: number;
+  repetitions: number;
+  lapses: number;
+  stability?: number;
+  difficulty?: number;
+  state?: string;
+  reps?: number;
+  dueDate: string;
+  vocabulary: Vocabulary;
+}
+
+export interface TestSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  level: JlptLevel;
+  type: string;
+  timeLimit: number;
+  isPro: boolean;
+  lesson?: { id: string; slug: string; title: string; order: number } | null;
+  _count: { questions: number };
+}
+
+export interface TestQuestion {
+  id: string;
+  prompt: string;
+  promptFurigana: string | null;
+  options: string[];
+  order: number;
+}
+
+export interface TestDetail {
+  id: string;
+  title: string;
+  description: string | null;
+  level: JlptLevel;
+  type: string;
+  timeLimit: number;
+  isPro: boolean;
+  questions: TestQuestion[];
+}
+
+export interface TestGradeResult {
+  attemptId: string;
+  score: number;
+  totalQuestions: number;
+  correctCount: number;
+  results: {
+    questionId: string;
+    selected: string;
+    correctAnswer: string;
+    isCorrect: boolean;
+    explanation: string | null;
+  }[];
+}
+
+export interface RewardBadge {
+  id: string;
+  stickerId: string;
+  title: string;
+  desc: string;
+  rewardXp: number;
+  rewardSakura: number;
+  progress: number;
+  target: number;
+  unlocked: boolean;
+}
+
+export interface ProgressSummary {
+  streakDays: number;
+  jlptLevel: JlptLevel;
+  completedLessons: number;
+  totalLessons: number;
+  learnedVocab: number;
+  dueVocab: number;
+  avgQuizScore: number;
+  recentAttempts: {
+    id: string;
+    score: number;
+    correctCount: number;
+    totalQuestions: number;
+    finishedAt: string;
+    test: { title: string; level: JlptLevel };
+  }[];
+  weeklyChart: {
+    date: string;
+    reviewed: number;
+    accuracy: number;
+    quizAvg: number;
+  }[];
+  dailyGoal?: {
+    todayMinutes: number;
+    targetMinutes: number;
+    pct: number;
+    streakDays: number;
+    weekDays: {
+      label: string;
+      dayOfMonth: number;
+      dateKey: string;
+      done: boolean;
+      isToday: boolean;
+    }[];
+  };
+  rewards?: {
+    xp: number;
+    sakuraCoins: number;
+    rankLevel: number;
+    rankTitle: string;
+    nextRankXp: number;
+    unlockedCount: number;
+    totalBadges: number;
+    badges: RewardBadge[];
+  };
+}
+
+export interface ProPlanOption {
+  code: 'PRO_MONTHLY' | 'PRO_YEARLY' | 'PRO_LIFETIME';
+  name: string;
+  priceVnd: number;
+  durationDays: number | null;
+  badge?: string;
+  features: string[];
+}
+
+export interface SubscriptionOrder {
+  id: string;
+  planCode: string;
+  amountVnd: number;
+  paymentMethod: string;
+  status: 'PENDING' | 'ACTIVE' | 'CANCELLED' | 'EXPIRED';
+  transferCode: string;
+  note?: string | null;
+  paidAt?: string | null;
+  createdAt: string;
+  user?: {
+    id: string;
+    email: string;
+    name: string | null;
+    plan: PlanTier;
+  };
+}
+
+export type RoleplayCategory = 'free' | 'life' | 'office' | 'interview';
+
+export interface RoleplaySuggestedReply {
+  jp: string;
+  romaji: string;
+  vi: string;
+}
+
+export interface PronunciationCheck {
+  aspect: string;
+  ok: boolean;
+  tip: string;
+}
+
+export interface PronunciationFeedback {
+  overallScore: number;
+  summaryVi: string;
+  checks: PronunciationCheck[];
+}
+
+export interface RoleplayScenarioOption {
+  id: string;
+  category: RoleplayCategory;
+  categoryLabel: string;
+  level: JlptLevel;
+  title: string;
+  setting: string;
+  roleAi: string;
+  roleUser: string;
+  missionVi: string;
+  keyVocab: string[];
+  opener: {
+    jpReply: string;
+    romaji: string;
+    viMeaning: string;
+    coachingTip?: string;
+    suggestedReplies: RoleplaySuggestedReply[];
+  };
+}
+
+export interface WeaknessItem {
+  kind: 'vocab' | 'grammar';
+  title: string;
+  subtitle: string;
+  detail: string;
+  reason: string;
+  score: number;
+  level: string;
+  lessonSlug?: string | null;
+}
+
+export interface LearnerWeaknessSummary {
+  targetLevel: JlptLevel;
+  weakVocabCount: number;
+  weakTestQuestionsCount: number;
+  topWeaknesses: WeaknessItem[];
+  weakPatterns: string[];
+  focusAdviceVi: string;
+}
+
+export interface RemedialDrillItem {
+  id: string;
+  source: 'srs' | 'quiz' | 'grammar';
+  prompt: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+  hint?: string;
+}
+
+export interface RemedialDrillResponse {
+  title: string;
+  targetLevel: JlptLevel;
+  focusSummaryVi: string;
+  items: RemedialDrillItem[];
+}
+
+export interface AiListeningLine {
+  speaker: string;
+  gender: 'female' | 'male';
+  jp: string;
+  romaji: string;
+  vi: string;
+}
+
+export interface AiListeningQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+}
+
+export interface AiListeningExercise {
+  id: string;
+  title: string;
+  level: JlptLevel;
+  topic: string;
+  speakers: string[];
+  dialogue: AiListeningLine[];
+  usedVocab: { word: string; reading: string; meaningVi: string }[];
+  questions: AiListeningQuestion[];
+  provider: string;
+}
+
+export interface AdaptiveQuestionItem {
+  id: string;
+  prompt: string;
+  promptFurigana: string | null;
+  options: string[];
+  tier: 1 | 2 | 3;
+  categoryLabel: string;
+}
+
+export interface AdaptiveTestStartResponse {
+  sessionId: string;
+  level: JlptLevel;
+  totalQuestions: number;
+  currentIndex: number;
+  currentTier: 1 | 2 | 3;
+  estimatedTheta: number;
+  question: AdaptiveQuestionItem;
+}
+
+export interface AdaptiveAnswerFeedback {
+  questionId: string;
+  prompt: string;
+  selected: string;
+  correctAnswer: string;
+  isCorrect: boolean;
+  explanation: string | null;
+  tier: 1 | 2 | 3;
+  categoryLabel: string;
+}
+
+export interface AdaptiveTestAnswerResponse {
+  sessionId: string;
+  finished: boolean;
+  level?: JlptLevel;
+  answeredCount: number;
+  totalQuestions: number;
+  correctCount?: number;
+  scorePercent?: number;
+  estimatedTheta: number;
+  estimatedPassProbability?: number;
+  readinessVerdictVi?: string;
+  tierStats?: {
+    tier: 1 | 2 | 3;
+    label: string;
+    total: number;
+    correct: number;
+  }[];
+  weakAreas?: string[];
+  results?: AdaptiveAnswerFeedback[];
+  lastResult?: AdaptiveAnswerFeedback;
+  nextQuestion: AdaptiveQuestionItem | null;
+}
+
+export interface JlptReadinessSummary {
+  level: JlptLevel;
+  readinessScore: number;
+  estimatedPassProbability: number;
+  authenticated: boolean;
+  totalTests?: number;
+  breakdown: {
+    completedLessons: number;
+    totalLessons: number;
+    lessonsPct: number;
+    masteredVocab: number;
+    totalVocab: number;
+    vocabPct: number;
+    quizAvg: number;
+    attemptCount: number;
+  };
+  adviceVi: string;
+}
+
+export interface DailyPlanHighlight {
+  label: string;
+  detail: string;
+  href: string;
+}
+
+export interface YesterdayRecap {
+  dateKey: string;
+  hadActivity: boolean;
+  summaryVi: string;
+  stats: {
+    lessonsCompleted: number;
+    srsReviewed: number;
+    quizzesTaken: number;
+    avgScore: number | null;
+  };
+  highlights: DailyPlanHighlight[];
+}
+
+export interface DailyPlanTask {
+  id: string;
+  kind: 'srs' | 'lesson' | 'kanji' | 'remedy' | 'quiz' | 'listening';
+  tag: string;
+  title: string;
+  subtitle: string;
+  estimatedMinutes: number;
+  doneToday: boolean;
+  href: string;
+  ctaLabel: string;
+}
+
+export interface PersonalizedDailyPlan {
+  todayKey: string;
+  userName: string;
+  jlptLevel: JlptLevel;
+  streakDays: number;
+  completedTotal: number;
+  totalLessons: number;
+  dailyTargetMinutes?: number;
+  plannedTotalMinutes?: number;
+  completedMinutes?: number;
+  totalEstimatedMinutes: number;
+  completedTasksCount: number;
+  learnerHeadlineVi: string;
+  senseiAdviceVi: string;
+  yesterdayRecap: YesterdayRecap;
+  todayTasks: DailyPlanTask[];
+}

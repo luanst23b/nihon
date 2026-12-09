@@ -1,0 +1,243 @@
+import { JlptLevel, ProgressStatus } from '@prisma/client';
+import { CacheService } from '../../common/cache/cache.service';
+import type { PrismaService } from '../../prisma/prisma.service';
+import { ProgressService } from './progress.service';
+
+describe('ProgressService Personalized Daily Study Plan', () => {
+  it('summarizes yesterday study activity and builds direct deep links for today tasks', async () => {
+    // Fixed now: 2026-12-08 10:00 VN (03:00 UTC); yesterday VN = 2026-12-07
+    const fixedNow = new Date('2026-12-08T03:00:00.000Z');
+    const yesterday = new Date('2026-12-07T08:00:00.000Z');
+    const today = new Date('2026-12-08T01:30:00.000Z');
+
+    const mockPrisma = {
+      user: {
+        findUnique: jest.fn(() =>
+          Promise.resolve({
+            name: 'Luân',
+            jlptLevel: JlptLevel.N4,
+            streakDays: 6,
+          }),
+        ),
+      },
+      userProgress: {
+        findMany: jest.fn(() =>
+          Promise.resolve([
+            {
+              lessonId: 'l-26',
+              status: ProgressStatus.COMPLETED,
+              completedAt: yesterday,
+              updatedAt: yesterday,
+              lesson: {
+                id: 'l-26',
+                slug: 'bai-26-n4',
+                title: 'Bài 26: 〜んです',
+                order: 26,
+                course: { level: JlptLevel.N4 },
+              },
+            },
+          ]),
+        ),
+      },
+      srsCard: {
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce([
+            { lastReviewedAt: yesterday, lapses: 0 },
+            { lastReviewedAt: yesterday, lapses: 1 },
+          ])
+          .mockResolvedValueOnce([
+            {
+              lapses: 2,
+              difficulty: 7.4,
+              vocabulary: { word: '準備', meaningVi: 'chuẩn bị' },
+            },
+            {
+              lapses: 0,
+              difficulty: 5.0,
+              vocabulary: { word: '確認', meaningVi: 'xác nhận' },
+            },
+          ]),
+      },
+      testAttempt: {
+        findMany: jest.fn(() =>
+          Promise.resolve([
+            {
+              testId: 't-26',
+              score: 70,
+              correctCount: 7,
+              totalQuestions: 10,
+              finishedAt: yesterday,
+              test: {
+                id: 't-26',
+                title: 'Kiểm tra Bài 26',
+                level: JlptLevel.N4,
+                lessonId: 'l-26',
+                lesson: { slug: 'bai-26-n4', order: 26 },
+              },
+            },
+          ]),
+        ),
+      },
+      lesson: {
+        findMany: jest.fn(() =>
+          Promise.resolve([
+            {
+              id: 'l-26',
+              slug: 'bai-26-n4',
+              title: 'Bài 26: 〜んです',
+              order: 26,
+              course: { level: JlptLevel.N4 },
+              _count: { vocabulary: 24, grammar: 5 },
+              tests: [{ id: 't-26', title: 'Kiểm tra Bài 26' }],
+            },
+            {
+              id: 'l-27',
+              slug: 'bai-27-n4',
+              title: 'Bài 27: Thể khả năng',
+              order: 27,
+              course: { level: JlptLevel.N4 },
+              _count: { vocabulary: 25, grammar: 5 },
+              tests: [{ id: 't-27', title: 'Kiểm tra Bài 27' }],
+            },
+          ]),
+        ),
+      },
+    } as unknown as PrismaService;
+
+    const svc = new ProgressService(mockPrisma, new CacheService());
+    const plan = await svc.computeDailyPlan('user-1', fixedNow);
+
+    expect(plan.yesterdayRecap.hadActivity).toBe(true);
+    expect(plan.yesterdayRecap.stats.lessonsCompleted).toBe(1);
+    expect(plan.yesterdayRecap.stats.srsReviewed).toBe(2);
+    expect(plan.yesterdayRecap.stats.quizzesTaken).toBe(1);
+    expect(plan.yesterdayRecap.highlights[0].href).toBe('/lessons/bai-26-n4');
+
+    expect(plan.todayTasks.some((t) => t.href === '/flashcard?mode=srs')).toBe(
+      true,
+    );
+    expect(plan.todayTasks.some((t) => t.href === '/lessons/bai-27-n4')).toBe(
+      true,
+    );
+    expect(
+      plan.todayTasks.some(
+        (t) => t.href === '/kanji?mode=lesson&lessonId=l-27',
+      ),
+    ).toBe(true);
+    expect(plan.dailyTargetMinutes).toBe(120);
+    expect(plan.plannedTotalMinutes).toBe(120);
+    expect(plan.todayTasks).toHaveLength(6);
+    expect(
+      plan.todayTasks.reduce((sum, t) => sum + t.estimatedMinutes, 0),
+    ).toBe(120);
+    expect(plan.senseiAdviceVi).toContain('Luân');
+    void today;
+  });
+
+  it('allocates a full 120-minute 6-block plan even with zero due SRS cards', async () => {
+    const fixedNow = new Date('2026-12-08T03:00:00.000Z');
+    const mockPrisma = {
+      user: {
+        findUnique: jest.fn(() =>
+          Promise.resolve({
+            name: 'An',
+            jlptLevel: JlptLevel.N5,
+            streakDays: 0,
+          }),
+        ),
+      },
+      userProgress: { findMany: jest.fn(() => Promise.resolve([])) },
+      srsCard: {
+        findMany: jest.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([]),
+      },
+      testAttempt: { findMany: jest.fn(() => Promise.resolve([])) },
+      lesson: {
+        findMany: jest.fn(() =>
+          Promise.resolve([
+            {
+              id: 'l-1',
+              slug: 'bai-01-n5',
+              title: 'Bài 01: Chào hỏi',
+              order: 1,
+              course: { level: JlptLevel.N5 },
+              _count: { vocabulary: 30, grammar: 5 },
+              tests: [{ id: 't-1', title: 'Kiểm tra cuối Bài 01' }],
+            },
+          ]),
+        ),
+      },
+    } as unknown as PrismaService;
+
+    const svc = new ProgressService(mockPrisma, new CacheService());
+    const plan = await svc.computeDailyPlan('user-2', fixedNow);
+
+    expect(plan.dailyTargetMinutes).toBe(120);
+    expect(plan.plannedTotalMinutes).toBe(120);
+    expect(plan.totalEstimatedMinutes).toBe(120);
+    expect(plan.todayTasks).toHaveLength(6);
+    expect(
+      plan.todayTasks.reduce((sum, t) => sum + t.estimatedMinutes, 0),
+    ).toBe(120);
+    expect(
+      plan.todayTasks.some(
+        (t) => t.href === '/vocabulary' && t.estimatedMinutes === 20,
+      ),
+    ).toBe(true);
+    expect(plan.todayTasks.some((t) => t.href.startsWith('/kanji'))).toBe(
+      false,
+    );
+    expect(plan.yesterdayRecap.hadActivity).toBe(false);
+    expect(plan.yesterdayRecap.summaryVi).toContain('120 phút');
+  });
+
+  it('caches daily-plan by userId + UTC+7 date and invalidates on markLessonStatus', async () => {
+    const cache = new CacheService();
+    const getOrSetSpy = jest.spyOn(cache, 'getOrSet');
+    const invalidateSpy = jest.spyOn(cache, 'invalidatePrefixAsync');
+    const userFindUnique = jest.fn().mockResolvedValue({
+      name: 'Tester',
+      jlptLevel: JlptLevel.N5,
+      streakDays: 1,
+    });
+
+    const mockPrisma = {
+      user: {
+        findUnique: userFindUnique,
+      },
+      userProgress: {
+        findMany: jest.fn().mockResolvedValue([]),
+        upsert: jest.fn().mockResolvedValue({
+          userId: 'user-cache',
+          lessonId: 'l-1',
+          status: ProgressStatus.COMPLETED,
+        }),
+      },
+      srsCard: { findMany: jest.fn().mockResolvedValue([]) },
+      testAttempt: { findMany: jest.fn().mockResolvedValue([]) },
+      lesson: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findUnique: jest.fn().mockResolvedValue({ id: 'l-1' }),
+      },
+    } as unknown as PrismaService;
+
+    const svc = new ProgressService(mockPrisma, cache);
+    await svc.getDailyPlan('user-cache');
+    await svc.getDailyPlan('user-cache');
+
+    expect(getOrSetSpy).toHaveBeenCalledTimes(2);
+    const usedKey = getOrSetSpy.mock.calls[0]?.[0];
+    const usedTtl = getOrSetSpy.mock.calls[0]?.[2];
+    expect(usedKey).toMatch(
+      /^progress:summary:user-cache:plan:\d{4}-\d{2}-\d{2}$/,
+    );
+    expect(usedTtl).toBe(180_000);
+    expect(userFindUnique).toHaveBeenCalledTimes(1);
+
+    await svc.markLessonStatus('user-cache', 'l-1', ProgressStatus.COMPLETED);
+    expect(invalidateSpy).toHaveBeenCalledWith('progress:summary:user-cache');
+
+    await svc.getDailyPlan('user-cache');
+    expect(userFindUnique).toHaveBeenCalledTimes(2);
+  });
+});

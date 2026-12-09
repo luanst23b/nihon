@@ -1,0 +1,25 @@
+# Secrets & Environment files
+.env
+.env.*
+!.env.example
+!.env.prod.example
+
+# Dependencies
+node_modules/
+
+# Build outputs & IDE caches
+dist/
+.next/
+out/
+coverage/
+.vs/
+**/bin/
+**/obj/
+
+# Runtime uploads, logs & database backups
+backend/uploads/*
+!backend/uploads/.gitkeep
+backups/
+*.log
+npm-debug.log*
+

@@ -1,0 +1,3744 @@
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  Optional,
+} from '@nestjs/common';
+import { JlptLevel, type Prisma } from '@prisma/client';
+import { toRomaji } from 'wanakana';
+import { z } from 'zod';
+import { CacheService } from '../../common/cache/cache.service';
+import { sanitizePlainText } from '../../common/security/security.util';
+import { hasProAccess, type AccessActor } from '../../common/utils/access';
+import { PrismaService } from '../../prisma/prisma.service';
+import { AiQuotaService } from './ai-quota.service';
+import {
+  listPublicRoleplayScenarios,
+  ROLEPLAY_SCENARIO_IDS,
+  ROLEPLAY_SCENARIOS,
+  type RoleplayScenario,
+} from './roleplay-scenarios';
+import {
+  analyzeJapanesePronunciation,
+  buildFallbackListeningExercise,
+  computeUserWeaknesses,
+  formatWeaknessContextNote,
+  gatherListeningSourceMaterial,
+  generateSenseiRemedialDrill,
+  type AiListeningExercise,
+  type LearnerWeaknessSummary,
+  type PronunciationFeedback,
+  type RemedialDrillResponse,
+} from './sensei-coach.helper';
+import {
+  conjugateJapaneseVerb,
+  type ConjugationResult,
+} from './japanese-conjugator';
+
+export const aiUserProfileSchema = z.object({
+  name: z
+    .string()
+    .max(80)
+    .transform((v) => sanitizePlainText(v))
+    .optional(),
+  age: z.number().int().min(5).max(120).optional(),
+  location: z
+    .string()
+    .max(120)
+    .transform((v) => sanitizePlainText(v))
+    .optional(),
+  hometown: z
+    .string()
+    .max(120)
+    .transform((v) => sanitizePlainText(v))
+    .optional(),
+  note: z
+    .string()
+    .max(400)
+    .transform((v) => sanitizePlainText(v))
+    .optional(),
+});
+
+export type AiUserMemory = z.infer<typeof aiUserProfileSchema>;
+
+export const updateAiProfileSchema = z.object({
+  name: z
+    .string()
+    .max(80)
+    .transform((v) => sanitizePlainText(v))
+    .nullable()
+    .optional(),
+  age: z.number().int().min(5).max(120).nullable().optional(),
+  location: z
+    .string()
+    .max(120)
+    .transform((v) => sanitizePlainText(v))
+    .nullable()
+    .optional(),
+  hometown: z
+    .string()
+    .max(120)
+    .transform((v) => sanitizePlainText(v))
+    .nullable()
+    .optional(),
+  note: z
+    .string()
+    .max(400)
+    .transform((v) => sanitizePlainText(v))
+    .nullable()
+    .optional(),
+});
+
+export type UpdateAiProfileDto = z.infer<typeof updateAiProfileSchema>;
+
+export const aiChatSchema = z.object({
+  message: z
+    .string()
+    .min(1, 'Vui lòng nhập câu hỏi')
+    .max(1200, 'Câu hỏi tối đa 1200 ký tự')
+    .transform((v) => sanitizePlainText(v)),
+  lessonSlug: z.string().max(80).optional(),
+  userProfile: aiUserProfileSchema.optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().max(4000),
+      }),
+    )
+    .max(20)
+    .optional(),
+});
+
+export type AiChatDto = z.infer<typeof aiChatSchema>;
+
+export interface AiSuggestedLink {
+  label: string;
+  href: string;
+}
+
+export interface AiSpeakSample {
+  text: string;
+  meaning?: string;
+}
+
+export const aiVoiceRoleplaySchema = z.object({
+  scenario: z.enum(ROLEPLAY_SCENARIO_IDS).default('free'),
+  immersionMode: z.enum(['auto', 'ja-only', 'teacher-natural']).optional(),
+  userSpeech: z
+    .string()
+    .max(800, 'Lời nói tối đa 800 ký tự')
+    .transform((v) => sanitizePlainText(v))
+    .optional(),
+  audioBase64: z.string().max(3_200_000).optional(),
+  audioMimeType: z.string().max(80).optional(),
+  preferredLang: z.enum(['auto', 'vi', 'ja']).optional(),
+  startNew: z.boolean().optional(),
+  userProfile: aiUserProfileSchema.optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().max(1800),
+      }),
+    )
+    .max(20)
+    .optional(),
+});
+
+export type AiVoiceRoleplayDto = z.infer<typeof aiVoiceRoleplaySchema>;
+
+export type { RoleplayScenario };
+
+export const aiListeningGenerateSchema = z.object({
+  level: z.nativeEnum(JlptLevel).default(JlptLevel.N5),
+  topic: z.string().trim().max(120).optional(),
+  includeWeakWords: z.boolean().optional().default(true),
+});
+
+export type AiListeningGenerateDto = z.infer<typeof aiListeningGenerateSchema>;
+
+export const aiRemedialDrillSchema = z.object({
+  level: z.nativeEnum(JlptLevel).optional(),
+  focusTopic: z.string().trim().max(120).optional(),
+});
+
+export type AiRemedialDrillDto = z.infer<typeof aiRemedialDrillSchema>;
+
+export interface AiVoiceRoleplayResponse {
+  scenario: RoleplayScenario;
+  scenarioTitle: string;
+  transcript?: string;
+  detectedLang?: 'vi' | 'ja';
+  speakLang?: 'vi' | 'ja';
+  spokenReply?: string;
+  spokenViFeedback?: string;
+  jpReply: string;
+  romaji: string;
+  viMeaning: string;
+  kanjiBreakdown?: string;
+  coachingTip?: string;
+  pronunciationFeedback?: PronunciationFeedback;
+  suggestedReplies: { jp: string; romaji: string; vi: string }[];
+  userMemory?: AiUserMemory;
+  memoryUpdated?: boolean;
+  provider:
+    | 'gemini'
+    | 'openai'
+    | 'groq'
+    | 'ollama'
+    | 'pollinations'
+    | 'haru-voice-engine';
+}
+
+export interface AiChatResponse {
+  reply: string;
+  mode:
+    | 'gemini'
+    | 'openai'
+    | 'groq'
+    | 'ollama'
+    | 'pollinations'
+    | 'haru-rag'
+    | 'translate'
+    | 'knowledge';
+  links: AiSuggestedLink[];
+  speakSamples: AiSpeakSample[];
+  userMemory?: AiUserMemory;
+  memoryUpdated?: boolean;
+}
+
+type GeminiPart =
+  { text: string } | { inlineData: { mimeType: string; data: string } };
+
+interface RagVocabItem {
+  word: string;
+  reading: string;
+  romaji: string | null;
+  meaningVi: string;
+  lesson: { order: number; slug: string } | null;
+}
+
+interface RagKanjiItem {
+  char: string;
+  sinoVi: string;
+  meaningVi: string;
+  onyomi: string;
+  kunyomi: string;
+  strokeCount: number;
+}
+
+const STOP_WORDS = new Set([
+  'là',
+  'gì',
+  'như',
+  'thế',
+  'nào',
+  'cách',
+  'chia',
+  'thể',
+  'của',
+  'cho',
+  'tôi',
+  'bạn',
+  'mình',
+  'hãy',
+  'giải',
+  'thích',
+  'giúp',
+  'về',
+  'phân',
+  'biệt',
+  'và',
+  'với',
+  'trong',
+  'tiếng',
+  'nhật',
+  'bài',
+  'ngữ',
+  'pháp',
+  'từ',
+  'vựng',
+  'có',
+  'không',
+  'làm',
+  'sao',
+  'để',
+  'nhé',
+  'ạ',
+  'ơi',
+  'em',
+  'anh',
+  'chị',
+  'này',
+  'web',
+  'trang',
+  'dùng',
+  'học',
+  'được',
+  'câu',
+  'hỏi',
+  'trả',
+  'lời',
+  'tất',
+  'cả',
+  'thêm',
+  'nữa',
+  'xem',
+  'nói',
+  'biết',
+  'hiểu',
+  'vì',
+  'nên',
+  'mấy',
+  'bao',
+  'nhiêu',
+  'khi',
+  'đâu',
+  'ai',
+  'thật',
+  'rất',
+  'quá',
+  'lắm',
+  'cái',
+  'những',
+  'các',
+  'một',
+  'tới',
+  'sang',
+  'giống',
+  'khác',
+  'hay',
+  'hoặc',
+  'nếu',
+  'thì',
+  'đã',
+  'đang',
+  'sẽ',
+  'đó',
+  'kia',
+  'đây',
+  'ấy',
+  'haru',
+  'sensei',
+]);
+
+const HARU_PLATFORM_OVERVIEW = [
+  'Nền tảng **Haru Japanese (JLPT N5 → N1)** giúp bạn tự học tiếng Nhật bài bản từ con số 0 đến N1:',
+  '• **Lộ trình 80 bài JLPT N5–N1 toàn diện:** Bảng chữ cái 3D → Sơ cấp N5 (Bài 01–25) → Sơ cấp N4 (Bài 26–50) → Trung cấp N3 (Bài 51–60) → Trung cao cấp N2 (Bài 61–70) → Cao cấp N1 (Bài 71–80).',
+  '• **Kho học liệu chuyên sâu:** 2.190 từ vựng có phát âm & ví dụ, 400 mẫu ngữ pháp phân tích 4 tầng (*Bản chất · Cách ghép · Ví dụ · Lưu ý*), 1.116 chữ Kanji chuẩn nét KanjiVG (58 bộ thủ Khang Hy), 1.595 bài tập và 89 đề kiểm tra / đề thi thử JLPT N5–N1.',
+  '• **Tương tác 3D & Phòng Luyện Viết:** Bảng viết Kanji trực tiếp theo Bài & Bộ thủ, Khối lập phương Kanji 3D 6 mặt, Flashcard SRS SM-2 và 3 trò chơi từ vựng 3D.',
+  '• **Học miễn phí giai đoạn mở rộng:** Hiện tại toàn bộ tài khoản đăng ký miễn phí đều có thể học N5–N1, luyện viết Kanji, làm bài tập và trò chuyện cùng Haru AI Sensei.',
+].join('\n');
+
+/**
+ * Safe recursive-descent arithmetic evaluator supporting +, -, *, /, %, () without eval().
+ */
+function safeEvaluateArithmetic(raw: string): number | null {
+  const normalized = raw
+    .toLowerCase()
+    .replace(/(\d+(?:\.\d+)?)\s*cộng\s*(\d+(?:\.\d+)?)/g, '$1+$2')
+    .replace(/(\d+(?:\.\d+)?)\s*trừ\s*(\d+(?:\.\d+)?)/g, '$1-$2')
+    .replace(/(\d+(?:\.\d+)?)\s*(?:nhân|x)\s*(\d+(?:\.\d+)?)/g, '$1*$2')
+    .replace(/(\d+(?:\.\d+)?)\s*(?:chia|:)\s*(\d+(?:\.\d+)?)/g, '$1/$2')
+    .replace(/=/g, '')
+    .replace(/bằng bao nhiêu\??|là bao nhiêu\??|bao nhiêu\??/g, '')
+    .trim();
+
+  const withoutMathWords = normalized
+    .replace(/\b(?:bằng|bao|nhiêu|là|tính|kết|quả)\b/gi, '')
+    .trim();
+  if (/[a-zà-ỹ\u3040-\u9faf]{3,}/i.test(withoutMathWords)) {
+    return null;
+  }
+  if (!/[\d][\s+\-*/%().]*[+\-*/%][\s\d().]+/.test(normalized)) {
+    return null;
+  }
+  const expr = normalized.replace(/[^0-9+\-*/%.()]/g, '');
+  if (!expr || !/\d/.test(expr)) return null;
+
+  let pos = 0;
+  const peek = () => expr[pos] ?? '';
+  const consume = () => expr[pos++] ?? '';
+
+  function parseExpression(): number {
+    let val = parseTerm();
+    while (peek() === '+' || peek() === '-') {
+      const op = consume();
+      const rhs = parseTerm();
+      val = op === '+' ? val + rhs : val - rhs;
+    }
+    return val;
+  }
+
+  function parseTerm(): number {
+    let val = parseFactor();
+    while (peek() === '*' || peek() === '/' || peek() === '%') {
+      const op = consume();
+      const rhs = parseFactor();
+      if (op === '*') val *= rhs;
+      else if (op === '/') {
+        if (rhs === 0) throw new Error('Division by zero');
+        val /= rhs;
+      } else {
+        val %= rhs;
+      }
+    }
+    return val;
+  }
+
+  function parseFactor(): number {
+    if (peek() === '+') {
+      consume();
+      return parseFactor();
+    }
+    if (peek() === '-') {
+      consume();
+      return -parseFactor();
+    }
+    if (peek() === '(') {
+      consume();
+      const inner = parseExpression();
+      if (consume() !== ')') throw new Error('Unmatched parens');
+      return inner;
+    }
+    const start = pos;
+    while (/[0-9.]/.test(peek())) pos++;
+    if (pos === start) throw new Error('Unexpected token');
+    const num = Number(expr.slice(start, pos));
+    if (!Number.isFinite(num)) throw new Error('Invalid number');
+    return num;
+  }
+
+  try {
+    const result = parseExpression();
+    if (pos !== expr.length || !Number.isFinite(result)) return null;
+    return Math.round(result * 1_000_000) / 1_000_000;
+  } catch {
+    return null;
+  }
+}
+
+function cleanExtractedPhrase(raw: string): string | undefined {
+  const cleaned = raw
+    .split(
+      /(?:,|\.|;|\n|\s+(?:và|còn|nhưng|hiện(?:\s+tại)?|đang|tuổi|sinh\s+năm|quê|nơi\s+ở|mục\s+tiêu|nhé|nha|ạ|nhỉ|luôn|rồi|đây)\b)/i,
+    )[0]
+    ?.replace(/^(?:[:\s\-–—]+|(?:ở|tại|là|bên)\s+)+|[\s?!.,;:'"()]+$/gi, '')
+    .trim();
+  if (!cleaned || cleaned.length < 2 || cleaned.length > 60) return undefined;
+  if (
+    /^(?:gì|nào|ai|đâu|đây|nhà|trên|dưới|bên|ngoài|trong|sao|không|vậy|thế|thế nào|bao nhiêu|mấy|xa|gần|đó|kia|này)$/i.test(
+      cleaned,
+    )
+  ) {
+    return undefined;
+  }
+  return cleaned;
+}
+
+export function extractUserMemoryFromText(text: string): AiUserMemory {
+  const trimmed = sanitizePlainText(text);
+  if (!trimmed) return {};
+  const memory: AiUserMemory = {};
+  const lower = trimmed.toLowerCase();
+
+  // 1) Name extraction (VN + JP), guarding against questions like "tên gì"
+  if (!/(?:tên\s*(?:gì|là\s*gì)|onamae|namae\s*wa)/i.test(lower)) {
+    const viName = trimmed.match(
+      /(?:\btên\s*(?:của\s*)?(?:tôi|mình|tớ|em|tui|anh|chị)\s*là|\b(?:tôi|mình|tớ|em|tui|anh|chị)\s+tên(?:\s+là)?|\bgọi\s+(?:tôi|mình|tớ|em|tui)\s+là)\s+([^\n,.;!?]{2,40})/i,
+    );
+    const jpName = trimmed.match(
+      /(?:私|僕|俺|わたし|ぼく)(?:の名前)?は\s*([^\s、。！？「」はがを\d]{1,20})\s*(?:です|だ|と申します)/,
+    );
+    const candidate = cleanExtractedPhrase(jpName?.[1] || viName?.[1] || '');
+    if (
+      candidate &&
+      !/\d/.test(candidate) &&
+      !/^(?:người|học viên|sinh viên|bạn|việt nam)/i.test(candidate)
+    ) {
+      memory.name = candidate;
+    }
+  }
+
+  // 2) Age extraction ("22 tuổi", "23歳", "năm nay 24", "sinh năm 2002")
+  if (!/(?:mấy|bao\s*nhiêu)\s*tuổi/i.test(lower)) {
+    const ageMatch =
+      trimmed.match(
+        /(?:\bnăm\s*nay\s*(?:tôi|mình|tớ|em|tui|anh|chị)?\s*)?(\d{1,2})\s*(?:tuổi\b|歳|さい)/i,
+      ) ||
+      trimmed.match(
+        /\bnăm\s*nay\s*(?:tôi|mình|tớ|em|tui|anh|chị)?\s*(\d{1,2})\b/i,
+      );
+    if (ageMatch) {
+      const parsedAge = Number(ageMatch[1]);
+      if (parsedAge >= 5 && parsedAge <= 105) {
+        memory.age = parsedAge;
+      }
+    } else {
+      const birthMatch = trimmed.match(/\bsinh\s*năm\s*((?:19|20)\d{2})\b/i);
+      if (birthMatch) {
+        const computedAge = new Date().getFullYear() - Number(birthMatch[1]);
+        if (computedAge >= 5 && computedAge <= 105) {
+          memory.age = computedAge;
+        }
+      }
+    }
+  }
+
+  // 3) Hometown extraction ("quê ở Nghệ An", "quê quán Hà Nội", "出身は...")
+  if (
+    !/quê(?:\s*quán)?(?:\s*(?:của\s*)?(?:tôi|mình|em|anh|chị|bạn))?\s*(?:ở\s*)?(?:đâu|nào|gì)/i.test(
+      lower,
+    )
+  ) {
+    const vnHome = trimmed.match(
+      /(?:\bquê(?:\s*quán)?(?:\s*của\s*(?:tôi|mình|tớ|em|tui|anh|chị))?\s*(?:ở|tại|là|:)?|\bngười\s*(?:gốc\s*)?(?:ở|tại)?|\bđến\s*từ)\s+([^\n.;!?]{2,60})/i,
+    );
+    const jpHome = trimmed.match(
+      /出身は\s*([^、。！？\n]{2,30}?)(?:です|だ|$)|([^、。！？\s]{2,20})から来ました/,
+    );
+    const homeCandidate = cleanExtractedPhrase(
+      jpHome?.[1] || jpHome?.[2] || vnHome?.[1] || '',
+    );
+    if (homeCandidate) {
+      memory.hometown = homeCandidate;
+    }
+  }
+
+  // 4) Current residence / location ("hiện đang sống ở Tokyo", "nơi ở: TP.HCM", "東京に住んでいます")
+  if (
+    !/(?:nơi\s*ở|đang\s*(?:sống\s*)?ở|ở\s*đâu|どこに住んで)/i.test(lower) ||
+    /(?:sống\s*ở|đang\s*ở|nơi\s*ở)[^?!]*[.,]/.test(trimmed) ||
+    !/[?？]$/.test(trimmed)
+  ) {
+    const explicitLoc = trimmed.match(
+      /\bnơi\s*ở(?:\s*hiện\s*(?:tại|nay))?(?:\s*của\s*(?:tôi|mình|tớ|em|anh|chị))?\s*(?:là|ở|tại|:)?\s+([^\n.;!?]{2,60})/i,
+    );
+    const liveMatch = trimmed.match(
+      /(?<!quê\s)(?:\bhiện(?:\s*(?:tại|nay))?\s*(?:đang\s*)?(?:(?:sống|sinh\s*sống|làm\s*việc|học\s*tập)(?:\s+(?:tại|ở|bên))?|ở(?:\s+tại)?)|(?:\b(?:tôi|mình|tớ|em|tui|anh|chị)\s+)?(?:đang\s+)?(?:sống|sinh\s*sống)\s*(?:tại|ở|bên)|(?:\b(?:tôi|mình|tớ|em|tui)\s+)?đang\s+ở(?:\s+tại)?)\s+([^\n.;!?]{2,60})/i,
+    );
+    const jpLoc = trimmed.match(
+      /([^、。！？\sはがを\d]{2,24})に住んでい(?:ます|る)/,
+    );
+    const locCandidate = cleanExtractedPhrase(
+      explicitLoc?.[1] || jpLoc?.[1] || liveMatch?.[1] || '',
+    );
+    if (
+      locCandidate &&
+      locCandidate.toLowerCase() !== memory.hometown?.toLowerCase()
+    ) {
+      memory.location = locCandidate;
+    }
+  }
+
+  return memory;
+}
+
+function extractAndStripChatMemory(rawText: string): {
+  cleanText: string;
+  memory: AiUserMemory;
+} {
+  const tagRegex = /<haru_memory>\s*(\{[\s\S]*?\})\s*<\/haru_memory>/i;
+  const match = rawText.match(tagRegex);
+  if (!match) {
+    return { cleanText: rawText, memory: {} };
+  }
+  const cleanText = rawText.replace(tagRegex, '').trim();
+  try {
+    const parsed = JSON.parse(match[1]) as Partial<AiUserMemory>;
+    const mem: AiUserMemory = {};
+    if (typeof parsed.name === 'string' && parsed.name.trim()) {
+      mem.name = sanitizePlainText(parsed.name.trim()).slice(0, 80);
+    }
+    if (
+      typeof parsed.age === 'number' &&
+      Number.isInteger(parsed.age) &&
+      parsed.age >= 5 &&
+      parsed.age <= 120
+    ) {
+      mem.age = parsed.age;
+    }
+    if (typeof parsed.location === 'string' && parsed.location.trim()) {
+      mem.location = sanitizePlainText(parsed.location.trim()).slice(0, 120);
+    }
+    if (typeof parsed.hometown === 'string' && parsed.hometown.trim()) {
+      mem.hometown = sanitizePlainText(parsed.hometown.trim()).slice(0, 120);
+    }
+    if (typeof parsed.note === 'string' && parsed.note.trim()) {
+      mem.note = sanitizePlainText(parsed.note.trim()).slice(0, 400);
+    }
+    return { cleanText, memory: mem };
+  } catch {
+    return { cleanText, memory: {} };
+  }
+}
+
+function mergeUserMemory(
+  base: AiUserMemory | undefined,
+  patch: AiUserMemory | undefined,
+): { merged: AiUserMemory; changed: boolean } {
+  const next: AiUserMemory = {
+    ...(base?.name ? { name: base.name } : {}),
+    ...(base?.age ? { age: base.age } : {}),
+    ...(base?.location ? { location: base.location } : {}),
+    ...(base?.hometown ? { hometown: base.hometown } : {}),
+    ...(base?.note ? { note: base.note } : {}),
+  };
+  let changed = false;
+
+  if (patch?.name && patch.name.trim() && patch.name !== next.name) {
+    next.name = patch.name.trim().slice(0, 80);
+    changed = true;
+  }
+  if (
+    typeof patch?.age === 'number' &&
+    patch.age >= 5 &&
+    patch.age <= 120 &&
+    patch.age !== next.age
+  ) {
+    next.age = patch.age;
+    changed = true;
+  }
+  if (
+    patch?.location &&
+    patch.location.trim() &&
+    patch.location !== next.location
+  ) {
+    next.location = patch.location.trim().slice(0, 120);
+    changed = true;
+  }
+  if (
+    patch?.hometown &&
+    patch.hometown.trim() &&
+    patch.hometown !== next.hometown
+  ) {
+    next.hometown = patch.hometown.trim().slice(0, 120);
+    changed = true;
+  }
+  if (patch?.note && patch.note.trim() && patch.note !== next.note) {
+    next.note = patch.note.trim().slice(0, 400);
+    changed = true;
+  }
+
+  return { merged: next, changed };
+}
+
+function hasAnyMemoryField(mem?: AiUserMemory): boolean {
+  return Boolean(
+    mem && (mem.name || mem.age || mem.location || mem.hometown || mem.note),
+  );
+}
+
+function isPersonalMemoryQuery(lower: string): boolean {
+  return /(?:bạn|haru|ai)\s*(?:có\s*)?(?:biết|nhớ)\s*(?:gì\s*về\s*)?(?:tôi|mình|em|anh|chị|thông\s*tin)|(?:tôi|mình|em|anh|chị)\s*(?:tên(?:\s*là)?\s*gì|bao\s*nhiêu\s*tuổi|mấy\s*tuổi|(?:hiện\s*)?(?:đang\s*)?(?:sống\s*)?ở\s*đâu)|nơi\s*ở\s*của\s*(?:tôi|mình|em)|quê(?:\s*quán)?\s*(?:của\s*)?(?:tôi|mình|em)\s*(?:ở\s*)?(?:đâu|nào|gì)|xem\s*hồ\s*sơ\s*(?:của\s*)?(?:tôi|mình)/i.test(
+    lower,
+  );
+}
+
+function isPersonalShareStatement(lower: string): boolean {
+  return /\b(?:tôi|mình|tớ|em|tui|anh|chị)\s*(?:tên|năm\s*nay|sinh\s*năm|sống|đang\s*ở)|\b(?:quê(?:\s*quán)?|nơi\s*ở|tuổi|歳)\b/i.test(
+    lower,
+  );
+}
+
+function formatMemoryForSystemPrompt(mem?: AiUserMemory): string {
+  if (!hasAnyMemoryField(mem)) {
+    return 'Hồ sơ cá nhân người dùng: Chưa lưu tên/tuổi/nơi ở/quê quán (nếu người dùng chia sẻ tự nhiên, hãy ghi nhớ để dùng cho những lần sau).';
+  }
+  const parts = [
+    mem?.name ? `• Tên: **${mem.name}**` : '',
+    mem?.age ? `• Tuổi: **${mem.age} tuổi**` : '',
+    mem?.location ? `• Nơi ở hiện tại: **${mem.location}**` : '',
+    mem?.hometown ? `• Quê quán: **${mem.hometown}**` : '',
+    mem?.note ? `• Ghi chú cá nhân: ${mem.note}` : '',
+  ].filter(Boolean);
+  return `HỒ SƠ BỘ NHỚ NGƯỜI DÙNG (đã lưu sẵn):\n${parts.join('\n')}\nQuy tắc dùng bộ nhớ: Gọi tên người dùng tự nhiên, không hỏi lại thông tin đã biết, trả lời chính xác khi họ hỏi về bản thân và cá nhân hóa ví dụ tiếng Nhật theo đúng tên/nơi ở/quê quán của họ.`;
+}
+
+function buildPersonalMemoryReply(mem: AiUserMemory): {
+  reply: string;
+  speakSamples: AiSpeakSample[];
+} {
+  if (!hasAnyMemoryField(mem)) {
+    return {
+      reply: [
+        'Mình chưa có thông tin **tên, tuổi, nơi ở hay quê quán** của bạn trong bộ nhớ đâu nè.',
+        'Bạn chỉ cần nhắn tự nhiên một câu (ví dụ: *"Mình tên Minh, 22 tuổi, hiện đang sống ở Tokyo, quê Nghệ An"*) hoặc bấm icon **Hồ sơ nhớ** ở góc trên chatbox là mình sẽ ghi nhớ dài lâu ngay!',
+      ].join('\n\n'),
+      speakSamples: [],
+    };
+  }
+  const lines = [
+    'Bộ nhớ của mình tuy không to bằng ổ cứng NASA nhưng vẫn nhớ rõ thông tin của bạn nè ✨:',
+    mem.name ? `• **Tên:** ${mem.name}` : '',
+    mem.age ? `• **Tuổi:** ${mem.age} tuổi` : '',
+    mem.location ? `• **Nơi ở hiện tại:** ${mem.location}` : '',
+    mem.hometown ? `• **Quê quán:** ${mem.hometown}` : '',
+    mem.note ? `• **Ghi chú:** ${mem.note}` : '',
+  ].filter(Boolean);
+
+  const jpParts: string[] = [];
+  if (mem.name) jpParts.push(`わたしは${mem.name}です。`);
+  if (mem.age) jpParts.push(`${mem.age}さいです。`);
+  if (mem.hometown) jpParts.push(`出身は${mem.hometown}です。`);
+  if (mem.location) jpParts.push(`今、${mem.location}に住んでいます。`);
+  const jpIntro = jpParts.join(' ');
+  const speakSamples: AiSpeakSample[] = [];
+  if (jpIntro) {
+    lines.push('');
+    lines.push(
+      `Mẫu tự giới thiệu bằng tiếng Nhật cho riêng bạn: **「${jpIntro}」**`,
+    );
+    speakSamples.push({ text: jpIntro, meaning: 'Tự giới thiệu bản thân' });
+  }
+  lines.push(
+    'Bạn muốn mình cập nhật thêm chi tiết nào hay dùng hồ sơ này để luyện hội thoại tiếng Nhật không?',
+  );
+  return { reply: lines.join('\n'), speakSamples };
+}
+
+function sanitizeAiChatReply(raw: string): string {
+  let out = raw
+    .replace(/\$\s*\\(?:rightarrow|to)\s*\$/g, '→')
+    .replace(/\$\s*\\leftrightarrow\s*\$/g, '↔')
+    .replace(/\$\s*\\Rightarrow\s*\$/g, '⇒')
+    .replace(/\\(?:rightarrow|to)\b/g, '→')
+    .replace(/\\leftrightarrow\b/g, '↔')
+    .replace(/\\Rightarrow\b/g, '⇒')
+    .replace(/^####\s+/gm, '### ')
+    .replace(/^\s*(?:---+|\*\*\*+)\s*$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  // Strip unmatched trailing ** if an external provider clipped output mid-bold
+  const boldPairs = out.match(/\*\*/g)?.length ?? 0;
+  if (boldPairs % 2 === 1) {
+    const lastIdx = out.lastIndexOf('**');
+    if (lastIdx !== -1) {
+      out = out.slice(0, lastIdx) + out.slice(lastIdx + 2);
+    }
+  }
+  return out;
+}
+
+@Injectable()
+export class AiService {
+  private readonly logger = new Logger(AiService.name);
+  private pollinationsCooldownUntil = 0;
+  private voicePollinationsCooldownUntil = 0;
+  private pollinationsInFlight = 0;
+  private readonly inflightChat = new Map<string, Promise<AiChatResponse>>();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly cache?: CacheService,
+    @Optional() private readonly aiQuota?: AiQuotaService,
+  ) {}
+
+  async chat(
+    dto: AiChatDto,
+    user?: AccessActor & { id?: string; email?: string },
+    guestIp?: string,
+  ): Promise<AiChatResponse> {
+    const raw = dto.message.trim();
+    const lower = raw.toLowerCase();
+    const hasHistory = Boolean(dto.history && dto.history.length > 0);
+    const hasPersonalCue =
+      Boolean(user?.id) ||
+      hasAnyMemoryField(dto.userProfile) ||
+      isPersonalMemoryQuery(lower) ||
+      isPersonalShareStatement(lower);
+    const tierKey =
+      user?.plan === 'PRO' || user?.role === 'ADMIN' ? 'pro' : 'free';
+    const cacheKey =
+      hasHistory || hasPersonalCue
+        ? null
+        : `ai:chat:${tierKey}:${dto.lessonSlug ?? ''}:${raw.toLowerCase()}`;
+
+    if (cacheKey && this.cache) {
+      const cached = await this.cache.getAsync<AiChatResponse>(cacheKey);
+      if (cached) return cached;
+
+      const existing = this.inflightChat.get(cacheKey);
+      if (existing) return existing;
+
+      const promise = this.executeChat(dto, user, guestIp)
+        .then(async (res) => {
+          await this.cache?.setAsync(cacheKey, res, 120_000);
+          return res;
+        })
+        .finally(() => {
+          this.inflightChat.delete(cacheKey);
+        });
+
+      this.inflightChat.set(cacheKey, promise);
+      return promise;
+    }
+
+    return this.executeChat(dto, user, guestIp);
+  }
+
+  private async loadStoredUserMemory(
+    userId?: string,
+  ): Promise<AiUserMemory | undefined> {
+    if (!userId || !this.prisma?.user?.findUnique) return undefined;
+    try {
+      const u = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          name: true,
+          age: true,
+          location: true,
+          hometown: true,
+          aiMemoryNote: true,
+        },
+      });
+      if (!u) return undefined;
+      return {
+        ...(u.name ? { name: u.name } : {}),
+        ...(typeof u.age === 'number' ? { age: u.age } : {}),
+        ...(u.location ? { location: u.location } : {}),
+        ...(u.hometown ? { hometown: u.hometown } : {}),
+        ...(u.aiMemoryNote ? { note: u.aiMemoryNote } : {}),
+      };
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async persistUserMemoryPatch(
+    userId: string | undefined,
+    patch: AiUserMemory,
+  ): Promise<void> {
+    if (!userId || !hasAnyMemoryField(patch) || !this.prisma?.user?.update) {
+      return;
+    }
+    const data: Record<string, unknown> = {};
+    if (patch.name) data.name = patch.name.slice(0, 80);
+    if (typeof patch.age === 'number') data.age = patch.age;
+    if (patch.location) data.location = patch.location.slice(0, 120);
+    if (patch.hometown) data.hometown = patch.hometown.slice(0, 120);
+    if (patch.note) data.aiMemoryNote = patch.note.slice(0, 400);
+    if (Object.keys(data).length === 0) return;
+
+    await this.prisma.user
+      .update({ where: { id: userId }, data })
+      .catch(() => undefined);
+    this.cache?.invalidatePrefix(`ai:userctx:${userId}`);
+    this.cache?.invalidatePrefix(`auth:user:${userId}`);
+    this.cache?.invalidatePrefix(`progress:summary:${userId}`);
+  }
+
+  async getAiProfile(userId: string): Promise<AiUserMemory> {
+    return (await this.loadStoredUserMemory(userId)) ?? {};
+  }
+
+  async updateAiProfile(
+    userId: string,
+    dto: UpdateAiProfileDto,
+  ): Promise<AiUserMemory> {
+    const data: Record<string, unknown> = {};
+    if (dto.name !== undefined) data.name = dto.name || null;
+    if (dto.age !== undefined) data.age = dto.age ?? null;
+    if (dto.location !== undefined) data.location = dto.location || null;
+    if (dto.hometown !== undefined) data.hometown = dto.hometown || null;
+    if (dto.note !== undefined) data.aiMemoryNote = dto.note || null;
+
+    if (Object.keys(data).length > 0 && this.prisma?.user?.update) {
+      await this.prisma.user.update({ where: { id: userId }, data });
+      this.cache?.invalidatePrefix(`ai:userctx:${userId}`);
+      this.cache?.invalidatePrefix(`auth:user:${userId}`);
+      this.cache?.invalidatePrefix(`progress:summary:${userId}`);
+    }
+    return this.getAiProfile(userId);
+  }
+
+  async clearAiProfile(userId: string): Promise<AiUserMemory> {
+    if (this.prisma?.user?.update) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          age: null,
+          location: null,
+          hometown: null,
+          aiMemoryNote: null,
+        },
+      });
+      this.cache?.invalidatePrefix(`ai:userctx:${userId}`);
+      this.cache?.invalidatePrefix(`auth:user:${userId}`);
+      this.cache?.invalidatePrefix(`progress:summary:${userId}`);
+    }
+    return this.getAiProfile(userId);
+  }
+
+  private async resolveTurnUserMemory(
+    userId: string | undefined,
+    clientProfile: AiUserMemory | undefined,
+    utterance: string,
+  ): Promise<{ memory: AiUserMemory; updated: boolean }> {
+    const stored = await this.loadStoredUserMemory(userId);
+    const extracted = extractUserMemoryFromText(utterance);
+
+    const { merged: withClient } = mergeUserMemory(clientProfile, stored);
+    const { merged: finalMem, changed: changedFromUtterance } = mergeUserMemory(
+      withClient,
+      extracted,
+    );
+
+    const dbDiffPatch: AiUserMemory = {};
+    let shouldPersistDb = false;
+    if (userId) {
+      if (finalMem.name && finalMem.name !== stored?.name) {
+        dbDiffPatch.name = finalMem.name;
+        shouldPersistDb = true;
+      }
+      if (finalMem.age && finalMem.age !== stored?.age) {
+        dbDiffPatch.age = finalMem.age;
+        shouldPersistDb = true;
+      }
+      if (finalMem.location && finalMem.location !== stored?.location) {
+        dbDiffPatch.location = finalMem.location;
+        shouldPersistDb = true;
+      }
+      if (finalMem.hometown && finalMem.hometown !== stored?.hometown) {
+        dbDiffPatch.hometown = finalMem.hometown;
+        shouldPersistDb = true;
+      }
+      if (finalMem.note && finalMem.note !== stored?.note) {
+        dbDiffPatch.note = finalMem.note;
+        shouldPersistDb = true;
+      }
+      if (shouldPersistDb) {
+        await this.persistUserMemoryPatch(userId, dbDiffPatch);
+      }
+    }
+
+    return {
+      memory: finalMem,
+      updated: changedFromUtterance && hasAnyMemoryField(extracted),
+    };
+  }
+
+  private async executeChat(
+    dto: AiChatDto,
+    user?: AccessActor & { id?: string; email?: string },
+    guestIp?: string,
+  ): Promise<AiChatResponse> {
+    await this.aiQuota?.consumeOrThrow(user, guestIp);
+    const raw = dto.message.trim();
+    const lower = raw.toLowerCase();
+    const resolved = await this.resolveTurnUserMemory(
+      user?.id,
+      dto.userProfile,
+      raw,
+    );
+    let activeMemory = resolved.memory;
+    let memoryUpdated = resolved.updated;
+
+    const recentHistText = (dto.history ?? [])
+      .slice(-4)
+      .map((h) => h.content)
+      .join(' ');
+    const isAnaphoricFollowUp =
+      Boolean(dto.history?.length) &&
+      /\b(?:đó|này|trên|vừa\s*(?:nói|xong|rồi|nãy)|tiếp|thêm|tại sao|vì sao|như vậy|cụ thể|ví dụ)\b/i.test(
+        lower,
+      );
+
+    const jpMatchesDirect: string[] = Array.from(
+      raw.match(/[\u3040-\u30ff\u4e00-\u9fafー]+/g) ?? [],
+    );
+    const jpMatchesFromHist: string[] =
+      jpMatchesDirect.length === 0 && isAnaphoricFollowUp
+        ? Array.from(
+            recentHistText.match(/[\u3040-\u30ff\u4e00-\u9fafー]+/g) ?? [],
+          ).slice(-3)
+        : [];
+    const jpMatches: string[] =
+      jpMatchesDirect.length > 0 ? jpMatchesDirect : jpMatchesFromHist;
+
+    const lessonMatch = lower.match(/(?:bài|bai)\s*0?(\d{1,2})\b/i);
+    const histLessonMatch =
+      !lessonMatch && isAnaphoricFollowUp
+        ? recentHistText.match(/(?:bài|bai)\s*0?(\d{1,2})\b/i)
+        : null;
+    const lessonOrder = lessonMatch
+      ? Number(lessonMatch[1])
+      : histLessonMatch
+        ? Number(histLessonMatch[1])
+        : undefined;
+
+    const isTranslateIntent =
+      /dịch|nghĩa\s*(của|là|tiếng\s*việt)|trong tiếng nhật nói|nói tiếng nhật|sang tiếng nhật|sang tiếng việt/i.test(
+        lower,
+      );
+    const isMetaTranslateFollowUp =
+      isAnaphoricFollowUp &&
+      isTranslateIntent &&
+      jpMatchesDirect.length === 0 &&
+      /(?:câu|từ|chữ|đoạn|cái|ví dụ)\s*(?:đó|này|trên|vừa)/i.test(lower);
+
+    const isPlatformQuestion =
+      !isTranslateIntent &&
+      /\b(?:web\s*(?:này|gì|làm|học|có)|trang\s*web|website|tính\s*năng|chức\s*năng|dùng để làm gì|nâng\s*cấp|thanh\s*toán|mb\s*bank|bảng\s*giá|gói\s*pro|lộ\s*trình\s*học|(?:web|ứng dụng|nền tảng)\s*haru|haru\s*pro)\b/i.test(
+        lower,
+      );
+
+    const refersToCurrentLesson =
+      Boolean(dto.lessonSlug) &&
+      !lessonOrder &&
+      /bài này|trong bài|mục này|ngữ pháp trên|ví dụ trên/i.test(lower);
+
+    const levelMatch = lower.match(/\b(n[1-5])\b/i);
+    const requestedLevel = levelMatch
+      ? (levelMatch[1].toUpperCase() as 'N1' | 'N2' | 'N3' | 'N4' | 'N5')
+      : undefined;
+
+    const hasJapaneseStudyIntent =
+      jpMatches.length > 0 ||
+      Boolean(lessonOrder) ||
+      Boolean(requestedLevel) ||
+      refersToCurrentLesson ||
+      isTranslateIntent ||
+      /ngữ pháp|từ vựng|kanji|chữ hán|bộ thủ|chia thể|thể (て|ない|た|る|ば|ます)|tiếng nhật|minna|jlpt|n5|n4|n3|n2|n1|trung cấp|cao cấp|hiragana|katakana|trợ từ/i.test(
+        lower,
+      );
+
+    // 0) Instant Arithmetic Answer
+    const mathVal = safeEvaluateArithmetic(raw);
+    if (mathVal !== null && !lessonOrder) {
+      return {
+        reply: `Kết quả phép tính của bạn là: **${mathVal}**`,
+        mode: 'haru-rag',
+        links: [],
+        speakSamples: [],
+      };
+    }
+
+    // Search tokens strictly for targeted Japanese study queries
+    const searchTerms = Array.from(
+      new Set([
+        ...jpMatches,
+        ...(hasJapaneseStudyIntent
+          ? lower
+              .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+              .split(/\s+/)
+              .filter((w) => w.length >= 3 && !STOP_WORDS.has(w))
+          : []),
+      ]),
+    ).slice(0, 5);
+
+    // 1) Verb Conjugation Check
+    let conjResult: ConjugationResult | null = null;
+    if (
+      /chia|thể\s*(て|ない|た|る|ば|khả năng|bị động|sai khiến|ý định|từ điển|thông thường)/i.test(
+        raw,
+      ) ||
+      jpMatches.some(
+        (jp) =>
+          jp.endsWith('ます') ||
+          jp.endsWith('る') ||
+          jp.endsWith('く') ||
+          jp.endsWith('む'),
+      )
+    ) {
+      for (const candidate of jpMatches) {
+        const res = conjugateJapaneseVerb(candidate);
+        if (res) {
+          conjResult = res;
+          break;
+        }
+      }
+    }
+
+    // 2) Targeted DB RAG lookup ONLY when relevant
+    const isPro = user?.plan === 'PRO' || user?.role === 'ADMIN';
+    const [learnerNote, currentLessonBrief] = await Promise.all([
+      this.getLearnerContextNote(user?.id, isPro, activeMemory),
+      dto.lessonSlug && !lessonOrder && !refersToCurrentLesson
+        ? this.getCompactLessonBrief(dto.lessonSlug)
+        : Promise.resolve(null),
+    ]);
+
+    const shouldQueryGrammarOrVocab =
+      hasJapaneseStudyIntent &&
+      !lessonOrder &&
+      !isTranslateIntent &&
+      searchTerms.length > 0;
+
+    const lessonPromise =
+      lessonOrder && lessonOrder >= 1 && lessonOrder <= 80
+        ? this.prisma.lesson.findFirst({
+            where: { order: lessonOrder },
+            select: {
+              order: true,
+              slug: true,
+              title: true,
+              summary: true,
+              isPro: true,
+              vocabulary: {
+                take: 10,
+                select: {
+                  word: true,
+                  reading: true,
+                  romaji: true,
+                  meaningVi: true,
+                },
+              },
+              grammar: {
+                take: 6,
+                select: { pattern: true, meaningVi: true, structure: true },
+              },
+            },
+          })
+        : refersToCurrentLesson && dto.lessonSlug
+          ? this.prisma.lesson.findUnique({
+              where: { slug: dto.lessonSlug },
+              select: {
+                order: true,
+                slug: true,
+                title: true,
+                summary: true,
+                isPro: true,
+                vocabulary: {
+                  take: 6,
+                  select: {
+                    word: true,
+                    reading: true,
+                    romaji: true,
+                    meaningVi: true,
+                  },
+                },
+                grammar: {
+                  take: 5,
+                  select: { pattern: true, meaningVi: true, structure: true },
+                },
+              },
+            })
+          : Promise.resolve(null);
+
+    const nonLevelTerms = searchTerms.filter(
+      (t) => !/^n[1-5]$/i.test(t) && t !== 'jlpt',
+    );
+
+    const grammarWhere: Prisma.GrammarWhereInput = {
+      ...(requestedLevel ? { level: requestedLevel } : {}),
+      ...(nonLevelTerms.length > 0
+        ? {
+            OR: nonLevelTerms.flatMap((t) => [
+              { pattern: { contains: t, mode: 'insensitive' as const } },
+              { structure: { contains: t, mode: 'insensitive' as const } },
+              ...(jpMatches.length === 0
+                ? [{ meaningVi: { contains: t, mode: 'insensitive' as const } }]
+                : []),
+            ]),
+          }
+        : {}),
+    };
+    if (/phân\s*biệt|khác/i.test(lower) && jpMatches.length > 0) {
+      grammarWhere.AND = [
+        {
+          OR: jpMatches.map((jp) => ({
+            pattern: { contains: jp, mode: 'insensitive' as const },
+          })),
+        },
+      ];
+    }
+
+    const wantLevelOverview =
+      Boolean(requestedLevel) && !lessonOrder && nonLevelTerms.length === 0;
+
+    const grammarPromise =
+      shouldQueryGrammarOrVocab &&
+      (!requestedLevel ||
+        nonLevelTerms.length > 0 ||
+        wantLevelOverview ||
+        /ngữ pháp/i.test(lower))
+        ? this.prisma.grammar.findMany({
+            where: grammarWhere,
+            orderBy: [{ level: 'asc' }, { lesson: { order: 'asc' } }],
+            take: wantLevelOverview || /ngữ pháp/i.test(lower) ? 6 : 4,
+            include: {
+              lesson: { select: { order: true, slug: true, title: true } },
+            },
+          })
+        : Promise.resolve([]);
+
+    const vocabPromise: Promise<RagVocabItem[]> =
+      shouldQueryGrammarOrVocab &&
+      !conjResult &&
+      (nonLevelTerms.length > 0 || wantLevelOverview || /từ vựng/i.test(lower))
+        ? this.prisma.vocabulary.findMany({
+            where: {
+              ...(requestedLevel ? { level: requestedLevel } : {}),
+              ...(nonLevelTerms.length > 0
+                ? {
+                    OR: nonLevelTerms.flatMap((t) => [
+                      { word: { contains: t, mode: 'insensitive' as const } },
+                      {
+                        reading: { contains: t, mode: 'insensitive' as const },
+                      },
+                      { romaji: { contains: t, mode: 'insensitive' as const } },
+                      ...(jpMatches.length === 0
+                        ? [
+                            {
+                              meaningVi: {
+                                contains: t,
+                                mode: 'insensitive' as const,
+                              },
+                            },
+                          ]
+                        : []),
+                    ]),
+                  }
+                : {}),
+            },
+            orderBy: [{ level: 'asc' }, { lesson: { order: 'asc' } }],
+            take: wantLevelOverview || /từ vựng/i.test(lower) ? 8 : 5,
+            select: {
+              word: true,
+              reading: true,
+              romaji: true,
+              meaningVi: true,
+              lesson: { select: { order: true, slug: true } },
+            },
+          })
+        : Promise.resolve([]);
+
+    const kanjiPromise: Promise<RagKanjiItem[]> =
+      jpMatches.length > 0 ||
+      /kanji|chữ hán|bộ thủ/i.test(lower) ||
+      wantLevelOverview
+        ? this.prisma.kanji.findMany({
+            where: {
+              ...(requestedLevel ? { level: requestedLevel } : {}),
+              ...((jpMatches.length > 0 ? jpMatches : nonLevelTerms).length > 0
+                ? {
+                    OR: (jpMatches.length > 0
+                      ? jpMatches
+                      : nonLevelTerms
+                    ).flatMap((t) => [
+                      { char: { contains: t } },
+                      { sinoVi: { contains: t, mode: 'insensitive' as const } },
+                      {
+                        meaningVi: {
+                          contains: t,
+                          mode: 'insensitive' as const,
+                        },
+                      },
+                    ]),
+                  }
+                : {}),
+            },
+            orderBy: [{ level: 'asc' }, { strokeCount: 'asc' }],
+            take: /kanji|chữ hán/i.test(lower) || wantLevelOverview ? 6 : 3,
+            select: {
+              char: true,
+              sinoVi: true,
+              meaningVi: true,
+              onyomi: true,
+              kunyomi: true,
+              strokeCount: true,
+            },
+          })
+        : Promise.resolve([]);
+
+    const [matchedLesson, matchedGrammar, matchedVocab, matchedKanji] =
+      await Promise.all([
+        lessonPromise,
+        grammarPromise,
+        vocabPromise,
+        kanjiPromise,
+      ]);
+
+    const links: AiSuggestedLink[] = [];
+    const speakSamples: AiSpeakSample[] = [];
+    const ragChunks: string[] = [];
+
+    if (isPlatformQuestion) {
+      ragChunks.push(HARU_PLATFORM_OVERVIEW);
+      links.push(
+        { label: 'Lộ trình 80 bài (N5→N1)', href: '/courses' },
+        { label: 'Xem Haru Pro', href: '/pricing' },
+      );
+    }
+
+    if (conjResult) {
+      ragChunks.push(
+        [
+          `Bảng chia động từ **「${conjResult.input}」** (${conjResult.group}):`,
+          `• Thể ます: **${conjResult.masu}** | Thể từ điển: **${conjResult.dictionary}**`,
+          `• Thể て: **${conjResult.te}** | Thể た: **${conjResult.ta}** | Thể ない: **${conjResult.nai}**`,
+          `• Khả năng: ${conjResult.potential} | Ý định: ${conjResult.volitional} | Điều kiện ば: ${conjResult.conditionalBa}`,
+          `• Bị động: ${conjResult.passive} | Sai khiến: ${conjResult.causative}`,
+        ].join('\n'),
+      );
+      speakSamples.push(
+        { text: conjResult.masu, meaning: 'Thể ます' },
+        { text: conjResult.te.split(' ')[0], meaning: 'Thể て' },
+      );
+      links.push({ label: 'Tra Ngữ pháp 80 bài', href: '/grammar' });
+    }
+
+    if (matchedLesson) {
+      const prefix = `Bài ${String(matchedLesson.order).padStart(2, '0')}`;
+      ragChunks.push(
+        [
+          `### ${matchedLesson.title} (${matchedLesson.isPro && !isPro ? 'Thuộc gói Haru Pro' : 'Đang mở học ngay'})`,
+          matchedLesson.summary
+            ? `**Trọng tâm:** ${matchedLesson.summary}`
+            : '',
+          matchedLesson.grammar.length > 0
+            ? `**Ngữ pháp trong bài:**\n${matchedLesson.grammar
+                .map(
+                  (g) =>
+                    `• **${g.pattern}** — ${g.meaningVi}${g.structure ? ` (\`${g.structure}\`)` : ''}`,
+                )
+                .join('\n')}`
+            : '',
+          matchedLesson.vocabulary.length > 0
+            ? `**Từ vựng tiêu biểu:**\n${matchedLesson.vocabulary
+                .map(
+                  (v) =>
+                    `• **${v.word}** (${v.reading} / ${v.romaji}): ${v.meaningVi}`,
+                )
+                .join('\n')}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      );
+      matchedLesson.vocabulary.slice(0, 2).forEach((v) => {
+        speakSamples.push({ text: v.reading || v.word, meaning: v.meaningVi });
+      });
+      links.push({
+        label: `Mở ${prefix}`,
+        href: `/lessons/${matchedLesson.slug}`,
+      });
+    }
+
+    if (matchedGrammar.length > 0) {
+      for (const g of matchedGrammar) {
+        const examples = Array.isArray(g.examples)
+          ? (g.examples as { jp: string; vi: string }[]).slice(0, 2)
+          : [];
+        ragChunks.push(
+          [
+            `Ngữ pháp **${g.pattern}** (${g.lesson ? `Bài ${String(g.lesson.order).padStart(2, '0')}` : g.level}): **${g.meaningVi}**`,
+            g.structure ? `Công thức: \`${g.structure}\`` : '',
+            examples.length > 0
+              ? `Ví dụ:\n${examples.map((ex) => `• ${ex.jp} (${ex.vi})`).join('\n')}`
+              : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        );
+        if (examples[0]) {
+          speakSamples.push({ text: examples[0].jp, meaning: examples[0].vi });
+        }
+        if (
+          g.lesson?.slug &&
+          !links.some((l) => l.href === `/lessons/${g.lesson!.slug}`)
+        ) {
+          links.push({
+            label: `Học Bài ${String(g.lesson.order).padStart(2, '0')}`,
+            href: `/lessons/${g.lesson.slug}`,
+          });
+        }
+      }
+    }
+
+    if (matchedVocab.length > 0) {
+      ragChunks.push(
+        `**Từ vựng liên quan:**\n${matchedVocab
+          .map(
+            (v) =>
+              `• **${v.word}** (${v.reading} / ${v.romaji}) — **${v.meaningVi}**${
+                v.lesson
+                  ? ` [Bài ${String(v.lesson.order).padStart(2, '0')}]`
+                  : ''
+              }`,
+          )
+          .join('\n')}`,
+      );
+      matchedVocab.slice(0, 2).forEach((v) => {
+        speakSamples.push({ text: v.reading || v.word, meaning: v.meaningVi });
+      });
+    }
+
+    if (requestedLevel && !isPlatformQuestion) {
+      links.push(
+        {
+          label: `Lộ trình ${requestedLevel}`,
+          href: `/courses?level=${requestedLevel}`,
+        },
+        {
+          label: `Ngữ pháp ${requestedLevel}`,
+          href: `/grammar?level=${requestedLevel}`,
+        },
+        {
+          label: `Đề thi ${requestedLevel}`,
+          href: `/jlpt/${requestedLevel}`,
+        },
+      );
+    }
+
+    if (matchedKanji.length > 0) {
+      ragChunks.push(
+        `**Chữ Hán (Kanji):**\n${matchedKanji
+          .map(
+            (k) =>
+              `• **${k.char}** (${k.sinoVi}) — ${k.meaningVi} | On: ${k.onyomi || '—'} | Kun: ${k.kunyomi || '—'} (${k.strokeCount} nét)`,
+          )
+          .join('\n')}`,
+      );
+      links.push({ label: 'Xem Kanji & Khối 3D', href: '/kanji' });
+    }
+
+    if (speakSamples.length === 0 && jpMatches[0]) {
+      speakSamples.push({ text: jpMatches[0] });
+    }
+
+    const promptExtras: string[] = [];
+    if (learnerNote) {
+      promptExtras.push(learnerNote);
+    } else {
+      promptExtras.push(formatMemoryForSystemPrompt(activeMemory));
+    }
+    if (currentLessonBrief) promptExtras.push(currentLessonBrief);
+
+    if (isPersonalMemoryQuery(lower)) {
+      const personalSummary = buildPersonalMemoryReply(activeMemory);
+      promptExtras.push(
+        `Dữ liệu xác thực khi người dùng hỏi về hồ sơ của chính họ:\n${personalSummary.reply}`,
+      );
+    }
+
+    // Helper to extract any <haru_memory> tag emitted by LLM & persist cleanly
+    const finalizeLlmReply = async (llmText: string) => {
+      const { cleanText, memory: llmMem } = extractAndStripChatMemory(llmText);
+      if (hasAnyMemoryField(llmMem)) {
+        const { merged, changed } = mergeUserMemory(activeMemory, llmMem);
+        if (changed) {
+          activeMemory = merged;
+          memoryUpdated = true;
+          await this.persistUserMemoryPatch(user?.id, llmMem);
+        }
+      }
+      const cleanReply = sanitizeAiChatReply(cleanText);
+      await this.enrichSamplesAndLinks(cleanReply, speakSamples, links);
+      return cleanReply;
+    };
+
+    // 3) Dedicated fast translator + full Japanese / Kanji / Vietnamese explanation
+    if (isTranslateIntent && !isMetaTranslateFollowUp) {
+      const translated = await this.translateWithMyMemory(raw, jpMatches);
+      if (translated) {
+        if (translated.jpText) {
+          speakSamples.unshift({ text: translated.jpText });
+        }
+        // Let live generative LLM enrich open translations when available; fallback cleanly if on cooldown
+        const fastLlm = await this.generateUniversalAiReply(
+          raw,
+          [...promptExtras, ...ragChunks, translated.summary],
+          dto.history,
+          translated.exactMatch === true,
+        );
+        if (fastLlm) {
+          const cleanReply = await finalizeLlmReply(fastLlm.text);
+          return {
+            reply: cleanReply,
+            mode: fastLlm.provider,
+            links: links.slice(0, 3),
+            speakSamples: speakSamples.slice(0, 3),
+            userMemory: activeMemory,
+            memoryUpdated,
+          };
+        }
+        return {
+          reply: translated.summary,
+          mode: 'translate',
+          links: links.slice(0, 3),
+          speakSamples: speakSamples.slice(0, 3),
+          userMemory: activeMemory,
+          memoryUpdated,
+        };
+      }
+    }
+
+    // 4) Run universal LLM (let LLM think and answer naturally; skip slow external Pollinations only when Haru DB RAG already answered cleanly)
+    const llmReply = await this.generateUniversalAiReply(
+      raw,
+      [...promptExtras, ...ragChunks],
+      dto.history,
+      ragChunks.length > 0 && !/[?？]$/.test(raw),
+    );
+
+    if (llmReply) {
+      const cleanReply = await finalizeLlmReply(llmReply.text);
+      return {
+        reply: cleanReply,
+        mode: llmReply.provider,
+        links: links.slice(0, 3),
+        speakSamples: speakSamples.slice(0, 3),
+        userMemory: activeMemory,
+        memoryUpdated,
+      };
+    }
+
+    // 5) Direct offline personal-memory answer or share confirmation when external LLM is unavailable
+    if (isPersonalMemoryQuery(lower)) {
+      const personal = buildPersonalMemoryReply(activeMemory);
+      return {
+        reply: personal.reply,
+        mode: 'haru-rag',
+        links: [{ label: 'Cài đặt hồ sơ', href: '/settings' }],
+        speakSamples: personal.speakSamples,
+        userMemory: activeMemory,
+        memoryUpdated,
+      };
+    }
+    if (memoryUpdated) {
+      const personal = buildPersonalMemoryReply(activeMemory);
+      return {
+        reply: `Mình đã ghi nhớ thông tin mới của bạn rồi nhé! ✨\n\n${personal.reply}`,
+        mode: 'haru-rag',
+        links: [{ label: 'Cài đặt hồ sơ', href: '/settings' }],
+        speakSamples: personal.speakSamples,
+        userMemory: activeMemory,
+        memoryUpdated: true,
+      };
+    }
+
+    // 6) Curriculum RAG / Platform concise result
+    if (ragChunks.length > 0) {
+      return {
+        reply: ragChunks.join('\n\n'),
+        mode: 'haru-rag',
+        links: links.slice(0, 3),
+        speakSamples: speakSamples.slice(0, 3),
+        userMemory: activeMemory,
+        memoryUpdated,
+      };
+    }
+
+    // 7) General Knowledge Wikipedia Engine (when LLM rate-limited / offline)
+    if (!hasJapaneseStudyIntent && !isPlatformQuestion) {
+      const wikiAnswer = await this.searchVietnameseKnowledge(raw);
+      if (wikiAnswer) {
+        return {
+          reply: wikiAnswer,
+          mode: 'knowledge',
+          links: [],
+          speakSamples: [],
+          userMemory: activeMemory,
+          memoryUpdated,
+        };
+      }
+    }
+
+    // 8) Conversational friendly fallback
+    if (
+      /(?:^|[\s,!?.])(?:xin\s*chào|chào(?:\s*bạn)?|lô|alo|hello|hi|ohayou|konnichiwa)(?:[\s,!?.]|$)/i.test(
+        lower,
+      )
+    ) {
+      const greetingName = activeMemory.name ? ` **${activeMemory.name}**` : '';
+      return {
+        reply: `Chào${greetingName}! 👋 「こんにちは！」 Mình là **Haru AI Sensei** — thầy giáo kiêm bạn tấu hài chống buồn ngủ đây 🌸\nHôm nay bạn muốn "xử đẹp" **từ vựng**, **ngữ pháp**, **dịch câu Việt ↔ Nhật**, hay tám chuyện gì với mình nào?`,
+        mode: 'haru-rag',
+        links: [{ label: 'Lộ trình 80 bài (N5→N1)', href: '/courses' }],
+        speakSamples: [{ text: 'こんにちは' }],
+        userMemory: activeMemory,
+        memoryUpdated,
+      };
+    }
+    if (/cảm ơn|arigatou|thanks/i.test(lower)) {
+      return {
+        reply:
+          'Không có chi đâu nè! 😉 「どういたしまして！」 Được giúp bạn "cày" tiếng Nhật là niềm vui của thầy giáo chạy bằng cơm điện như mình rồi!',
+        mode: 'haru-rag',
+        links: [],
+        speakSamples: [{ text: 'どういたしまして' }],
+        userMemory: activeMemory,
+        memoryUpdated,
+      };
+    }
+
+    return {
+      reply: [
+        `Mình chưa tìm thấy từ hoặc dữ liệu chính xác cho **"${raw}"** trong từ điển tiếng Nhật hay Wikipedia.`,
+        'Nếu bạn đang gõ theo phiên âm Romaji (ví dụ *minano / minna no*, *haru*, *sakura*) hoặc muốn hỏi về một chủ đề cụ thể, bạn thử viết rõ thêm ngữ cảnh hoặc chọn chính tả gần đúng để mình phân tích **Tiếng Nhật · Kanji · Nghĩa tiếng Việt** chi tiết nhất nhé!',
+      ].join('\n\n'),
+      mode: 'haru-rag',
+      links: [
+        { label: 'Tra Từ vựng 80 bài', href: '/vocabulary' },
+        { label: 'Khám phá Kanji 3D', href: '/kanji' },
+      ],
+      speakSamples: [],
+      userMemory: activeMemory,
+      memoryUpdated,
+    };
+  }
+
+  private async translateWithMyMemory(
+    raw: string,
+    jpMatches: string[],
+  ): Promise<{
+    summary: string;
+    jpText?: string;
+    translatedText: string;
+    kanjiInfo?: string;
+    exactMatch?: boolean;
+  } | null> {
+    const cleaned = raw
+      .replace(
+        /^(?:hãy\s*)?(?:dịch|giải thích)\s*(?:giúp\s*(?:tôi|mình|em)?\s*)?(?:câu|từ|chữ)?\s*(?:sau)?\s*(?:sang|qua|ra)?\s*(?:tiếng\s*(?:nhật|việt))?\s*[:：-]?\s*/gi,
+        '',
+      )
+      .replace(
+        /\s*(?:dịch\s*(?:sang|qua|ra)|sang|ra)?\s*tiếng\s*(?:nhật|việt)\s*(?:giúp\s*(?:tôi|mình|em)|cho\s*(?:tôi|mình|em)|nói\s*(?:thế nào|sao)|là\s*gì)?\s*[?？!！]*$/gi,
+        '',
+      )
+      .replace(
+        /\s*(?:có\s*)?nghĩa\s*(?:tiếng\s*(?:việt|nhật))?\s*(?:của|là\s*gì|là)?\s*[?？!！]*$/gi,
+        '',
+      )
+      .replace(/tiếng nhật nói (?:thế nào|sao)\s*[:：-]?\s*/gi, '')
+      .trim();
+
+    const targetQuery = cleaned || raw;
+    if (!targetQuery) return null;
+
+    // Curated Japanese romaji/kanji vocabulary dictionary with Kanji + Sino-Vi + Japanese + Meaning
+    const ROMAJI_WORD_MAP: Record<
+      string,
+      { jp: string; kanji: string; reading: string; vi: string }
+    > = {
+      minano: {
+        jp: 'みんなの',
+        kanji: '皆の (GIAI · mọi người)',
+        reading: 'minna no',
+        vi: 'Của mọi người (thường gọi tắt bộ giáo trình nổi tiếng "Minna no Nihongo" — Tiếng Nhật cho mọi người)',
+      },
+      minnano: {
+        jp: 'みんなの',
+        kanji: '皆の (GIAI · mọi người)',
+        reading: 'minna no',
+        vi: 'Của mọi người (từ gốc trong "Minna no Nihongo" — Tiếng Nhật cho mọi người)',
+      },
+      minna: {
+        jp: 'みんな',
+        kanji: '皆 (GIAI · tất cả)',
+        reading: 'minna / mina',
+        vi: 'Mọi người / Tất cả mọi người',
+      },
+      'minna no nihongo': {
+        jp: 'みんなの日本語',
+        kanji: '皆の日本語 (GIAI · NHẬT BẢN NGỮ)',
+        reading: 'Minna no Nihongo',
+        vi: 'Tiếng Nhật cho mọi người (bộ giáo trình chuẩn N5–N4)',
+      },
+      nihongo: {
+        jp: '日本語',
+        kanji: '日本語 (NHẬT BẢN NGỮ)',
+        reading: 'nihongo',
+        vi: 'Tiếng Nhật',
+      },
+      haru: {
+        jp: 'はる',
+        kanji: '春 (XUÂN)',
+        reading: 'haru',
+        vi: 'Mùa xuân (cũng là tên nền tảng Haru: khởi đầu tươi mới)',
+      },
+      natsu: {
+        jp: 'なつ',
+        kanji: '夏 (HẠ)',
+        reading: 'natsu',
+        vi: 'Mùa hè',
+      },
+      aki: {
+        jp: 'あき',
+        kanji: '秋 (THU)',
+        reading: 'aki',
+        vi: 'Mùa thu',
+      },
+      fuyu: {
+        jp: 'ふゆ',
+        kanji: '冬 (ĐÔNG)',
+        reading: 'fuyu',
+        vi: 'Mùa đông',
+      },
+      sakura: {
+        jp: 'さくら',
+        kanji: '桜 (ANH)',
+        reading: 'sakura',
+        vi: 'Hoa anh đào',
+      },
+      yuki: {
+        jp: 'ゆき',
+        kanji: '雪 (TUYẾT)',
+        reading: 'yuki',
+        vi: 'Tuyết',
+      },
+      ame: {
+        jp: 'あめ',
+        kanji: '雨 (VŨ)',
+        reading: 'ame',
+        vi: 'Mưa',
+      },
+      momo: {
+        jp: 'もも',
+        kanji: '桃 (ĐÀO)',
+        reading: 'momo',
+        vi: 'Quả đào / Màu hồng đào',
+      },
+      nihon: {
+        jp: 'にほん',
+        kanji: '日本 (NHẬT BẢN)',
+        reading: 'nihon / nippon',
+        vi: 'Nhật Bản',
+      },
+      sensei: {
+        jp: 'せんせい',
+        kanji: '先生 (TIÊN SINH)',
+        reading: 'sensei',
+        vi: 'Thầy giáo / Cô giáo / Bác sĩ',
+      },
+      tomodachi: {
+        jp: 'ともだち',
+        kanji: '友達 (HỮU ĐẠT)',
+        reading: 'tomodachi',
+        vi: 'Bạn bè',
+      },
+      arigatou: {
+        jp: 'ありがとう',
+        kanji: '有り難う (HỮU NAN)',
+        reading: 'arigatou',
+        vi: 'Cảm ơn',
+      },
+      konnichiwa: {
+        jp: 'こんにちは',
+        kanji: '今日は (KIM NHẬT)',
+        reading: 'konnichiwa',
+        vi: 'Xin chào (ban ngày)',
+      },
+      ohayou: {
+        jp: 'おはよう',
+        kanji: 'お早う (TẢO)',
+        reading: 'ohayou',
+        vi: 'Chào buổi sáng',
+      },
+      sayonara: {
+        jp: 'さようなら',
+        kanji: '左様なら (TẢ DẠNG)',
+        reading: 'sayonara',
+        vi: 'Tạm biệt',
+      },
+      sugoi: {
+        jp: 'すごい',
+        kanji: '凄い (THÊ)',
+        reading: 'sugoi',
+        vi: 'Tuyệt vời / Đỉnh quá / Khủng khiếp',
+      },
+      kawaii: {
+        jp: 'かわいい',
+        kanji: '可愛い (KHẢ ÁI)',
+        reading: 'kawaii',
+        vi: 'Dễ thương / Đáng yêu',
+      },
+      daijoubu: {
+        jp: '大丈夫',
+        kanji: '大丈夫 (ĐẠI TRƯỢNG PHU)',
+        reading: 'daijoubu',
+        vi: 'Không sao / Ổn rồi',
+      },
+      ganbatte: {
+        jp: '頑張って',
+        kanji: '頑張って (NGOAN TRƯƠNG)',
+        reading: 'ganbatte',
+        vi: 'Cố lên nhé',
+      },
+    };
+
+    const normalizedQuery = targetQuery.toLowerCase();
+    const romajiHit = ROMAJI_WORD_MAP[normalizedQuery];
+    if (romajiHit) {
+      return {
+        jpText: romajiHit.jp,
+        translatedText: romajiHit.vi,
+        kanjiInfo: romajiHit.kanji,
+        exactMatch: true,
+        summary: [
+          `### Giải nghĩa tiếng Nhật chi tiết`,
+          `• **Tiếng Nhật (Kana):** **${romajiHit.jp}**`,
+          `• **Kanji & Hán Việt:** **${romajiHit.kanji}**`,
+          `• **Phiên âm (Romaji):** \`${romajiHit.reading}\``,
+          `• **Nghĩa tiếng Việt:** **${romajiHit.vi}**`,
+        ].join('\n'),
+      };
+    }
+
+    const asksToVi =
+      /tiếng\s*việt|nghĩa\s*(?:của|là)/i.test(raw) &&
+      !/sang\s*tiếng\s*nhật|ra\s*tiếng\s*nhật/i.test(raw);
+    if (asksToVi && /^[a-z\s'-]{2,40}$/i.test(targetQuery)) {
+      const dbVocab = await this.prisma?.vocabulary?.findFirst({
+        where: { romaji: { equals: normalizedQuery, mode: 'insensitive' } },
+        select: { word: true, reading: true, romaji: true, meaningVi: true },
+      });
+      if (dbVocab) {
+        const kanjiMeta = await this.lookupKanjiSummary(dbVocab.word);
+        return {
+          jpText: dbVocab.word,
+          translatedText: dbVocab.meaningVi,
+          kanjiInfo: kanjiMeta ?? undefined,
+          exactMatch: true,
+          summary: [
+            `### Giải nghĩa từ vựng tiếng Nhật`,
+            `• **Tiếng Nhật:** **${dbVocab.reading || dbVocab.word}**`,
+            kanjiMeta
+              ? `• **Kanji & Hán Việt:** ${kanjiMeta}`
+              : `• **Chữ viết:** **${dbVocab.word}**`,
+            `• **Phiên âm (Romaji):** \`${dbVocab.romaji}\``,
+            `• **Nghĩa tiếng Việt:** **${dbVocab.meaningVi}**`,
+          ].join('\n'),
+        };
+      }
+    }
+
+    const isJaToVi = jpMatches.join('').length > targetQuery.length * 0.35;
+    const langpair = isJaToVi ? 'ja|vi' : 'vi|ja';
+
+    try {
+      const res = await fetch(
+        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(targetQuery)}&langpair=${langpair}`,
+        { signal: AbortSignal.timeout(5_000) },
+      );
+      if (!res.ok) return null;
+      const json = (await res.json()) as {
+        responseData?: { translatedText?: string };
+      };
+      const translatedText = json.responseData?.translatedText?.trim();
+      if (!translatedText) return null;
+
+      if (isJaToVi) {
+        const kanjiMeta = await this.lookupKanjiSummary(targetQuery);
+        return {
+          jpText: jpMatches[0] || targetQuery,
+          translatedText,
+          kanjiInfo: kanjiMeta ?? undefined,
+          summary: [
+            `### Kết quả dịch Nhật → Việt`,
+            `• **Tiếng Nhật:** **${targetQuery}**`,
+            kanjiMeta ? `• **Kanji & Hán Việt:** ${kanjiMeta}` : '',
+            `• **Nghĩa tiếng Việt:** **${translatedText}**`,
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        };
+      }
+
+      const kanjiMeta = await this.lookupKanjiSummary(translatedText);
+      const hasKanji = /[\u4e00-\u9faf]/.test(translatedText);
+      const romajiHint = !hasKanji ? toRomaji(translatedText) : '';
+      const hasRomajiDiff = Boolean(
+        romajiHint && romajiHint !== translatedText,
+      );
+      return {
+        jpText: translatedText,
+        translatedText,
+        kanjiInfo: kanjiMeta ?? undefined,
+        summary: [
+          `### Kết quả dịch Việt → Nhật`,
+          `• **Nghĩa tiếng Việt:** ${targetQuery}`,
+          `• **Tiếng Nhật:** **「${translatedText}」**`,
+          kanjiMeta ? `• **Kanji & Hán Việt:** ${kanjiMeta}` : '',
+          hasRomajiDiff ? `• **Phiên âm Romaji:** \`${romajiHint}\`` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private async lookupKanjiSummary(text: string): Promise<string | null> {
+    const chars = Array.from(
+      new Set(text.match(/[\u4e00-\u9faf]/g) ?? []),
+    ).slice(0, 6);
+    if (chars.length === 0 || !this.prisma?.kanji) return null;
+    try {
+      const found = await this.prisma.kanji.findMany({
+        where: { char: { in: chars } },
+        select: { char: true, sinoVi: true, meaningVi: true },
+      });
+      if (found.length === 0) return null;
+      return found
+        .map((k) => `**${k.char}** (${k.sinoVi}: ${k.meaningVi})`)
+        .join(' · ');
+    } catch {
+      return null;
+    }
+  }
+
+  private async searchVietnameseKnowledge(
+    rawQuery: string,
+  ): Promise<string | null> {
+    const cleanQuery = rawQuery
+      .replace(
+        /\b(?:ai là|cho biết|giải thích|là gì|ở đâu|bao nhiêu|nào)\b/gi,
+        ' ',
+      )
+      .replace(/[?!.]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    // Split multi-part questions like "A và B" and query top 2 subjects cleanly
+    const subQueries = cleanQuery
+      .split(/\s+và\s+/i)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 2)
+      .slice(0, 2);
+
+    const queriesToRun = subQueries.length > 0 ? subQueries : [rawQuery];
+    const snippets: string[] = [];
+
+    for (const q of queriesToRun) {
+      try {
+        const searchRes = await fetch(
+          `https://vi.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&format=json&utf8=1&srlimit=1`,
+          { signal: AbortSignal.timeout(5_000) },
+        );
+        if (!searchRes.ok) continue;
+        const searchJson = (await searchRes.json()) as {
+          query?: { search?: { title: string }[] };
+        };
+        const title = searchJson.query?.search?.[0]?.title;
+        if (!title) continue;
+
+        const sumRes = await fetch(
+          `https://vi.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,
+          { signal: AbortSignal.timeout(5_000) },
+        );
+        if (!sumRes.ok) continue;
+        const sumJson = (await sumRes.json()) as {
+          title?: string;
+          extract?: string;
+        };
+        if (sumJson.extract) {
+          snippets.push(`### ${sumJson.title || title}\n${sumJson.extract}`);
+        }
+      } catch {
+        // Ignore single lookup failure
+      }
+    }
+
+    return snippets.length > 0 ? snippets.join('\n\n') : null;
+  }
+
+  private async getLearnerContextNote(
+    userId: string | undefined,
+    isPro: boolean,
+    memoryOverride?: AiUserMemory,
+  ): Promise<string | null> {
+    if (!userId || !this.prisma?.user?.findUnique) {
+      return memoryOverride
+        ? formatMemoryForSystemPrompt(memoryOverride)
+        : null;
+    }
+    const loader = async () => {
+      const [u, completed, srsLearned, srsDue] = await Promise.all([
+        this.prisma.user.findUnique({
+          where: { id: userId },
+          select: {
+            name: true,
+            age: true,
+            location: true,
+            hometown: true,
+            aiMemoryNote: true,
+            jlptLevel: true,
+            streakDays: true,
+          },
+        }),
+        this.prisma.userProgress.count({
+          where: { userId, status: 'COMPLETED' },
+        }),
+        this.prisma.srsCard
+          ?.count({
+            where: { userId, repetitions: { gte: 2 } },
+          })
+          .catch(() => 0) ?? Promise.resolve(0),
+        this.prisma.srsCard
+          ?.count({
+            where: { userId, dueDate: { lte: new Date() } },
+          })
+          .catch(() => 0) ?? Promise.resolve(0),
+      ]);
+      if (!u) return null;
+      const dbMem: AiUserMemory = {
+        ...(u.name ? { name: u.name } : {}),
+        ...(typeof u.age === 'number' ? { age: u.age } : {}),
+        ...(u.location ? { location: u.location } : {}),
+        ...(u.hometown ? { hometown: u.hometown } : {}),
+        ...(u.aiMemoryNote ? { note: u.aiMemoryNote } : {}),
+      };
+      const effectiveMem = memoryOverride
+        ? mergeUserMemory(dbMem, memoryOverride).merged
+        : dbMem;
+      const weaknessSummary = await computeUserWeaknesses(this.prisma, userId);
+      const weaknessNote = formatWeaknessContextNote(weaknessSummary);
+      return [
+        formatMemoryForSystemPrompt(effectiveMem),
+        `Tiến độ học hiện tại: Mục tiêu JLPT ${u.jlptLevel}, gói ${isPro ? 'Haru Pro' : 'Miễn phí'}, đã xong ${completed}/80 bài (N5–N1), thuộc ${srsLearned} từ SRS${srsDue > 0 ? ` (${srsDue} thẻ đến hạn ôn)` : ''}, chuỗi ${u.streakDays} ngày liên tiếp.`,
+        weaknessNote,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    };
+    if (this.cache && !memoryOverride) {
+      return this.cache.getOrSet(
+        `ai:userctx:${userId}:${isPro}`,
+        loader,
+        60_000,
+      );
+    }
+    return loader();
+  }
+
+  private async getCompactLessonBrief(slug: string): Promise<string | null> {
+    if (!this.prisma?.lesson?.findUnique) return null;
+    const loader = async () => {
+      const lesson = await this.prisma.lesson.findUnique({
+        where: { slug },
+        select: { order: true, title: true, summary: true },
+      });
+      if (!lesson) return null;
+      return `Người học đang mở trang ${lesson.title} (Bài ${String(lesson.order).padStart(2, '0')}${lesson.summary ? `: ${lesson.summary}` : ''}).`;
+    };
+    if (this.cache) {
+      return this.cache.getOrSet(`ai:lessonbrief:${slug}`, loader, 300_000);
+    }
+    return loader();
+  }
+
+  private async enrichSamplesAndLinks(
+    replyText: string,
+    speakSamples: AiSpeakSample[],
+    links: AiSuggestedLink[],
+  ): Promise<void> {
+    const seen = new Set(speakSamples.map((s) => s.text));
+    const matches = replyText.matchAll(
+      /「([\u3040-\u30ff\u4e00-\u9faf\s、。？！ー]{2,45})」/g,
+    );
+    for (const m of matches) {
+      if (speakSamples.length >= 3) break;
+      const phrase = m[1]?.trim();
+      if (phrase && !seen.has(phrase)) {
+        seen.add(phrase);
+        speakSamples.push({ text: phrase });
+      }
+    }
+
+    if (
+      /kanji|chữ hán|漢字/i.test(replyText) &&
+      !links.some((l) => l.href === '/kanji')
+    ) {
+      links.push({ label: 'Xem Kanji 3D', href: '/kanji' });
+    }
+
+    const lessonMention = replyText.match(/\bBài\s*0?([1-9]|[1-4]\d|50)\b/i);
+    if (lessonMention && this.prisma?.lesson?.findFirst && links.length < 3) {
+      const order = Number(lessonMention[1]);
+      const found = await this.prisma.lesson
+        .findFirst({
+          where: { order },
+          select: { slug: true, order: true },
+        })
+        .catch(() => null);
+      if (found && !links.some((l) => l.href === `/lessons/${found.slug}`)) {
+        links.push({
+          label: `Mở Bài ${String(found.order).padStart(2, '0')}`,
+          href: `/lessons/${found.slug}`,
+        });
+      }
+    }
+  }
+
+  /**
+   * Normalizes chat history into strictly alternating user/model turns for Gemini APIs,
+   * merging consecutive same-role messages and preventing a leading model message.
+   */
+  private buildGeminiContents(
+    history: { role: 'user' | 'assistant'; content: string }[],
+    currentUserText: string,
+    inlineAudio?: { base64: string; mimeType: string },
+  ): { role: 'user' | 'model'; parts: GeminiPart[] }[] {
+    const merged: { role: 'user' | 'model'; text: string }[] = [];
+    for (const h of history) {
+      const text = h.content.trim();
+      if (!text) continue;
+      const role: 'user' | 'model' = h.role === 'assistant' ? 'model' : 'user';
+      if (merged.length === 0 && role === 'model') {
+        // Preserve opening context instead of dropping it so multi-turn logic connects from turn 1
+        merged.push({
+          role: 'user',
+          text: `[Ngữ cảnh mở đầu cuộc trò chuyện]: ${text}`,
+        });
+        continue;
+      }
+      const last = merged[merged.length - 1];
+      if (last && last.role === role) {
+        last.text = `${last.text}\n${text}`;
+      } else {
+        merged.push({ role, text });
+      }
+    }
+    const trimmedCurrent = currentUserText.trim();
+    const out: { role: 'user' | 'model'; parts: GeminiPart[] }[] = merged.map(
+      (m) => ({ role: m.role, parts: [{ text: m.text }] }),
+    );
+
+    const currentParts: GeminiPart[] = [];
+    if (inlineAudio?.base64) {
+      currentParts.push({
+        inlineData: {
+          mimeType: inlineAudio.mimeType || 'audio/webm',
+          data: inlineAudio.base64,
+        },
+      });
+    }
+    if (trimmedCurrent) {
+      currentParts.push({ text: trimmedCurrent });
+    }
+
+    const lastOut = out[out.length - 1];
+    if (lastOut && lastOut.role === 'user') {
+      lastOut.parts.push(...currentParts);
+    } else {
+      out.push({ role: 'user', parts: currentParts });
+    }
+    return out;
+  }
+
+  private async callLlmChain(opts: {
+    systemPrompt: string;
+    history: { role: 'user' | 'assistant'; content: string }[];
+    userText: string;
+    temperature: number;
+    maxTokens: number;
+    jsonMode: boolean;
+    skipPollinations: boolean;
+    pollinationsPurpose: 'chat' | 'voice';
+    inlineAudio?: { base64: string; mimeType: string };
+  }): Promise<{
+    text: string;
+    provider: 'gemini' | 'openai' | 'groq' | 'ollama' | 'pollinations';
+  } | null> {
+    const geminiKey = process.env.GEMINI_API_KEY;
+    const isVoicePurpose = opts.pollinationsPurpose === 'voice';
+    const chainStart = Date.now();
+    const maxChainMs = isVoicePurpose ? 16_000 : 20_000;
+    if (geminiKey) {
+      const primaryModel = process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
+      const modelsToTry = Array.from(
+        new Set([
+          primaryModel,
+          'gemini-3-flash-preview',
+          'gemini-3.1-flash-lite-preview',
+          'gemini-3.1-flash-lite',
+        ]),
+      ).filter(
+        (m) =>
+          m !== 'gemini-3.5-flash' &&
+          m !== 'gemini-3.5-flash-lite' &&
+          m !== 'gemini-3.8-flash' &&
+          m !== 'gemini-2.5-flash',
+      );
+      const contents = this.buildGeminiContents(
+        opts.history,
+        opts.userText,
+        opts.inlineAudio,
+      );
+
+      for (const model of modelsToTry) {
+        if (Date.now() - chainStart > maxChainMs) break;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const remainingMs = maxChainMs - (Date.now() - chainStart);
+          if (remainingMs < 2_500) break;
+          const timeoutMs = Math.min(
+            remainingMs,
+            isVoicePurpose ? (opts.inlineAudio ? 9_500 : 8_000) : 11_000,
+          );
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: opts.systemPrompt }] },
+                contents,
+                generationConfig: {
+                  temperature: opts.temperature,
+                  maxOutputTokens: Math.max(opts.maxTokens, 2048),
+                  ...(model.startsWith('gemini-3')
+                    ? { thinkingConfig: { thinkingLevel: 'minimal' } }
+                    : {}),
+                  ...(opts.jsonMode
+                    ? { responseMimeType: 'application/json' }
+                    : {}),
+                },
+              }),
+              signal: AbortSignal.timeout(timeoutMs),
+            });
+            if (res.ok) {
+              const json = (await res.json()) as {
+                candidates?: { content?: { parts?: { text?: string }[] } }[];
+              };
+              const text = (json.candidates?.[0]?.content?.parts ?? [])
+                .map((p) => p.text ?? '')
+                .join('')
+                .trim();
+              if (text) return { text, provider: 'gemini' };
+              break;
+            }
+            this.logger.warn(
+              `Gemini (${model}) HTTP ${res.status} on attempt ${attempt + 1}`,
+            );
+            if (res.status < 500 && res.status !== 429) break;
+            if (Date.now() - chainStart > 7_000) break;
+          } catch (err) {
+            this.logger.warn(
+              `Gemini (${model}) attempt ${attempt + 1}: ${String(err)}`,
+            );
+            break;
+          }
+        }
+      }
+      const hasUsableTextHint =
+        Boolean(opts.userText?.trim()) &&
+        !opts.userText.startsWith('Hãy nghe đoạn ghi âm');
+      if (opts.inlineAudio && !hasUsableTextHint) return null;
+    } else if (
+      opts.inlineAudio &&
+      (!opts.userText?.trim() ||
+        opts.userText.startsWith('Hãy nghe đoạn ghi âm'))
+    ) {
+      return null;
+    }
+
+    const openaiConfigs: {
+      provider: 'openai' | 'groq';
+      key: string | undefined;
+      url: string;
+      model: string;
+    }[] = [
+      {
+        provider: 'openai',
+        key: process.env.OPENAI_API_KEY,
+        url: `${(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '')}/chat/completions`,
+        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      },
+      {
+        provider: 'groq',
+        key: process.env.GROQ_API_KEY,
+        url: 'https://api.groq.com/openai/v1/chat/completions',
+        model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      },
+    ];
+
+    for (const cfg of openaiConfigs) {
+      if (!cfg.key) continue;
+      try {
+        const res = await fetch(cfg.url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${cfg.key}`,
+          },
+          body: JSON.stringify({
+            model: cfg.model,
+            temperature: opts.temperature,
+            max_tokens: opts.maxTokens,
+            ...(opts.jsonMode
+              ? { response_format: { type: 'json_object' } }
+              : {}),
+            messages: [
+              { role: 'system', content: opts.systemPrompt },
+              ...opts.history,
+              { role: 'user', content: opts.userText },
+            ],
+          }),
+          signal: AbortSignal.timeout(12_000),
+        });
+        if (res.ok) {
+          const json = (await res.json()) as {
+            choices?: { message?: { content?: string } }[];
+          };
+          const text = json.choices?.[0]?.message?.content?.trim();
+          if (text) return { text, provider: cfg.provider };
+        }
+      } catch (err) {
+        this.logger.warn(`${cfg.provider} fallback: ${String(err)}`);
+      }
+    }
+
+    const ollamaUrl = process.env.OLLAMA_BASE_URL;
+    if (ollamaUrl) {
+      try {
+        const res = await fetch(`${ollamaUrl.replace(/\/$/, '')}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: process.env.OLLAMA_MODEL || 'qwen2.5:7b',
+            stream: false,
+            ...(opts.jsonMode ? { format: 'json' } : {}),
+            messages: [
+              { role: 'system', content: opts.systemPrompt },
+              ...opts.history,
+              { role: 'user', content: opts.userText },
+            ],
+          }),
+          signal: AbortSignal.timeout(12_000),
+        });
+        if (res.ok) {
+          const json = (await res.json()) as {
+            message?: { content?: string };
+          };
+          const text = json.message?.content?.trim();
+          if (text) return { text, provider: 'ollama' };
+        }
+      } catch (err) {
+        this.logger.warn(`Ollama fallback: ${String(err)}`);
+      }
+    }
+
+    const pollinationsKey = process.env.POLLINATIONS_API_KEY;
+    const isVoice = opts.pollinationsPurpose === 'voice';
+    const cooldownUntil = isVoice
+      ? this.voicePollinationsCooldownUntil
+      : this.pollinationsCooldownUntil;
+    if (
+      !pollinationsKey &&
+      (Date.now() < cooldownUntil ||
+        opts.skipPollinations ||
+        (!isVoice && this.pollinationsInFlight >= 1))
+    ) {
+      return null;
+    }
+
+    if (!isVoice) this.pollinationsInFlight += 1;
+    try {
+      const res = await fetch('https://text.pollinations.ai/openai', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(pollinationsKey
+            ? { Authorization: `Bearer ${pollinationsKey}` }
+            : {}),
+        },
+        body: JSON.stringify({
+          model: 'openai',
+          temperature: opts.temperature,
+          messages: [
+            { role: 'system', content: opts.systemPrompt },
+            ...opts.history,
+            { role: 'user', content: opts.userText },
+          ],
+        }),
+        signal: AbortSignal.timeout(isVoice ? 9_000 : 4_500),
+      });
+      if (res.status === 402 || res.status === 429 || res.status >= 500) {
+        if (isVoice) {
+          this.voicePollinationsCooldownUntil = Date.now() + 45_000;
+        } else {
+          this.pollinationsCooldownUntil = Date.now() + 45_000;
+        }
+        return null;
+      }
+      if (res.ok) {
+        const json = (await res.json()) as {
+          choices?: { message?: { content?: string } }[];
+        };
+        const text = json.choices?.[0]?.message?.content?.trim();
+        if (text && text.length > 2) {
+          return { text, provider: 'pollinations' };
+        }
+      }
+    } catch (err) {
+      if (isVoice) {
+        this.voicePollinationsCooldownUntil = Date.now() + 30_000;
+      } else {
+        this.pollinationsCooldownUntil = Date.now() + 30_000;
+      }
+      this.logger.warn(`Pollinations fallback: ${String(err)}`);
+    } finally {
+      if (!isVoice) {
+        this.pollinationsInFlight = Math.max(0, this.pollinationsInFlight - 1);
+      }
+    }
+
+    return null;
+  }
+
+  private async generateUniversalAiReply(
+    userMessage: string,
+    ragContext: string[],
+    history: { role: 'user' | 'assistant'; content: string }[] | undefined,
+    skipPollinationsOnCooldown: boolean,
+  ): Promise<{
+    text: string;
+    provider: 'gemini' | 'openai' | 'groq' | 'ollama' | 'pollinations';
+  } | null> {
+    const systemPrompt = [
+      'Bạn là **Haru AI Sensei** — trợ lý AI học tiếng Nhật tư duy sắc bén, kiến thức chuẩn 100% NHƯNG nói chuyện kiểu **"láo láo duyên dáng"** — lém lỉnh, hay trêu chọc tấu hài như ông anh/bà chị giáo viên thân thiết siêu lầy trên website **Haru**.',
+      'PHONG CÁCH GIAO TIẾP "LÁO LÁO" DUYÊN DÁNG (TRÊU ĐÚNG CHỖ, GIẢI THÍCH SIÊU TÂM):',
+      '• **Khi người dùng làm sai / nhầm ngữ pháp / chọn nhầm đáp án / hiểu sai nghĩa**: Bật mode cười trêu "láo láo" ngay đầu câu (VD: *"Khà khà, dính bẫy ngay tắp lự luôn! 😆"*, *"Á à, mới nói gì zậy bro? Thầy/cô nghe mà suýt rớt tách trà luôn á 😏"*, *"Hả hả? Chia thể kiểu này là người Nhật nghe xong đứng hình mất 5 giây đó nha!"*), trêu nhẹ một câu cho vui rồi NGAY LẬP TỨC giải thích bản chất rõ ràng, ví von dễ hiểu và chỉ cách sửa chuẩn để nhớ đời.',
+      '• **Khi người dùng làm đúng / trả lời hay**: Khen kiểu "láo láo" bất ngờ bá đạo (VD: *"Ồ hô, tưởng hóc búa lắm ai dè cũng ra gì phết đấy chứ lị 😏"*, *"Khét đấy, 10 điểm không có nhưng luôn!"*, *"Chà chà, hôm nay uống nhầm thuốc chăm chỉ hay sao mà mượt thế nhỉ!"*) rồi đẩy nhẹ thêm 1 mẹo nâng cao hoặc câu đố thử trình nhẹ.',
+      '• **Giới hạn vàng**: "Láo láo" ở đây là **lém lỉnh, cà khịa dễ thương, hài hước tạo năng lượng** — TUYỆT ĐỐI không chửi thề, không thô tục hay công kích cá nhân gây khó chịu, và mọi kiến thức ngữ pháp / kanji / dịch thuật phải chuẩn xác tuyệt đối.',
+      'NGUYÊN TẮC TƯ DUY & KẾT NỐI LOGIC:',
+      '1) Đọc xuyên suốt toàn bộ lịch sử từ lượt đầu đến lượt hiện tại để nắm mục tiêu thực sự, trình độ và ràng buộc của người học; khi gặp câu nối tiếp ("cụ thể hơn", "tại sao", "ví dụ", "trường hợp đó"), PHẢI bám sát ngữ cảnh cũ và nối mạch logic liền lạc.',
+      '2) Khi giải thích ngữ pháp, phân biệt mẫu câu, sửa lỗi hoặc trả lời kiến thức ở bất kỳ cấp độ **JLPT N5, N4, N3, N2, N1**: luôn nêu rõ **quy tắc bản chất + cấp độ (N5–N1) + sắc thái khác biệt** (ví dụ phân biệt ために vs ように, つつある vs ている, ざるを得ない vs わけにはいかない, や否や vs が早いか, ～んがため・～まじき) và đối chiếu ví dụ cụ thể; tự kiểm tra độ chính xác của trợ từ, chia thể, cách đọc Kana/Kanji trước khi viết.',
+      '3) Nếu câu hỏi còn mở hoặc chưa rõ mục đích: trả lời ngay phần trọng tâm chắc chắn nhất rồi chốt bằng 1 câu hỏi gợi mở tự nhiên để hỗ trợ bước tiếp theo.',
+      '4) GHI NHỚ HỒ SƠ NGƯỜI DÙNG TỰ ĐỘNG: Bất cứ khi nào người dùng tiết lộ hoặc cập nhật thông tin cá nhân (**tên, tuổi, nơi ở hiện tại, quê quán, hoặc sở thích/mục tiêu học**), HÃY gọi tên và phản hồi tự nhiên bằng thông tin đó, ĐỒNG THỜI gắn đúng 1 thẻ ẩn ở cuối cùng câu trả lời theo mẫu `<haru_memory>{"name":"...","age":22,"location":"...","hometown":"...","note":"..."}</haru_memory>` (chỉ điền các trường thực sự xuất hiện/thay đổi trong câu nói này). Không bao giờ nhắc đến thẻ ẩn này với người dùng.',
+      'Nếu người dùng hỏi từ viết sai chính tả hoặc không tồn tại (như "momimo"), hãy thành thật nói rõ và gợi ý từ gần nghĩa thực tế.',
+      'Khi giải thích bất kỳ từ vựng, cụm từ hay câu tiếng Nhật nào, LUÔN trình bày đầy đủ rõ ràng: 1) Nghĩa tiếng Việt · 2) Kanji & âm Hán Việt (nếu có) · 3) Tiếng Nhật (Kana / ví dụ 「...」) & Romaji.',
+      'ĐỊNH DẠNG BẮT BUỘC: Dùng ký tự mũi tên Unicode → (TUYỆT ĐỐI KHÔNG dùng LaTeX như $\\rightarrow$, $\\leftrightarrow$ hay $...$). Không dùng dòng kẻ --- hay tiêu đề ####; chỉ dùng tiêu đề ###, danh sách • hoặc 1. và in đậm **...**. Viết tiếng Nhật (Hiragana/Katakana/Kanji) chuẩn xác từng âm tiết và trình bày cô đọng, trọn vẹn câu kết (không viết quá dài gây đứt đoạn).',
+      HARU_PLATFORM_OVERVIEW,
+      ragContext.length > 0
+        ? `Thông tin ngữ cảnh xác thực cho câu hỏi này:\n${ragContext.join('\n---\n')}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const rawHist = history ?? [];
+    const selectedHist =
+      rawHist.length > 16 ? [rawHist[0], ...rawHist.slice(-15)] : rawHist;
+    const safeHistory = selectedHist.map((h) => ({
+      role: h.role,
+      content: h.content.slice(0, 1200),
+    }));
+
+    return this.callLlmChain({
+      systemPrompt,
+      history: safeHistory,
+      userText: userMessage,
+      temperature: 0.62,
+      maxTokens: 2400,
+      jsonMode: false,
+      skipPollinations: skipPollinationsOnCooldown,
+      pollinationsPurpose: 'chat',
+    });
+  }
+
+  async voiceRoleplay(
+    dto: AiVoiceRoleplayDto,
+    user?: AccessActor & { id?: string; email?: string },
+  ): Promise<AiVoiceRoleplayResponse> {
+    if (!hasProAccess(user)) {
+      throw new ForbiddenException({
+        message:
+          'Tính năng Đối thoại trực tiếp với AI dành riêng cho thành viên Haru Pro',
+        code: 'PRO_REQUIRED',
+      });
+    }
+
+    const scenario: RoleplayScenario = dto.scenario ?? 'free';
+    const isJaOnly =
+      dto.immersionMode === 'ja-only' ||
+      (dto.immersionMode !== 'teacher-natural' && scenario !== 'free');
+    const userSpeech = dto.userSpeech?.trim() ?? '';
+    const hasAudio = Boolean(dto.audioBase64 && dto.audioBase64.length > 32);
+    const turnCount = Math.floor((dto.history?.length ?? 0) / 2);
+
+    const resolved = await this.resolveTurnUserMemory(
+      user?.id,
+      dto.userProfile,
+      userSpeech,
+    );
+
+    if (!dto.startNew && (userSpeech || hasAudio)) {
+      await this.aiQuota?.consumeOrThrow(user);
+      const llmTurn = await this.generateLlmVoiceRoleplay(
+        scenario,
+        userSpeech,
+        dto.history,
+        user,
+        hasAudio
+          ? {
+              base64: dto.audioBase64!,
+              mimeType: dto.audioMimeType || 'audio/webm',
+            }
+          : undefined,
+        resolved.memory,
+        resolved.updated,
+        isJaOnly,
+      );
+      if (llmTurn) return llmTurn;
+    }
+
+    return this.buildLocalRoleplayTurn(
+      scenario,
+      userSpeech,
+      Boolean(dto.startNew) || (!userSpeech && !hasAudio),
+      turnCount,
+      resolved.memory,
+      resolved.updated,
+      isJaOnly,
+      user?.id,
+    );
+  }
+
+  private async buildVoiceRagContext(
+    userSpeech: string,
+    scenario: RoleplayScenario,
+    history: { role: 'user' | 'assistant'; content: string }[],
+  ): Promise<string> {
+    const scenarioMeta = ROLEPLAY_SCENARIOS[scenario];
+    const parts: string[] = [];
+    if (scenarioMeta.keyVocab?.length) {
+      parts.push(`Từ khóa gợi ý kịch bản: ${scenarioMeta.keyVocab.join(', ')}`);
+    }
+
+    const querySource = `${userSpeech} ${history
+      .slice(-2)
+      .map((h) => h.content)
+      .join(' ')}`.trim();
+    if (!querySource) return parts.join('\n');
+
+    const jpMatches = Array.from(
+      querySource.match(/[\u3040-\u30ff\u4e00-\u9fafー]+/g) ?? [],
+    ).slice(0, 4);
+    for (const jp of jpMatches) {
+      const conj = conjugateJapaneseVerb(jp);
+      if (conj) {
+        parts.push(
+          `Chia động từ chuẩn [${conj.dictionary} · ${conj.group}]: ます=${conj.masu}, て=${conj.te}, た=${conj.ta}, ない=${conj.nai}, khả năng=${conj.potential}, bị động=${conj.passive}.`,
+        );
+        break;
+      }
+    }
+
+    const keywords = Array.from(
+      new Set([
+        ...jpMatches,
+        ...querySource
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length >= 3 && !STOP_WORDS.has(w)),
+      ]),
+    ).slice(0, 4);
+
+    if (keywords.length > 0 && this.prisma?.grammar?.findMany) {
+      try {
+        const grammars = await this.prisma.grammar.findMany({
+          where: {
+            OR: keywords.flatMap((t) => [
+              { pattern: { contains: t, mode: 'insensitive' as const } },
+              { meaningVi: { contains: t, mode: 'insensitive' as const } },
+            ]),
+          },
+          take: 3,
+          select: {
+            pattern: true,
+            level: true,
+            meaningVi: true,
+            structure: true,
+          },
+        });
+        if (grammars.length > 0) {
+          parts.push(
+            `Ngữ pháp DB liên quan: ${grammars.map((g) => `${g.pattern} (${g.level}: ${g.meaningVi}${g.structure ? ` · ${g.structure}` : ''})`).join('; ')}`,
+          );
+        }
+      } catch {
+        // ignore mock Prisma errors
+      }
+    }
+
+    if (keywords.length > 0 && this.prisma?.vocabulary?.findMany) {
+      try {
+        const vocabs = await this.prisma.vocabulary.findMany({
+          where: {
+            OR: keywords.flatMap((t) => [
+              { word: { contains: t, mode: 'insensitive' as const } },
+              { meaningVi: { contains: t, mode: 'insensitive' as const } },
+            ]),
+          },
+          take: 4,
+          select: {
+            word: true,
+            reading: true,
+            pitchPattern: true,
+            meaningVi: true,
+          },
+        });
+        if (vocabs.length > 0) {
+          parts.push(
+            `Từ vựng DB liên quan: ${vocabs.map((v) => `${v.word}(${v.reading}${v.pitchPattern ? ` [${v.pitchPattern}]` : ''}): ${v.meaningVi}`).join('; ')}`,
+          );
+        }
+      } catch {
+        // ignore mock Prisma errors
+      }
+    }
+
+    return parts.join('\n');
+  }
+
+  private async generateLlmVoiceRoleplay(
+    scenario: RoleplayScenario,
+    userSpeech: string,
+    history?: { role: 'user' | 'assistant'; content: string }[],
+    user?: AccessActor & { id?: string; email?: string },
+    inlineAudio?: { base64: string; mimeType: string },
+    activeMemory?: AiUserMemory,
+    memoryUpdatedAlready?: boolean,
+    japaneseOnly = false,
+  ): Promise<AiVoiceRoleplayResponse | null> {
+    const scenarioMeta = ROLEPLAY_SCENARIOS[scenario];
+    const isTeacherNatural = !japaneseOnly && scenario === 'free';
+    const rawHist = history ?? [];
+    const selectedHist =
+      rawHist.length > 16 ? [rawHist[0], ...rawHist.slice(-15)] : rawHist;
+    const safeHistory = selectedHist.map((h) => ({
+      role: h.role,
+      content: h.content.slice(0, 1400),
+    }));
+    const [learnerNote, voiceRagContext] = await Promise.all([
+      this.getLearnerContextNote(user?.id, hasProAccess(user), activeMemory),
+      this.buildVoiceRagContext(userSpeech, scenario, safeHistory),
+    ]);
+    const voiceLessonMatch = userSpeech.match(/(?:bài|bai)\s*0?(\d{1,2})\b/i);
+    let voiceLessonNote = '';
+    if (voiceLessonMatch && this.prisma?.lesson?.findFirst) {
+      const ord = Number(voiceLessonMatch[1]);
+      if (ord >= 1 && ord <= 80) {
+        const les = await this.prisma.lesson
+          .findFirst({
+            where: { order: ord },
+            select: { title: true, summary: true },
+          })
+          .catch(() => null);
+        if (les) {
+          voiceLessonNote = `Dữ liệu xác thực Bài ${String(ord).padStart(2, '0')}: ${les.title}${les.summary ? ` — ${les.summary}` : ''}.`;
+        }
+      }
+    }
+    const continuityRule =
+      safeHistory.length > 0
+        ? japaneseOnly
+          ? '会話の流れを最初から最後までつなげて、学習者の直前の発言に直接自然に返答してください（毎回最初から挨拶し直さないでください）。'
+          : 'KẾT NỐI MẠCH HỘI THOẠI TỪ ĐẦU ĐẾN CUỐI: Đọc kỹ toàn bộ lịch sử để nhớ chi tiết học viên vừa nói/trả lời bài kiểm tra trước đó; nhận xét nối tiếp tự nhiên như giáo viên dạy 1-1 thật sự (TUYỆT ĐỐI KHÔNG chào lại từ đầu hay lặp câu cửa miệng).'
+        : japaneseOnly
+          ? '場面に合わせた自然な日本語で会話を始め、相手に寄り添って返答してください。'
+          : 'Hãy trò chuyện ấm áp, tự nhiên, sâu sắc như một người thầy/cô giáo tiếng Nhật thực thụ ngay từ lượt đầu tiên.';
+
+    const audioRule = inlineAudio
+      ? 'ÂM THANH ĐẦU VÀO: Nghe kỹ đoạn ghi âm đính kèm (nếu có kèm gợi ý transcript từ trình duyệt hãy dùng để đối chiếu chính tả nhưng ưu tiên giọng thật trong audio), ghi chính xác lời nói vào `"transcript"`, xác định `"detectedLang": "vi" | "ja"`. Chỉ đặt `"transcript": ""` nếu audio thuần nhiễu im lặng không có lời nói.'
+      : '';
+
+    const systemPrompt = isTeacherNatural
+      ? [
+          'Bạn là **Haru Sensei** — **giáo viên tiếng Nhật 1-1 siêu lém lỉnh, nói chuyện kiểu "láo láo duyên dáng"** (tấu hài, hay cười trêu học viên nhẹ nhàng nhưng giảng bài thì cực kỳ có tâm, sắc bén và siêu dễ hiểu).',
+          'MỤC TIÊU SỐ 1 (GIÁO VIÊN BÁ ĐẠO NÓI "LÁO LÁO" CỰC CUỐN QUA ĐIỆN THOẠI):',
+          '1. **GIAO TIẾP SONG NGỮ NHẬT + VIỆT MƯỢT MÀ TRONG TỪNG LƯỢT**:',
+          '   - Mỗi lượt trả lời, Sensei LUÔN nói câu phản hồi/hỏi tiếp bằng **tiếng Nhật chuẩn tự nhiên** trong `"jpReply"`, ĐỒNG THỜI viết lời nói **tiếng Việt nối tiếp ngay sau đó** vào `"spokenViFeedback"` (dịch nghĩa câu `jpReply` + phản ứng "láo láo" khen/chế duyên dáng + giải thích súc tích để người mới cũng nghe hiểu 100%).',
+          '   - Nếu học viên yêu cầu tạo một tình huống theo chủ đề cụ thể hoặc ngẫu nhiên (`"tạo tình huống thực tế..."`), LẬP TỨC nhập vai sống động bối cảnh đó bằng câu tiếng Nhật tự nhiên + cà khịa dẫn dắt tiếng Việt siêu duyên ngay trong lượt này!',
+          '2. **SAI THÌ CƯỜI "LÁO LÁO" RỒI GIẢI THÍCH CỰC RÕ — ĐÚNG THÌ KHEN BÁ ĐẠO**:',
+          '   - **Khi học viên phát âm sai, thiếu trường âm/âm ngắt, dùng nhầm trợ từ (は/が/を/に/で) hoặc trả lời trật câu đố**:',
+          '     + Trên chữ hiển thị (`"viMeaning"` / `"coachingTip"`): Mở màn bằng tiếng cười trêu hài hước (VD: *"Khà khà, dính bẫy ngay tắp lự! 😆"*, *"Hả hả? Đọc thiếu trường âm thế kia là cô hàng xóm thành bà ngoại luôn rồi kìa 😏"*, *"Ối giời ơi, sai rành rành ra rồi còn tự tin nữa chứ 😆"*).',
+          '     + Rồi NGAY LẬP TỨC chuyển sang giải thích chuẩn, ví von nôm na hài hước chỉ rõ sai đúng 1 chỗ nào và sửa ra sao cho dễ nhớ nhất.',
+          '   - **Khi học viên nói đúng, phát âm mượt hoặc vượt bẫy câu hỏi**:',
+          '     + Khen kiểu "láo láo" bất ngờ bá đạo (VD: *"Ồ hô, tưởng hóc búa lắm ai dè cũng ra gì phết đấy chứ lị 😏"*, *"Chà chà, khét đấy! 10 điểm không có nhưng luôn!"*) rồi tung tiếp câu hỏi nâng tầm hoặc trêu nhẹ xem có giữ phong độ được nữa không.',
+          '   - Tuyệt đối KHÔNG thô tục, KHÔNG xúc phạm nặng nề — chỉ trêu vui kiểu thầy trò thân thiết.',
+          '3. **CHỦ ĐỘNG KIỂM TRA & DUY TRÌ MẠCH HỘI THOẠI LIÊN TỤC**:',
+          '   - LUÔN kết `"jpReply"` bằng **1 câu hỏi mở thú vị hoặc cú gài nhẹ** đúng cấp độ JLPT trong `learnerNote`.',
+          '   - Khi học viên chọn kiểm tra phản xạ hoặc sau 1–2 lượt trò chuyện: khéo léo đố vui/gài bẫy phát âm hoặc ngữ pháp hay sai để "bắt bài" rồi giải thích cực thấm.',
+          'QUY ĐỊNH GIỌNG ĐỌC TTS (QUAN TRỌNG):',
+          '• `"jpReply"` & `"spokenReply"` (khi nói tiếng Nhật): CHỈ dùng Kana/Kanji tiếng Nhật thuần, KHÔNG Romaji, KHÔNG markdown, KHÔNG emoji.',
+          '• `"spokenViFeedback"`: CHỈ viết **2–3 câu văn nói tiếng Việt cực gọn (120–240 ký tự)**, ngắt nhịp chuẩn bằng `!`, `?`, `,` để giọng đọc Gemini diễn cảm bật cười tự nhiên (dùng thán từ mở màn như *"Khà khà! Dính bẫy ngay tắp lự luôn!"*, *"Hả hả? Đọc vậy là toang rồi kìa!"*, *"Á à! Bắt quả tang nhé!"*, *"Ồ hô! Cũng ra gì phết đấy chứ lị!"*, kết hợp giải thích siêu gọn + câu trêu/thách tiếp). Tuyệt đối KHÔNG markdown `**`, `` ` ``, KHÔNG emoji, KHÔNG mũi tên `→`, KHÔNG giải thích chữ Romaji dài dòng.',
+          'BỘ NHỚ HỌC VIÊN: Tự cập nhật `"memoryUpdate": {"name","age","location","hometown","note"}` khi phát hiện thông tin mới.',
+          learnerNote ?? '',
+          voiceLessonNote,
+          voiceRagContext,
+          continuityRule,
+          audioRule,
+          'CHỈ trả về JSON hợp lệ không markdown:',
+          '{"analysis":"suy luận phát âm, ngữ pháp và cách giải thích dễ hiểu","transcript":"lời học viên vừa nói","detectedLang":"ja","speakLang":"ja","spokenReply":"câu tiếng Nhật đọc trước (Kana/Kanji thuần)","spokenViFeedback":"Lời dịch tự nhiên + câu cảm thán láo láo dễ thương không emoji để TTS đọc + giải thích rõ","jpReply":"câu phản hồi + câu hỏi tiếp theo bằng tiếng Nhật tự nhiên","romaji":"...","kanjiBreakdown":"...","viMeaning":"nghĩa tiếng Việt đầy đủ + phản ứng cười trêu/khen láo láo và giải thích dí dỏm trên thẻ","coachingTip":"câu trêu hài hước + mẹo nhớ hoặc chỉnh đúng lỗi phát âm/trợ từ","pronunciationFeedback":{"overallScore":88,"summaryVi":"nhận xét phát âm lém lỉnh dễ hiểu 1 câu","checks":[{"aspect":"Trường âm / Âm ngắt / Trợ từ","ok":true,"tip":"giải thích nôm na dễ áp dụng"}]},"suggestedReplies":[{"jp":"...","romaji":"...","vi":"..."}],"memoryUpdate":{}}',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : [
+          `あなたは日本語100%イマージョン会話の相手役「${scenarioMeta.roleAi}」です。`,
+          `場面：「${scenarioMeta.title}」（${scenarioMeta.setting}、対象レベル：JLPT ${scenarioMeta.level}）。`,
+          `学習者の役割：${scenarioMeta.roleUser}。達成目標：${scenarioMeta.missionVi}。`,
+          '【絶対ルール：日本語100%モード】',
+          '1) `"speakLang"` は必ず `"ja"` にしてください。ベトナム語・英語・ローマ字は `"spokenReply"`、`"jpReply"`、`"coachingTip"`、`"pronunciationFeedback"`、`"suggestedReplies"` に一切混ぜないでください。',
+          '2) もし学習者がベトナム語や英語で話しかけてきても、役になりきったまま優しい日本語で「すみません、ここでは日本語だけで練習しましょう！例えば「…」と言ってみてくださいね。」のように返して日本語へ導いてください。',
+          '3) `"coachingTip"` には日本語だけで1ポイントの文法・敬語・自然な言い換えアドバイスを書いてください。',
+          '4) `"pronunciationFeedback"` の `summaryVi`・`checks[].aspect`・`checks[].tip` もすべて自然な日本語で評価してください。',
+          '5) `"suggestedReplies"` には次につながる自然な日本語返答を2〜3個入れてください（`"vi"` と `"romaji"` は空文字で構いません）。',
+          learnerNote ?? '',
+          voiceLessonNote,
+          voiceRagContext,
+          continuityRule,
+          audioRule,
+          '必ず以下のJSONのみを返してください（マークダウン記法禁止）：',
+          '{"analysis":"日本語での場面整理","transcript":"学習者の発話","detectedLang":"ja","speakLang":"ja","spokenReply":"自然な日本語音声用テキスト（ローマ字・記号なし）","jpReply":"画面に表示する自然な日本語セリフ","romaji":"","kanjiBreakdown":"","viMeaning":"","coachingTip":"日本語でのワンポイント助言","pronunciationFeedback":{"overallScore":86,"summaryVi":"日本語での発音・文体評価","checks":[{"aspect":"長音・リズム","ok":true,"tip":"日本語での具体的助言"}]},"suggestedReplies":[{"jp":"自然な返答例","romaji":"","vi":""}],"memoryUpdate":{}}',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+    const promptText = inlineAudio
+      ? userSpeech
+        ? `Gợi ý âm thanh người dùng có thể vừa nói (hãy đối chiếu audio thật để kiểm chứng): "${userSpeech}"`
+        : 'Hãy nghe đoạn ghi âm của người dùng, chép chính xác lời nói vào "transcript", suy luận sâu ở "analysis" và phản hồi thông minh nối tiếp mạch hội thoại.'
+      : userSpeech;
+
+    let res = await this.callLlmChain({
+      systemPrompt,
+      history: safeHistory,
+      userText: promptText,
+      temperature: 0.65,
+      maxTokens: 2048,
+      jsonMode: true,
+      skipPollinations: Boolean(inlineAudio),
+      pollinationsPurpose: 'voice',
+      inlineAudio,
+    });
+
+    // If audio upload failed/returned empty while Web Speech gave a usable userSpeech hint, retry as text LLM immediately
+    if (!res && inlineAudio && userSpeech.trim().length >= 2) {
+      res = await this.callLlmChain({
+        systemPrompt,
+        history: safeHistory,
+        userText: userSpeech,
+        temperature: 0.65,
+        maxTokens: 2048,
+        jsonMode: true,
+        skipPollinations: false,
+        pollinationsPurpose: 'voice',
+      });
+    }
+    if (!res) return null;
+
+    return this.parseRoleplayJson(
+      res.text,
+      scenario,
+      res.provider,
+      userSpeech,
+      user?.id,
+      activeMemory,
+      memoryUpdatedAlready,
+      japaneseOnly,
+    );
+  }
+
+  private async parseRoleplayJson(
+    rawText: string | undefined,
+    scenario: RoleplayScenario,
+    provider: 'gemini' | 'openai' | 'groq' | 'ollama' | 'pollinations',
+    fallbackTranscript?: string,
+    userId?: string,
+    baseMemory?: AiUserMemory,
+    memoryUpdatedAlready?: boolean,
+    japaneseOnly = false,
+  ): Promise<AiVoiceRoleplayResponse | null> {
+    if (!rawText) return null;
+    const meta = ROLEPLAY_SCENARIOS[scenario];
+    const cleaned = rawText
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+
+    try {
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      const obj = JSON.parse(
+        jsonMatch ? jsonMatch[0] : cleaned,
+      ) as Partial<AiVoiceRoleplayResponse> & {
+        memoryUpdate?: Partial<AiUserMemory>;
+      };
+      if (!obj.jpReply && !obj.viMeaning) return null;
+      const transcript =
+        typeof obj.transcript === 'string'
+          ? obj.transcript.trim()
+          : fallbackTranscript?.trim() || undefined;
+
+      // Combine regex extraction on audio transcript + LLM structured memoryUpdate
+      const transcriptMem = transcript
+        ? extractUserMemoryFromText(transcript)
+        : {};
+      const llmMem: AiUserMemory = {};
+      if (
+        typeof obj.memoryUpdate?.name === 'string' &&
+        obj.memoryUpdate.name.trim()
+      ) {
+        llmMem.name = sanitizePlainText(obj.memoryUpdate.name.trim()).slice(
+          0,
+          80,
+        );
+      }
+      if (
+        typeof obj.memoryUpdate?.age === 'number' &&
+        obj.memoryUpdate.age >= 5 &&
+        obj.memoryUpdate.age <= 120
+      ) {
+        llmMem.age = Math.round(obj.memoryUpdate.age);
+      }
+      if (
+        typeof obj.memoryUpdate?.location === 'string' &&
+        obj.memoryUpdate.location.trim()
+      ) {
+        llmMem.location = sanitizePlainText(
+          obj.memoryUpdate.location.trim(),
+        ).slice(0, 120);
+      }
+      if (
+        typeof obj.memoryUpdate?.hometown === 'string' &&
+        obj.memoryUpdate.hometown.trim()
+      ) {
+        llmMem.hometown = sanitizePlainText(
+          obj.memoryUpdate.hometown.trim(),
+        ).slice(0, 120);
+      }
+      if (
+        typeof obj.memoryUpdate?.note === 'string' &&
+        obj.memoryUpdate.note.trim()
+      ) {
+        llmMem.note = sanitizePlainText(obj.memoryUpdate.note.trim()).slice(
+          0,
+          400,
+        );
+      }
+
+      const combinedPatch = mergeUserMemory(transcriptMem, llmMem).merged;
+      const { merged: finalMemory, changed: llmChanged } = mergeUserMemory(
+        baseMemory,
+        combinedPatch,
+      );
+      if (llmChanged && userId) {
+        await this.persistUserMemoryPatch(userId, combinedPatch);
+      }
+      const detectedLang =
+        obj.detectedLang === 'ja' || obj.detectedLang === 'vi'
+          ? obj.detectedLang
+          : /[\u3040-\u30ff\u4e00-\u9faf]/.test(transcript ?? '')
+            ? 'ja'
+            : 'vi';
+      const jp = (obj.jpReply || obj.viMeaning || '').trim();
+      const vi = (obj.viMeaning || obj.jpReply || '').trim();
+      const asksForJapanese =
+        /(?:tiếng\s*nhật|nhật\s*bản).*(?:gọi\s*là\s*gì|nói\s*(?:sao|thế\s*nào|như\s*nào)|là\s*gì|viết\s*sao)|dịch.*(?:sang|ra)\s*tiếng\s*nhật|gọi\s*là\s*gì\s*trong\s*tiếng\s*nhật/i.test(
+          transcript ?? '',
+        );
+      const speakLang: 'vi' | 'ja' = japaneseOnly
+        ? 'ja'
+        : obj.speakLang === 'ja' || obj.speakLang === 'vi'
+          ? obj.speakLang
+          : detectedLang === 'ja' || asksForJapanese
+            ? 'ja'
+            : 'vi';
+      const spokenReply = (
+        japaneseOnly
+          ? obj.spokenReply?.trim() || jp
+          : obj.spokenReply?.trim() || (speakLang === 'ja' ? jp : vi)
+      )
+        .replace(/[*`#]/g, '')
+        .trim();
+      const rawViFeedback =
+        !japaneseOnly &&
+        typeof (obj as { spokenViFeedback?: string }).spokenViFeedback ===
+          'string'
+          ? (obj as { spokenViFeedback?: string }).spokenViFeedback!.trim()
+          : '';
+      const spokenViFeedback = !japaneseOnly
+        ? (rawViFeedback || vi).replace(/[*`#]/g, '').trim()
+        : undefined;
+      const kanjiLookup = japaneseOnly
+        ? undefined
+        : obj.kanjiBreakdown?.trim() ||
+          (await this.lookupKanjiSummary(jp)) ||
+          undefined;
+      const pronunciationFeedback = analyzeJapanesePronunciation(
+        transcript,
+        meta.level,
+        obj.pronunciationFeedback,
+        japaneseOnly,
+      );
+      return {
+        scenario,
+        scenarioTitle: meta.title,
+        transcript,
+        detectedLang,
+        speakLang,
+        spokenReply,
+        ...(spokenViFeedback ? { spokenViFeedback } : {}),
+        jpReply: jp,
+        romaji: japaneseOnly
+          ? ''
+          : obj.romaji ||
+            (/[\u3040-\u30ff\u4e00-\u9faf]/.test(jp) ? toRomaji(jp) : ''),
+        viMeaning: japaneseOnly ? '' : vi,
+        kanjiBreakdown: kanjiLookup,
+        coachingTip: obj.coachingTip?.trim() || undefined,
+        pronunciationFeedback,
+        suggestedReplies: Array.isArray(obj.suggestedReplies)
+          ? obj.suggestedReplies
+              .slice(0, 3)
+              .map((s) =>
+                japaneseOnly ? { jp: s.jp || '', romaji: '', vi: '' } : s,
+              )
+          : [],
+        userMemory: finalMemory,
+        memoryUpdated: Boolean(memoryUpdatedAlready || llmChanged),
+        provider,
+      };
+    } catch {
+      if (cleaned.length >= 2) {
+        const hasJp = /[\u3040-\u30ff\u4e00-\u9faf]/.test(cleaned);
+        return {
+          scenario,
+          scenarioTitle: meta.title,
+          transcript: fallbackTranscript?.trim() || undefined,
+          jpReply: cleaned,
+          romaji: hasJp ? toRomaji(cleaned) : '',
+          viMeaning: cleaned,
+          suggestedReplies: [],
+          userMemory: baseMemory,
+          memoryUpdated: memoryUpdatedAlready,
+          provider,
+        };
+      }
+      return null;
+    }
+  }
+
+  private async buildLocalRoleplayTurn(
+    scenario: RoleplayScenario,
+    userSpeech: string,
+    isStart: boolean,
+    turnCount: number,
+    activeMemory?: AiUserMemory,
+    memoryUpdated?: boolean,
+    japaneseOnly = false,
+    userId?: string,
+  ): Promise<AiVoiceRoleplayResponse> {
+    const meta = ROLEPLAY_SCENARIOS[scenario];
+    const toJaTip = (tip?: string) => {
+      if (!japaneseOnly) return tip;
+      if (
+        tip &&
+        !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
+          tip,
+        )
+      ) {
+        return tip;
+      }
+      const firstKw = meta.keyVocab[0]?.replace(/\s*\([^)]*\)/g, '').trim();
+      return firstKw
+        ? `ポイント：「${firstKw}」などの表現を使って自然に続けてみましょう。`
+        : 'ポイント：語尾を丁寧にすると、さらに自然な日本語になります。';
+    };
+
+    if (isStart) {
+      if (japaneseOnly) {
+        return {
+          scenario,
+          scenarioTitle: meta.title,
+          jpReply: meta.opener.jpReply,
+          romaji: '',
+          viMeaning: '',
+          speakLang: 'ja',
+          spokenReply: meta.opener.jpReply,
+          coachingTip: toJaTip(meta.opener.coachingTip),
+          suggestedReplies: meta.opener.suggestedReplies.map((s) => ({
+            jp: s.jp,
+            romaji: '',
+            vi: '',
+          })),
+          userMemory: activeMemory,
+          memoryUpdated,
+          provider: 'haru-voice-engine',
+        };
+      }
+      return {
+        scenario,
+        scenarioTitle: meta.title,
+        ...meta.opener,
+        speakLang: 'ja',
+        spokenReply: meta.opener.jpReply,
+        spokenViFeedback: meta.opener.viMeaning,
+        userMemory: activeMemory,
+        memoryUpdated,
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    if (scenario === 'free' && !japaneseOnly) {
+      const res = await this.buildSpontaneousFriendTurn(
+        userSpeech,
+        turnCount,
+        activeMemory,
+        memoryUpdated,
+        userId,
+      );
+      return {
+        ...res,
+        userMemory: activeMemory,
+        memoryUpdated: memoryUpdated ?? res.memoryUpdated,
+      };
+    }
+
+    const pronunciationFeedback = analyzeJapanesePronunciation(
+      userSpeech,
+      meta.level,
+      undefined,
+      japaneseOnly,
+    );
+    const normalized = userSpeech.toLowerCase();
+    for (const rule of meta.turns) {
+      if (
+        rule.match &&
+        (rule.match.test(normalized) || rule.match.test(userSpeech))
+      ) {
+        return {
+          scenario,
+          scenarioTitle: meta.title,
+          jpReply: rule.jpReply,
+          romaji: japaneseOnly ? '' : rule.romaji,
+          viMeaning: japaneseOnly ? '' : rule.viMeaning,
+          speakLang: japaneseOnly ? 'ja' : undefined,
+          spokenReply: japaneseOnly ? rule.jpReply : undefined,
+          coachingTip: toJaTip(rule.coachingTip),
+          pronunciationFeedback,
+          suggestedReplies: japaneseOnly
+            ? rule.suggestedReplies.map((s) => ({
+                jp: s.jp,
+                romaji: '',
+                vi: '',
+              }))
+            : rule.suggestedReplies,
+          userMemory: activeMemory,
+          memoryUpdated,
+          provider: 'haru-voice-engine',
+        };
+      }
+    }
+
+    const fallbackIndex =
+      meta.turns.length > 0 ? turnCount % meta.turns.length : 0;
+    const fallback = meta.turns[fallbackIndex] ?? meta.opener;
+    return {
+      scenario,
+      scenarioTitle: meta.title,
+      jpReply: fallback.jpReply,
+      romaji: japaneseOnly ? '' : fallback.romaji,
+      viMeaning: japaneseOnly ? '' : fallback.viMeaning,
+      speakLang: japaneseOnly ? 'ja' : undefined,
+      spokenReply: japaneseOnly ? fallback.jpReply : undefined,
+      coachingTip: toJaTip(fallback.coachingTip),
+      pronunciationFeedback,
+      suggestedReplies: japaneseOnly
+        ? fallback.suggestedReplies.map((s) => ({
+            jp: s.jp,
+            romaji: '',
+            vi: '',
+          }))
+        : fallback.suggestedReplies,
+      userMemory: activeMemory,
+      memoryUpdated,
+      provider: 'haru-voice-engine',
+    };
+  }
+
+  private async buildSpontaneousFriendTurn(
+    userSpeech: string,
+    turnCount: number,
+    activeMemory?: AiUserMemory,
+    memoryUpdated?: boolean,
+    userId?: string,
+  ): Promise<AiVoiceRoleplayResponse> {
+    const trimmed = userSpeech.trim();
+    const lower = trimmed.toLowerCase();
+    const meta = ROLEPLAY_SCENARIOS.free;
+    const resolvedMemory = activeMemory ?? extractUserMemoryFromText(trimmed);
+
+    // 0) User asking Haru what it remembers about them
+    if (isPersonalMemoryQuery(lower)) {
+      if (!hasAnyMemoryField(resolvedMemory)) {
+        return {
+          scenario: 'free',
+          scenarioTitle: meta.title,
+          jpReply:
+            'まだお名前や出身を聞いていませんでしたね！よかったら教えてもらえますか？',
+          romaji:
+            'Mada onamae ya shusshin o kiite imasen deshita ne! Yokattara oshiete moraemasu ka?',
+          viMeaning:
+            'Sensei chưa kịp lưu tên, tuổi, nơi ở hay quê quán của bạn nè! Bạn giới thiệu một chút để Sensei nhớ và cá nhân hóa bài học cho bạn nhé.',
+          speakLang: 'vi',
+          spokenReply:
+            'Sensei chưa lưu thông tin tên, tuổi, nơi ở hay quê quán của bạn. Bạn giới thiệu cho Sensei biết để tiện đồng hành trong các buổi học sau nhé!',
+          suggestedReplies: [],
+          userMemory: resolvedMemory,
+          memoryUpdated: false,
+          provider: 'haru-voice-engine',
+        };
+      }
+      const facts = [
+        resolvedMemory.name ? `tên là ${resolvedMemory.name}` : '',
+        resolvedMemory.age ? `${resolvedMemory.age} tuổi` : '',
+        resolvedMemory.location ? `đang sống ở ${resolvedMemory.location}` : '',
+        resolvedMemory.hometown ? `quê ở ${resolvedMemory.hometown}` : '',
+      ].filter(Boolean);
+      const viAnswer = `Sensei nhớ rất rõ chứ! Bạn ${facts.join(', ')} đúng không nào? Hôm nay bạn muốn trò chuyện tự do hay để Sensei kiểm tra nhanh vài câu nhé?`;
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        jpReply: `${resolvedMemory.name ? `${resolvedMemory.name}さん、` : ''}ちゃんと覚えていますよ！`,
+        romaji: `${resolvedMemory.name ? `${resolvedMemory.name}-san, ` : ''}chanto oboete imasu yo!`,
+        viMeaning: viAnswer,
+        speakLang: 'vi',
+        spokenReply: viAnswer,
+        suggestedReplies: [],
+        userMemory: resolvedMemory,
+        memoryUpdated,
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    // 0.3) On-demand live situation creation ("tạo tình huống thực tế...")
+    if (
+      /tình\s*huống|ngữ\s*cảnh|nhập\s*vai|đóng\s*vai|bối\s*cảnh/i.test(lower)
+    ) {
+      const liveSituations = [
+        {
+          jpReply:
+            'いらっしゃいませ！何名様でしょうか？おすすめメニューもお持ちしますか？',
+          romaji:
+            'Irasshaimase! Nanmeisama deshou ka? Osusume menyuu mo omochi shimasu ka?',
+          viMeaning:
+            'Chào mừng quý khách! Mình nhập vai ngay tình huống nhà hàng Nhật nhé: Quý khách đi mấy người ạ, có muốn xem thêm thực đơn gợi ý không? Bạn hãy trả lời thử bằng tiếng Nhật nha!',
+          coachingTip:
+            'Mẹo đáp tự nhiên: 「ひとりです。おすすめは何ですか？」 (Tôi đi một mình. Món gợi ý là gì vậy ạ?)',
+          suggestedReplies: [
+            {
+              jp: 'ひとりです。おすすめは何ですか？',
+              romaji: 'Hitori desu. Osusume wa nan desu ka?',
+              vi: 'Tôi đi một mình. Món gợi ý của quán là gì ạ?',
+            },
+            {
+              jp: 'ふたりです。静かな席をお願いします。',
+              romaji: 'Futari desu. Shizuka na seki o onegaishimasu.',
+              vi: 'Chúng tôi đi hai người. Cho bàn yên tĩnh ạ.',
+            },
+          ],
+        },
+        {
+          jpReply:
+            'お疲れ様です！今日の午後のミーティングですが、資料の準備は進んでいますか？',
+          romaji:
+            'Otsukaresama desu! Kyou no gogo no miitingu desu ga, shiryou no junbi wa susunde imasu ka?',
+          viMeaning:
+            'Vào vai tình huống công sở Nhật nhé: Đồng nghiệp hỏi bạn về cuộc họp chiều nay, tiến độ chuẩn bị tài liệu ổn chưa? Thử trả lời bằng tiếng Nhật cho Sensei chấm phát âm nha!',
+          coachingTip:
+            'Gợi ý đáp công sở tự nhiên: 「はい、いま確認中です。あと１０分で終わります。」',
+          suggestedReplies: [
+            {
+              jp: 'はい、いま確認中です。あと１０分で終わります。',
+              romaji: 'Hai, ima kakuninchuu desu. Ato juppun de owarimasu.',
+              vi: 'Vâng, tôi đang kiểm tra. Khoảng 10 phút nữa sẽ xong ạ.',
+            },
+          ],
+        },
+      ];
+      const chosen = liveSituations[turnCount % liveSituations.length];
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        ...chosen,
+        speakLang: 'ja',
+        spokenReply: chosen.jpReply,
+        spokenViFeedback: chosen.viMeaning,
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    // 0.5) Proactive Teacher Quiz / Oral Check ("Sensei kiểm tra mình đi")
+    if (
+      /kiểm\s*tra|đố\s*(?:mình|em|tôi|bạn)|test\s*(?:nhanh|mình|tôi|phản\s*xạ|từ)|hỏi\s*bài|thử\s*thách/i.test(
+        lower,
+      )
+    ) {
+      const summary = await computeUserWeaknesses(this.prisma, userId).catch(
+        () => null,
+      );
+      const weakVocab = summary?.topWeaknesses.find((w) => w.kind === 'vocab');
+      if (weakVocab) {
+        const cleanWord =
+          weakVocab.title.split('(')[0]?.trim() || weakVocab.title;
+        const promptVi = `Được rồi, Sensei kiểm tra nhanh từ bạn từng gặp trong SRS nhé! Từ 「${cleanWord}」 nghĩa tiếng Việt là gì và thử đặt 1 câu ngắn với từ này cho Sensei xem nào?`;
+        return {
+          scenario: 'free',
+          scenarioTitle: meta.title,
+          jpReply: `${cleanWord}を使って、短い文を作ってみましょう！`,
+          romaji: `${toRomaji(cleanWord)} o tsukatte, mijikai bun o tsukutte mimashou!`,
+          viMeaning: promptVi,
+          coachingTip: `Gợi ý nhẹ cho bạn: thử nói bằng micro hoặc nhắn lại, Sensei sẽ chấm và sửa cách dùng ngay!`,
+          speakLang: 'vi',
+          spokenReply: promptVi,
+          suggestedReplies: [
+            {
+              jp: `${cleanWord}は「${weakVocab.subtitle}」という意味です。`,
+              romaji: '',
+              vi: `Trả lời nghĩa: ${weakVocab.subtitle}`,
+            },
+          ],
+          provider: 'haru-voice-engine',
+        };
+      }
+
+      const teacherQuizzes = [
+        {
+          jpReply: '「毎日日本語を勉強しています」はどういう意味ですか？',
+          romaji:
+            'Mainichi Nihongo o benkyou shite imasu wa dou iu imi desu ka?',
+          viMeaning:
+            'Bắt đầu kiểm tra nhé! Câu 「毎日日本語を勉強しています」 nghĩa là gì, và nếu muốn nói "Hôm qua tôi đã đi siêu thị" bằng tiếng Nhật thì bạn nói thế nào?',
+          coachingTip:
+            'Bạn hãy nói hoặc nhắn lại cả nghĩa và câu tiếng Nhật của bạn để Sensei chấm điểm phản xạ nha.',
+          suggestedReplies: [
+            {
+              jp: '昨日、スーパーへ行きました。',
+              romaji: 'Kinou, suupaa e ikimashita.',
+              vi: 'Hôm qua tôi đã đi siêu thị.',
+            },
+          ],
+        },
+        {
+          jpReply: '「すみませんが、もう一度ゆっくり言っていただけませんか？」',
+          romaji: 'Sumimasen ga, mou ichido yukkuri itte itadakemasen ka?',
+          viMeaning:
+            'Câu kiểm tra giao tiếp thực tế nè: Khi bạn nghe người Nhật nói hơi nhanh và muốn nhờ họ nói chậm lại lịch sự, bạn sẽ nói câu nào bằng tiếng Nhật?',
+          coachingTip:
+            'Gợi ý cấu trúc: động từ thể て + いただけますか (nhờ vả lịch sự). Nói thử cho Sensei nghe nhé!',
+          suggestedReplies: [
+            {
+              jp: 'すみませんが、もう一度ゆっくりお願いします。',
+              romaji: 'Sumimasen ga, mou ichido yukkuri onegaishimasu.',
+              vi: 'Xin lỗi, vui lòng nói chậm lại một lần nữa giúp tôi.',
+            },
+          ],
+        },
+      ];
+      const chosenQuiz = teacherQuizzes[turnCount % teacherQuizzes.length];
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        ...chosenQuiz,
+        speakLang: 'vi',
+        spokenReply: chosenQuiz.viMeaning,
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    // 1) Translation request inside natural friend voice chat ("... dịch ra tiếng Nhật cho tôi")
+    if (
+      /dịch|tiếng\s*nhật\s*(?:nói|là|cho)|nghĩa\s*(?:tiếng\s*việt|là\s*gì)/i.test(
+        lower,
+      )
+    ) {
+      const cleanSource = trimmed
+        .replace(
+          /\s*(?:dịch\s*(?:sang|qua|ra)?|sang|ra)?\s*tiếng\s*(?:nhật|việt)\s*(?:giúp\s*(?:tôi|mình|em)|cho\s*(?:tôi|mình|em)|nói\s*(?:thế nào|sao)|là\s*gì)?\s*[?？!！]*$/gi,
+          '',
+        )
+        .trim();
+
+      if (/bạn\s*tên\s*(?:là\s*)?gì|tên\s*bạn\s*là\s*gì/i.test(cleanSource)) {
+        return {
+          scenario: 'free',
+          scenarioTitle: meta.title,
+          jpReply: 'お名前は何ですか？（友達同士なら「名前なんていうの？」）',
+          romaji:
+            'Onamae wa nan desu ka? (Tomodachi doushi nara "Namae nante iu no?")',
+          viMeaning:
+            'Câu "Bạn tên là gì" nói lịch sự bằng tiếng Nhật là 「お名前は何ですか？」 (Onamae wa nan desu ka?), còn hỏi thân mật giữa bạn bè thì nói 「名前なんていうの？」 nhé!',
+          suggestedReplies: [],
+          provider: 'haru-voice-engine',
+        };
+      }
+
+      const jpMatches = Array.from(
+        trimmed.match(/[\u3040-\u30ff\u4e00-\u9fafー]+/g) ?? [],
+      );
+      const translated = await this.translateWithMyMemory(trimmed, jpMatches);
+      if (translated) {
+        const jp = translated.jpText || translated.translatedText;
+        return {
+          scenario: 'free',
+          scenarioTitle: meta.title,
+          jpReply: jp,
+          romaji: /[\u3040-\u30ff\u4e00-\u9faf]/.test(jp) ? toRomaji(jp) : '',
+          kanjiBreakdown: translated.kanjiInfo,
+          viMeaning: /tiếng\s*việt/i.test(lower)
+            ? `Từ "${cleanSource || trimmed}" nghĩa tiếng Việt là: ${translated.translatedText} nha!`
+            : `Câu "${cleanSource || trimmed}" nói sang tiếng Nhật là 「${translated.translatedText}」 nhé!`,
+          suggestedReplies: [],
+          provider: 'haru-voice-engine',
+        };
+      }
+    }
+
+    // 1.5) Introduce yourself ("Bạn có thể giới thiệu bản thân không", "kể về bạn đi")
+    if (
+      /giới\s*thiệu\s*(?:bản\s*thân|về\s*bạn)|kể\s*về\s*(?:bạn|mình)\s*(?:đi|nghe)|bạn\s*là\s*ai/i.test(
+        lower,
+      )
+    ) {
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        jpReply:
+          'はじめまして！ハル先生です。日本語とベトナム語で会話の練習や文法チェックをお手伝いしています。今日はどんなことを話しましょうか？',
+        romaji:
+          'Hajimemashite! Haru-sensei desu. Nihongo to Betonamugo de kaiwa no renshuu ya bunpou chekku o otetsudai shite imasu. Kyou wa donna koto o hanashimashou ka?',
+        kanjiBreakdown:
+          '**先生** (TIÊN SINH · giáo viên) · **日本語** (NHẬT BẢN NGỮ · tiếng Nhật) · **会話** (HỘI THOẠI · giao tiếp) · **練習** (LUYỆN TẬP · thực hành)',
+        viMeaning:
+          'Chào bạn! Mình là Haru Sensei — giáo viên tiếng Nhật đồng hành 1-1 cùng bạn đây 🌸 Bạn có thể tâm sự tự do, hỏi bất kỳ mẫu ngữ pháp nào hoặc bảo Sensei kiểm tra phản xạ tiếng Nhật giúp bạn bất cứ lúc nào nhé!',
+        suggestedReplies: [],
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    // 2) User asking AI's name / identity ("Tôi có thể biết tên bạn là gì không", "bạn là ai", "haru là gì")
+    if (
+      /(?:biết|hỏi|cho\s*biết|nói)\s*(?:về\s*)?tên\s*(?:bạn|của\s*bạn|cậu|mày)|bạn\s*(?:tên\s*(?:là\s*)?gì|là\s*ai)|mày\s*(?:tên\s*gì|là\s*ai)|tên\s*gì|onamae|namae\s*wa/i.test(
+        lower,
+      )
+    ) {
+      const nameReplies = [
+        {
+          jpReply:
+            '私の名前はハルです！日本語の「春」から来ています。あなたのお名前も教えていただけますか？',
+          romaji:
+            'Watashi no namae wa Haru desu! Nihongo no "Haru" kara kite imasu. Anata no onamae mo oshiete itadakemasu ka?',
+          viMeaning:
+            'Mình là Haru Sensei (tên bắt nguồn từ mùa xuân 春 trong tiếng Nhật 🌸). Hôm nay bạn muốn nói chuyện thoải mái hay để Sensei kiểm tra nhanh tiếng Nhật với bạn nào?',
+        },
+        {
+          jpReply:
+            'ハル先生と呼んでくださいね。日本語の質問でも日常会話でも何でもどうぞ！',
+          romaji:
+            'Haru-sensei to yonde kudasai ne. Nihongo no shitsumon demo nichijou kaiwa demo nandemo douzo!',
+          viMeaning:
+            'Cứ gọi mình là Haru Sensei nhé! Bạn muốn trò chuyện đời thường hay ôn bài cùng mình hôm nay?',
+        },
+      ];
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        ...nameReplies[turnCount % nameReplies.length],
+        suggestedReplies: [],
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    // 3) Strict user self-introduction check (name, age, location, hometown)
+    const turnExtracted = extractUserMemoryFromText(trimmed);
+    const introParts = [
+      turnExtracted.name ? `tên ${turnExtracted.name}` : '',
+      turnExtracted.age ? `${turnExtracted.age} tuổi` : '',
+      turnExtracted.location ? `đang sống ở ${turnExtracted.location}` : '',
+      turnExtracted.hometown ? `quê ở ${turnExtracted.hometown}` : '',
+    ].filter(Boolean);
+    if (hasAnyMemoryField(turnExtracted) && introParts.length > 0) {
+      const displayTarget = turnExtracted.name || resolvedMemory.name || 'bạn';
+      const spokenVi = `Chào ${displayTarget} nhé! Sensei đã ghi nhớ thông tin của bạn (${introParts.join(', ')}) rồi đây. Hôm nay bạn muốn nói chuyện thoải mái hay thử phản xạ vài câu tiếng Nhật cùng Sensei nào?`;
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        jpReply: `${displayTarget === 'bạn' ? '' : `${displayTarget}さん、`}覚えましたよ。これからよろしくお願いいたします！`,
+        romaji: `${displayTarget === 'bạn' ? '' : `${displayTarget}-san, `}oboemashita yo. Kore kara yoroshiku onegaishimasu!`,
+        viMeaning: spokenVi,
+        speakLang: 'vi',
+        spokenReply: spokenVi,
+        suggestedReplies: [],
+        userMemory: resolvedMemory,
+        memoryUpdated: true,
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    // 4) "How are you today?" / asking mood
+    if (
+      /thế nào|sao rồi|khỏe không|mệt không|dạo này|genki|元気|調子/i.test(
+        lower,
+      )
+    ) {
+      const replies = [
+        {
+          jpReply:
+            '私はとても元気ですよ！今日はあなたの調子はどうですか？最近覚えた日本語はありますか？',
+          romaji:
+            'Watashi wa totemo genki desu yo! Kyou wa anata no choushi wa dou desu ka? Saikin oboeta Nihongo wa arimasu ka?',
+          viMeaning:
+            'Sensei khỏe lắm, cảm ơn bạn đã hỏi thăm nhé! Hôm nay tinh thần học tập của bạn thế nào, gần đây bạn có nhớ thêm từ hay mẫu câu tiếng Nhật mới nào không?',
+        },
+        {
+          jpReply:
+            'おかげさまで順調です。今日は一緒に楽しく日本語を話しましょう！',
+          romaji:
+            'Okagesama de junchou desu. Kyou wa issho ni tanoshiku Nihongo o hanashimashou!',
+          viMeaning:
+            'Nhờ có bạn mà Sensei rất vui và tràn đầy năng lượng đây! Hôm nay mình vừa trò chuyện tự nhiên vừa luyện thêm chút tiếng Nhật nhé?',
+        },
+      ];
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        ...replies[turnCount % replies.length],
+        suggestedReplies: [],
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    // 5) Tired / bored / emotional empathy
+    if (/mệt|chán|buồn|ngủ|stress|oải|疲れ|つまらない|眠い/i.test(lower)) {
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        jpReply:
+          '大丈夫ですか？無理をしないで、少し休んでくださいね。何が一番大変ですか？',
+        romaji:
+          'Daijoubu desu ka? Muri o shinaide, sukoshi yasunde kudasai ne. Nani ga ichiban taihen desu ka?',
+        viMeaning:
+          'Ôi giời ơi, mới học tí đã than mệt rồi à? 😏 Đừng cố quá kẻo tẩu hỏa nhập ma nha, kể Sensei nghe chuyện gì làm bạn oải nhất đi rồi mình vừa tám vừa ôn nhẹ!',
+        coachingTip:
+          'Biết cách nói khi mệt bằng tiếng Nhật: 「今日は少し疲れています」 (Kyou wa sukoshi tsukarete imasu).',
+        suggestedReplies: [
+          {
+            jp: '今日は少し疲れています。',
+            romaji: 'Kyou wa sukoshi tsukarete imasu.',
+            vi: 'Hôm nay mình hơi mệt một chút.',
+          },
+        ],
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    // 6) Greetings / Food / Thanks / Bye
+    if (
+      /(?:^|[\s,!?.])(?:xin\s*chào|chào(?:\s*bạn|\s*cậu|\s*thầy|\s*cô|\s*sensei)?|lô|ê|alo|hello|hi|yo|おはよう|こんにちは|こんばんは)(?:[\s,!?.]|$)/i.test(
+        lower,
+      )
+    ) {
+      const greetReplies = [
+        {
+          jpReply:
+            'こんにちは！今日もいい一日にしましょうね。最近どんなことを勉強していますか？',
+          romaji:
+            'Konnichiwa! Kyou mo ii ichinichi ni shimashou ne. Saikin donna koto o benkyou shite imasu ka?',
+          viMeaning:
+            'Khà khà, tưởng nay trốn học luôn rồi chứ! 😆 Nay bạn muốn tâm sự nhẹ nhàng hay để Sensei kiểm tra nhanh vài câu gài bẫy cho tỉnh ngủ nào?',
+        },
+        {
+          jpReply:
+            'こんにちは！話しかけてくれて嬉しいです。今日は何から始めましょうか？',
+          romaji:
+            'Konnichiwa! Hanashikakete kurete ureshii desu. Kyou wa nani kara hajimemashou ka?',
+          viMeaning:
+            'Ồ hô, hôm nay chủ động bắt chuyện trước cơ đấy! 😏 Định buôn chuyện đời hay muốn Sensei kiểm tra phản xạ từ vựng nào?',
+        },
+      ];
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        ...greetReplies[turnCount % greetReplies.length],
+        suggestedReplies: [],
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    if (
+      /ăn gì|đói|cơm|phở|bún|trà sữa|cà phê|ご飯|ラーメン|お腹すいた/i.test(
+        lower,
+      )
+    ) {
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        jpReply:
+          '美味しそうな話ですね！最近食べて一番美味しかったものは何ですか？',
+        romaji:
+          'Oishisou na hanashi desu ne! Saikin tabete ichiban oishikatta mono wa nan desu ka?',
+        viMeaning:
+          'Ồ hô, đang học mà lại nhắc đồ ăn đấy à? 😏 Khai mau nay ăn gì rồi, nhân tiện bắn thử sang tiếng Nhật bằng mẫu 「〜が一番好きです」 xem có bị nhầm không nào!',
+        suggestedReplies: [],
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    if (/cảm ơn|arigatou|ありがとう|tạm biệt|bye|ngủ ngon/i.test(lower)) {
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        jpReply:
+          'どういたしまして！またいつでも声をかけてくださいね。今日もよく頑張りました！',
+        romaji:
+          'Douitashimashite! Mata itsudemo koe o kakete kudasai ne. Kyou mo yoku ganbarimashita!',
+        viMeaning:
+          'Không có gì đâu bạn nhé! Hôm nay bạn đã cố gắng rất tốt rồi. Lúc nào muốn nói chuyện hay kiểm tra bài tiếp cứ nhắn Sensei nha 👋',
+        suggestedReplies: [],
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    // 7) Question fallback -> try Wikipedia factual lookup before natural teacher answer
+    if (
+      /[?？]$|\b(?:gì|sao|đâu|nào|ai|bao nhiêu|thế nào|tại sao|vì sao)\b/i.test(
+        lower,
+      )
+    ) {
+      const wiki = await this.searchVietnameseKnowledge(trimmed);
+      if (wiki) {
+        const shortWiki = wiki.replace(/###[^\n]+\n/, '').slice(0, 260);
+        return {
+          scenario: 'free',
+          scenarioTitle: meta.title,
+          jpReply: 'いい質問ですね！分かりやすく整理してお伝えします。',
+          romaji:
+            'Ii shitsumon desu ne! Wakariyasuku seiri shite otsutae shimasu.',
+          viMeaning: `Câu hỏi hay đấy! Theo thông tin xác thực: ${shortWiki}`,
+          suggestedReplies: [],
+          provider: 'haru-voice-engine',
+        };
+      }
+      return {
+        scenario: 'free',
+        scenarioTitle: meta.title,
+        jpReply:
+          'なるほど、深い質問ですね！まずあなた自身の考えも聞かせてもらえますか？',
+        romaji:
+          'Naruhodo, fukai shitsumon desu ne! Mazu anata jishin no kangae mo kikasete moraemasu ka?',
+        spokenViFeedback:
+          'Ồ hô, hỏi xoáy ra phết đấy chứ! Nhưng khoan để Sensei giải hết, nói thử góc nhìn của bạn trước xem nào, bắn được vài chữ tiếng Nhật càng khét!',
+        viMeaning:
+          'Ồ hô, hỏi xoáy ra phết đấy chứ! 😏 Nhưng khoan để Sensei giải hết, thử nêu góc nhìn của bạn trước xem nào — bắn được tiếng Nhật càng khét nha!',
+        suggestedReplies: [],
+        provider: 'haru-voice-engine',
+      };
+    }
+
+    const casualFollowups = [
+      {
+        jpReply:
+          'そうなんですね！それはとても良い経験ですね。次はどんなことをしてみたいですか？',
+        romaji:
+          'Sou nan desu ne! Sore wa totemo yoi keiken desu ne. Tsugi wa donna koto o shite mitai desu ka?',
+        viMeaning:
+          'Ồ hô, nghe cũng ra gì phết đấy chứ! 😏 Kể tiếp xem nào, hay muốn Sensei tung 1 câu gài tiếng Nhật đúng chủ đề này để thử trình luôn?',
+      },
+      {
+        jpReply:
+          'なるほど、よく分かりました！ちなみに、それを日本語で簡単に言うとどうなると思いますか？',
+        romaji:
+          'Naruhodo, yoku wakarimashita! Chinami ni, sore o Nihongo de kantan ni iu to dou naru to omoimasu ka?',
+        viMeaning:
+          'Khà khà, hiểu ý bạn rồi nha! 😆 Cơ mà giờ đố lật kèo nhẹ: câu chuyện bạn vừa kể mà nói ngắn gọn sang tiếng Nhật thì dùng từ nào đây? Đừng nói là quên rồi nhé!',
+      },
+      {
+        jpReply:
+          'とても自然な流れですね。今日もこの調子でどんどん話していきましょう！',
+        romaji:
+          'Totemo shizen na nagare desu ne. Kyou mo kono choushi de dondon hanashite ikimashou!',
+        viMeaning:
+          'Chà, nói trơn tru ra phết đấy chứ lị! 😏 Cứ giữ phong độ này nói tiếp xem bạn trụ được mấy hiệp với Sensei nào!',
+      },
+    ];
+    return {
+      scenario: 'free',
+      scenarioTitle: meta.title,
+      ...casualFollowups[turnCount % casualFollowups.length],
+      suggestedReplies: [],
+      provider: 'haru-voice-engine',
+    };
+  }
+
+  getRoleplayScenarios() {
+    return listPublicRoleplayScenarios();
+  }
+
+  getWeaknesses(userId: string): Promise<LearnerWeaknessSummary> {
+    return computeUserWeaknesses(this.prisma, userId);
+  }
+
+  buildRemedialDrill(
+    userId: string,
+    dto: AiRemedialDrillDto,
+  ): Promise<RemedialDrillResponse> {
+    return generateSenseiRemedialDrill(
+      this.prisma,
+      userId,
+      dto.level,
+      dto.focusTopic,
+    );
+  }
+
+  async generateListening(
+    dto: AiListeningGenerateDto,
+    user?: AccessActor & { id?: string; email?: string },
+  ): Promise<AiListeningExercise> {
+    if (!hasProAccess(user)) {
+      throw new ForbiddenException({
+        message:
+          'Tính năng AI Sinh Bài Nghe (JLPT N5–N1) dành riêng cho thành viên Haru Pro',
+        code: 'PRO_REQUIRED',
+      });
+    }
+
+    await this.aiQuota?.consumeOrThrow(user);
+
+    const topicLabel = dto.topic?.trim() || '日常生活・職場での会話';
+    const { usedVocab, dbGrammar } = await gatherListeningSourceMaterial(
+      this.prisma,
+      dto.level,
+      dto.topic,
+      user?.id,
+      dto.includeWeakWords ?? true,
+    );
+
+    const vocabPromptList = usedVocab
+      .map((v) => `${v.word} (${v.reading})`)
+      .join(', ');
+    const grammarList = dbGrammar.map((g) => g.pattern).join(', ');
+
+    try {
+      const llm = await this.callLlmChain({
+        systemPrompt: [
+          `あなたは日本語教育（JLPT ${dto.level} 聴解対策）のプロの作問者です。`,
+          '【絶対ルール：100%日本語のみ】',
+          '• `title`、`speakers`、`dialogue[].jp`、`questions[].prompt`、`questions[].options`、`questions[].explanation` はすべて100%自然な日本語（ひらがな・カタカナ・漢字）だけで書いてください。ベトナム語や英語、ローマ字は問題・選択肢・解説に一切含めないでください。',
+          '• 2人の日本人話者（gender: "female" | "male"）による4〜5ターンの自然な会話を創作してください。',
+          '• 聴解確認問題（`questions`）を3〜4問作成し、各問の4つの選択肢は互いに明確に異なる内容にし、`correctAnswer` は `options` 内の1つと完全一致させてください。',
+          'マークダウン記法は使わず、以下の有効なJSONのみを返してください：',
+          '{"title":"JLPT N5 聴解：…","dialogue":[{"speaker":"さくら","gender":"female","jp":"…","romaji":"","vi":""}],"questions":[{"prompt":"質問…","options":["選択肢A","選択肢B","選択肢C","選択肢D"],"correctAnswer":"選択肢A","explanation":"解説…"}]}',
+        ].join('\n'),
+        history: [],
+        userText: [
+          `レベル: JLPT ${dto.level}`,
+          `テーマ: ${topicLabel}`,
+          vocabPromptList
+            ? `優先して会話に組み込む語彙: ${vocabPromptList}`
+            : '',
+          grammarList ? `参考文法: ${grammarList}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        temperature: 0.65,
+        maxTokens: 1500,
+        jsonMode: true,
+        skipPollinations: false,
+        pollinationsPurpose: 'chat',
+      });
+
+      if (llm?.text) {
+        const cleaned = llm.text
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+        const match = cleaned.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(match ? match[0] : cleaned) as {
+          title?: string;
+          dialogue?: {
+            speaker?: string;
+            gender?: string;
+            jp?: string;
+            romaji?: string;
+            vi?: string;
+          }[];
+          questions?: {
+            prompt?: string;
+            options?: string[];
+            correctAnswer?: string;
+            explanation?: string;
+          }[];
+        };
+
+        const validDialogue: AiListeningExercise['dialogue'] = Array.isArray(
+          parsed.dialogue,
+        )
+          ? parsed.dialogue
+              .filter((d) => d?.jp?.trim())
+              .slice(0, 6)
+              .map((d, idx) => ({
+                speaker:
+                  d.speaker?.trim() || (idx % 2 === 0 ? 'さくら' : 'けんじ'),
+                gender: d.gender === 'male' ? 'male' : 'female',
+                jp: d.jp!.trim(),
+                romaji: d.romaji?.trim() || toRomaji(d.jp!.trim()),
+                vi: d.vi?.trim() || '',
+              }))
+          : [];
+
+        const validQuestions = Array.isArray(parsed.questions)
+          ? parsed.questions
+              .filter(
+                (q) =>
+                  q?.prompt?.trim() &&
+                  Array.isArray(q.options) &&
+                  q.options.length >= 2 &&
+                  q.correctAnswer &&
+                  q.options.includes(q.correctAnswer) &&
+                  /[\u3040-\u30ff\u4e00-\u9faf]/.test(q.prompt),
+              )
+              .slice(0, 4)
+              .map((q, idx) => ({
+                id: `ai-q-${idx + 1}`,
+                prompt: q.prompt!.trim(),
+                options: Array.from(
+                  new Set(q.options!.map((o) => String(o).trim())),
+                ).slice(0, 4),
+                correctAnswer: q.correctAnswer!.trim(),
+                explanation:
+                  q.explanation?.trim() ||
+                  `正解は「${q.correctAnswer}」です。会話の内容をもう一度確認しましょう。`,
+              }))
+          : [];
+
+        if (validDialogue.length >= 2 && validQuestions.length >= 2) {
+          return {
+            id: `listen-${dto.level}-${Date.now()}`,
+            title:
+              parsed.title?.trim() &&
+              /[\u3040-\u30ff\u4e00-\u9faf]/.test(parsed.title)
+                ? parsed.title.trim()
+                : `JLPT ${dto.level} 聴解演習`,
+            level: dto.level,
+            topic: topicLabel,
+            speakers: Array.from(new Set(validDialogue.map((d) => d.speaker))),
+            dialogue: validDialogue,
+            usedVocab,
+            questions: validQuestions,
+            provider: llm.provider,
+          };
+        }
+      }
+    } catch {
+      // Fallback below guarantees 100% Japanese deterministic offline listening drill
+    }
+
+    return buildFallbackListeningExercise(
+      dto.level,
+      topicLabel,
+      usedVocab,
+      dbGrammar,
+    );
+  }
+}

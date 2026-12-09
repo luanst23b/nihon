@@ -1,0 +1,130 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { cn } from "@/lib/utils";
+
+/**
+ * Smooth easing numeric counter inspired by React Bits CountUp,
+ * respecting prefers-reduced-motion and avoiding React 19 lint hazards.
+ */
+export function CountUpMetric({
+  value,
+  durationMs = 680,
+  className,
+}: {
+  value: number;
+  durationMs?: number;
+  className?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+  const [animated, setAnimated] = useState(value);
+  const prevTargetRef = useRef(value);
+
+  useEffect(() => {
+    if (prefersReduced) return;
+    const from = prevTargetRef.current === value ? 0 : prevTargetRef.current;
+    prevTargetRef.current = value;
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / Math.max(1, durationMs));
+      // Ease-out cubic for snappy finish
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setAnimated(Math.round(from + (value - from) * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, durationMs, prefersReduced]);
+
+  const displayed = prefersReduced ? value : animated;
+  return (
+    <span className={className}>
+      {new Intl.NumberFormat("vi-VN").format(displayed)}
+    </span>
+  );
+}
+
+/**
+ * Lightweight radial cursor spotlight surface inspired by React Bits SpotlightCard.
+ */
+export function SpotlightBentoCard({
+  children,
+  className,
+  spotlightColor = "rgba(38, 86, 62, 0.11)",
+}: {
+  children: React.ReactNode;
+  className?: string;
+  spotlightColor?: string;
+}) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [hovered, setHovered] = useState(false);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = cardRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setPos({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    });
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={cn("relative overflow-hidden", className)}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-px rounded-[inherit] transition-opacity duration-300"
+        style={{
+          opacity: hovered ? 1 : 0,
+          background: `radial-gradient(240px circle at ${pos.x}px ${pos.y}px, ${spotlightColor}, transparent 75%)`,
+        }}
+      />
+      <div className="relative h-full">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Staggered entrance animation following Haru's 180-240ms ease-out discipline.
+ */
+export function MotionReveal({
+  children,
+  delay = 0,
+  className,
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.22,
+        delay,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+

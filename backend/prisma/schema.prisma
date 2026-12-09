@@ -1,0 +1,307 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum PlanTier {
+  FREE
+  PRO
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  CANCELLED
+  EXPIRED
+}
+
+enum ExerciseType {
+  CHOICE
+  FILL_BLANK
+}
+
+enum JlptLevel {
+  N5
+  N4
+  N3
+  N2
+  N1
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum TestType {
+  VOCAB
+  GRAMMAR
+  KANJI
+  LISTENING
+  MOCK_JLPT
+}
+
+model User {
+  id            String              @id @default(cuid())
+  email         String              @unique
+  passwordHash  String?
+  name          String?
+  age           Int?
+  location      String?
+  hometown      String?
+  aiMemoryNote  String?
+  avatarUrl     String?
+  role          Role                @default(STUDENT)
+  plan          PlanTier            @default(FREE)
+  proExpiresAt  DateTime?
+  jlptLevel     JlptLevel           @default(N5)
+  streakDays    Int                 @default(0)
+  lastStudyDate DateTime?
+  progress      UserProgress[]
+  srsCards      SrsCard[]
+  attempts      TestAttempt[]
+  comments      Comment[]
+  orders        SubscriptionOrder[]
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+}
+
+model SubscriptionOrder {
+  id            String             @id @default(cuid())
+  userId        String
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planCode      String
+  amountVnd     Int
+  paymentMethod String             @default("VIETQR")
+  status        SubscriptionStatus @default(PENDING)
+  transferCode  String             @unique
+  note          String?
+  paidAt        DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model Course {
+  id          String    @id @default(cuid())
+  level       JlptLevel
+  title       String
+  slug        String    @unique
+  description String?
+  order       Int       @default(1)
+  lessons     Lesson[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([level, order])
+}
+
+model Lesson {
+  id         String         @id @default(cuid())
+  courseId   String
+  course     Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  slug       String         @unique
+  title      String
+  summary    String?
+  content    Json
+  audioUrl   String?
+  isPro      Boolean        @default(false)
+  order      Int            @default(1)
+  vocabulary Vocabulary[]
+  grammar    Grammar[]
+  tests      Test[]
+  progress   UserProgress[]
+  comments   Comment[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([courseId, order])
+}
+
+model Vocabulary {
+  id        String    @id @default(cuid())
+  word      String
+  reading   String
+  romaji    String?
+  sinoVi    String?
+  meaningVi String
+  exampleJp String?
+  exampleVi String?
+  audioUrl     String?
+  pitchPattern String?
+  level        JlptLevel @default(N5)
+  lessonId  String?
+  lesson    Lesson?   @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  kanji     Kanji[]
+  srsCards  SrsCard[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([word])
+  @@index([reading])
+  @@index([level])
+}
+
+model Kanji {
+  id          String       @id @default(cuid())
+  char        String       @unique
+  onyomi      String
+  kunyomi     String
+  sinoVi      String
+  meaningVi   String
+  strokeCount Int
+  strokesSvg  Json?
+  mnemonicVi  String?
+  level       JlptLevel    @default(N5)
+  vocabulary  Vocabulary[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([level])
+}
+
+model Grammar {
+  id          String            @id @default(cuid())
+  pattern     String
+  meaningVi   String
+  explanation String
+  structure   String?
+  examples    Json
+  level       JlptLevel         @default(N5)
+  isPro       Boolean           @default(false)
+  lessonId    String?
+  lesson      Lesson?           @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  exercises   GrammarExercise[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([level])
+  @@index([pattern])
+}
+
+model GrammarExercise {
+  id            String       @id @default(cuid())
+  grammarId     String
+  grammar       Grammar      @relation(fields: [grammarId], references: [id], onDelete: Cascade)
+  type          ExerciseType @default(CHOICE)
+  prompt        String
+  hint          String?
+  options       Json
+  correctAnswer String
+  explanation   String
+  order         Int          @default(1)
+  createdAt     DateTime     @default(now())
+
+  @@index([grammarId, order])
+}
+
+model Test {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  level       JlptLevel     @default(N5)
+  type        TestType      @default(VOCAB)
+  timeLimit   Int           @default(600)
+  isPro       Boolean       @default(false)
+  lessonId    String?
+  lesson      Lesson?       @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  questions   Question[]
+  attempts    TestAttempt[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([level, type])
+  @@index([lessonId])
+}
+
+model Question {
+  id             String   @id @default(cuid())
+  testId         String
+  test           Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  prompt         String
+  promptFurigana String?
+  options        Json
+  correctAnswer  String
+  explanation    String?
+  order          Int      @default(1)
+
+  @@index([testId, order])
+}
+
+model TestAttempt {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  testId         String
+  test           Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  score          Float
+  totalQuestions Int
+  correctCount   Int
+  answers        Json
+  startedAt      DateTime
+  finishedAt     DateTime @default(now())
+
+  @@index([userId, finishedAt])
+}
+
+model UserProgress {
+  id          String         @id @default(cuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  status      ProgressStatus @default(IN_PROGRESS)
+  completedAt DateTime?
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([userId, lessonId])
+}
+
+model SrsCard {
+  id             String     @id @default(cuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabId        String
+  vocabulary     Vocabulary @relation(fields: [vocabId], references: [id], onDelete: Cascade)
+  ease           Float      @default(2.5)
+  interval       Int        @default(1)
+  repetitions    Int        @default(0)
+  lapses         Int        @default(0)
+  stability      Float      @default(1)
+  difficulty     Float      @default(5)
+  state          String     @default("NEW")
+  reps           Int        @default(0)
+  dueDate        DateTime   @default(now())
+  lastReviewedAt DateTime?
+  updatedAt      DateTime   @updatedAt
+
+  @@unique([userId, vocabId])
+  @@index([userId, dueDate])
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  body      String
+  parentId  String?
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  createdAt DateTime  @default(now())
+
+  @@index([lessonId, createdAt])
+}

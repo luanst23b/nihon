@@ -1,0 +1,124 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
+import { PlanTier, Role } from '@prisma/client';
+import type { RedisService } from '../../common/redis/redis.service';
+import { AiQuotaService, getVietnamDateWindow } from './ai-quota.service';
+
+describe('AiQuotaService', () => {
+  const savedEnv = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...savedEnv };
+  });
+
+  it('computes UTC+7 date key accurately around midnight boundary', () => {
+    // 2026-12-09 16:59:30 UTC == 2026-12-09 23:59:30 UTC+7
+    const beforeMidnight = Date.UTC(2026, 11, 9, 16, 59, 30);
+    expect(getVietnamDateWindow(beforeMidnight)).toEqual({
+      dateKey: '2026-12-09',
+      secondsUntilMidnight: 30,
+    });
+
+    // 2026-12-09 17:05:00 UTC == 2026-12-10 00:05:00 UTC+7
+    const afterMidnight = Date.UTC(2026, 11, 9, 17, 5, 0);
+    expect(getVietnamDateWindow(afterMidnight)).toEqual({
+      dateKey: '2026-12-10',
+      secondsUntilMidnight: 23 * 3600 + 55 * 60,
+    });
+  });
+
+  it('enforces Free and Pro daily limits in RAM fallback mode', async () => {
+    process.env.AI_DAILY_LIMIT_FREE = '2';
+    process.env.AI_DAILY_LIMIT_PRO = '4';
+    process.env.AI_GLOBAL_DAILY_LIMIT = '100';
+
+    const quota = new AiQuotaService();
+    const freeUser = {
+      id: 'u-free',
+      plan: PlanTier.FREE,
+      role: Role.STUDENT,
+    };
+
+    const first = await quota.consumeOrThrow(freeUser);
+    expect(first).toMatchObject({ userUsed: 1, userLimit: 2 });
+    await quota.consumeOrThrow(freeUser);
+
+    try {
+      await quota.consumeOrThrow(freeUser);
+      fail('Expected 429 error for free user exceeding daily quota');
+    } catch (err) {
+      expect(err).toBeInstanceOf(HttpException);
+      expect((err as HttpException).getStatus()).toBe(
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+      expect((err as HttpException).getResponse()).toMatchObject({
+        code: 'AI_DAILY_QUOTA_EXCEEDED',
+      });
+    }
+
+    const proUser = {
+      id: 'u-pro',
+      plan: PlanTier.PRO,
+      role: Role.STUDENT,
+    };
+    const proRes = await quota.consumeOrThrow(proUser);
+    expect(proRes).toMatchObject({ userUsed: 1, userLimit: 4 });
+  });
+
+  it('triggers global circuit breaker without letting blocked users burn global quota', async () => {
+    process.env.AI_DAILY_LIMIT_FREE = '1';
+    process.env.AI_GLOBAL_DAILY_LIMIT = '2';
+
+    const quota = new AiQuotaService();
+    await quota.consumeOrThrow({ id: 'u-1', plan: PlanTier.FREE });
+    // u-1 is blocked cleanly BEFORE incrementing global counter
+    await expect(
+      quota.consumeOrThrow({ id: 'u-1', plan: PlanTier.FREE }),
+    ).rejects.toThrow();
+
+    // Global counter is still only at 1, so u-2 succeeds
+    const secondUser = await quota.consumeOrThrow({
+      id: 'u-2',
+      plan: PlanTier.FREE,
+    });
+    expect(secondUser.globalUsed).toBe(2);
+
+    // Next distinct user hits global circuit breaker (3 > 2)
+    try {
+      await quota.consumeOrThrow({ id: 'u-3', plan: PlanTier.FREE });
+      fail('Expected global circuit breaker 429');
+    } catch (err) {
+      expect(err).toBeInstanceOf(HttpException);
+      expect((err as HttpException).getStatus()).toBe(
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+      expect((err as HttpException).getResponse()).toMatchObject({
+        code: 'AI_GLOBAL_CIRCUIT_BREAKER',
+      });
+    }
+  });
+
+  it('uses Redis incrWithTtl when RedisService is connected', async () => {
+    process.env.AI_DAILY_LIMIT_FREE = '2';
+    process.env.AI_GLOBAL_DAILY_LIMIT = '50';
+
+    const counters = new Map<string, number>();
+    const incrWithTtl = jest.fn((key: string) => {
+      const next = (counters.get(key) ?? 0) + 1;
+      counters.set(key, next);
+      return Promise.resolve(next);
+    });
+    const mockRedis = {
+      isConnected: jest.fn().mockReturnValue(true),
+      incrWithTtl,
+    } as unknown as RedisService;
+
+    const quota = new AiQuotaService(mockRedis);
+    await quota.consumeOrThrow(undefined, '198.51.100.7');
+    await quota.consumeOrThrow(undefined, '198.51.100.7');
+
+    await expect(
+      quota.consumeOrThrow(undefined, '198.51.100.7'),
+    ).rejects.toThrow(HttpException);
+    expect(incrWithTtl).toHaveBeenCalled();
+  });
+});

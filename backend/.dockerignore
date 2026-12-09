@@ -1,0 +1,15 @@
+node_modules
+dist
+.next
+.env*
+backups
+uploads
+coverage
+*.log
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+

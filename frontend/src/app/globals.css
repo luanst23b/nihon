@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f5f2e9;
+  --foreground: #18211a;
+  --card: #fffdf8;
+  --card-foreground: #18211a;
+  --primary: #26563e;
+  --primary-foreground: #ffffff;
+  --secondary: #e7efe5;
+  --secondary-foreground: #26563e;
+  --muted: #efeade;
+  --muted-foreground: #58635a;
+  --border: #dfd9c8;
+  --sand: #f4efe2;
+  --gold: #b58939;
+  --hanko: #c5422d;
+}
+
+html,
+body {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(940px 540px at 8% -6%, rgba(38, 86, 62, 0.085), transparent 64%),
+    radial-gradient(760px 440px at 94% 6%, rgba(197, 66, 45, 0.055), transparent 60%),
+    radial-gradient(640px 420px at 52% 98%, rgba(181, 137, 57, 0.065), transparent 65%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(26, 35, 28, 0.012) 0px,
+      rgba(26, 35, 28, 0.012) 1px,
+      transparent 1px,
+      transparent 28px
+    );
+  background-attachment: fixed;
+  color: var(--foreground);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--font-be-vietnam), var(--font-noto-sans-jp), system-ui, -apple-system, sans-serif;
+}
+
+/* Subtle refined scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(88, 99, 90, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(38, 86, 62, 0.5);
+}
+
+ruby {
+  ruby-position: over;
+}
+
+rt {
+  font-size: 0.58em;
+  color: #58635a;
+  font-weight: 500;
+  user-select: none;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kanjiStrokeDraw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes sakuraDrift {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.55;
+  }
+  82% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(-26px, 95px, 0) rotate(42deg);
+    opacity: 0;
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+
+.animate-sakura-drift {
+  animation: sakuraDrift 9s ease-in-out infinite;
+}
+
+/* Signature Japanese Material Patterns */
+.haru-washi-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.haru-genkou-grid {
+  background-image:
+    linear-gradient(to right, rgba(38, 86, 62, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(38, 86, 62, 0.055) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+.haru-seigaiha {
+  background-image: url("data:image/svg+xml,%3Csvg width='72' height='36' viewBox='0 0 72 36' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.09' stroke-width='1.1'%3E%3Cpath d='M0 36a18 18 0 0 1 36 0M6 36a12 12 0 0 1 24 0M12 36a6 6 0 0 1 12 0M36 36a18 18 0 0 1 36 0M42 36a12 12 0 0 1 24 0M48 36a6 6 0 0 1 12 0M-18 18a18 18 0 0 1 36 0M-12 18a12 12 0 0 1 24 0M-6 18a6 6 0 0 1 12 0M18 18a18 18 0 0 1 36 0M24 18a12 12 0 0 1 24 0M30 18a6 6 0 0 1 12 0M54 18a18 18 0 0 1 36 0'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 36px;
+}
+
+.haru-seigaiha-ink {
+  background-image: url("data:image/svg+xml,%3Csvg width='72' height='36' viewBox='0 0 72 36' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2326563e' stroke-opacity='0.055' stroke-width='1'%3E%3Cpath d='M0 36a18 18 0 0 1 36 0M6 36a12 12 0 0 1 24 0M12 36a6 6 0 0 1 12 0M36 36a18 18 0 0 1 36 0M42 36a12 12 0 0 1 24 0M48 36a6 6 0 0 1 12 0M-18 18a18 18 0 0 1 36 0M-12 18a12 12 0 0 1 24 0M-6 18a6 6 0 0 1 12 0M18 18a18 18 0 0 1 36 0M24 18a12 12 0 0 1 24 0M30 18a6 6 0 0 1 12 0M54 18a18 18 0 0 1 36 0'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 36px;
+}
+
+.haru-hanko-stamp {
+  box-shadow:
+    inset 0 0 0 1.5px currentColor,
+    0 2px 8px -2px rgba(197, 66, 45, 0.25);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-float-slow,
+  .animate-sakura-drift {
+    animation: none;
+  }
+}
