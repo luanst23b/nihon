@@ -132,7 +132,7 @@ export const ROLEPLAY_SCENARIOS: Record<
       romaji:
         'Konnichiwa! Haru-sensei desu. Kyou wa Nihongo demo Betonamugo demo, nandemo kigaru ni hanashimashou! Choushi wa dou desu ka?',
       viMeaning:
-        'Chào bạn, Haru Sensei đây! 😏 Hôm nay cứ bắn tiếng Nhật hoặc tiếng Việt tự nhiên đi nha — nói trơn thì Sensei nể, còn lỡ sai hay phát âm trượt là Sensei cười trêu cho nhớ đời rồi mới chỉ cách sửa đấy, sẵn sàng chưa nào?',
+        'Ê hê hê! Haru Sensei đây! 😎🇯🇵 Hôm nay cứ thoải mái nói chuyện bằng tiếng Nhật hay tiếng Việt nhé! Đừng ngại sai, cũng đừng sợ quê! Ở đây không có chê bai, chỉ có vừa học vừa cười, sai đâu sửa đó, càng nói càng giỏi! Nào, khởi động cái miệng lên! Hôm nay muốn tám chuyện bằng tiếng Nhật hay thử thách Sensei đây? 😂🔥',
       coachingTip:
         'Bạn có thể kể chuyện đời thường, bấm 3 nút chủ đề ngẫu nhiên bên trên, hoặc nhắn "Sensei kiểm tra mình đi!" xem bạn trụ được mấy câu bẫy nhé 😆.',
       suggestedReplies: [],
