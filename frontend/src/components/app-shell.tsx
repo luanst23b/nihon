@@ -126,7 +126,7 @@ const UPPER_BAMBOO_ITEMS: BambooNavItem[] = [
   },
   {
     href: "/pricing",
-    label: "Nâng cấp Pro",
+    label: "Haru Pro",
     mobileLabel: "Gói Pro",
     kanji: "王",
     icon: Crown,
@@ -243,7 +243,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         prefetch={item.prefetch}
         onClick={() => setMobileMenu(false)}
         className={cn(
-          "group relative flex items-center justify-between gap-1.5 rounded-[11px] px-1.5 py-2 text-[13px] transition-all duration-150",
+          "group relative flex items-center justify-between gap-1.5 rounded-[11px] px-1.5 py-1.5 text-[13px] transition-all duration-150",
           active
             ? "bamboo-slat-active z-10 translate-x-1.5 font-extrabold text-[#1a0f08]"
             : isProSlip
@@ -278,24 +278,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const renderBambooSidebar = () => (
-    <div className="bamboo-column-mat relative flex h-full flex-col justify-between px-3 py-4">
+    <div className="bamboo-column-mat relative flex h-full flex-col justify-between px-3 py-3">
       {/* Continuous background vertical hemp ropes linking the bamboo slips */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-24 left-[23px] w-0 border-l-2 border-dashed border-[#6b4f39]/60"
+        className="pointer-events-none absolute inset-y-20 left-[23px] w-0 border-l-2 border-dashed border-[#6b4f39]/60"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-24 right-[23px] w-0 border-l-2 border-dashed border-[#6b4f39]/60"
+        className="pointer-events-none absolute inset-y-20 right-[23px] w-0 border-l-2 border-dashed border-[#6b4f39]/60"
       />
 
-      <div className="relative z-10 space-y-4">
+      <div className="relative z-10 space-y-2.5">
         {/* Top Carved Wood Plaque with "春" + "春風" Seals */}
         <Link
           href="/"
           onClick={() => setMobileMenu(false)}
           title="Haru Japanese — Trúc giản thư phòng"
-          className="wood-plaque-frame group relative mx-auto flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2.5 transition-transform duration-150 hover:scale-[1.02]"
+          className="wood-plaque-frame group relative mx-auto flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2 transition-transform duration-150 hover:scale-[1.02]"
         >
           {/* Decorative wooden corner pins */}
           <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
@@ -303,7 +303,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="absolute bottom-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
           <span className="absolute right-1.5 bottom-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
 
-          <span className="flex h-11 w-11 items-center justify-center rounded-lg border-2 border-[#7b1f15] bg-gradient-to-br from-[#c93d2d] via-[#b33022] to-[#8f2116] text-2xl font-extrabold text-[#fff4db] shadow-[inset_0_1px_0_rgba(255,235,205,0.45),0_3px_6px_rgba(43,29,20,0.3)] transition-transform duration-200 group-hover:-rotate-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-[#7b1f15] bg-gradient-to-br from-[#c93d2d] via-[#b33022] to-[#8f2116] text-xl font-extrabold text-[#fff4db] shadow-[inset_0_1px_0_rgba(255,235,205,0.45),0_3px_6px_rgba(43,29,20,0.3)] transition-transform duration-200 group-hover:-rotate-3">
             春
           </span>
           <span className="inline-flex items-center justify-center rounded border-[1.5px] border-[#b33022] bg-[#f7ebd1]/90 px-1 py-1 text-[11px] leading-none font-extrabold text-[#b33022] shadow-2xs [writing-mode:vertical-rl]">
@@ -313,15 +313,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Hanging Cord Divider */}
         <div className="mx-auto flex w-4/5 items-center justify-between px-2">
-          <span className="h-3 w-0 border-l-2 border-dashed border-[#6b4f39]" />
+          <span className="h-2.5 w-0 border-l-2 border-dashed border-[#6b4f39]" />
           <span className="text-[9px] font-bold tracking-[0.2em] text-[#5e4124]/80 uppercase">
             Trúc Giản
           </span>
-          <span className="h-3 w-0 border-l-2 border-dashed border-[#6b4f39]" />
+          <span className="h-2.5 w-0 border-l-2 border-dashed border-[#6b4f39]" />
         </div>
 
         {/* Main Navigation Bamboo Slips */}
-        <nav aria-label="Điều hướng chính" className="space-y-2">
+        <nav aria-label="Điều hướng chính" className="space-y-1.5">
           {UPPER_BAMBOO_ITEMS.map(renderBambooSlip)}
 
           {isAdmin &&
@@ -336,9 +336,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Scholar Pro Scroll Banner + Bottom Bamboo Slips */}
-      <div className="relative z-10 mt-4 space-y-3">
+      <div className="relative z-10 mt-3 space-y-2.5">
         {isPro ? (
-          <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#b33022]/65 bg-gradient-to-br from-[#fdf5dc] via-[#f4e0a8] to-[#e4c375] p-3 text-[#1a0f08] shadow-[inset_0_1px_0_rgba(255,253,246,0.8),0_6px_14px_-6px_rgba(43,29,20,0.3)]">
+          <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#b33022]/65 bg-gradient-to-br from-[#fdf5dc] via-[#f4e0a8] to-[#e4c375] p-2.5 text-[#1a0f08] shadow-[inset_0_1px_0_rgba(255,253,246,0.8),0_6px_14px_-6px_rgba(43,29,20,0.3)]">
             <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#8c6534]/70" />
             <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#8c6534]/70" />
             <div className="flex items-center justify-between gap-2">
@@ -347,22 +347,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
               <CarvedSealStamp kanji="王" tone="vermilion" size="xs" />
             </div>
-            <div className="mt-1 text-xs font-extrabold leading-snug text-[#1a0f08]">
+            <div className="mt-0.5 text-xs font-extrabold leading-snug text-[#1a0f08]">
               Đặc quyền Pro đang bật
             </div>
-            <p className="mt-0.5 text-[10.5px] leading-snug text-[#5d3d1b]">
+            <p className="mt-0.5 text-[10px] leading-snug text-[#5d3d1b]">
               Đã mở khóa lộ trình N5 → N1, 2.161 Kanji &amp; Haru AI 3D.
             </p>
             <Link
               href="/pricing"
               onClick={() => setMobileMenu(false)}
-              className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-xl border border-[#8c6534] bg-[#fdf9ee] py-1.5 text-[11px] font-extrabold text-[#2b1d14] shadow-2xs transition hover:bg-[#f2e2b8]"
+              className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-[#8c6534] bg-[#fdf9ee] py-1.5 text-[11px] font-extrabold text-[#2b1d14] shadow-2xs transition hover:bg-[#f2e2b8]"
             >
               Xem gói &amp; Gia hạn <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
         ) : (
-          <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#342216] via-[#26180f] to-[#1a0f08] p-3 text-[#fff9eb] shadow-[inset_0_1px_0_rgba(255,235,190,0.22),0_8px_18px_-6px_rgba(26,15,8,0.45)]">
+          <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#342216] via-[#26180f] to-[#1a0f08] p-2.5 text-[#fff9eb] shadow-[inset_0_1px_0_rgba(255,235,190,0.22),0_8px_18px_-6px_rgba(26,15,8,0.45)]">
             <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#d4b776]/75" />
             <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#d4b776]/75" />
             <div className="flex items-center justify-between gap-2">
@@ -373,23 +373,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 VIP
               </span>
             </div>
-            <div className="mt-1 text-xs font-extrabold leading-snug text-[#fff9eb]">
+            <div className="mt-0.5 text-xs font-extrabold leading-snug text-[#fff9eb]">
               Nâng cấp Haru Pro
             </div>
-            <p className="mt-0.5 text-[10.5px] leading-snug text-[#e6d6b0]/85">
-              Mở trọn lộ trình N5 → N1, đối thoại Voice AI &amp; 95 đề JLPT.
+            <p className="mt-0.5 text-[10px] leading-snug text-[#e6d6b0]/85">
+              Mở trọn lộ trình N5 → N1, Voice AI &amp; 95 đề JLPT.
             </p>
             <Link
               href="/pricing"
               onClick={() => setMobileMenu(false)}
-              className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-xl border border-[#7b1f15] bg-gradient-to-b from-[#eed08c] to-[#d6ae5c] py-1.5 text-[11px] font-black text-[#1a0f08] shadow-xs transition hover:brightness-105"
+              className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-[#7b1f15] bg-gradient-to-b from-[#eed08c] to-[#d6ae5c] py-1.5 text-[11px] font-black text-[#1a0f08] shadow-xs transition hover:brightness-105"
             >
               Nâng cấp ngay <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
         )}
 
-        <div className="space-y-2 border-t border-[#9d773e]/45 pt-3">
+        <div className="space-y-1.5 border-t border-[#9d773e]/45 pt-2.5">
           {LOWER_BAMBOO_ITEMS.map(renderBambooSlip)}
         </div>
       </div>

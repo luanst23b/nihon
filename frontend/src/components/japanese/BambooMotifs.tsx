@@ -553,4 +553,73 @@ export function ScholarHeroScroll({
   );
 }
 
+/**
+ * Tiny pointer-events-none dual brass/cord tie studs anchored to the corners
+ * or ends of a bamboo study plaque so cards look authentically hand-bound.
+ */
+export function BambooCordPins({
+  variant = "corners",
+  active = false,
+}: {
+  variant?: "corners" | "sides";
+  active?: boolean;
+}) {
+  const studCls = active
+    ? "border-[#7b1f15] bg-[#b33022]"
+    : "border-[#754e24]/70 bg-[#b89253]";
+
+  if (variant === "sides") {
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute top-1/2 left-1.5 h-3 w-1 -translate-y-1/2 rounded-full border",
+            studCls,
+          )}
+        />
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute top-1/2 right-1.5 h-3 w-1 -translate-y-1/2 rounded-full border",
+            studCls,
+          )}
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute top-2 left-2 h-1.5 w-1.5 rounded-full border",
+          studCls,
+        )}
+      />
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute top-2 right-2 h-1.5 w-1.5 rounded-full border",
+          studCls,
+        )}
+      />
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute bottom-2 left-2 h-1.5 w-1.5 rounded-full border",
+          studCls,
+        )}
+      />
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute right-2 bottom-2 h-1.5 w-1.5 rounded-full border",
+          studCls,
+        )}
+      />
+    </>
+  );
+}
 

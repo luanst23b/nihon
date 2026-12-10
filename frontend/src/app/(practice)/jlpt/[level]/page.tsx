@@ -7,7 +7,10 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, Crown, FileCheck2, Gauge, Search, Shuffle } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
-import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
+import {
+  BambooCordPins,
+  ScholarHeroScroll,
+} from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -219,8 +222,9 @@ export default function JlptLevelPage() {
                 {mockTests.map((test) => (
                   <Card
                     key={test.id}
-                    className="rounded-2xl border-2 border-b-[5px] border-[#cbb78c] border-b-[#8c6534] bg-gradient-to-br from-[#fdf9ee] via-[#faf2dc] to-[#f2e4c2] shadow-[0_14px_26px_-20px_rgba(43,29,20,0.3)] transition-[transform,border-color,box-shadow] duration-200 hover:[transform:perspective(820px)_rotateX(1.6deg)_translateY(-3px)] hover:border-[#b33022] hover:border-b-[#7b1f15] hover:shadow-[0_22px_34px_-18px_rgba(179,48,34,0.28)] motion-reduce:hover:transform-none"
+                    className="bamboo-plaque relative overflow-hidden rounded-2xl border-2 border-b-[5px] transition-[transform,border-color,box-shadow] duration-200 hover:[transform:perspective(820px)_rotateX(1.6deg)_translateY(-3px)] hover:border-[#b33022] hover:border-b-[#7b1f15] motion-reduce:hover:transform-none"
                   >
+                    <BambooCordPins variant="corners" active />
                     <CardContent className="flex h-full flex-col justify-between space-y-4 p-5">
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -291,8 +295,9 @@ export default function JlptLevelPage() {
                 {lessonTests.map((test) => (
                   <Card
                     key={test.id}
-                    className="rounded-2xl border-2 border-b-[5px] border-[#cbb78c] border-b-[#9a783d] bg-gradient-to-b from-[#fdf9ee] to-[#f4e8cd] shadow-[0_12px_22px_-18px_rgba(43,29,20,0.28)] transition-[transform,border-color,box-shadow] duration-200 hover:[transform:perspective(820px)_rotateX(1.6deg)_translateY(-3px)] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_20px_30px_-16px_rgba(42,84,61,0.3)] motion-reduce:hover:transform-none"
+                    className="bamboo-plaque relative overflow-hidden rounded-2xl border-2 border-b-[5px] transition-[transform,border-color,box-shadow] duration-200 hover:[transform:perspective(820px)_rotateX(1.6deg)_translateY(-3px)] hover:border-[#2a543d] hover:border-b-[#1b3a29] motion-reduce:hover:transform-none"
                   >
+                    <BambooCordPins variant="corners" />
                     <CardContent className="flex h-full flex-col justify-between space-y-3.5 p-4.5">
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">

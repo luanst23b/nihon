@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Layers,
 } from "lucide-react";
+import { BambooCordPins } from "@/components/japanese/BambooMotifs";
 import { cn } from "@/lib/utils";
 
 export type Selector3DPigment = "amber" | "vermilion" | "indigo" | "teal";
@@ -225,12 +226,13 @@ export function LessonDeck3DGrid({
                 type="button"
                 onClick={item.onClick}
                 className={cn(
-                  "group relative min-w-[172px] shrink-0 rounded-2xl border border-b-[4px] px-3 py-2.5 text-left transition-all duration-150 cursor-pointer sm:min-w-0",
+                  "group relative min-w-[172px] shrink-0 rounded-2xl border border-b-[4px] px-4 py-2.5 text-left transition-all duration-150 cursor-pointer sm:min-w-0",
                   "shadow-[inset_0_1px_0_rgba(255,253,246,0.85),0_6px_14px_-8px_rgba(43,29,20,0.2)]",
                   "hover:-translate-y-0.5 hover:[transform:perspective(750px)_rotateX(4deg)_rotateY(-2deg)] active:translate-y-[2px] active:border-b-[2px]",
                   item.selected ? p.tileActive : p.tileIdle,
                 )}
               >
+                <BambooCordPins variant="sides" active={item.selected} />
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5">
                     <span

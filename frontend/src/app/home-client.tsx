@@ -29,6 +29,7 @@ const KanjiCube3D = dynamic(
   },
 );
 import {
+  BambooCordPins,
   BambooScrollEndCap,
   CarvedSealStamp,
 } from "@/components/japanese/BambooMotifs";
@@ -459,12 +460,13 @@ export default function HomePage() {
                       key={lesson.id}
                       href={`/lessons/${lesson.slug}`}
                       className={cn(
-                        "group relative flex flex-col justify-between overflow-hidden rounded-2xl border-[1.5px] bg-[#fdf9ee] p-4.5 shadow-[0_6px_16px_-8px_rgba(43,29,20,0.2)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_12px_24px_-10px_rgba(43,29,20,0.28)]",
+                        "group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4.5 transition-all duration-200 hover:-translate-y-1",
                         isFirst
-                          ? "border-[#b33022] ring-2 ring-[#b33022]/18"
-                          : "border-[#cbb78c] hover:border-[#8c6534]",
+                          ? "bamboo-plaque-active ring-1 ring-[#b33022]/30"
+                          : "bamboo-plaque hover:border-[#8c6534]",
                       )}
                     >
+                      <BambooCordPins variant="corners" active={isFirst} />
                       {isFirst && (
                         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#b33022] via-[#a88548] to-[#2a543d]" />
                       )}
@@ -472,11 +474,11 @@ export default function HomePage() {
                         <div className="flex items-start justify-between gap-2">
                           <span
                             className={cn(
-                              "flex h-11 w-11 items-center justify-center rounded-xl border text-lg font-extrabold transition-transform duration-200 group-hover:scale-105",
+                              "flex h-11 w-11 items-center justify-center rounded-xl border text-lg font-extrabold shadow-2xs transition-transform duration-200 group-hover:scale-105",
                               idx === 0
-                                ? "border-[#b7cbbd] bg-[#e6efe5] text-[#2a543d]"
+                                ? "border-[#8ca88d] bg-[#e6efe5] text-[#2a543d]"
                                 : idx === 1
-                                  ? "border-[#d8c18b] bg-[#f6ebd0] text-[#8c6534]"
+                                  ? "border-[#c9b282] bg-[#f6ebd0] text-[#7e541c]"
                                   : "border-[#e2b3aa] bg-[#fae8e3] text-[#b33022]",
                             )}
                           >
@@ -487,8 +489,8 @@ export default function HomePage() {
                               className={cn(
                                 "rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wide",
                                 isFirst
-                                  ? "border border-[#b33022]/45 bg-[#b33022]/[0.08] text-[#b33022]"
-                                  : "border border-[#d8c8a2] bg-[#f4ebd3] text-[#6b4f39]",
+                                  ? "border border-[#7b1f15] bg-[#b33022] text-[#fff9eb]"
+                                  : "border border-[#c9b282] bg-[#fdf6e2] text-[#6b4f39]",
                               )}
                             >
                               {isFirst ? "BƯỚC KẾ · " : ""}Bài{" "}
@@ -496,24 +498,25 @@ export default function HomePage() {
                             </span>
                           </div>
                         </div>
-                        <h4 className="mt-3 line-clamp-2 text-[15px] leading-snug font-extrabold text-[#1a0f08] group-hover:text-[#b33022]">
+                        <div className="bamboo-joint-divider mt-3 mb-2.5" />
+                        <h4 className="line-clamp-2 text-[15px] leading-snug font-extrabold text-[#1a0f08] group-hover:text-[#b33022]">
                           {lesson.title}
                         </h4>
-                        <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[#6b4f39]">
+                        <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[#5c4028]">
                           {lesson.summary || "Từ vựng, hội thoại & mẫu câu trọng tâm"}
                         </p>
                       </div>
-                      <div className="mt-4 flex items-center justify-between border-t border-[#e5d9be] pt-3 text-xs font-extrabold">
+                      <div className="mt-4 flex items-center justify-between border-t border-[#c9b282]/75 pt-3 text-xs font-extrabold">
                         {lesson.isPro ? (
-                          <span className="rounded-md border border-[#d1b479] bg-[#f6ebd0] px-2 py-0.5 text-[#7e541c]">
+                          <span className="rounded-md border border-[#b99b63] bg-[#fdf6e2] px-2 py-0.5 text-[#7e541c]">
                             PRO · Đầy đủ
                           </span>
                         ) : (
-                          <span className="rounded-md border border-[#a8c0a8] bg-[#e6efe5] px-2 py-0.5 text-[#2a543d]">
+                          <span className="rounded-md border border-[#8ca88d] bg-[#e6efe5] px-2 py-0.5 text-[#2a543d]">
                             ● Miễn phí
                           </span>
                         )}
-                        <span className="inline-flex items-center gap-1 text-[#2a543d]">
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-[#a88548]/50 bg-[#fdf9ee]/80 px-2 py-0.5 text-[#2a543d] transition group-hover:border-[#2a543d] group-hover:bg-[#2a543d] group-hover:text-[#fff9eb]">
                           Mở bài
                           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                         </span>
@@ -588,8 +591,9 @@ export default function HomePage() {
                     <SpotlightBentoCard className="h-full rounded-2xl">
                       <Link
                         href={card.href}
-                        className="group relative flex h-full items-center gap-4 overflow-hidden rounded-2xl border-[1.5px] border-[#cbb78c] bg-[#fdf9ee] p-5 shadow-[0_6px_16px_-8px_rgba(43,29,20,0.2)] transition-all hover:border-[#8c6534] hover:shadow-[0_12px_24px_-10px_rgba(43,29,20,0.28)]"
+                        className="bamboo-plaque group relative flex h-full items-center gap-4 overflow-hidden rounded-2xl px-5.5 py-5 transition-all hover:-translate-y-0.5 hover:border-[#8c6534]"
                       >
+                        <BambooCordPins variant="sides" />
                         <div
                           className={cn(
                             "pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-gradient-to-br to-transparent opacity-85 blur-xl",
@@ -598,7 +602,7 @@ export default function HomePage() {
                         />
                         <span
                           className={cn(
-                            "relative flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border-2 text-xl font-extrabold transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2",
+                            "relative flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border-2 text-xl font-extrabold shadow-xs transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2",
                             card.badgeCls,
                           )}
                         >
@@ -608,7 +612,7 @@ export default function HomePage() {
                           <div className="text-[15.5px] font-extrabold text-[#1a0f08]">
                             {card.title}
                           </div>
-                          <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#6b4f39]">
+                          <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#5c4028]">
                             {card.desc}
                           </div>
                           <div
@@ -673,7 +677,8 @@ export default function HomePage() {
         {/* Right 4 cols */}
         <div className="space-y-5 lg:col-span-4">
           {/* Today Goal Ring */}
-          <Card>
+          <Card className="bamboo-plaque relative overflow-hidden">
+            <BambooCordPins variant="corners" />
             <CardContent className="space-y-4 p-5">
               <div className="flex items-center justify-between">
                 <div>
@@ -829,7 +834,8 @@ export default function HomePage() {
           </div>
 
           {/* Haru Rewards & Stickers Card */}
-          <Card className="border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd]">
+          <Card className="bamboo-plaque relative overflow-hidden">
+            <BambooCordPins variant="corners" />
             <CardContent className="space-y-3 p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-base font-extrabold text-[#1a0f08]">
@@ -863,7 +869,8 @@ export default function HomePage() {
           </Card>
 
           {/* SRS Tip Card */}
-          <Card>
+          <Card className="bamboo-plaque relative overflow-hidden">
+            <BambooCordPins variant="corners" />
             <CardContent className="space-y-3 p-5">
               <div className="flex items-center justify-between">
                 <h4 className="text-base font-extrabold text-[#1a0f08]">

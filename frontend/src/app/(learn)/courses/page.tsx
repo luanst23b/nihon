@@ -20,7 +20,10 @@ import {
   X,
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
-import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
+import {
+  BambooCordPins,
+  ScholarHeroScroll,
+} from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { KanaFlip3DTile } from "@/components/japanese/Interactive3D";
 import type { StickerId } from "@/components/japanese/HaruStickers";
@@ -850,16 +853,12 @@ function CoursesContent() {
                                   key={lesson.id}
                                   href={`/lessons/${lesson.slug}`}
                                   className={cn(
-                                    "group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-b-[5px] p-4 transition-all duration-200",
-                                    "shadow-[inset_0_1px_0_rgba(255,253,246,0.9),0_10px_20px_-14px_rgba(43,29,20,0.22)]",
+                                    "bamboo-plaque group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-b-[5px] p-4 transition-all duration-200",
                                     "hover:-translate-y-1 hover:[transform:perspective(820px)_rotateX(3deg)_rotateY(-2deg)] active:translate-y-[2px] active:border-b-[2px]",
                                     levelMeta.card3dClass,
                                   )}
                                 >
-                                  <div
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#fff9eb]/0 via-[#fff9eb]/80 to-[#fff9eb]/0 opacity-70"
-                                  />
+                                  <BambooCordPins variant="corners" />
                                   <div>
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-2">
@@ -894,7 +893,8 @@ function CoursesContent() {
                                       )}
                                     </div>
 
-                                    <h4 className="mt-3 line-clamp-2 text-[14.5px] leading-snug font-extrabold text-[#1a0f08] transition group-hover:text-[#2a543d]">
+                                    <div className="bamboo-joint-divider mt-3 mb-2.5" />
+                                    <h4 className="line-clamp-2 text-[14.5px] leading-snug font-extrabold text-[#1a0f08] transition group-hover:text-[#2a543d]">
                                       {lesson.title}
                                     </h4>
                                     {lesson.summary && (

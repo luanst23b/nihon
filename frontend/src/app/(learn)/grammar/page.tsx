@@ -24,7 +24,10 @@ import {
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { HARU_STATS } from "@/lib/curriculum-meta";
-import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
+import {
+  BambooCordPins,
+  ScholarHeroScroll,
+} from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { GrammarDeepBreakdown } from "@/components/japanese/GrammarDeepBreakdown";
 import { JapaneseInput } from "@/components/japanese/JapaneseInput";
@@ -452,14 +455,15 @@ function GrammarContent() {
             return (
               <Card
                 key={g.id}
-                className="overflow-hidden rounded-3xl border-2 border-b-[5px] border-[#cbb78c] border-b-[#8c6534] bg-[#fdf9ee] shadow-[0_14px_30px_-18px_rgba(43,29,20,0.22)] transition hover:border-[#8c6534]"
+                className="bamboo-plaque relative overflow-hidden rounded-3xl border-2 border-b-[5px] transition hover:border-[#8c6534]"
               >
+                <BambooCordPins variant="corners" />
                 <div
                   className={cn(
-                    "border-b border-[#d6c297] px-4 py-4 sm:px-6 sm:py-4.5",
+                    "border-b border-[#c9b282] px-4 py-4 sm:px-6 sm:py-4.5",
                     isN4
-                      ? "bg-gradient-to-r from-[#f6ebd0] via-[#faf2dd] to-[#fdf9ee]"
-                      : "bg-gradient-to-r from-[#f2e4c2] via-[#f9f0d8] to-[#fdf9ee]",
+                      ? "bg-gradient-to-r from-[#f3e3bd] via-[#faf0d6] to-[#fdf8ea]"
+                      : "bg-gradient-to-r from-[#eddcb5] via-[#f7ebd0] to-[#fdf8ea]",
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import {
+  BambooCordPins,
   BambooSlipBundleIcon,
   BambooStalkProgress,
   CalligraphyBrushRibbon,
@@ -403,7 +404,15 @@ export function DailyStudyPlanCard({
               </span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="relative space-y-2.5 sm:px-1">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-4 bottom-4 left-4 hidden w-0 border-l-2 border-dashed border-[#8c6534]/55 sm:block"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-4 bottom-4 right-4 hidden w-0 border-l-2 border-dashed border-[#8c6534]/55 sm:block"
+              />
               {todayTasks.map((task, idx) => {
                 const style = TASK_STYLES[task.kind] ?? TASK_STYLES.lesson;
                 const Icon = style.icon;
@@ -412,12 +421,13 @@ export function DailyStudyPlanCard({
                   <div
                     key={task.id}
                     className={cn(
-                      "group relative flex items-center gap-2.5 rounded-2xl border-[1.5px] border-b-[4px] p-3 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 motion-reduce:hover:transform-none sm:gap-3.5 sm:p-3.5",
+                      "group relative flex items-center gap-2.5 rounded-2xl p-3 px-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 motion-reduce:hover:transform-none sm:gap-3.5 sm:px-5 sm:py-3.5",
                       done
-                        ? "border-[#3d6e50] border-b-[#2a543d] bg-[#eaf3ea]/90"
-                        : "border-[#cbb78c] border-b-[#a88548] bg-[#fffdf6] shadow-[0_4px_10px_-4px_rgba(43,29,20,0.16)] hover:border-[#8c6534]",
+                        ? "border-[1.5px] border-[#2a543d] border-b-[4px] border-b-[#1b3a29] bg-[#e6efe5]/95 shadow-xs"
+                        : "bamboo-plaque hover:border-[#8c6534]",
                     )}
                   >
+                    <BambooCordPins variant="sides" active={!done && idx === 0} />
                     <button
                       type="button"
                       onClick={() => {

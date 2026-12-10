@@ -35,7 +35,10 @@ import {
   stopJapaneseAudio,
   unlockAudioPlayback,
 } from "@/lib/japanese";
-import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
+import {
+  BambooCordPins,
+  ScholarHeroScroll,
+} from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { JapaneseInput } from "@/components/japanese/JapaneseInput";
 import { LessonDeck3DGrid } from "@/components/japanese/LessonSelector3D";
@@ -669,14 +672,14 @@ function VocabularyContent() {
                   <Card
                     key={v.id}
                     className={cn(
-                      "flex flex-col justify-between rounded-2xl border-[1.5px] border-b-[5px] transition-all duration-200",
-                      "shadow-[inset_0_1px_0_rgba(255,253,246,0.9),0_10px_20px_-14px_rgba(43,29,20,0.22)]",
+                      "relative flex flex-col justify-between overflow-hidden rounded-2xl border-b-[5px] transition-all duration-200",
                       "hover:-translate-y-1 hover:[transform:perspective(820px)_rotateX(3deg)_rotateY(-2deg)]",
                       isSpeakingNow
-                        ? "border-[#b33022] border-b-[#7b1f15] bg-gradient-to-b from-[#fdf9ee] to-[#f4e4bf] ring-2 ring-[#b33022]/30"
-                        : "border-[#cbb78c] border-b-[#9a783d] bg-gradient-to-b from-[#fdf9ee] via-[#f9f1dc] to-[#f1e4c2] hover:border-[#8c6534] hover:border-b-[#5d3d1b] hover:shadow-[0_16px_28px_-14px_rgba(43,29,20,0.3)]",
+                        ? "bamboo-plaque-active ring-2 ring-[#b33022]/30"
+                        : "bamboo-plaque hover:border-[#8c6534]",
                     )}
                   >
+                    <BambooCordPins variant="corners" active={isSpeakingNow} />
                     <CardContent className="flex flex-1 flex-col justify-between space-y-3 p-4">
                       <div>
                         <div className="flex items-start justify-between gap-2">
@@ -734,7 +737,8 @@ function VocabularyContent() {
                         </div>
                       </div>
 
-                      <div className="space-y-2 border-t border-[#decb9f] pt-2.5">
+                      <div className="space-y-2 pt-2.5">
+                        <div className="bamboo-joint-divider mb-2" />
                         {isMeaningHidden ? (
                           <button
                             type="button"

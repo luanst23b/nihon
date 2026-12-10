@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { BambooCordPins } from "@/components/japanese/BambooMotifs";
 import { Tilt3DCard } from "@/components/japanese/Interactive3D";
 import type { Kanji } from "@/types";
 import { PenTool } from "lucide-react";
@@ -16,9 +17,10 @@ export function KanjiCard({
   return (
     <Tilt3DCard maxTilt={6}>
       <Card
-        className="group h-full cursor-pointer border-[1.5px] border-b-[5px] border-[#cbb78c] border-b-[#9a783d] bg-gradient-to-b from-[#fdf9ee] via-[#f9f1dc] to-[#f1e4c2] transition hover:border-[#b33022] hover:border-b-[#7b1f15] hover:shadow-[0_14px_26px_-12px_rgba(43,29,20,0.28)]"
+        className="bamboo-plaque group relative h-full cursor-pointer overflow-hidden border-b-[5px] transition hover:border-[#b33022] hover:border-b-[#7b1f15]"
         onClick={() => onSelect?.(kanji)}
       >
+        <BambooCordPins variant="corners" />
         <CardContent className="p-5" style={{ transform: "translateZ(12px)" }}>
           <div className="flex items-start justify-between gap-3">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#cbb78c] bg-[#f4e8cd] text-4xl font-bold text-[#1a0f08] shadow-xs transition group-hover:scale-105 group-hover:border-[#b33022] group-hover:bg-[#fae8e3] group-hover:text-[#b33022]">
