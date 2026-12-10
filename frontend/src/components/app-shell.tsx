@@ -7,10 +7,12 @@ import { signOut, useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowRight,
   BookOpen,
   Bot,
   ChevronRight,
   ClipboardCheck,
+  Crown,
   Flame,
   GraduationCap,
   HelpCircle,
@@ -122,6 +124,14 @@ const UPPER_BAMBOO_ITEMS: BambooNavItem[] = [
     icon: Bot,
     prefixes: ["/flashcard"],
   },
+  {
+    href: "/pricing",
+    label: "Nâng cấp Pro",
+    mobileLabel: "Gói Pro",
+    kanji: "王",
+    icon: Crown,
+    prefixes: ["/pricing"],
+  },
 ];
 
 const LOWER_BAMBOO_ITEMS: BambooNavItem[] = [
@@ -225,6 +235,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const renderBambooSlip = (item: BambooNavItem) => {
     const active = isActive(item);
+    const isProSlip = item.href === "/pricing";
     return (
       <Link
         key={item.href}
@@ -235,7 +246,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           "group relative flex items-center justify-between gap-1.5 rounded-[11px] px-1.5 py-2 text-[13px] transition-all duration-150",
           active
             ? "bamboo-slat-active z-10 translate-x-1.5 font-extrabold text-[#1a0f08]"
-            : "bamboo-slat font-bold text-[#2b1d14] hover:translate-x-1.5 hover:border-[#8c6534] hover:shadow-[0_5px_12px_-3px_rgba(43,29,20,0.28)]",
+            : isProSlip
+              ? "bamboo-slat border-[#b99b63] bg-gradient-to-b from-[#faeec9] via-[#f2db9b] to-[#e4c170] font-extrabold text-[#5d330e] hover:translate-x-1.5 hover:border-[#b33022] hover:shadow-[0_5px_12px_-3px_rgba(179,48,34,0.28)]"
+              : "bamboo-slat font-bold text-[#2b1d14] hover:translate-x-1.5 hover:border-[#8c6534] hover:shadow-[0_5px_12px_-3px_rgba(43,29,20,0.28)]",
         )}
       >
         <div className="flex min-w-0 items-center gap-1.5">
@@ -243,7 +256,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <item.icon
             className={cn(
               "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105",
-              active ? "text-[#b33022]" : "text-[#4e3622]",
+              active || isProSlip ? "text-[#b33022]" : "text-[#4e3622]",
             )}
             strokeWidth={2.2}
           />
@@ -251,9 +264,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          {active && (
+          {active ? (
             <CarvedSealStamp kanji={item.kanji} tone="vermilion" size="xs" />
-          )}
+          ) : isProSlip ? (
+            <span className="rounded border border-[#7b1f15] bg-[#b33022] px-1.5 py-0.5 text-[9px] leading-none font-black tracking-wider text-[#fff9eb] shadow-2xs">
+              PRO
+            </span>
+          ) : null}
           <HempCordTie active={active} />
         </div>
       </Link>
@@ -318,9 +335,63 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </div>
 
-      {/* Bottom Bamboo Slips (Settings & Support) */}
-      <div className="relative z-10 mt-6 space-y-2 border-t border-[#9d773e]/45 pt-4">
-        {LOWER_BAMBOO_ITEMS.map(renderBambooSlip)}
+      {/* Scholar Pro Scroll Banner + Bottom Bamboo Slips */}
+      <div className="relative z-10 mt-4 space-y-3">
+        {isPro ? (
+          <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#b33022]/65 bg-gradient-to-br from-[#fdf5dc] via-[#f4e0a8] to-[#e4c375] p-3 text-[#1a0f08] shadow-[inset_0_1px_0_rgba(255,253,246,0.8),0_6px_14px_-6px_rgba(43,29,20,0.3)]">
+            <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#8c6534]/70" />
+            <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#8c6534]/70" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider text-[#b33022] uppercase">
+                <Crown className="h-3 w-3" /> Haru Pro
+              </span>
+              <CarvedSealStamp kanji="王" tone="vermilion" size="xs" />
+            </div>
+            <div className="mt-1 text-xs font-extrabold leading-snug text-[#1a0f08]">
+              Đặc quyền Pro đang bật
+            </div>
+            <p className="mt-0.5 text-[10.5px] leading-snug text-[#5d3d1b]">
+              Đã mở khóa lộ trình N5 → N1, 2.161 Kanji &amp; Haru AI 3D.
+            </p>
+            <Link
+              href="/pricing"
+              onClick={() => setMobileMenu(false)}
+              className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-xl border border-[#8c6534] bg-[#fdf9ee] py-1.5 text-[11px] font-extrabold text-[#2b1d14] shadow-2xs transition hover:bg-[#f2e2b8]"
+            >
+              Xem gói &amp; Gia hạn <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        ) : (
+          <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#342216] via-[#26180f] to-[#1a0f08] p-3 text-[#fff9eb] shadow-[inset_0_1px_0_rgba(255,235,190,0.22),0_8px_18px_-6px_rgba(26,15,8,0.45)]">
+            <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#d4b776]/75" />
+            <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#d4b776]/75" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider text-[#f4cf88] uppercase">
+                <Crown className="h-3 w-3" /> Đặc quyền Pro
+              </span>
+              <span className="rounded border border-[#f5d7a3]/40 bg-[#b33022] px-1.5 py-0.5 text-[9px] leading-none font-black text-[#fff9eb]">
+                VIP
+              </span>
+            </div>
+            <div className="mt-1 text-xs font-extrabold leading-snug text-[#fff9eb]">
+              Nâng cấp Haru Pro
+            </div>
+            <p className="mt-0.5 text-[10.5px] leading-snug text-[#e6d6b0]/85">
+              Mở trọn lộ trình N5 → N1, đối thoại Voice AI &amp; 95 đề JLPT.
+            </p>
+            <Link
+              href="/pricing"
+              onClick={() => setMobileMenu(false)}
+              className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-xl border border-[#7b1f15] bg-gradient-to-b from-[#eed08c] to-[#d6ae5c] py-1.5 text-[11px] font-black text-[#1a0f08] shadow-xs transition hover:brightness-105"
+            >
+              Nâng cấp ngay <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        )}
+
+        <div className="space-y-2 border-t border-[#9d773e]/45 pt-3">
+          {LOWER_BAMBOO_ITEMS.map(renderBambooSlip)}
+        </div>
       </div>
     </div>
   );

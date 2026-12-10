@@ -245,19 +245,19 @@ export default function PricingPage() {
   return (
     <div className="space-y-8 pb-8">
       {/* Breadcrumb */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6f7770]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6b4f39]">
         <div className="flex items-center gap-2">
-          <Link href="/dashboard" className="hover:text-[#1a231c]">
+          <Link href="/dashboard" className="hover:text-[#1a0f08]">
             Tài khoản
           </Link>
           <span>/</span>
-          <span className="font-semibold text-[#1a231c]">
+          <span className="font-semibold text-[#1a0f08]">
             Nâng cấp Haru Pro
           </span>
         </div>
         <Link
           href="/terms"
-          className="inline-flex items-center gap-1 font-semibold text-[#26563e] hover:underline"
+          className="inline-flex items-center gap-1 font-semibold text-[#2a543d] hover:underline"
         >
           <Scale className="h-3.5 w-3.5" />
           Điều khoản &amp; Pháp lý VN
@@ -311,16 +311,16 @@ export default function PricingPage() {
       />
 
       {!proPaymentsEnabled && (
-        <div className="rounded-2xl border-[1.5px] border-[#cbb78c] bg-gradient-to-r from-[#eef5ec] via-[#fdf9ee] to-[#f6ebd0] p-5 shadow-2xs">
+        <div className="rounded-2xl border-[1.5px] border-[#cbb78c] bg-gradient-to-r from-[#e6efe5] via-[#fdf9ee] to-[#f4e8cd] p-5 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#26563e] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#2a543d] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#fff9eb] uppercase">
                 Đang mở miễn phí toàn bộ N5 → N1
               </div>
-              <h2 className="text-base font-bold text-[#1a231c]">
+              <h2 className="text-base font-bold text-[#1a0f08]">
                 Cổng thanh toán Haru Pro đang tạm hoãn
               </h2>
-              <p className="max-w-2xl text-xs leading-relaxed text-[#526053]">
+              <p className="max-w-2xl text-xs leading-relaxed text-[#6b4f39]">
                 Việc thu phí Haru Pro sẽ chỉ mở sau khi hoàn tất rà soát nghĩa vụ
                 kinh doanh, thuế và thủ tục thương mại điện tử theo quy định. Hiện
                 tại, mọi tài khoản đăng ký miễn phí đều được{" "}
@@ -337,28 +337,28 @@ export default function PricingPage() {
       )}
 
       {displayInfoMsg && (
-        <div className="rounded-2xl border border-[#cfe0cb] bg-[#e9f0e7] p-4 text-center text-sm font-semibold text-[#26563e]">
+        <div className="rounded-2xl border border-[#a8c0a8] bg-[#e6efe5] p-4 text-center text-sm font-semibold text-[#234832]">
           {displayInfoMsg}
         </div>
       )}
 
       {errorMsg && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center text-sm font-semibold text-red-700">
+        <div className="rounded-2xl border border-[#e2b8b0] bg-[#fae8e3] p-4 text-center text-sm font-semibold text-[#b33022]">
           {errorMsg}
         </div>
       )}
 
       {isPro && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#cfe0cb] bg-gradient-to-r from-[#eaf2e8] to-[#f8fbf7] p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-[1.5px] border-[#b99b63] bg-gradient-to-r from-[#f7ecd0] via-[#fdf9ee] to-[#e6efe5] p-5 shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#26563e] text-white">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#7b1f15] bg-[#b33022] text-[#fff9eb] shadow-xs">
               <Crown className="h-6 w-6 text-[#f4cf88]" />
             </div>
             <div>
-              <div className="font-bold text-[#1a231c]">
+              <div className="font-extrabold text-[#1a0f08]">
                 Tài khoản Haru Pro đang hoạt động
               </div>
-              <div className="text-xs text-[#526053]">
+              <div className="text-xs text-[#6b4f39]">
                 {billingStatus?.proExpiresAt
                   ? `Thời hạn hiệu lực đến: ${new Date(billingStatus.proExpiresAt).toLocaleDateString("vi-VN")}`
                   : "Gói Trọn Đời — Sử dụng vĩnh viễn"}
@@ -375,56 +375,56 @@ export default function PricingPage() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-xl font-bold text-[#1a231c]">
+            <h2 className="text-xl font-extrabold text-[#1a0f08]">
               Chọn gói học phù hợp với bạn
             </h2>
-            <p className="text-xs text-[#626b63]">
+            <p className="text-xs text-[#6b4f39]">
               Giá đã bao gồm đầy đủ quyền truy cập, niêm yết bằng VNĐ — thanh
               toán chuyển khoản VietQR an toàn.
             </p>
           </div>
-          <span className="rounded-full border border-[#e4dfd1] bg-white px-3 py-1 text-[11px] font-semibold text-[#5c655d]">
+          <span className="bamboo-slat rounded-full px-3 py-1 text-[11px] font-semibold text-[#2b1d14]">
             Không tự động gia hạn trừ tiền ngầm
           </span>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {/* Free */}
-          <Card className="flex flex-col justify-between">
+          <Card className="flex flex-col justify-between border-[1.5px] border-b-[4px] border-[#cbb78c] border-b-[#9a783d] bg-[#fdf9ee]">
             <CardContent className="flex h-full flex-col justify-between space-y-5 p-6">
               <div className="space-y-3.5">
-                <span className="inline-block rounded-full bg-[#f3f0e7] px-2.5 py-0.5 text-[10px] font-bold text-[#6f7770] uppercase">
+                <span className="inline-block rounded-full border border-[#d6c297] bg-[#f3e6c6] px-2.5 py-0.5 text-[10px] font-bold text-[#6b4f39] uppercase">
                   Trải nghiệm cơ bản
                 </span>
                 <div>
-                  <h3 className="text-xl font-bold text-[#1a231c]">
+                  <h3 className="text-xl font-extrabold text-[#1a0f08]">
                     Haru Free
                   </h3>
-                  <p className="text-xs text-[#626b63]">
+                  <p className="text-xs text-[#6b4f39]">
                     Làm quen tiếng Nhật từ đầu
                   </p>
                 </div>
                 <div>
-                  <span className="text-3xl font-bold text-[#1a231c]">0đ</span>
-                  <span className="ml-1.5 text-xs text-[#626b63]">
+                  <span className="text-3xl font-extrabold text-[#1a0f08]">0đ</span>
+                  <span className="ml-1.5 text-xs text-[#6b4f39]">
                     miễn phí
                   </span>
                 </div>
-                <ul className="space-y-2 text-xs text-[#454d46] sm:text-sm">
+                <ul className="space-y-2 text-xs text-[#2b1d14] sm:text-sm">
                   <li className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#26563e]" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2a543d]" />
                     <span>Học thử 3 bài N5 đầu tiên</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#26563e]" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2a543d]" />
                     <span>Hỏi đáp văn bản cùng Haru AI</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#26563e]" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2a543d]" />
                     <span>Bảng Kanji 3D &amp; từ vựng mẫu</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#26563e]" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2a543d]" />
                     <span>Lưu tiến độ học trên mọi thiết bị</span>
                   </li>
                 </ul>
@@ -433,7 +433,7 @@ export default function PricingPage() {
                 <Button variant="outline" className="w-full" disabled>
                   {isPro ? "Gói cơ bản" : "Đang sử dụng"}
                 </Button>
-                <p className="text-center text-[11px] text-[#848d85]">
+                <p className="text-center text-[11px] text-[#6b4f39]">
                   Không yêu cầu thẻ thanh toán
                 </p>
               </div>
@@ -441,29 +441,29 @@ export default function PricingPage() {
           </Card>
 
           {/* Pro Monthly */}
-          <Card className="flex flex-col justify-between">
+          <Card className="flex flex-col justify-between border-[1.5px] border-b-[5px] border-[#8ca88d] border-b-[#2a543d] bg-gradient-to-b from-[#f3f8f1] to-[#e6efe5]">
             <CardContent className="flex h-full flex-col justify-between space-y-5 p-6">
               <div className="space-y-3.5">
-                <span className="inline-block rounded-full bg-[#e9f0e7] px-2.5 py-0.5 text-[10px] font-bold text-[#26563e] uppercase">
+                <span className="inline-block rounded-full border border-[#a8c0a8] bg-[#dcead9] px-2.5 py-0.5 text-[10px] font-bold text-[#234832] uppercase">
                   Linh hoạt 30 ngày
                 </span>
                 <div>
-                  <h3 className="text-xl font-bold text-[#1a231c]">
+                  <h3 className="text-xl font-extrabold text-[#1a0f08]">
                     Pro 1 Tháng
                   </h3>
-                  <p className="text-xs text-[#626b63]">
+                  <p className="text-xs text-[#3b5241]">
                     Học tăng tốc ngắn hạn theo tháng
                   </p>
                 </div>
                 <div>
-                  <span className="text-3xl font-bold text-[#1a231c]">
+                  <span className="text-3xl font-extrabold text-[#1a0f08]">
                     {formatVnd(monthlyPlan?.priceVnd ?? 99000)}
                   </span>
-                  <span className="ml-1.5 text-xs text-[#626b63]">
+                  <span className="ml-1.5 text-xs text-[#3b5241]">
                     / 30 ngày
                   </span>
                 </div>
-                <ul className="space-y-2 text-xs text-[#454d46] sm:text-sm">
+                <ul className="space-y-2 text-xs text-[#2b1d14] sm:text-sm">
                   {(
                     monthlyPlan?.features ?? [
                       `Mở khóa toàn bộ ${HARU_STATS.lessons} bài N5 → N1`,
@@ -473,7 +473,7 @@ export default function PricingPage() {
                     ]
                   ).map((f, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#26563e]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2a543d]" />
                       <span>{f}</span>
                     </li>
                   ))}
@@ -482,13 +482,13 @@ export default function PricingPage() {
               <div className="space-y-1.5">
                 {!proPaymentsEnabled ? (
                   <Link href="/courses" className="block">
-                    <Button variant="secondary" className="w-full">
-                      Đang mở N5–N1 miễn phí →
+                    <Button variant="secondary" size="sm" className="h-10 w-full text-xs">
+                      Mở N5–N1 miễn phí →
                     </Button>
                   </Link>
                 ) : session?.accessToken ? (
                   <Button
-                    variant="secondary"
+                    variant="default"
                     className="w-full"
                     disabled={checkoutMutation.isPending}
                     onClick={() => openConfirmStep("PRO_MONTHLY")}
@@ -497,12 +497,12 @@ export default function PricingPage() {
                   </Button>
                 ) : (
                   <Link href="/login" className="block">
-                    <Button variant="secondary" className="w-full">
+                    <Button variant="default" className="w-full">
                       Đăng nhập để mua
                     </Button>
                   </Link>
                 )}
-                <p className="text-center text-[11px] text-[#848d85]">
+                <p className="text-center text-[11px] text-[#3b5241]">
                   Trả trước 1 lần · Không tự gia hạn
                 </p>
               </div>
@@ -511,49 +511,49 @@ export default function PricingPage() {
 
           {/* Pro Yearly - Recommended */}
           <Tilt3DCard maxTilt={4}>
-            <Card className="relative flex h-full flex-col justify-between border-2 border-[#26563e] bg-gradient-to-b from-[#edf4ec] to-[#f8fbf7] shadow-[0_16px_38px_-18px_rgba(38,86,62,0.35)]">
+            <Card className="relative flex h-full flex-col justify-between border-2 border-b-[6px] border-[#b33022] border-b-[#7b1f15] bg-gradient-to-b from-[#fdf6dc] via-[#f7e7b8] to-[#eed696] shadow-[0_16px_38px_-18px_rgba(179,48,34,0.35)]">
               <CardContent className="flex h-full flex-col justify-between space-y-5 p-6">
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#26563e] px-2.5 py-0.5 text-[10px] font-bold text-white uppercase">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#b33022] px-2.5 py-0.5 text-[10px] font-bold text-[#fff9eb] uppercase">
                       <Sparkles className="h-3 w-3 text-[#f4cf88]" />
                       Tiết kiệm 33%
                     </span>
-                    <span className="text-[10px] font-bold text-[#26563e]">
+                    <span className="text-[10px] font-black text-[#b33022]">
                       PHỔ BIẾN NHẤT
                     </span>
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-[#1a231c]">
+                    <h3 className="text-xl font-extrabold text-[#1a0f08]">
                       Pro 1 Năm
                     </h3>
-                    <p className="text-xs text-[#526053]">
+                    <p className="text-xs text-[#6b4f39]">
                       Đồng hành xuyên suốt từ N5 lên đến N1
                     </p>
                   </div>
                   <div>
-                    <span className="text-3xl font-bold text-[#1a231c]">
+                    <span className="text-3xl font-extrabold text-[#1a0f08]">
                       {formatVnd(yearlyPlan?.priceVnd ?? 799000)}
                     </span>
-                    <span className="ml-1.5 text-xs text-[#526053]">
+                    <span className="ml-1.5 text-xs text-[#6b4f39]">
                       / 365 ngày
                     </span>
                   </div>
-                  <ul className="space-y-2 text-xs text-[#313b33] sm:text-sm">
+                  <ul className="space-y-2 text-xs text-[#2b1d14] sm:text-sm">
                     <li className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#26563e]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#b33022]" />
                       <span>Toàn bộ quyền lợi Pro suốt 12 tháng</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#26563e]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#b33022]" />
                       <span>Đối thoại giọng nói AI 3D mỗi ngày</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#26563e]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#b33022]" />
                       <span>Trọn bộ học liệu &amp; đề thi JLPT N5 → N1</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#26563e]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#b33022]" />
                       <span>Tiết kiệm ~389.000đ so với mua tháng</span>
                     </li>
                   </ul>
@@ -561,12 +561,13 @@ export default function PricingPage() {
                 <div className="space-y-1.5">
                   {!proPaymentsEnabled ? (
                     <Link href="/courses" className="block">
-                      <Button className="w-full">
-                        Học N5–N1 miễn phí ngay <ArrowRight className="h-4 w-4" />
+                      <Button variant="vermilion" size="sm" className="h-10 w-full text-xs">
+                        Học N5–N1 miễn phí →
                       </Button>
                     </Link>
                   ) : session?.accessToken ? (
                     <Button
+                      variant="vermilion"
                       className="w-full"
                       disabled={checkoutMutation.isPending}
                       onClick={() => openConfirmStep("PRO_YEARLY")}
@@ -575,12 +576,12 @@ export default function PricingPage() {
                     </Button>
                   ) : (
                     <Link href="/login" className="block">
-                      <Button className="w-full">
+                      <Button variant="vermilion" className="w-full">
                         Đăng nhập để nâng cấp <ArrowRight className="h-4 w-4" />
                       </Button>
                     </Link>
                   )}
-                  <p className="text-center text-[11px] text-[#526053]">
+                  <p className="text-center text-[11px] font-semibold text-[#6b4f39]">
                     Chỉ ~66.500đ/tháng · Không tự gia hạn
                   </p>
                 </div>
@@ -589,30 +590,30 @@ export default function PricingPage() {
           </Tilt3DCard>
 
           {/* Pro Lifetime - Gold */}
-          <Card className="flex flex-col justify-between border-[#e2cfab] bg-gradient-to-b from-[#faf4e4] to-[#fffdf8]">
+          <Card className="flex flex-col justify-between border-2 border-b-[5px] border-[#8c6534] border-b-[#5d3d1b] bg-gradient-to-b from-[#faf0d2] via-[#f5e3b0] to-[#ebd08a]">
             <CardContent className="flex h-full flex-col justify-between space-y-5 p-6">
               <div className="space-y-3.5">
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#e5d5b0] bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#966a1d] uppercase">
-                  <Crown className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#b99b63] bg-[#fdf9ee] px-2.5 py-0.5 text-[10px] font-bold text-[#7e541c] uppercase">
+                  <Crown className="h-3 w-3 text-[#b33022]" />
                   Giá trị nhất · Vĩnh viễn
                 </span>
                 <div>
-                  <h3 className="text-xl font-bold text-[#1a231c]">
+                  <h3 className="text-xl font-extrabold text-[#1a0f08]">
                     Pro Trọn Đời
                   </h3>
-                  <p className="text-xs text-[#6d624c]">
+                  <p className="text-xs text-[#6b4f39]">
                     Mua 1 lần duy nhất, dùng mãi mãi
                   </p>
                 </div>
                 <div>
-                  <span className="text-3xl font-bold text-[#1a231c]">
+                  <span className="text-3xl font-extrabold text-[#1a0f08]">
                     {formatVnd(lifetimePlan?.priceVnd ?? 1490000)}
                   </span>
-                  <span className="ml-1.5 text-xs text-[#6d624c]">
+                  <span className="ml-1.5 text-xs text-[#6b4f39]">
                     / trọn đời
                   </span>
                 </div>
-                <ul className="space-y-2 text-xs text-[#454d46] sm:text-sm">
+                <ul className="space-y-2 text-xs text-[#2b1d14] sm:text-sm">
                   {(
                     lifetimePlan?.features ?? [
                       "Thanh toán 1 lần, sử dụng vĩnh viễn",
@@ -622,7 +623,7 @@ export default function PricingPage() {
                     ]
                   ).map((f, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#966a1d]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7e541c]" />
                       <span>{f}</span>
                     </li>
                   ))}
@@ -631,17 +632,14 @@ export default function PricingPage() {
               <div className="space-y-1.5">
                 {!proPaymentsEnabled ? (
                   <Link href="/courses" className="block">
-                    <Button
-                      variant="outline"
-                      className="w-full border-[#d7be8d] bg-white text-[#7e5816] hover:bg-[#f6efdd]"
-                    >
-                      Tạm hoãn thu phí · Học miễn phí →
+                    <Button variant="secondary" size="sm" className="h-10 w-full text-xs">
+                      Đang mở miễn phí →
                     </Button>
                   </Link>
                 ) : session?.accessToken ? (
                   <Button
-                    variant="outline"
-                    className="w-full border-[#d7be8d] bg-white text-[#7e5816] hover:bg-[#f6efdd]"
+                    variant="secondary"
+                    className="w-full"
                     disabled={checkoutMutation.isPending}
                     onClick={() => openConfirmStep("PRO_LIFETIME")}
                   >
@@ -649,15 +647,12 @@ export default function PricingPage() {
                   </Button>
                 ) : (
                   <Link href="/login" className="block">
-                    <Button
-                      variant="outline"
-                      className="w-full border-[#d7be8d] bg-white text-[#7e5816] hover:bg-[#f6efdd]"
-                    >
+                    <Button variant="secondary" className="w-full">
                       Đăng nhập để mua
                     </Button>
                   </Link>
                 )}
-                <p className="text-center text-[11px] text-[#7c7056]">
+                <p className="text-center text-[11px] font-semibold text-[#6b4f39]">
                   Không bao giờ phải gia hạn lại
                 </p>
               </div>
@@ -667,7 +662,7 @@ export default function PricingPage() {
       </div>
 
       {/* 3-Step Buying Process */}
-      <Card className="border-[#e2ddd0] bg-white/95">
+      <Card className="border-[#cbb78c] bg-[#fdf9ee]">
         <CardContent className="grid gap-4 p-5 sm:grid-cols-3 sm:p-6">
           {[
             {
@@ -688,15 +683,15 @@ export default function PricingPage() {
           ].map((item) => (
             <div
               key={item.step}
-              className="rounded-2xl border border-[#ece8dc] bg-[#faf8f2] p-4"
+              className="rounded-2xl border border-[#decb9f] bg-[#faf3e0] p-4"
             >
-              <div className="text-[10px] font-bold tracking-wider text-[#26563e] uppercase">
+              <div className="text-[10px] font-bold tracking-wider text-[#b33022] uppercase">
                 {item.step}
               </div>
-              <div className="mt-1 text-sm font-bold text-[#1a231c]">
+              <div className="mt-1 text-sm font-bold text-[#1a0f08]">
                 {item.title}
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#626b63]">
+              <p className="mt-1 text-xs leading-relaxed text-[#6b4f39]">
                 {item.desc}
               </p>
             </div>
@@ -706,20 +701,20 @@ export default function PricingPage() {
 
       {/* Comparison Table */}
       <div className="space-y-4">
-        <h2 className="text-xl font-bold text-[#1a231c]">
+        <h2 className="text-xl font-extrabold text-[#1a0f08]">
           So sánh chi tiết quyền lợi Free vs Pro
         </h2>
-        <Card>
+        <Card className="border-[#cbb78c] bg-[#fdf9ee]">
           <CardContent className="overflow-x-auto p-0">
             <table className="w-full text-left text-xs sm:text-sm">
               <thead>
-                <tr className="border-b border-[#e4dfd1] text-[10px] font-bold tracking-wider text-[#767e77] uppercase">
+                <tr className="border-b border-[#d6c297] bg-[#f4e8cd]/65 text-[10px] font-bold tracking-wider text-[#6b4f39] uppercase">
                   <th className="px-5 py-4 sm:px-6">Tính năng</th>
                   <th className="px-4 py-4">Haru Free</th>
-                  <th className="px-5 py-4 text-[#26563e] sm:px-6">Haru Pro</th>
+                  <th className="px-5 py-4 text-[#b33022] sm:px-6">Haru Pro</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#efeae0]">
+              <tbody className="divide-y divide-[#e4d5b1]">
                 {[
                   ["Lộ trình Sơ cấp N5 & N4", "Đang mở miễn phí giai đoạn đầu", "Trọn bộ 50 bài N5–N4"],
                   ["Trung & Cao cấp N3 → N1", "Đang mở miễn phí giai đoạn đầu", "Trọn bộ 30 bài N3–N1"],
@@ -730,12 +725,12 @@ export default function PricingPage() {
                   ["Đối thoại Robot AI 3D (Voice)", "Theo hạn mức", "Ưu tiên & mở rộng mỗi ngày"],
                   ["Luyện đề JLPT N5–N1", "Đề mẫu trải nghiệm", `Mở khóa toàn bộ ${HARU_STATS.tests} đề thi`],
                 ].map(([label, freeCol, proCol]) => (
-                  <tr key={label} className="hover:bg-[#faf8f3]">
-                    <td className="px-5 py-3.5 font-semibold text-[#1a231c] sm:px-6">
+                  <tr key={label} className="hover:bg-[#f7ecd0]/45">
+                    <td className="px-5 py-3.5 font-semibold text-[#1a0f08] sm:px-6">
                       {label}
                     </td>
-                    <td className="px-4 py-3.5 text-[#626b63]">{freeCol}</td>
-                    <td className="px-5 py-3.5 font-bold text-[#26563e] sm:px-6">
+                    <td className="px-4 py-3.5 text-[#6b4f39]">{freeCol}</td>
+                    <td className="px-5 py-3.5 font-bold text-[#2a543d] sm:px-6">
                       {proCol}
                     </td>
                   </tr>
@@ -747,57 +742,57 @@ export default function PricingPage() {
       </div>
 
       {/* Vietnam Legal Compliance & Consumer Guarantee Box */}
-      <Card className="border-[#cfe0cb] bg-gradient-to-br from-[#eef5ec] via-[#f8fbf7] to-[#faf6eb]">
-        <CardHeader className="border-b border-[#dde8da] pb-3">
-          <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base text-[#1a231c]">
+      <Card className="border-[#cbb78c] bg-gradient-to-br from-[#e6efe5]/65 via-[#fdf9ee] to-[#f4e8cd]">
+        <CardHeader className="border-b border-[#d6c297] pb-3">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base text-[#1a0f08]">
             <span className="flex items-center gap-2">
-              <Scale className="h-4.5 w-4.5 text-[#26563e]" />
+              <Scale className="h-4.5 w-4.5 text-[#2a543d]" />
               Cam kết minh bạch &amp; Tuân thủ pháp luật Việt Nam
             </span>
             <Link
               href="/terms"
-              className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1 text-xs font-bold text-[#26563e] shadow-2xs transition hover:bg-[#f4f1ea]"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#cbb78c] bg-[#fdf9ee] px-3 py-1 text-xs font-bold text-[#2a543d] shadow-2xs transition hover:bg-[#e6efe5]"
             >
               Xem toàn văn điều khoản <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 pt-4 text-xs leading-relaxed text-[#454d46] sm:grid-cols-2">
-          <div className="rounded-xl border border-[#dce6da] bg-white/85 p-3.5">
-            <div className="font-bold text-[#1a231c]">
+        <CardContent className="grid gap-3 pt-4 text-xs leading-relaxed text-[#2b1d14] sm:grid-cols-2">
+          <div className="rounded-xl border border-[#d6c297] bg-[#fdf9ee]/90 p-3.5">
+            <div className="font-bold text-[#1a0f08]">
               1. Giao dịch điện tử &amp; Giá niêm yết (NĐ 52/2013 &amp; NĐ 85/2021)
             </div>
-            <p className="mt-1 text-[#5c655d]">
+            <p className="mt-1 text-[#6b4f39]">
               Công khai đơn giá VNĐ, số tài khoản MB Bank 0000000000 và nội dung
               chuyển khoản riêng từng đơn. Không thu phí ẩn, không tự động trừ
               tiền gia hạn.
             </p>
           </div>
-          <div className="rounded-xl border border-[#dce6da] bg-white/85 p-3.5">
-            <div className="font-bold text-[#1a231c]">
+          <div className="rounded-xl border border-[#d6c297] bg-[#fdf9ee]/90 p-3.5">
+            <div className="font-bold text-[#1a0f08]">
               2. Quyền hủy đơn &amp; Hoàn tiền (Luật BVQLNTD 2023)
             </div>
-            <p className="mt-1 text-[#5c655d]">
+            <p className="mt-1 text-[#6b4f39]">
               Hủy đơn đang chờ miễn phí bất kỳ lúc nào. Hoàn tiền 100% trong 3–5
               ngày làm việc nếu chuyển khoản nhầm/trùng hoặc lỗi hệ thống không
               khắc phục được quá 72 giờ.
             </p>
           </div>
-          <div className="rounded-xl border border-[#dce6da] bg-white/85 p-3.5">
-            <div className="font-bold text-[#1a231c]">
+          <div className="rounded-xl border border-[#d6c297] bg-[#fdf9ee]/90 p-3.5">
+            <div className="font-bold text-[#1a0f08]">
               3. Bảo vệ dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP)
             </div>
-            <p className="mt-1 text-[#5c655d]">
+            <p className="mt-1 text-[#6b4f39]">
               Thông tin tài khoản &amp; hồ sơ Haru AI (tên, tuổi, nơi ở, quê
               quán) chỉ dùng cho học tập. Bạn có quyền xem, sửa hoặc xóa sạch dữ
               liệu bất cứ lúc nào.
             </p>
           </div>
-          <div className="rounded-xl border border-[#dce6da] bg-white/85 p-3.5">
-            <div className="font-bold text-[#1a231c]">
+          <div className="rounded-xl border border-[#d6c297] bg-[#fdf9ee]/90 p-3.5">
+            <div className="font-bold text-[#1a0f08]">
               4. Bản quyền &amp; Sở hữu trí tuệ Việt Nam
             </div>
-            <p className="mt-1 text-[#5c655d]">
+            <p className="mt-1 text-[#6b4f39]">
               Tài khoản Haru Pro cấp quyền sử dụng cá nhân hợp pháp; không chia
               sẻ công khai, sao chép phát tán thương mại học liệu trái phép.
             </p>
@@ -807,9 +802,9 @@ export default function PricingPage() {
 
       {/* Order History */}
       {billingStatus && billingStatus.orders.length > 0 && (
-        <Card>
+        <Card className="border-[#cbb78c] bg-[#fdf9ee]">
           <CardHeader>
-            <CardTitle className="text-base">
+            <CardTitle className="text-base text-[#1a0f08]">
               Lịch sử đơn hàng của bạn
             </CardTitle>
           </CardHeader>
@@ -817,24 +812,24 @@ export default function PricingPage() {
             {billingStatus.orders.map((o) => (
               <div
                 key={o.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e4dfd1] bg-[#fbfaf7] px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#d6c297] bg-[#faf3e0] px-4 py-3"
               >
                 <div className="space-y-0.5">
                   <div>
-                    <span className="font-bold text-[#1a231c]">
+                    <span className="font-bold text-[#1a0f08]">
                       {o.planCode}
                     </span>{" "}
                     ·{" "}
-                    <span className="font-mono text-xs text-[#526053]">
+                    <span className="font-mono text-xs text-[#6b4f39]">
                       {o.transferCode}
                     </span>{" "}
                     ·{" "}
-                    <span className="font-semibold text-[#26563e]">
+                    <span className="font-semibold text-[#2a543d]">
                       {formatVnd(o.amountVnd)}
                     </span>
                   </div>
                   {o.note && (
-                    <div className="text-xs text-[#626b63]">{o.note}</div>
+                    <div className="text-xs text-[#6b4f39]">{o.note}</div>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
