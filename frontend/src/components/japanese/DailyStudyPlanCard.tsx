@@ -26,6 +26,8 @@ import {
   CarvedSealStamp,
 } from "@/components/japanese/BambooMotifs";
 import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
+import { BambooSlipSpring } from "@/components/japanese/ReactBitsMotion";
+import { celebrateBambooSakura } from "@/lib/celebrate-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -418,23 +420,31 @@ export function DailyStudyPlanCard({
                 const Icon = style.icon;
                 const done = isTaskDone(task);
                 return (
-                  <div
-                    key={task.id}
-                    className={cn(
-                      "group relative flex items-center gap-2.5 rounded-2xl p-3 px-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 motion-reduce:hover:transform-none sm:gap-3.5 sm:px-5 sm:py-3.5",
-                      done
-                        ? "border-[1.5px] border-[#2a543d] border-b-[4px] border-b-[#1b3a29] bg-[#e6efe5]/95 shadow-xs"
-                        : "bamboo-plaque hover:border-[#8c6534]",
-                    )}
-                  >
-                    <BambooCordPins variant="sides" active={!done && idx === 0} />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!task.doneToday) {
-                          toggleDailyCheck(storageKey, task.id);
-                        }
-                      }}
+                  <BambooSlipSpring key={task.id} slideX={5}>
+                    <div
+                      className={cn(
+                        "group relative flex items-center gap-2.5 rounded-2xl p-3 px-4 transition-[border-color,box-shadow] duration-150 sm:gap-3.5 sm:px-5 sm:py-3.5",
+                        done
+                          ? "border-[1.5px] border-[#2a543d] border-b-[4px] border-b-[#1b3a29] bg-[#e6efe5]/95 shadow-xs"
+                          : "bamboo-plaque hover:border-[#8c6534]",
+                      )}
+                    >
+                      <BambooCordPins variant="sides" active={!done && idx === 0} />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!task.doneToday) {
+                            const wasDone = isTaskDone(task);
+                            toggleDailyCheck(storageKey, task.id);
+                            if (!wasDone) {
+                              void celebrateBambooSakura(
+                                completedCount + 1 >= todayTasks.length
+                                  ? "grand"
+                                  : "soft",
+                              );
+                            }
+                          }
+                        }}
                       disabled={task.doneToday}
                       aria-label={
                         done
@@ -533,8 +543,9 @@ export function DailyStudyPlanCard({
                       </div>
                     </Link>
                   </div>
-                );
-              })}
+                </BambooSlipSpring>
+              );
+            })}
             </div>
           </div>
         </div>

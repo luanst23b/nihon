@@ -113,13 +113,81 @@ export function MotionReveal({
     return <div className={className}>{children}</div>;
   }
   return (
-    <motion.div
+      <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
         duration: 0.22,
         delay,
         ease: [0.22, 1, 0.36, 1],
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Tactile wooden bamboo-slip spring physics for horizontal navigation slips
+ * and Chặng study bars: feels like gently pulling a real tied bamboo strip.
+ */
+export function BambooSlipSpring({
+  children,
+  className,
+  slideX = 6,
+  active = false,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  slideX?: number;
+  active?: boolean;
+}) {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+  return (
+    <motion.div
+      animate={{ x: active ? slideX : 0 }}
+      whileHover={{ x: slideX }}
+      whileTap={{ scale: 0.985, x: Math.max(1, slideX - 3) }}
+      transition={{
+        type: "spring",
+        stiffness: 460,
+        damping: 28,
+        mass: 0.65,
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Crisp upward tactile lift & woody tap compression for bamboo plaque tiles.
+ */
+export function BambooPlaqueSpring({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+  return (
+    <motion.div
+      whileHover={{ y: -3, scale: 1.012 }}
+      whileTap={{ scale: 0.98, y: 1 }}
+      transition={{
+        type: "spring",
+        stiffness: 430,
+        damping: 26,
+        mass: 0.68,
       }}
       className={className}
     >

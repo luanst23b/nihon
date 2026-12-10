@@ -24,6 +24,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
+import { celebrateBambooSakura } from "@/lib/celebrate-motion";
 import { JLPT_LEVEL_INFO } from "@/lib/curriculum-meta";
 import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { GrammarDeepBreakdown } from "@/components/japanese/GrammarDeepBreakdown";
@@ -123,6 +124,7 @@ export default function LessonDetailPage() {
       setFeedbackMsg(
         "Đã hoàn thành bài học! Phần thưởng của bạn: +100 XP & +50 điểm Sakura 🌸",
       );
+      void celebrateBambooSakura("grand");
       queryClient.invalidateQueries({ queryKey: ["lesson", slug] });
       queryClient.invalidateQueries({ queryKey: ["progress-summary"] });
     },

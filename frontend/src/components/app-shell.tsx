@@ -37,6 +37,7 @@ import {
   ScholarChibiAvatar,
   ScholarStudyInkWashBackdrop,
 } from "@/components/japanese/BambooMotifs";
+import { BambooSlipSpring } from "@/components/japanese/ReactBitsMotion";
 import type { ProgressSummary } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -237,43 +238,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const active = isActive(item);
     const isProSlip = item.href === "/pricing";
     return (
-      <Link
-        key={item.href}
-        href={item.href}
-        prefetch={item.prefetch}
-        onClick={() => setMobileMenu(false)}
-        className={cn(
-          "group relative flex items-center justify-between gap-1.5 rounded-[11px] px-1.5 py-1.5 text-[13px] transition-all duration-150",
-          active
-            ? "bamboo-slat-active z-10 translate-x-1.5 font-extrabold text-[#1a0f08]"
-            : isProSlip
-              ? "bamboo-slat border-[#b99b63] bg-gradient-to-b from-[#faeec9] via-[#f2db9b] to-[#e4c170] font-extrabold text-[#5d330e] hover:translate-x-1.5 hover:border-[#b33022] hover:shadow-[0_5px_12px_-3px_rgba(179,48,34,0.28)]"
-              : "bamboo-slat font-bold text-[#2b1d14] hover:translate-x-1.5 hover:border-[#8c6534] hover:shadow-[0_5px_12px_-3px_rgba(43,29,20,0.28)]",
-        )}
-      >
-        <div className="flex min-w-0 items-center gap-1.5">
-          <HempCordTie active={active} />
-          <item.icon
-            className={cn(
-              "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105",
-              active || isProSlip ? "text-[#b33022]" : "text-[#4e3622]",
-            )}
-            strokeWidth={2.2}
-          />
-          <span className="truncate tracking-tight">{item.label}</span>
-        </div>
+      <BambooSlipSpring key={item.href} active={active} slideX={6}>
+        <Link
+          href={item.href}
+          prefetch={item.prefetch}
+          onClick={() => setMobileMenu(false)}
+          className={cn(
+            "group relative flex items-center justify-between gap-1.5 rounded-[11px] px-1.5 py-1.5 text-[13px] transition-[border-color,box-shadow] duration-150",
+            active
+              ? "bamboo-slat-active z-10 font-extrabold text-[#1a0f08]"
+              : isProSlip
+                ? "bamboo-slat border-[#b99b63] bg-gradient-to-b from-[#faeec9] via-[#f2db9b] to-[#e4c170] font-extrabold text-[#5d330e] hover:border-[#b33022] hover:shadow-[0_5px_12px_-3px_rgba(179,48,34,0.28)]"
+                : "bamboo-slat font-bold text-[#2b1d14] hover:border-[#8c6534] hover:shadow-[0_5px_12px_-3px_rgba(43,29,20,0.28)]",
+          )}
+        >
+          <div className="flex min-w-0 items-center gap-1.5">
+            <HempCordTie active={active} />
+            <item.icon
+              className={cn(
+                "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105",
+                active || isProSlip ? "text-[#b33022]" : "text-[#4e3622]",
+              )}
+              strokeWidth={2.2}
+            />
+            <span className="truncate tracking-tight">{item.label}</span>
+          </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          {active ? (
-            <CarvedSealStamp kanji={item.kanji} tone="vermilion" size="xs" />
-          ) : isProSlip ? (
-            <span className="rounded border border-[#7b1f15] bg-[#b33022] px-1.5 py-0.5 text-[9px] leading-none font-black tracking-wider text-[#fff9eb] shadow-2xs">
-              PRO
-            </span>
-          ) : null}
-          <HempCordTie active={active} />
-        </div>
-      </Link>
+          <div className="flex shrink-0 items-center gap-1">
+            {active ? (
+              <CarvedSealStamp kanji={item.kanji} tone="vermilion" size="xs" />
+            ) : isProSlip ? (
+              <span className="rounded border border-[#7b1f15] bg-[#b33022] px-1.5 py-0.5 text-[9px] leading-none font-black tracking-wider text-[#fff9eb] shadow-2xs">
+                PRO
+              </span>
+            ) : null}
+            <HempCordTie active={active} />
+          </div>
+        </Link>
+      </BambooSlipSpring>
     );
   };
 

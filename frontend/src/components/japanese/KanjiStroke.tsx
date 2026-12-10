@@ -126,12 +126,43 @@ export function KanjiStroke({
     return () => clearTimeout(timer);
   }, [mode, isPlaying, visibleCount, strokes.length]);
 
-  // Animate moving brush nib & read real SVG start/end coordinates cleanly via RAF
+  // Animate active Kanji brushstroke with animejs createDrawable + moving brush nib via RAF
   useEffect(() => {
     let raf = 0;
+    let cancelled = false;
+    let revertStrokeAnim: (() => void) | undefined;
     const isAnimating = animatedStrokeIdx >= 0;
     const startTime = performance.now();
     const duration = 640;
+
+    if (isAnimating && activeStrokePathRef.current && typeof window !== "undefined") {
+      const targetEl = activeStrokePathRef.current;
+      const reduced =
+        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+      if (reduced) {
+        targetEl.style.strokeDashoffset = "0";
+      } else {
+        void (async () => {
+          try {
+            const [{ animate }, { createDrawable }] = await Promise.all([
+              import("animejs"),
+              import("animejs/svg"),
+            ]);
+            if (cancelled || !targetEl.isConnected) return;
+            const drawables = createDrawable(targetEl, 0, 0);
+            const anim = animate(drawables, {
+              draw: ["0 0", "0 1"],
+              strokeWidth: [5.9, 5.2],
+              ease: "outCubic",
+              duration,
+            });
+            revertStrokeAnim = () => anim.revert(false);
+          } catch {
+            // Graceful fallback leaves SVG stroke visible
+          }
+        })();
+      }
+    }
 
     const tick = (now: number) => {
       const pathEl = activeStrokePathRef.current;
@@ -186,7 +217,11 @@ export function KanjiStroke({
     };
 
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      revertStrokeAnim?.();
+    };
   }, [animatedStrokeIdx, animSeq, mode, practiceDoneCount, strokes]);
 
   const handlePlay = () => {
@@ -505,7 +540,6 @@ export function KanjiStroke({
                       ? {
                           strokeDasharray: 100,
                           strokeDashoffset: 100,
-                          animation: "kanjiStrokeDraw 0.64s ease-out forwards",
                         }
                       : undefined
                   }
@@ -531,7 +565,6 @@ export function KanjiStroke({
                   ? {
                       strokeDasharray: 100,
                       strokeDashoffset: 100,
-                      animation: "kanjiStrokeDraw 0.64s ease-out forwards",
                     }
                   : undefined
               }

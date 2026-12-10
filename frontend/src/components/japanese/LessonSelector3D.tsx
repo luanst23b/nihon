@@ -9,6 +9,7 @@ import {
   Layers,
 } from "lucide-react";
 import { BambooCordPins } from "@/components/japanese/BambooMotifs";
+import { BambooPlaqueSpring } from "@/components/japanese/ReactBitsMotion";
 import { cn } from "@/lib/utils";
 
 export type Selector3DPigment = "amber" | "vermilion" | "indigo" | "teal";
@@ -221,55 +222,55 @@ export function LessonDeck3DGrid({
               ? item.title.replace(/^Bài\s+\d+\s*[·:\-–]\s*/i, "")
               : "";
             return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={item.onClick}
-                className={cn(
-                  "group relative min-w-[172px] shrink-0 rounded-2xl border border-b-[4px] px-4 py-2.5 text-left transition-all duration-150 cursor-pointer sm:min-w-0",
-                  "shadow-[inset_0_1px_0_rgba(255,253,246,0.85),0_6px_14px_-8px_rgba(43,29,20,0.2)]",
-                  "hover:-translate-y-0.5 hover:[transform:perspective(750px)_rotateX(4deg)_rotateY(-2deg)] active:translate-y-[2px] active:border-b-[2px]",
-                  item.selected ? p.tileActive : p.tileIdle,
-                )}
-              >
-                <BambooCordPins variant="sides" active={item.selected} />
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      className={cn(
-                        "flex h-6 min-w-6 items-center justify-center rounded-lg px-1.5 text-[11px] font-black shadow-2xs",
-                        item.selected ? p.numActive : p.numIdle,
-                      )}
-                    >
-                      {String(item.order).padStart(2, "0")}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-xs font-extrabold",
-                        item.selected ? "text-[#1a0f08]" : p.titleTextIdle,
-                      )}
-                    >
-                      Bài {String(item.order).padStart(2, "0")}
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-md px-1.5 py-0.5 text-[10px] font-extrabold",
-                      item.selected ? p.countActive : p.countIdle,
-                    )}
-                  >
-                    {item.countText}
-                  </span>
-                </div>
-                <div
+              <BambooPlaqueSpring key={item.key} className="min-w-[172px] shrink-0 sm:min-w-0">
+                <button
+                  type="button"
+                  onClick={item.onClick}
                   className={cn(
-                    "mt-1.5 line-clamp-1 text-xs font-medium",
-                    item.selected ? "text-[#3a2516]" : p.subTextIdle,
+                    "group relative w-full rounded-2xl border border-b-[4px] px-4 py-2.5 text-left transition-[border-color,box-shadow] duration-150 cursor-pointer",
+                    "shadow-[inset_0_1px_0_rgba(255,253,246,0.85),0_6px_14px_-8px_rgba(43,29,20,0.2)]",
+                    item.selected ? p.tileActive : p.tileIdle,
                   )}
                 >
-                  {cleanTitle || item.countText}
-                </div>
-              </button>
+                  <BambooCordPins variant="sides" active={item.selected} />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "flex h-6 min-w-6 items-center justify-center rounded-lg px-1.5 text-[11px] font-black shadow-2xs",
+                          item.selected ? p.numActive : p.numIdle,
+                        )}
+                      >
+                        {String(item.order).padStart(2, "0")}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-xs font-extrabold",
+                          item.selected ? "text-[#1a0f08]" : p.titleTextIdle,
+                        )}
+                      >
+                        Bài {String(item.order).padStart(2, "0")}
+                      </span>
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-md px-1.5 py-0.5 text-[10px] font-extrabold",
+                        item.selected ? p.countActive : p.countIdle,
+                      )}
+                    >
+                      {item.countText}
+                    </span>
+                  </div>
+                  <div
+                    className={cn(
+                      "mt-1.5 line-clamp-1 text-xs font-medium",
+                      item.selected ? "text-[#3a2516]" : p.subTextIdle,
+                    )}
+                  >
+                    {cleanTitle || item.countText}
+                  </div>
+                </button>
+              </BambooPlaqueSpring>
             );
           })}
         </div>

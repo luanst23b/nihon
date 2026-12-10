@@ -24,6 +24,7 @@ const KanjiCube3D = dynamic(
   },
 );
 import { SpeakButton } from "@/components/japanese/SpeakButton";
+import { celebrateBambooSakura } from "@/lib/celebrate-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,11 @@ export function KanjiWritingStudio({
     items.length > 0 ? Math.round((doneInList / items.length) * 100) : 0;
 
   const handleMarkWritten = (ch: string) => {
+    if (!writtenSet.has(ch)) {
+      void celebrateBambooSakura(
+        doneInList + 1 >= items.length ? "grand" : "soft",
+      );
+    }
     setWrittenList((prev) => {
       if (prev.includes(ch)) return prev;
       const next = [...prev, ch];

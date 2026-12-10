@@ -1,5 +1,8 @@
 "use client";
 
+"use client";
+
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -397,15 +400,73 @@ export function CalligraphyBrushRibbon({
   children: React.ReactNode;
   className?: string;
 }) {
+  const strokePathRef = useRef<SVGPathElement | null>(null);
+
+  useEffect(() => {
+    const pathEl = strokePathRef.current;
+    if (!pathEl || typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+      return;
+    }
+
+    let cancelled = false;
+    let revertAnim: (() => void) | undefined;
+
+    (async () => {
+      try {
+        const [{ animate }, { createDrawable }] = await Promise.all([
+          import("animejs"),
+          import("animejs/svg"),
+        ]);
+        if (cancelled || !strokePathRef.current) return;
+        const drawables = createDrawable(strokePathRef.current, 0, 0);
+        const anim = animate(drawables, {
+          draw: ["0 0", "0 1"],
+          duration: 820,
+          ease: "outCubic",
+        });
+        revertAnim = () => anim.revert(false);
+      } catch {
+        // fallback leaves underline visible
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      revertAnim?.();
+    };
+  }, []);
+
   return (
     <div
       className={cn(
-        "relative inline-flex max-w-full items-center bg-gradient-to-r from-[#2b1d14] via-[#3a281d] to-[#6b4f39] px-4 py-1.5 text-[11px] font-extrabold tracking-wider text-[#fdf7e7] uppercase shadow-[0_3px_8px_-3px_rgba(26,15,8,0.45)]",
-        "rounded-l-sm rounded-r-xl border-l-4 border-l-[#b33022]",
+        "relative inline-flex max-w-full flex-col items-start",
         className,
       )}
     >
-      <span className="truncate">{children}</span>
+      <div
+        className={cn(
+          "relative inline-flex max-w-full items-center bg-gradient-to-r from-[#2b1d14] via-[#3a281d] to-[#6b4f39] px-4 py-1.5 text-[11px] font-extrabold tracking-wider text-[#fdf7e7] uppercase shadow-[0_3px_8px_-3px_rgba(26,15,8,0.45)]",
+          "rounded-l-sm rounded-r-xl border-l-4 border-l-[#b33022]",
+        )}
+      >
+        <span className="truncate">{children}</span>
+      </div>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 220 8"
+        preserveAspectRatio="none"
+        className="pointer-events-none mt-0.5 h-1.5 w-48 text-[#b33022]/85"
+      >
+        <path
+          ref={strokePathRef}
+          d="M2 5 C 48 1.5, 138 6.5, 218 3"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      </svg>
     </div>
   );
 }

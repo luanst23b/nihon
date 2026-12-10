@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Brain, CheckCircle2, ChevronUp, Clock, ListChecks, Shuffle, XCircle } from "lucide-react";
 import { ApiError, apiGet, apiPost } from "@/lib/api-client";
+import { celebrateBambooSakura } from "@/lib/celebrate-motion";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { ProPaywallCard } from "@/components/pro-paywall";
 import { Badge } from "@/components/ui/badge";
@@ -79,6 +80,7 @@ export default function QuizPage() {
     onSuccess: (res) => {
       setResult(res.data);
       window.scrollTo({ top: 0, behavior: "smooth" });
+      void celebrateBambooSakura(res.data.score >= 70 ? "grand" : "soft");
     },
   });
 
