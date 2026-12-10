@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   Optional,
   UnauthorizedException,
@@ -28,9 +29,9 @@ export const PRO_PLANS: ProPlanOption[] = [
     priceVnd: 99000,
     durationDays: 30,
     features: [
-      'Mở khóa toàn bộ 80 bài học N5 → N1 (2.190+ từ vựng & 400 mẫu ngữ pháp)',
-      'Mở khóa 1.595+ bài tập tương tác & giải thích chi tiết',
-      'Làm không giới hạn 89 bộ đề kiểm tra & thi thử JLPT N5–N1',
+      'Mở khóa toàn bộ 80 bài học N5 → N1 (7.460+ từ vựng & 755 mẫu ngữ pháp)',
+      'Mở khóa 2.305+ bài tập tương tác & giải thích chi tiết',
+      'Làm không giới hạn 95 bộ đề kiểm tra & thi thử JLPT N5–N1',
       'Ôn tập SRS & đối thoại giọng nói Haru AI không giới hạn',
     ],
   },
@@ -42,7 +43,7 @@ export const PRO_PLANS: ProPlanOption[] = [
     badge: 'Tiết kiệm 33%',
     features: [
       'Toàn bộ quyền lợi gói Pro trong 365 ngày (trọn bộ N5 → N1)',
-      'Không giới hạn luyện viết 1.116 Kanji theo Bài & Bộ thủ',
+      'Không giới hạn luyện viết 2.161 Kanji theo Bài & Bộ thủ',
       'Ưu tiên hỗ trợ giải đáp ngữ pháp & luyện nói AI 1–1',
     ],
   },
@@ -79,22 +80,60 @@ export const bankWebhookSchema = z.object({
   referenceCode: z.string().optional(),
 });
 
+export const sepayWebhookSchema = z.object({
+  id: z
+    .union([z.number(), z.string()])
+    .transform((v) => String(v).trim())
+    .refine((v) => v.length > 0, 'Mã giao dịch SePay không hợp lệ'),
+  gateway: z.string().max(100).optional(),
+  transactionDate: z.string().max(64).optional(),
+  accountNumber: z.string().max(64).optional(),
+  subAccount: z.string().max(64).nullable().optional(),
+  code: z.string().max(128).nullable().optional(),
+  content: z.string().max(2000).optional().default(''),
+  transferType: z.string().max(16).optional().default('in'),
+  description: z.string().max(2000).nullable().optional(),
+  transferAmount: z.coerce.number().nonnegative(),
+  referenceCode: z.string().max(128).nullable().optional(),
+  accumulated: z.coerce.number().optional(),
+});
+
 export type CheckoutDto = z.infer<typeof checkoutSchema>;
 export type ReportTransferDto = z.infer<typeof reportTransferSchema>;
 export type BankWebhookDto = z.infer<typeof bankWebhookSchema>;
+export type SepayWebhookDto = z.infer<typeof sepayWebhookSchema>;
 
-const BANK_CODE = process.env.BANK_CODE || 'MB';
+const BANK_CODE = process.env.SEPAY_BANK_CODE || process.env.BANK_CODE || 'MB';
 const BANK_NAME = process.env.BANK_NAME || 'MB Bank (Ngân hàng Quân Đội)';
-const BANK_ACCOUNT_NO = process.env.BANK_ACCOUNT_NO || '0000000000';
+const BANK_ACCOUNT_NO =
+  process.env.SEPAY_ACCOUNT_NUMBER ||
+  process.env.BANK_ACCOUNT_NO ||
+  '0000000000';
 const BANK_ACCOUNT_NAME =
-  process.env.BANK_ACCOUNT_NAME || 'HARU PRO ACCOUNT';
+  process.env.SEPAY_ACCOUNT_NAME ||
+  process.env.BANK_ACCOUNT_NAME ||
+  'HARU PRO ACCOUNT';
 
 @Injectable()
 export class BillingService {
+  private readonly logger = new Logger(BillingService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly cache?: CacheService,
   ) {}
+
+  private extractOrderTransferCode(rawText: string): string | null {
+    const normalized = rawText.toUpperCase();
+    const match = normalized.match(
+      /(?:^|[^A-Z0-9])NIHON-?([A-Z0-9]{4,12})(?=$|[^A-Z0-9])/,
+    );
+    return match ? `NIHON-${match[1]}` : null;
+  }
+
+  private normalizeAccountNumber(raw?: string | null): string {
+    return (raw || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+  }
 
   getPlans() {
     return PRO_PLANS;
@@ -292,6 +331,212 @@ export class BillingService {
     return { matched: true, transferCode, ...activated };
   }
 
+  async handleSepayWebhook(
+    authHeader: string | undefined,
+    dto: SepayWebhookDto,
+  ) {
+    const expectedSecret = process.env.SEPAY_WEBHOOK_SECRET?.trim();
+    if (!expectedSecret) {
+      throw new UnauthorizedException({
+        message: 'SePay webhook chưa được cấu hình khóa xác thực',
+        code: 'SEPAY_WEBHOOK_UNAUTHORIZED',
+      });
+    }
+
+    const headerMatch = (authHeader || '').trim().match(/^Apikey\s+(.+)$/i);
+    const providedSecret = headerMatch?.[1]?.trim() || '';
+    if (!providedSecret || !timingSafeCompare(providedSecret, expectedSecret)) {
+      throw new UnauthorizedException({
+        message: 'Sai khóa xác thực Apikey SePay Webhook',
+        code: 'SEPAY_WEBHOOK_UNAUTHORIZED',
+      });
+    }
+
+    if (dto.transferType.toLowerCase() !== 'in') {
+      return {
+        success: true,
+        ignored: true,
+        reason: 'Bỏ qua giao dịch tiền ra',
+      };
+    }
+
+    const expectedAccount = this.normalizeAccountNumber(
+      process.env.SEPAY_ACCOUNT_NUMBER,
+    );
+    if (expectedAccount) {
+      const incomingAccount = this.normalizeAccountNumber(dto.accountNumber);
+      if (incomingAccount !== expectedAccount) {
+        this.logger.warn(
+          `SePay webhook account mismatch: got=${dto.accountNumber ?? 'empty'} expected=${process.env.SEPAY_ACCOUNT_NUMBER}`,
+        );
+        return {
+          success: true,
+          ignored: true,
+          reason: 'Số tài khoản nhận không khớp cấu hình',
+        };
+      }
+    }
+
+    const sepayTransactionId = dto.id;
+    const existingByTx = await this.prisma.subscriptionOrder.findUnique({
+      where: { sepayTransactionId },
+    });
+    if (existingByTx) {
+      return {
+        success: true,
+        matched: true,
+        duplicate: true,
+        transferCode: existingByTx.transferCode,
+        order: existingByTx,
+      };
+    }
+
+    const combinedText = [dto.code, dto.content, dto.description]
+      .filter(Boolean)
+      .join(' ');
+    const transferCode = this.extractOrderTransferCode(combinedText);
+    if (!transferCode) {
+      this.logger.warn(
+        `SePay webhook tx=${sepayTransactionId} could not extract order code from content="${dto.content}"`,
+      );
+      return {
+        success: true,
+        matched: false,
+        reason: 'Không tìm thấy mã đơn NIHON-...',
+      };
+    }
+
+    const order = await this.prisma.subscriptionOrder.findUnique({
+      where: { transferCode },
+    });
+    if (!order) {
+      this.logger.warn(
+        `SePay webhook tx=${sepayTransactionId} matched code=${transferCode} but order not found`,
+      );
+      return {
+        success: true,
+        matched: false,
+        transferCode,
+        reason: `Không tìm thấy đơn ${transferCode}`,
+      };
+    }
+
+    if (order.status === SubscriptionStatus.ACTIVE) {
+      return {
+        success: true,
+        matched: true,
+        duplicate: true,
+        transferCode,
+        order,
+      };
+    }
+
+    if (dto.transferAmount < order.amountVnd) {
+      const shortfallNote = `Nhận thiếu tiền qua SePay (${sepayTransactionId}): ${dto.transferAmount.toLocaleString('vi-VN')}đ / ${order.amountVnd.toLocaleString('vi-VN')}đ`;
+      await this.prisma.subscriptionOrder.update({
+        where: { id: order.id },
+        data: {
+          gateway: dto.gateway || 'SEPAY',
+          referenceCode: dto.referenceCode || null,
+          note: shortfallNote,
+        },
+      });
+      this.logger.warn(
+        `SePay webhook shortfall order=${order.id} code=${transferCode} amount=${dto.transferAmount} expected=${order.amountVnd}`,
+      );
+      return {
+        success: true,
+        matched: false,
+        underpaid: true,
+        transferCode,
+        reason: 'Số tiền chuyển khoản chưa đủ',
+      };
+    }
+
+    const plan = PRO_PLANS.find((p) => p.code === order.planCode);
+    const txResult = await this.prisma.$transaction(async (tx) => {
+      const txExisting = await tx.subscriptionOrder.findUnique({
+        where: { sepayTransactionId },
+      });
+      if (txExisting) {
+        return { duplicate: true, order: txExisting, user: null };
+      }
+
+      const freshOrder = await tx.subscriptionOrder.findUnique({
+        where: { id: order.id },
+      });
+      if (!freshOrder || freshOrder.status === SubscriptionStatus.ACTIVE) {
+        return { duplicate: true, order: freshOrder, user: null };
+      }
+
+      const claimed = await tx.subscriptionOrder.updateMany({
+        where: {
+          id: freshOrder.id,
+          status: { not: SubscriptionStatus.ACTIVE },
+        },
+        data: {
+          status: SubscriptionStatus.ACTIVE,
+          paidAt: new Date(),
+          sepayTransactionId,
+          gateway: dto.gateway || 'SEPAY',
+          referenceCode: dto.referenceCode || null,
+          note: `SePay xác nhận tự động (${sepayTransactionId}): +${dto.transferAmount.toLocaleString('vi-VN')}đ`,
+        },
+      });
+
+      if (claimed.count === 0) {
+        const latestOrder = await tx.subscriptionOrder.findUnique({
+          where: { id: freshOrder.id },
+        });
+        return { duplicate: true, order: latestOrder, user: null };
+      }
+
+      const currentUser = await tx.user.findUnique({
+        where: { id: freshOrder.userId },
+        select: { proExpiresAt: true },
+      });
+      const nextExpiry = this.calculateNextExpiry(
+        currentUser?.proExpiresAt ?? null,
+        plan?.durationDays ?? 30,
+      );
+
+      const updatedUser = await tx.user.update({
+        where: { id: freshOrder.userId },
+        data: { plan: PlanTier.PRO, proExpiresAt: nextExpiry },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          plan: true,
+          proExpiresAt: true,
+        },
+      });
+
+      const updatedOrder = await tx.subscriptionOrder.findUnique({
+        where: { id: freshOrder.id },
+      });
+
+      return { duplicate: false, order: updatedOrder, user: updatedUser };
+    });
+
+    if (!txResult.duplicate) {
+      await this.cache?.invalidatePrefixesAsync(
+        `auth:user:${order.userId}`,
+        `progress:summary:${order.userId}`,
+      );
+    }
+
+    return {
+      success: true,
+      matched: true,
+      duplicate: txResult.duplicate,
+      transferCode,
+      order: txResult.order,
+      user: txResult.user,
+    };
+  }
+
   calculateNextExpiry(
     currentExpiry: Date | null,
     durationDays: number | null,
@@ -353,8 +598,10 @@ export class BillingService {
       }),
     ]);
 
-    this.cache?.invalidatePrefix(`auth:user:${order.userId}`);
-    this.cache?.invalidatePrefix(`progress:summary:${order.userId}`);
+    await this.cache?.invalidatePrefixesAsync(
+      `auth:user:${order.userId}`,
+      `progress:summary:${order.userId}`,
+    );
 
     return { order: updatedOrder, user: updatedUser };
   }

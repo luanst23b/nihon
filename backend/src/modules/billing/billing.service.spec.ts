@@ -121,4 +121,255 @@ describe('BillingService & Verification Security', () => {
     const cancelled = await svc.cancelPendingOrder('user-1', 'ord-2');
     expect(cancelled.order.status).toBe('CANCELLED');
   });
+
+  describe('SePay Webhook Reconciliation', () => {
+    afterEach(() => {
+      delete process.env.SEPAY_WEBHOOK_SECRET;
+      delete process.env.SEPAY_ACCOUNT_NUMBER;
+    });
+
+    it('throws UnauthorizedException when SEPAY_WEBHOOK_SECRET is missing or Apikey is wrong', async () => {
+      delete process.env.SEPAY_WEBHOOK_SECRET;
+      await expect(
+        service.handleSepayWebhook('Apikey any-key', {
+          id: '90001',
+          content: 'NIHON-ABC123',
+          transferAmount: 99000,
+          transferType: 'in',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      process.env.SEPAY_WEBHOOK_SECRET = 'sepay-real-secret';
+      await expect(
+        service.handleSepayWebhook('Bearer sepay-real-secret', {
+          id: '90001',
+          content: 'NIHON-ABC123',
+          transferAmount: 99000,
+          transferType: 'in',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      await expect(
+        service.handleSepayWebhook('Apikey wrong-secret', {
+          id: '90001',
+          content: 'NIHON-ABC123',
+          transferAmount: 99000,
+          transferType: 'in',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('ignores outgoing transfers (transferType !== "in")', async () => {
+      process.env.SEPAY_WEBHOOK_SECRET = 'sepay-real-secret';
+      const res = await service.handleSepayWebhook('Apikey sepay-real-secret', {
+        id: '90002',
+        content: 'RUT TIEN',
+        transferAmount: 99000,
+        transferType: 'out',
+      });
+      expect(res).toMatchObject({ success: true, ignored: true });
+    });
+
+    it('records underpayment without activating PRO tier', async () => {
+      process.env.SEPAY_WEBHOOK_SECRET = 'sepay-real-secret';
+      const userUpdate = jest.fn();
+      const orderUpdate = jest.fn().mockResolvedValue({ id: 'ord-under' });
+      const mockPrisma = {
+        subscriptionOrder: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({
+              id: 'ord-under',
+              userId: 'user-1',
+              planCode: 'PRO_MONTHLY',
+              amountVnd: 99000,
+              status: 'PENDING',
+              transferCode: 'NIHON-UNDER1',
+            }),
+          update: orderUpdate,
+        },
+        user: { update: userUpdate },
+      };
+      const svc = new BillingService(mockPrisma as unknown as PrismaService);
+
+      const res = await svc.handleSepayWebhook('Apikey sepay-real-secret', {
+        id: '90003',
+        gateway: 'MBBank',
+        accountNumber: '0000000000',
+        content: 'CHUYEN KHOAN NIHON-UNDER1',
+        transferType: 'in',
+        transferAmount: 50000,
+        referenceCode: 'FT261234',
+      });
+
+      expect(res).toMatchObject({
+        success: true,
+        matched: false,
+        underpaid: true,
+      });
+      expect(orderUpdate).toHaveBeenCalledTimes(1);
+      expect(userUpdate).not.toHaveBeenCalled();
+    });
+
+    it('activates PRO once for valid SePay webhook (including stripped hyphen) and stays idempotent on replay', async () => {
+      process.env.SEPAY_WEBHOOK_SECRET = 'sepay-real-secret';
+      process.env.SEPAY_ACCOUNT_NUMBER = '0000000000';
+
+      const orders = [
+        {
+          id: 'ord-sepay-1',
+          userId: 'user-pro-1',
+          planCode: 'PRO_MONTHLY',
+          amountVnd: 99000,
+          status: 'PENDING',
+          transferCode: 'NIHON-XYZ789',
+          sepayTransactionId: null as string | null,
+          gateway: null as string | null,
+          referenceCode: null as string | null,
+          note: null as string | null,
+          paidAt: null as Date | null,
+        },
+      ];
+      let userState = {
+        id: 'user-pro-1',
+        email: 'pro@haru.jp',
+        name: 'Haru Learner',
+        role: 'STUDENT',
+        plan: 'FREE',
+        proExpiresAt: null as Date | null,
+      };
+      type MockOrderWhere = {
+        sepayTransactionId?: string;
+        id?: string;
+        transferCode?: string;
+      };
+      const userUpdateMock = jest
+        .fn()
+        .mockImplementation(({ data }: { data: Partial<typeof userState> }) => {
+          userState = { ...userState, ...data };
+          return Promise.resolve(userState);
+        });
+      const mockCache = {
+        invalidatePrefixesAsync: jest.fn().mockResolvedValue(undefined),
+      };
+
+      const txClient = {
+        subscriptionOrder: {
+          findUnique: jest
+            .fn()
+            .mockImplementation(({ where }: { where: MockOrderWhere }) => {
+              if (where.sepayTransactionId) {
+                return Promise.resolve(
+                  orders.find(
+                    (o) => o.sepayTransactionId === where.sepayTransactionId,
+                  ) ?? null,
+                );
+              }
+              return Promise.resolve(
+                orders.find((o) => o.id === where.id) ?? null,
+              );
+            }),
+          updateMany: jest
+            .fn()
+            .mockImplementation(
+              ({
+                where,
+                data,
+              }: {
+                where: { id: string };
+                data: Partial<(typeof orders)[number]>;
+              }) => {
+                const target = orders.find(
+                  (o) => o.id === where.id && o.status !== 'ACTIVE',
+                );
+                if (!target) return Promise.resolve({ count: 0 });
+                Object.assign(target, data);
+                return Promise.resolve({ count: 1 });
+              },
+            ),
+        },
+        user: {
+          findUnique: jest.fn().mockResolvedValue(userState),
+          update: userUpdateMock,
+        },
+      };
+
+      const mockPrisma = {
+        subscriptionOrder: {
+          findUnique: jest
+            .fn()
+            .mockImplementation(({ where }: { where: MockOrderWhere }) => {
+              if (where.sepayTransactionId) {
+                return Promise.resolve(
+                  orders.find(
+                    (o) => o.sepayTransactionId === where.sepayTransactionId,
+                  ) ?? null,
+                );
+              }
+              if (where.transferCode) {
+                return Promise.resolve(
+                  orders.find((o) => o.transferCode === where.transferCode) ??
+                    null,
+                );
+              }
+              return Promise.resolve(null);
+            }),
+        },
+        $transaction: jest
+          .fn()
+          .mockImplementation((cb: (tx: typeof txClient) => unknown) =>
+            cb(txClient),
+          ),
+      };
+
+      const svc = new BillingService(
+        mockPrisma as unknown as PrismaService,
+        mockCache as unknown as never,
+      );
+
+      const payload = {
+        id: '88776655',
+        gateway: 'MBBank',
+        transactionDate: '2026-12-10 21:05:00',
+        accountNumber: '0000000000',
+        content: 'MBVCB.998877.NIHONXYZ789.CT TU BANK',
+        transferType: 'in',
+        transferAmount: 99000,
+        referenceCode: 'FT269988',
+      };
+
+      const first = await svc.handleSepayWebhook(
+        'Apikey sepay-real-secret',
+        payload,
+      );
+      expect(first).toMatchObject({
+        success: true,
+        matched: true,
+        duplicate: false,
+        transferCode: 'NIHON-XYZ789',
+      });
+      expect(orders[0].status).toBe('ACTIVE');
+      expect(orders[0].sepayTransactionId).toBe('88776655');
+      expect(userState.plan).toBe('PRO');
+      expect(userUpdateMock).toHaveBeenCalledTimes(1);
+      expect(mockCache.invalidatePrefixesAsync).toHaveBeenCalledWith(
+        'auth:user:user-pro-1',
+        'progress:summary:user-pro-1',
+      );
+
+      // Replay identical webhook payload — must stay idempotent and never extend expiry twice
+      const second = await svc.handleSepayWebhook(
+        'Apikey sepay-real-secret',
+        payload,
+      );
+      expect(second).toMatchObject({
+        success: true,
+        matched: true,
+        duplicate: true,
+        transferCode: 'NIHON-XYZ789',
+      });
+      expect(userUpdateMock).toHaveBeenCalledTimes(1);
+    });
+  });
 });

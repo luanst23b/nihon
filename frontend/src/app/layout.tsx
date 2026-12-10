@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Noto_Sans_JP } from "next/font/google";
 import { Providers } from "@/components/providers";
+import {
+  DEFAULT_DESCRIPTION,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/site-config";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -16,9 +21,48 @@ const notoSansJp = Noto_Sans_JP({
 });
 
 export const metadata: Metadata = {
-  title: "Haru — Mỗi ngày một chút Nhật (JLPT N5 → N1)",
-  description:
-    "Không gian học tiếng Nhật nhẹ nhàng, bài bản từ JLPT N5 đến N1 với 80 bài học, 2.190 từ vựng, 400 mẫu ngữ pháp, 1.116 Kanji chuẩn KanjiVG và gia sư Haru AI.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} — Mỗi ngày một chút Nhật (JLPT N5 → N1)`,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "học tiếng Nhật",
+    "JLPT N5 N4 N3 N2 N1",
+    "từ vựng tiếng Nhật",
+    "ngữ pháp tiếng Nhật",
+    "luyện viết Kanji KanjiVG",
+    "flashcard FSRS",
+    "Haru Japanese",
+    "gia sư tiếng Nhật AI",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — Mỗi ngày một chút Nhật (JLPT N5 → N1)`,
+    description: DEFAULT_DESCRIPTION,
+    images: [
+      {
+        url: "/icons/haru-icon.svg",
+        width: 512,
+        height: 512,
+        alt: `${SITE_NAME} — Tự học tiếng Nhật JLPT N5 đến N1`,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} — Mỗi ngày một chút Nhật (JLPT N5 → N1)`,
+    description: DEFAULT_DESCRIPTION,
+    images: ["/icons/haru-icon.svg"],
+  },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

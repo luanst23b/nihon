@@ -182,5 +182,78 @@ test.describe("Mobile Viewport Layout Check (390x844)", () => {
     expect(pageErrors).toEqual([]);
     expect(serverErrors).toEqual([]);
   });
+
+  test("7. Các trang pháp lý (/about, /contact, /privacy, /terms) hiển thị chuẩn và không tràn khung trên Mobile", async ({
+    page,
+  }) => {
+    const { pageErrors, serverErrors } = trackHealthErrors(page);
+
+    for (const route of ["/about", "/contact", "/privacy", "/terms"]) {
+      const response = await page.goto(route, { waitUntil: "networkidle" });
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("h1").first()).toBeVisible();
+
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(
+        overflow.scrollWidth,
+        `Horizontal overflow detected on ${route}: scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth}`,
+      ).toBeLessThanOrEqual(overflow.innerWidth);
+    }
+
+    await expect(page.locator('footer nav a[href="/about"]')).toBeVisible();
+    await expect(page.locator('footer nav a[href="/privacy"]')).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+    expect(serverErrors).toEqual([]);
+  });
+});
+
+test.describe("SEO Routes & Structured Data", () => {
+  test("8. Kiểm tra /robots.txt, /sitemap.xml, Footer pháp lý và JSON-LD trên trang chủ", async ({
+    page,
+    request,
+  }) => {
+    const robotsRes = await request.get("/robots.txt");
+    expect(robotsRes.status()).toBe(200);
+    const robotsTxt = await robotsRes.text();
+    expect(robotsTxt).toContain("Disallow: /admin");
+    expect(robotsTxt).toContain("Disallow: /dashboard");
+    expect(robotsTxt.toLowerCase()).toContain("sitemap:");
+
+    const sitemapRes = await request.get("/sitemap.xml");
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain("<urlset");
+    for (const expectedPath of [
+      "/courses",
+      "/vocabulary",
+      "/grammar",
+      "/kanji",
+      "/about",
+      "/contact",
+      "/privacy",
+      "/terms",
+    ]) {
+      expect(sitemapXml).toContain(expectedPath);
+    }
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const jsonLdRaw = await page
+      .locator('script[type="application/ld+json"]')
+      .first()
+      .textContent();
+    expect(jsonLdRaw).toBeTruthy();
+    expect(jsonLdRaw).toContain("WebSite");
+    expect(jsonLdRaw).toContain("EducationalOrganization");
+
+    for (const legalRoute of ["/about", "/contact", "/privacy", "/terms"]) {
+      const res = await page.goto(legalRoute, { waitUntil: "domcontentloaded" });
+      expect(res?.status()).toBe(200);
+      await expect(page.locator("h1").first()).toBeVisible();
+    }
+  });
 });
 

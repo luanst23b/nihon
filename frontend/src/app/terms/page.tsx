@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -11,6 +12,15 @@ import {
   Trash2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HARU_STATS } from "@/lib/curriculum-meta";
+import { buildPublicMetadata, CONTACT_EMAIL } from "@/lib/site-config";
+
+export const metadata: Metadata = buildPublicMetadata({
+  title: "Điều khoản sử dụng",
+  description:
+    "Điều khoản sử dụng tài khoản, chính sách sử dụng hợp lý (Fair Use) cho Haru AI, quy định thanh toán tự động SePay/VietQR gói Haru Pro và bản quyền học liệu tiếng Nhật.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
@@ -23,9 +33,29 @@ export default function TermsPage() {
           <ArrowLeft className="h-3.5 w-3.5" />
           Về trang chủ Haru
         </Link>
-        <span className="rounded-full border border-[#cfe0cb] bg-[#e9f0e7] px-3 py-1 text-[11px] font-bold text-[#26563e]">
-          Phiên bản hiệu lực: VN-2026 · Cập nhật 2026
-        </span>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <Link
+            href="/about"
+            className="rounded-full border border-[#e2ddd0] bg-white px-3 py-1 text-[#26563e] hover:bg-[#f4f1ea]"
+          >
+            Giới thiệu
+          </Link>
+          <Link
+            href="/contact"
+            className="rounded-full border border-[#e2ddd0] bg-white px-3 py-1 text-[#26563e] hover:bg-[#f4f1ea]"
+          >
+            Liên hệ
+          </Link>
+          <Link
+            href="/privacy"
+            className="rounded-full border border-[#e2ddd0] bg-white px-3 py-1 text-[#26563e] hover:bg-[#f4f1ea]"
+          >
+            Bảo mật
+          </Link>
+          <span className="rounded-full border border-[#cfe0cb] bg-[#e9f0e7] px-3 py-1 text-[11px] font-bold text-[#26563e]">
+            Hiệu lực: VN-2026
+          </span>
+        </div>
       </div>
 
       {/* Legal Header */}
@@ -34,17 +64,15 @@ export default function TermsPage() {
         <div className="relative space-y-2">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-100 uppercase">
             <Scale className="h-3.5 w-3.5 text-[#f4cf88]" />
-            Chính sách người dùng &amp; Pháp lý Việt Nam
+            Điều khoản sử dụng &amp; Chính sách dịch vụ
           </div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Điều khoản sử dụng, Quyền riêng tư &amp; Chính sách lưu trữ dữ liệu
+            Điều khoản sử dụng, Fair Use AI &amp; Quy định gói Haru Pro
           </h1>
           <p className="max-w-2xl text-xs leading-relaxed text-white/85 sm:text-sm">
-            Văn bản này công bố đầy đủ Điều khoản sử dụng, Chính sách quyền riêng
-            tư, Cơ chế xin phép thu thập dữ liệu, Quyền xóa tài khoản, Nguồn bản
-            quyền học liệu và Thông tin hỗ trợ theo Luật Giao dịch điện tử 2023,
-            Luật Bảo vệ quyền lợi người tiêu dùng 2023, Nghị định 52/2013/NĐ-CP
-            (NĐ 85/2021/NĐ-CP) và Nghị định 13/2023/NĐ-CP.
+            Văn bản quy định quyền và nghĩa vụ của người học khi sử dụng nền tảng
+            Haru Japanese, nguyên tắc sử dụng hợp lý đối với tính năng AI, quy
+            trình kích hoạt gói Pro qua SePay/VietQR và bản quyền kho học liệu.
           </p>
         </div>
       </div>
@@ -54,167 +82,137 @@ export default function TermsPage() {
         <CardHeader className="border-b border-[#efeae0] pb-3">
           <CardTitle className="flex items-center gap-2 text-base text-[#1a231c]">
             <Mail className="h-4.5 w-4.5 text-[#26563e]" />
-            1. Thông tin vận hành &amp; Liên hệ hỗ trợ
+            1. Thông tin nền tảng &amp; Kênh hỗ trợ chính thức
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2.5 pt-4 text-xs leading-relaxed text-[#454d46] sm:text-sm">
           <p>
             • <strong>Nền tảng học tập:</strong> <strong>Haru Japanese</strong>{" "}
-            — hệ thống tự học tiếng Nhật JLPT N5 → N1, luyện Kanji 3D theo bộ thủ,
-            Flashcard SRS và trợ lý học tập AI.
+            — hệ thống tự học tiếng Nhật JLPT N5 → N1, luyện viết Kanji theo
+            chuẩn KanjiVG, thẻ nhớ FSRS và trợ lý học tập Haru AI.
           </p>
           <p>
-            • <strong>Kênh tiếp nhận hỗ trợ &amp; khiếu nại chính thức:</strong>{" "}
-            Email hỗ trợ{" "}
+            • <strong>Kênh hỗ trợ &amp; khiếu nại:</strong> Email{" "}
             <a
-              href="mailto:support@harujapanese.vn"
+              href={`mailto:${CONTACT_EMAIL}`}
               className="font-semibold text-[#26563e] underline"
             >
-              support@harujapanese.vn
+              {CONTACT_EMAIL}
             </a>{" "}
-            (thời gian phản hồi tối đa trong vòng 24 giờ làm việc) hoặc gửi yêu
-            cầu trực tiếp trong trang{" "}
+            (phản hồi tối đa trong 24 giờ làm việc) hoặc xem chi tiết tại trang{" "}
             <Link
-              href="/settings"
+              href="/contact"
               className="font-semibold text-[#26563e] underline"
             >
-              Cài đặt tài khoản
+              Liên hệ hỗ trợ
             </Link>
             .
-          </p>
-          <p>
-            • <strong>Trạng thái cung cấp dịch vụ hiện tại:</strong> Mở đăng ký
-            tài khoản miễn phí cho tất cả người học truy cập lộ trình N5 → N1, làm
-            bài tập và luyện Kanji. Cổng thu phí <strong>Haru Pro</strong> chỉ
-            mở lại khi hoàn tất rà soát đầy đủ nghĩa vụ kinh doanh, thuế và thông
-            báo TMĐT theo pháp luật Việt Nam.
           </p>
         </CardContent>
       </Card>
 
-      {/* Section 2: Điều khoản sử dụng */}
+      {/* Section 2: Tài khoản & Fair Use AI */}
       <Card id="terms">
         <CardHeader className="border-b border-[#efeae0] pb-3">
           <CardTitle className="flex items-center gap-2 text-base text-[#1a231c]">
             <FileText className="h-4.5 w-4.5 text-[#26563e]" />
-            2. Điều khoản sử dụng
+            2. Quy định tài khoản &amp; Sử dụng hợp lý (Fair Use) với AI
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2.5 pt-4 text-xs leading-relaxed text-[#454d46] sm:text-sm">
           <p>
-            • Người học đăng ký tài khoản miễn phí có trách nhiệm bảo mật mật
-            khẩu và thông tin đăng nhập cá nhân; không sử dụng công cụ tự động tấn
-            công, cào dữ liệu hàng loạt hoặc spam API hệ thống.
+            • Người học chịu trách nhiệm bảo mật mật khẩu và phiên đăng nhập cá
+            nhân; nghiêm cấm chia sẻ tài khoản thương mại, dùng bot cào dữ liệu
+            hàng loạt hoặc khai thác lỗ hổng API trái phép.
           </p>
           <p>
-            • Hệ thống có quyền áp dụng giới hạn tần suất (rate limit) hợp lý đối
-            với API AI và phát âm nhằm bảo vệ ổn định máy chủ cho toàn bộ người
-            học.
+            • <strong>Chính sách Fair Use cho Haru AI &amp; Voice AI:</strong>{" "}
+            Nhằm duy trì tốc độ ổn định cho toàn cộng đồng, mỗi tài khoản có hạn
+            mức lượt gọi AI theo ngày (múi giờ UTC+7) tùy theo gói Free hoặc Pro
+            cùng giới hạn dung lượng tệp ghi âm (2,5 MB/lượt) và giới hạn tần
+            suất chống lạm dụng.
           </p>
           <p>
-            • Mọi nội dung bình luận bài học và tương tác AI cần tuân thủ chuẩn
-            mực văn minh, không phát tán nội dung trái pháp luật Việt Nam.
+            • Bình luận bài học và nội dung tương tác cần tuân thủ văn hóa học
+            đường, không đăng tải nội dung vi phạm pháp luật hoặc spam.
           </p>
         </CardContent>
       </Card>
 
-      {/* Section 3: Quyền riêng tư & Cơ chế xin phép */}
+      {/* Section 3: Tóm tắt Bảo mật */}
       <Card id="privacy">
         <CardHeader className="border-b border-[#efeae0] pb-3">
           <CardTitle className="flex items-center gap-2 text-base text-[#1a231c]">
             <Database className="h-4.5 w-4.5 text-[#26563e]" />
-            3. Chính sách quyền riêng tư &amp; Cơ chế xin phép (NĐ 13/2023/NĐ-CP)
+            3. Quyền riêng tư &amp; Bảo vệ dữ liệu (NĐ 13/2023/NĐ-CP)
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2.5 pt-4 text-xs leading-relaxed text-[#454d46] sm:text-sm">
           <p>
-            • <strong>Cơ chế xin phép rõ ràng (Opt-in):</strong> Tại màn hình{" "}
+            • Hệ thống chỉ thu thập dữ liệu cần thiết cho việc đăng nhập (Email,
+            tên hiển thị qua đăng ký hoặc Google OAuth) và đồng bộ tiến độ học
+            tập. Toàn bộ chi tiết xử lý cookie, AI Tutor và lưu trữ được công bố
+            tại{" "}
             <Link
-              href="/register"
+              href="/privacy"
               className="font-semibold text-[#26563e] underline"
             >
-              Đăng ký tài khoản
-            </Link>{" "}
-            và trong mục <em>Hồ sơ nhớ</em> của hộp thoại Haru AI, hệ thống chỉ
-            thu thập dữ liệu sau khi bạn chủ động đánh dấu đồng ý hoặc trực tiếp
-            cung cấp thông tin.
-          </p>
-          <p>
-            • <strong>Dữ liệu thu thập &amp; Mục đích:</strong> (i) Email &amp;
-            tên hiển thị để xác thực đăng nhập; (ii) Lịch sử bài học, SRS và bài
-            kiểm tra để lưu tiến độ; (iii) Tên gọi, tuổi, nơi ở, quê quán (hoàn
-            toàn tùy chọn) chỉ dùng để cá nhân hóa hội thoại và ví dụ tiếng Nhật
-            với Haru AI.
-          </p>
-          <p>
-            • <strong>Cam kết không chia sẻ trái phép:</strong> Haru{" "}
-            <strong>không bán, cho thuê hoặc chia sẻ</strong> dữ liệu cá nhân
-            của người học cho bên thứ ba phục vụ quảng cáo. Mật khẩu được băm một
-            chiều bằng thuật toán <code className="font-mono">bcrypt</code>.
+              Chính sách bảo mật
+            </Link>
+            .
           </p>
         </CardContent>
       </Card>
 
-      {/* Section 4: Chính sách lưu trữ & Xóa tài khoản */}
+      {/* Section 4: Xóa tài khoản */}
       <Card id="account-deletion">
         <CardHeader className="border-b border-[#efeae0] pb-3">
           <CardTitle className="flex items-center gap-2 text-base text-[#1a231c]">
             <Trash2 className="h-4.5 w-4.5 text-[#26563e]" />
-            4. Chính sách lưu trữ &amp; Xóa tài khoản vĩnh viễn
+            4. Quyền xóa dữ liệu &amp; Tài khoản vĩnh viễn
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2.5 pt-4 text-xs leading-relaxed text-[#454d46] sm:text-sm">
           <p>
-            • Dữ liệu học tập được lưu trữ trong suốt thời gian tài khoản hoạt
-            động để bảo toàn tiến độ ôn tập SRS và chuỗi học tập của bạn.
-          </p>
-          <p>
-            • <strong>Quyền xóa hồ sơ AI:</strong> Bạn có thể xóa ngay Tên,
-            Tuổi, Nơi ở, Quê quán và Ghi chú AI bất kỳ lúc nào trong hộp thoại
-            Haru AI (nút <em>Xóa bộ nhớ</em>) hoặc ở trang{" "}
+            • Người học có thể tự xóa hồ sơ ghi nhớ AI hoặc thực hiện{" "}
             <Link
               href="/settings"
               className="font-semibold text-[#26563e] underline"
             >
-              Cài đặt
-            </Link>
-            .
-          </p>
-          <p>
-            • <strong>Quyền xóa tài khoản vĩnh viễn:</strong> Bất kỳ lúc nào,
-            người học có thể vào{" "}
-            <Link
-              href="/settings"
-              className="font-semibold text-[#26563e] underline"
-            >
-              Cài đặt tài khoản → Xóa tài khoản vĩnh viễn
+              Xóa tài khoản vĩnh viễn
             </Link>{" "}
-            để xóa sạch tài khoản cùng toàn bộ lịch sử học tập, thẻ SRS, bài
-            làm kiểm tra, bình luận và hồ sơ cá nhân khỏi cơ sở dữ liệu ngay lập
-            tức.
+            bất kỳ lúc nào để xóa sạch lịch sử học tập, thẻ SRS và kết quả thi
+            thử khỏi hệ thống.
           </p>
         </CardContent>
       </Card>
 
-      {/* Section 5: Bản quyền học liệu, KanjiVG CC BY-SA 3.0 & TTS */}
+      {/* Section 5: Bản quyền học liệu */}
       <Card id="copyright">
         <CardHeader className="border-b border-[#efeae0] pb-3">
           <CardTitle className="flex items-center gap-2 text-base text-[#1a231c]">
             <BadgeCheck className="h-4.5 w-4.5 text-[#26563e]" />
-            5. Bản quyền học liệu, Ghi nguồn KanjiVG &amp; Giọng đọc TTS
+            5. Bản quyền nội dung &amp; Dẫn nguồn KanjiVG (CC BY-SA 3.0)
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2.5 pt-4 text-xs leading-relaxed text-[#454d46] sm:text-sm">
           <p>
-            • <strong>Ghi nguồn dữ liệu nét Kanji (CC BY-SA 3.0):</strong> Dữ
-            liệu tọa độ nét vẽ chữ Hán trên trang{" "}
+            • Toàn bộ lộ trình {HARU_STATS.lessons} bài học N5 → N1,{" "}
+            {HARU_STATS.vocabularyFormatted}+ từ vựng,{" "}
+            {HARU_STATS.grammarFormatted} mẫu ngữ pháp,{" "}
+            {HARU_STATS.exercisesFormatted}+ bài tập và {HARU_STATS.tests} bộ
+            đề kiểm tra do Haru biên soạn, hệ thống hóa phục vụ học tập — không
+            sao chép bản thu âm hay sách in độc quyền thương mại.
+          </p>
+          <p>
+            • Tọa độ thứ tự nét chữ Hán trên{" "}
             <Link
               href="/kanji"
               className="font-semibold text-[#26563e] underline"
             >
-              Kanji 3D
+              Kanji 3D ({HARU_STATS.kanjiFormatted} chữ)
             </Link>{" "}
-            sử dụng dữ liệu nguồn mở{" "}
+            sử dụng nguồn mở{" "}
             <a
               href="https://kanjivg.tagaini.net/"
               target="_blank"
@@ -223,7 +221,7 @@ export default function TermsPage() {
             >
               KanjiVG
             </a>{" "}
-            (© Ulrich Apel) phát hành theo giấy phép{" "}
+            (© Ulrich Apel, giấy phép{" "}
             <a
               href="https://creativecommons.org/licenses/by-sa/3.0/"
               target="_blank"
@@ -232,48 +230,49 @@ export default function TermsPage() {
             >
               CC BY-SA 3.0
             </a>
-            . Phần dữ liệu dẫn xuất tương ứng tuân thủ điều kiện ghi nguồn và
-            chia sẻ tương tự.
-          </p>
-          <p>
-            • <strong>Học liệu &amp; Câu hỏi tự biên soạn:</strong> Toàn bộ 80
-            bài học JLPT N5 → N1, 2.190 từ vựng thông dụng, 400 cấu trúc ngữ pháp
-            chuẩn JLPT, 1.116 chữ Kanji (58 bộ thủ Khang Hy), 1.595 bài tập và
-            89 bộ đề kiểm tra trên nền tảng được Haru xây dựng, giải thích và
-            tổng hợp phục vụ tự học —{" "}
-            <strong>không sao chép nội dung hay audio độc quyền</strong> từ bất
-            kỳ bộ sách bản quyền thương mại nào.
-          </p>
-          <p>
-            • <strong>Giọng đọc TTS:</strong> Phát âm dùng bộ tổng hợp giọng nói
-            trình duyệt (<code className="font-mono">Web Speech API</code>) kết
-            hợp máy chủ TTS có bộ nhớ đệm và kiểm soát lưu lượng; trước khi
-            thương mại hóa mở rộng sẽ chuyển đổi sang gói TTS API thương mại
-            chính thức được cấp phép đầy đủ.
+            ). Nghiêm cấm sao chép lại kho câu hỏi và bài giảng giải thích của
+            Haru cho mục đích thương mại khi chưa có sự đồng ý bằng văn bản.
           </p>
         </CardContent>
       </Card>
 
-      {/* Section 6: Quy định Thanh toán Pro & Hoàn tiền */}
+      {/* Section 6: Quy định gói Pro & Thanh toán SePay */}
       <Card id="payment">
         <CardHeader className="border-b border-[#efeae0] pb-3">
           <CardTitle className="flex items-center gap-2 text-base text-[#1a231c]">
             <RefreshCw className="h-4.5 w-4.5 text-[#26563e]" />
-            6. Chính sách Thanh toán Haru Pro &amp; Hoàn tiền (khi kích hoạt)
+            6. Quy định gói Haru Pro &amp; Xử lý giao dịch SePay / VietQR
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2.5 pt-4 text-xs leading-relaxed text-[#454d46] sm:text-sm">
           <p>
-            • <strong>Chỉ mở thu phí sau khi rà soát đầy đủ pháp lý:</strong>{" "}
-            Thanh toán gói Pro chỉ được mở sau khi đơn vị vận hành hoàn tất đăng
-            ký kinh doanh, nghĩa vụ thuế và thông báo TMĐT theo NĐ 52/2013 &amp;
-            NĐ 85/2021.
+            • <strong>Thời hạn gói &amp; Kích hoạt tự động:</strong> Khi cổng
+            thanh toán mở (<Link href="/pricing" className="font-semibold text-[#26563e] underline">Bảng giá Pro</Link>),
+            hệ thống niêm yết trọn gói bằng VNĐ (Pro 1 Tháng: 30 ngày; Pro 1
+            Năm: 365 ngày; Pro Trọn Đời: sử dụng vĩnh viễn theo vòng đời sản
+            phẩm) và không tự động gia hạn ngầm. Giao dịch chuyển khoản VietQR
+            đúng mã nội dung <code className="font-mono">NIHON-XXXXXX</code> và
+            đủ số tiền sẽ được Webhook SePay kích hoạt tự động trong vài giây.
           </p>
           <p>
-            • Khi mở thanh toán: mọi giá gói niêm yết bằng VNĐ (không tự động gia
-            hạn ngầm), người mua có quyền hủy đơn <code className="font-mono">PENDING</code>{" "}
-            bất kỳ lúc nào và được hoàn tiền 100% trong 3–5 ngày làm việc nếu
-            chuyển nhầm/trùng hoặc lỗi hệ thống vượt quá 72 giờ.
+            • <strong>Chuyển khoản nhầm nội dung hoặc thiếu tiền:</strong> Nếu
+            người học ghi sai/thiếu mã đơn hoặc chuyển khoản thiếu so với giá
+            trị đơn hàng, hệ thống sẽ giữ đơn ở trạng thái chờ để đảm bảo an
+            toàn. Vui lòng liên hệ{" "}
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="font-semibold text-[#26563e] underline"
+            >
+              {CONTACT_EMAIL}
+            </a>{" "}
+            kèm ảnh biên lai để Admin đối soát nâng cấp bù hoặc hoàn phần tiền
+            chênh lệch trong 1–3 ngày làm việc.
+          </p>
+          <p>
+            • <strong>Quyền hủy đơn &amp; hoàn tiền:</strong> Người mua có thể
+            hủy đơn đang <code className="font-mono">PENDING</code> bất kỳ lúc
+            nào; trường hợp chuyển trùng 2 lần cho cùng kỳ hạn hoặc lỗi hệ thống
+            không khắc phục được trong 72 giờ sẽ được hoàn 100%.
           </p>
         </CardContent>
       </Card>
@@ -282,7 +281,7 @@ export default function TermsPage() {
         <ShieldCheck className="h-4 w-4 shrink-0 text-[#26563e]" />
         <span>
           Bằng việc đăng ký hoặc tiếp tục sử dụng nền tảng Haru Japanese, bạn xác
-          nhận đã đọc và đồng ý với các chính sách nêu trên.
+          nhận đã đọc và đồng ý với Điều khoản sử dụng này.
         </span>
       </div>
     </div>

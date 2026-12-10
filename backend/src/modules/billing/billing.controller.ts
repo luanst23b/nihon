@@ -4,6 +4,8 @@ import {
   ForbiddenException,
   Get,
   Headers,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   UseGuards,
@@ -18,11 +20,13 @@ import {
   BillingService,
   checkoutSchema,
   reportTransferSchema,
+  sepayWebhookSchema,
 } from './billing.service';
 import type {
   BankWebhookDto,
   CheckoutDto,
   ReportTransferDto,
+  SepayWebhookDto,
 } from './billing.service';
 
 @Controller('billing')
@@ -102,5 +106,14 @@ export class BillingController {
       secretHeader || authHeader,
       dto,
     );
+  }
+
+  @Post('webhooks/sepay')
+  @HttpCode(HttpStatus.OK)
+  sepayWebhook(
+    @Headers('authorization') authHeader: string | undefined,
+    @Body(new ZodValidationPipe(sepayWebhookSchema)) dto: SepayWebhookDto,
+  ) {
+    return this.billingService.handleSepayWebhook(authHeader, dto);
   }
 }

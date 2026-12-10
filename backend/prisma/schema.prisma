@@ -77,21 +77,25 @@ model User {
 }
 
 model SubscriptionOrder {
-  id            String             @id @default(cuid())
-  userId        String
-  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planCode      String
-  amountVnd     Int
-  paymentMethod String             @default("VIETQR")
-  status        SubscriptionStatus @default(PENDING)
-  transferCode  String             @unique
-  note          String?
-  paidAt        DateTime?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  id                 String             @id @default(cuid())
+  userId             String
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planCode           String
+  amountVnd          Int
+  paymentMethod      String             @default("VIETQR")
+  status             SubscriptionStatus @default(PENDING)
+  transferCode       String             @unique
+  sepayTransactionId String?            @unique
+  gateway            String?
+  referenceCode      String?
+  note               String?
+  paidAt             DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   @@index([userId, createdAt])
   @@index([status])
+  @@index([createdAt])
 }
 
 model Course {

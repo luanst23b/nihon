@@ -694,11 +694,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="relative z-10 mx-auto w-full max-w-[1720px] flex-1 px-3.5 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-7 lg:px-8 xl:px-10 lg:pb-10">
+        <main className="relative z-10 mx-auto w-full max-w-[1720px] flex-1 px-3.5 pt-4 pb-6 sm:px-6 sm:py-7 lg:px-8 lg:pb-8 xl:px-10">
           <div key={pathname} className="animate-page-enter">
             {children}
           </div>
         </main>
+
+        <footer className="relative z-10 border-t border-[#e5dfd2]/80 bg-[#fbfaf7]/75 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-xs text-[#5b655c] sm:px-6 lg:px-8 lg:py-4 lg:pb-5 xl:px-10">
+          <div className="mx-auto flex max-w-[1720px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[11px] font-medium text-[#647065]">
+              © 2026 Haru Japanese · Tự học tiếng Nhật JLPT N5 → N1
+            </p>
+            <nav
+              aria-label="Liên kết pháp lý và thông tin"
+              className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-[#26563e]"
+            >
+              <Link href="/about" className="hover:underline">
+                Giới thiệu
+              </Link>
+              <Link href="/contact" className="hover:underline">
+                Liên hệ
+              </Link>
+              <Link href="/privacy" className="hover:underline">
+                Chính sách bảo mật
+              </Link>
+              <Link href="/terms" className="hover:underline">
+                Điều khoản sử dụng
+              </Link>
+            </nav>
+          </div>
+        </footer>
       </div>
 
       {/* Mobile Bottom Navigation Bar */}

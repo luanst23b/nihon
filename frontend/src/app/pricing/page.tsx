@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -18,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
+import { HARU_STATS } from "@/lib/curriculum-meta";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { Tilt3DCard } from "@/components/japanese/Interactive3D";
 import { Badge } from "@/components/ui/badge";
@@ -73,6 +74,8 @@ export default function PricingPage() {
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const activePendingOrderIdsRef = useRef<Set<string>>(new Set());
+  const checkoutOrderIdRef = useRef<string | null>(null);
 
   const { data: billingConfigRes } = useQuery({
     queryKey: ["billing-config"],
@@ -91,16 +94,47 @@ export default function PricingPage() {
 
   const { data: statusRes } = useQuery({
     queryKey: ["billing-status", session?.accessToken],
-    queryFn: () =>
-      apiGet<{
+    queryFn: async () => {
+      const res = await apiGet<{
         plan: "FREE" | "PRO";
         proExpiresAt: string | null;
         orders: SubscriptionOrder[];
-      }>("/billing/status", session?.accessToken),
+      }>("/billing/status", session?.accessToken);
+
+      const orders = res.data?.orders ?? [];
+      const activeCheckoutId = checkoutOrderIdRef.current;
+      const justActivatedOrder = orders.some(
+        (o) =>
+          o.status === "ACTIVE" &&
+          (o.id === activeCheckoutId ||
+            activePendingOrderIdsRef.current.has(o.id)),
+      );
+      const justUpgradedFromCheckout =
+        Boolean(activeCheckoutId) && res.data?.plan === "PRO";
+
+      if (justActivatedOrder || justUpgradedFromCheckout) {
+        checkoutOrderIdRef.current = null;
+        setCheckoutData(null);
+        setInfoMsg(
+          "Nâng cấp Pro thành công! Thanh toán đã được SePay xác nhận tự động — toàn bộ quyền lợi Haru Pro đã mở khóa.",
+        );
+        void update();
+      }
+
+      activePendingOrderIdsRef.current = new Set(
+        orders.filter((o) => o.status === "PENDING").map((o) => o.id),
+      );
+
+      return res;
+    },
     enabled: Boolean(session?.accessToken),
     refetchInterval: (query) => {
-      const orders = query.state.data?.data?.orders ?? [];
-      return orders.some((o) => o.status === "PENDING") ? 10_000 : false;
+      const data = query.state.data?.data;
+      const orders = data?.orders ?? [];
+      const hasPending =
+        orders.some((o) => o.status === "PENDING") ||
+        Boolean(checkoutOrderIdRef.current);
+      return hasPending ? 4_500 : false;
     },
   });
 
@@ -127,6 +161,8 @@ export default function PricingPage() {
       setPendingPlanConfirm(null);
       setTermsAccepted(false);
       setSenderNote("");
+      checkoutOrderIdRef.current = res.data.order.id;
+      activePendingOrderIdsRef.current.add(res.data.order.id);
       setCheckoutData(res.data);
       queryClient.invalidateQueries({ queryKey: ["billing-status"] });
     },
@@ -147,11 +183,12 @@ export default function PricingPage() {
         session?.accessToken,
       ),
     onSuccess: () => {
+      checkoutOrderIdRef.current = null;
       setCheckoutData(null);
       setSenderNote("");
       setErrorMsg(null);
       setInfoMsg(
-        "Đã ghi nhận thông báo chuyển khoản! Tài khoản sẽ tự mở Haru Pro sau khi hệ thống/Admin đối soát giao dịch MB Bank 0000000000.",
+        "Đã ghi nhận thông báo chuyển khoản! Hệ thống đang đối soát giao dịch tự động mỗi vài giây.",
       );
       queryClient.invalidateQueries({ queryKey: ["billing-status"] });
     },
@@ -161,6 +198,7 @@ export default function PricingPage() {
     mutationFn: (orderId: string) =>
       apiPost(`/billing/orders/${orderId}/cancel`, {}, session?.accessToken),
     onSuccess: () => {
+      checkoutOrderIdRef.current = null;
       setCheckoutData(null);
       setInfoMsg("Đã hủy đơn hàng đang chờ theo yêu cầu của bạn.");
       queryClient.invalidateQueries({ queryKey: ["billing-status"] });
@@ -191,6 +229,7 @@ export default function PricingPage() {
   };
 
   const openConfirmStep = (planCode: ProPlanOption["code"]) => {
+    if (!proPaymentsEnabled) return;
     setErrorMsg(null);
     setTermsAccepted(false);
     setPendingPlanConfirm(planCode);
@@ -199,7 +238,7 @@ export default function PricingPage() {
   const displayInfoMsg =
     infoMsg ||
     (statusRes?.data?.plan === "PRO" && session?.user?.plan !== "PRO"
-      ? "Thanh toán đã được Admin xác nhận! Tài khoản của bạn đã lên Haru Pro."
+      ? "Nâng cấp Pro thành công! Tài khoản của bạn đã lên Haru Pro."
       : null);
 
   return (
@@ -244,8 +283,9 @@ export default function PricingPage() {
               </span>
             </h1>
             <p className="max-w-2xl text-xs leading-relaxed text-white/85 sm:text-sm">
-              Mở khóa toàn bộ lộ trình JLPT N5 → N1 (80 bài), 1.595 bài tập
-              giải thích chi tiết, 89 bộ đề thi và tính năng{" "}
+              Mở khóa toàn bộ lộ trình JLPT N5 → N1 ({HARU_STATS.lessons} bài),{" "}
+              {HARU_STATS.exercisesFormatted}+ bài tập giải thích chi tiết,{" "}
+              {HARU_STATS.tests} bộ đề thi và tính năng{" "}
               <strong>Đối thoại trực tiếp với Haru Sensei AI</strong>. Chỉ trả
               tiền 1 lần theo gói đã chọn — không tự động trừ tiền gia hạn.
             </p>
@@ -260,7 +300,7 @@ export default function PricingPage() {
             </div>
             <div className="flex items-center gap-2">
               <Check className="h-4 w-4 shrink-0 text-[#9ce0b5]" />
-              80 bài học N5 → N1 · 2.190 từ vựng · 1.116 KanjiVG
+              {HARU_STATS.lessons} bài học N5 → N1 · {HARU_STATS.vocabularyFormatted}+ từ · {HARU_STATS.kanjiFormatted} KanjiVG
             </div>
             <div className="flex items-center gap-2">
               <Check className="h-4 w-4 shrink-0 text-[#9ce0b5]" />
@@ -268,7 +308,7 @@ export default function PricingPage() {
             </div>
             <div className="flex items-center gap-2">
               <Check className="h-4 w-4 shrink-0 text-[#9ce0b5]" />
-              89 đề thi JLPT N5–N1 &amp; SRS không giới hạn
+              {HARU_STATS.tests} đề thi JLPT N5–N1 &amp; SRS không giới hạn
             </div>
           </div>
         </div>
@@ -430,10 +470,10 @@ export default function PricingPage() {
                 <ul className="space-y-2 text-xs text-[#454d46] sm:text-sm">
                   {(
                     monthlyPlan?.features ?? [
-                      "Mở khóa toàn bộ 80 bài N5 → N1",
-                      "1.595 bài tập kèm giải thích chi tiết",
+                      `Mở khóa toàn bộ ${HARU_STATS.lessons} bài N5 → N1`,
+                      `${HARU_STATS.exercisesFormatted}+ bài tập kèm giải thích chi tiết`,
                       "Đối thoại giọng nói trực tiếp Haru Sensei AI",
-                      "Ôn SRS & Luyện 89 đề JLPT không giới hạn",
+                      `Ôn SRS & Luyện ${HARU_STATS.tests} đề JLPT không giới hạn`,
                     ]
                   ).map((f, i) => (
                     <li key={i} className="flex items-start gap-2">
@@ -687,12 +727,12 @@ export default function PricingPage() {
                 {[
                   ["Lộ trình Sơ cấp N5 & N4", "Đang mở miễn phí giai đoạn đầu", "Trọn bộ 50 bài N5–N4"],
                   ["Trung & Cao cấp N3 → N1", "Đang mở miễn phí giai đoạn đầu", "Trọn bộ 30 bài N3–N1"],
-                  ["Từ vựng & Ngữ pháp", "Trong bài miễn phí", "2.190 từ & 400 mẫu câu"],
-                  ["Kanji 3D & Bộ thủ", "Chuẩn KanjiVG", "1.116 chữ Kanji & 58 bộ thủ"],
-                  ["Bài tập & giải thích", "Cơ bản", "1.595 bài giải thích 4 tầng"],
+                  ["Từ vựng & Ngữ pháp", "Trong bài & N5–N4 cơ bản", `${HARU_STATS.vocabularyFormatted}+ từ & ${HARU_STATS.grammarFormatted} mẫu câu`],
+                  ["Kanji 3D & Bộ thủ", "Chuẩn KanjiVG", `${HARU_STATS.kanjiFormatted} chữ Kanji & ${HARU_STATS.radicals} bộ thủ`],
+                  ["Bài tập & giải thích", "Cơ bản", `${HARU_STATS.exercisesFormatted}+ bài giải thích 4 tầng`],
                   ["Luyện nghe & Flashcard SRS", "Giới hạn cơ bản", "Đa cảnh hội thoại & không giới hạn"],
-                  ["Đối thoại Robot AI 3D (Voice)", "Chưa mở", "Không giới hạn 24/7"],
-                  ["Luyện đề JLPT N5–N1", "Đề mẫu trải nghiệm", "Mở khóa toàn bộ 89 đề thi"],
+                  ["Đối thoại Robot AI 3D (Voice)", "Theo hạn mức", "Ưu tiên & mở rộng mỗi ngày"],
+                  ["Luyện đề JLPT N5–N1", "Đề mẫu trải nghiệm", `Mở khóa toàn bộ ${HARU_STATS.tests} đề thi`],
                 ].map(([label, freeCol, proCol]) => (
                   <tr key={label} className="hover:bg-[#faf8f3]">
                     <td className="px-5 py-3.5 font-semibold text-[#1a231c] sm:px-6">
@@ -822,7 +862,9 @@ export default function PricingPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() =>
+                        onClick={() => {
+                          checkoutOrderIdRef.current = o.id;
+                          activePendingOrderIdsRef.current.add(o.id);
                           setCheckoutData({
                             order: o,
                             paymentInfo: {
@@ -833,8 +875,8 @@ export default function PricingPage() {
                               transferContent: o.transferCode,
                               qrImageUrl: `https://img.vietqr.io/image/MB-0000000000-compact2.png?amount=${o.amountVnd}&addInfo=${encodeURIComponent(o.transferCode)}`,
                             },
-                          })
-                        }
+                          });
+                        }}
                       >
                         <QrCode className="h-3.5 w-3.5" /> Xem QR / Báo CK
                       </Button>
@@ -944,7 +986,10 @@ export default function PricingPage() {
       {/* Step 2 Dialog: VietQR Checkout */}
       <Dialog
         open={Boolean(checkoutData)}
-        onClose={() => setCheckoutData(null)}
+        onClose={() => {
+          checkoutOrderIdRef.current = null;
+          setCheckoutData(null);
+        }}
         title="Thanh toán nâng cấp Haru Pro"
       >
         {checkoutData && (
@@ -1024,12 +1069,25 @@ export default function PricingPage() {
               />
             </div>
 
+            <div className="flex items-start gap-2 rounded-xl border border-[#cfe0cb] bg-[#eef5ec] p-3 text-xs text-[#26563e]">
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 animate-pulse text-[#26563e]" />
+              <span>
+                <strong>Đang tự động kiểm tra giao dịch SePay mỗi 4,5 giây...</strong>{" "}
+                Chuyển khoản đúng nội dung{" "}
+                <code className="font-mono font-bold">
+                  {checkoutData.paymentInfo.transferContent}
+                </code>{" "}
+                và đủ tiền, gói Pro sẽ tự mở ngay lập tức mà bạn không cần tải
+                lại trang.
+              </span>
+            </div>
+
             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
               <span>
                 Đơn chỉ kích hoạt <strong>Haru Pro</strong> sau khi xác nhận tiền
-                đã vào đúng MB Bank <strong>0000000000</strong>. Nếu chuyển nhầm
-                hoặc muốn hủy đơn chưa chuyển, bạn được bảo vệ theo{" "}
+                đã vào đúng tài khoản. Nếu chuyển nhầm hoặc muốn hủy đơn chưa
+                chuyển, bạn được bảo vệ theo{" "}
                 <Link href="/terms" className="font-bold underline">
                   Chính sách hoàn tiền &amp; hủy đơn
                 </Link>

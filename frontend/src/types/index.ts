@@ -388,6 +388,9 @@ export interface SubscriptionOrder {
   paymentMethod: string;
   status: 'PENDING' | 'ACTIVE' | 'CANCELLED' | 'EXPIRED';
   transferCode: string;
+  sepayTransactionId?: string | null;
+  gateway?: string | null;
+  referenceCode?: string | null;
   note?: string | null;
   paidAt?: string | null;
   createdAt: string;
