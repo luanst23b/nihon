@@ -583,6 +583,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
             <Link
               href="/dashboard"
+              prefetch={false}
               className="hidden items-center gap-1.5 rounded-full border border-[#f2dec0] bg-gradient-to-r from-[#fff8ec] to-[#fef1d8] px-3 py-1.5 text-xs font-bold text-[#ad621f] shadow-2xs transition hover:border-[#e6c592] md:inline-flex"
             >
               <Flame className="h-3.5 w-3.5 text-[#df741c]" />
@@ -637,6 +638,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     >
                       <Link
                         href="/dashboard"
+                        prefetch={false}
                         onClick={() => setAccountMenu(false)}
                         className="block rounded-xl px-3 py-2 text-xs font-medium text-[#1a231c] hover:bg-[#f2efe6]"
                       >
@@ -644,6 +646,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </Link>
                       <Link
                         href="/settings"
+                        prefetch={false}
                         onClick={() => setAccountMenu(false)}
                         className="block rounded-xl px-3 py-2 text-xs font-medium text-[#1a231c] hover:bg-[#f2efe6]"
                       >

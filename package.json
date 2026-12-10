@@ -1,0 +1,12 @@
+{
+  "name": "haru-japanese-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end QA, security, and load test scripts for Haru Japanese",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui"
+  }
+}
+

@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const apiOrigin =
@@ -28,6 +29,7 @@ const cspHeader = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  outputFileTracingRoot: path.join(__dirname),
   poweredByHeader: false,
   compress: process.env.DISABLE_NEXT_COMPRESS !== "true",
   ...(process.env.NEXT_STANDALONE === "true" ? { output: "standalone" } : {}),
