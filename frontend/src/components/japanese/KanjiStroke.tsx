@@ -378,7 +378,7 @@ export function KanjiStroke({
   return (
     <div className="flex flex-col items-center gap-3">
       {/* Mode Switch: Watch Demo vs Interactive Guided Handwriting */}
-      <div className="inline-flex rounded-xl border border-[#e2ddd1] bg-[#f3f1ea] p-1">
+      <div className="inline-flex rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1">
         <button
           type="button"
           onClick={() => {
@@ -390,8 +390,8 @@ export function KanjiStroke({
           className={cn(
             "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer",
             mode === "watch"
-              ? "bg-white text-[#2b5d44] shadow-2xs"
-              : "text-[#586059] hover:text-[#1c241e]",
+              ? "bg-[#fdf9ee] text-[#2a543d] shadow-2xs"
+              : "text-[#6b4f39] hover:text-[#1a0f08]",
           )}
         >
           <Eye className="h-3.5 w-3.5" />
@@ -403,8 +403,8 @@ export function KanjiStroke({
           className={cn(
             "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer",
             mode === "practice"
-              ? "bg-[#2b5d44] text-white shadow-2xs"
-              : "text-[#586059] hover:text-[#1c241e]",
+              ? "bg-[#2a543d] text-[#fff9eb] shadow-2xs"
+              : "text-[#6b4f39] hover:text-[#1a0f08]",
           )}
         >
           <PenTool className="h-3.5 w-3.5" />
@@ -413,7 +413,7 @@ export function KanjiStroke({
       </div>
 
       {/* Practice Square Grid Canvas (109x109 KanjiVG coordinate space) */}
-      <div className="relative h-60 w-60 rounded-2xl border-2 border-[#dcd5c7] bg-[#fdfcf9] p-2 shadow-inner sm:h-56 sm:w-56">
+      <div className="relative h-60 w-60 rounded-2xl border-2 border-[#a88548] bg-[#fdfaf0] p-2 shadow-[inset_0_2px_10px_rgba(43,29,20,0.09)] sm:h-56 sm:w-56">
         <svg
           ref={svgRef}
           viewBox="0 0 109 109"
@@ -434,7 +434,7 @@ export function KanjiStroke({
             y1="0"
             x2="54.5"
             y2="109"
-            stroke="#e6dfd5"
+            stroke="#decba0"
             strokeDasharray="3 3"
             strokeWidth="0.9"
           />
@@ -443,7 +443,7 @@ export function KanjiStroke({
             y1="54.5"
             x2="109"
             y2="54.5"
-            stroke="#e6dfd5"
+            stroke="#decba0"
             strokeDasharray="3 3"
             strokeWidth="0.9"
           />
@@ -454,8 +454,8 @@ export function KanjiStroke({
             height="107"
             rx="6"
             fill="none"
-            stroke="#efeae0"
-            strokeWidth="0.8"
+            stroke="#e4d6b5"
+            strokeWidth="0.9"
           />
 
           {/* Ghost template of all strokes */}
@@ -464,7 +464,7 @@ export function KanjiStroke({
               key={`ghost-${idx}`}
               d={d}
               fill="none"
-              stroke="#e5e0d5"
+              stroke="#dfd4b8"
               strokeWidth="4.6"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -476,7 +476,7 @@ export function KanjiStroke({
             <path
               d={strokes[targetStrokeIdx]}
               fill="none"
-              stroke="#7cb892"
+              stroke="#568968"
               strokeWidth="4.8"
               strokeDasharray="3 3"
               strokeLinecap="round"
@@ -496,7 +496,7 @@ export function KanjiStroke({
                   d={d}
                   pathLength={isAnim ? 100 : undefined}
                   fill="none"
-                  stroke={isAnim ? "#2b5d44" : "#1c241e"}
+                  stroke={isAnim ? "#2a543d" : "#1a0f08"}
                   strokeWidth="5.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -521,7 +521,7 @@ export function KanjiStroke({
               d={strokes[targetStrokeIdx]}
               pathLength={showHintAnim ? 100 : undefined}
               fill="none"
-              stroke={showHintAnim ? "#2b5d44" : "transparent"}
+              stroke={showHintAnim ? "#2a543d" : "transparent"}
               strokeOpacity={showHintAnim ? 0.65 : 0}
               strokeWidth="5"
               strokeLinecap="round"
@@ -550,8 +550,8 @@ export function KanjiStroke({
                   cx={Math.max(6, Math.min(103, pt.x - 3.5))}
                   cy={Math.max(6, Math.min(103, pt.y - 3.5))}
                   r="4.2"
-                  fill={isHighlighted ? "#2b5d44" : "#f4efe2"}
-                  stroke={isHighlighted ? "#ffffff" : "#c7bea9"}
+                  fill={isHighlighted ? "#b33022" : "#f3e7c8"}
+                  stroke={isHighlighted ? "#fff9eb" : "#b99b63"}
                   strokeWidth="0.7"
                 />
                 <text
@@ -560,7 +560,7 @@ export function KanjiStroke({
                   textAnchor="middle"
                   fontSize="4.8"
                   fontWeight="700"
-                  fill={isHighlighted ? "#ffffff" : "#6b645c"}
+                  fill={isHighlighted ? "#fff9eb" : "#6b4f39"}
                 >
                   {idx + 1}
                 </text>
@@ -576,8 +576,8 @@ export function KanjiStroke({
                   cx={strokeEndpoints.start.x}
                   cy={strokeEndpoints.start.y}
                   r="3.2"
-                  fill="#10b981"
-                  stroke="#ffffff"
+                  fill="#b33022"
+                  stroke="#fff9eb"
                   strokeWidth="1.1"
                 />
                 <rect
@@ -587,8 +587,8 @@ export function KanjiStroke({
                   height="4.2"
                   rx="0.8"
                   transform={`rotate(45 ${strokeEndpoints.end.x} ${strokeEndpoints.end.y})`}
-                  fill="#f59e0b"
-                  stroke="#ffffff"
+                  fill="#b58939"
+                  stroke="#fff9eb"
                   strokeWidth="0.9"
                 />
               </g>
@@ -599,7 +599,7 @@ export function KanjiStroke({
             <path
               d={pointsToPath(drawnPoints)}
               fill="none"
-              stroke="#1f4e37"
+              stroke="#1a0f08"
               strokeWidth="5.4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -613,22 +613,22 @@ export function KanjiStroke({
                 cx={brushTip.x}
                 cy={brushTip.y}
                 r="4.4"
-                fill="#10b981"
+                fill="#b33022"
                 fillOpacity="0.28"
               />
               <circle
                 cx={brushTip.x}
                 cy={brushTip.y}
                 r="2.4"
-                fill="#047857"
-                stroke="#ffffff"
+                fill="#b33022"
+                stroke="#fff9eb"
                 strokeWidth="1"
               />
             </g>
           )}
         </svg>
 
-        <span className="pointer-events-none absolute right-2.5 bottom-2 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-[#586059] shadow-2xs">
+        <span className="pointer-events-none absolute right-2.5 bottom-2 rounded-md border border-[#cbb78c]/70 bg-[#fdf9ee]/95 px-2 py-0.5 text-[11px] font-semibold text-[#6b4f39] shadow-2xs">
           {mode === "watch"
             ? `Nét ${visibleCount}/${strokes.length}`
             : `Đã viết ${practiceDoneCount}/${strokes.length}`}
@@ -636,13 +636,13 @@ export function KanjiStroke({
       </div>
 
       {/* Stroke Legend + Live Guidance Feedback */}
-      <div className="flex items-center gap-3 text-[11px] text-[#666e67]">
+      <div className="flex items-center gap-3 text-[11px] font-semibold text-[#6b4f39]">
         <span className="inline-flex items-center gap-1">
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#b33022]" />
           Điểm đặt bút
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="h-2.5 w-2.5 rotate-45 rounded-[1px] bg-amber-500" />
+          <span className="h-2.5 w-2.5 rotate-45 rounded-[1px] bg-[#b58939]" />
           Điểm kết thúc
         </span>
       </div>
@@ -652,12 +652,12 @@ export function KanjiStroke({
           className={cn(
             "flex max-w-xs items-center gap-1.5 rounded-xl border px-3 py-1.5 text-center text-xs font-medium",
             feedback.ok
-              ? "border-[#cfe0cb] bg-[#eef6ec] text-[#24533b]"
-              : "border-amber-200 bg-amber-50 text-amber-900",
+              ? "border-[#a8c0a8] bg-[#e6efe5] text-[#234832]"
+              : "border-[#decb9e] bg-[#faf3df] text-[#6d4914]",
           )}
         >
           {practiceDoneCount >= strokes.length && (
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2a543d]" />
           )}
           <span>{feedback.text}</span>
         </div>

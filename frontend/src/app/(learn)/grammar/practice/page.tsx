@@ -205,12 +205,12 @@ function GrammarPracticeContent() {
                               className={cn(
                                 "rounded-xl border px-4 py-2.5 text-left text-sm transition cursor-pointer",
                                 isCorrectOption
-                                  ? "border-emerald-500 bg-emerald-50 font-semibold text-emerald-800"
+                                  ? "border-[#2a543d] bg-[#e6efe5] font-semibold text-[#234832]"
                                   : chosen && res && !res.isCorrect
-                                    ? "border-red-400 bg-red-50 text-red-700"
+                                    ? "border-[#b33022] bg-[#fae8e3] text-[#8f2115]"
                                     : chosen
-                                      ? "border-[#c83e37] bg-[#c83e37]/10 font-semibold text-[#c83e37]"
-                                      : "border-[#e6dfd5] bg-[#faf8f5] hover:bg-white",
+                                      ? "border-[#b33022] bg-[#fae8e3]/60 font-semibold text-[#b33022]"
+                                      : "border-[#cbb78c] bg-[#fdf9ee] hover:bg-[#f4e8cd]",
                               )}
                             >
                               {opt}
@@ -226,19 +226,19 @@ function GrammarPracticeContent() {
                       className={cn(
                         "rounded-xl p-3 text-sm",
                         res.isCorrect
-                          ? "border border-emerald-200 bg-emerald-50 text-emerald-900"
-                          : "border border-red-200 bg-red-50 text-red-900",
+                          ? "border border-[#a8c0a8] bg-[#e6efe5] text-[#234832]"
+                          : "border border-[#e2b8b0] bg-[#fae8e3] text-[#8f2115]",
                       )}
                     >
                       <div className="flex items-center gap-1.5 font-semibold">
                         {res.isCorrect ? (
                           <>
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                            <CheckCircle2 className="h-4 w-4 text-[#2a543d]" />
                             Chính xác!
                           </>
                         ) : (
                           <>
-                            <XCircle className="h-4 w-4 text-red-600" />
+                            <XCircle className="h-4 w-4 text-[#b33022]" />
                             Chưa chính xác · Đáp án đúng:{" "}
                             <span className="underline">
                               {res.correctAnswer}
@@ -266,7 +266,7 @@ function GrammarPracticeContent() {
       )}
 
       {exercises.length > 0 && lockedCount === 0 && (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#a8c0a8] bg-[#e6efe5] p-4 text-sm font-medium text-[#234832]">
           <Sparkles className="h-4 w-4" />
           Bạn đang mở khóa toàn bộ bài tập ngữ pháp N5 → N1!
         </div>

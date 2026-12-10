@@ -9,6 +9,8 @@ const buttonVariants = cva(
       variant: {
         default:
           "border border-[#1f3f2d] bg-gradient-to-b from-[#3d6e50] via-[#2a543d] to-[#1e3e2c] text-[#fff9eb] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_5px_rgba(43,29,20,0.24)] hover:from-[#346146] hover:to-[#183324]",
+        vermilion:
+          "border border-[#7b1f15] bg-gradient-to-b from-[#cc4030] via-[#b33022] to-[#872116] text-[#fff9eb] shadow-[inset_0_1px_0_rgba(255,244,230,0.28),0_2px_5px_rgba(43,29,20,0.24)] hover:from-[#bf3728] hover:to-[#701910]",
         secondary:
           "border border-[#a88548] bg-gradient-to-b from-[#f0e0b2] to-[#dfd09f] text-[#2b1d14] shadow-[inset_0_1px_0_rgba(255,251,236,0.75),0_2px_4px_rgba(43,29,20,0.14)] hover:from-[#ead49a] hover:to-[#d4be7d]",
         outline:

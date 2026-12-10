@@ -630,18 +630,18 @@ function CoursesContent() {
                         key={item.jp}
                         type="button"
                         onClick={() => speakJapanese(item.jp)}
-                        className="flex items-center justify-between rounded-2xl border border-[#e6e4db] bg-white p-3.5 text-left transition hover:border-[#8fb59c] hover:shadow-xs cursor-pointer"
+                        className="bamboo-slat flex items-center justify-between rounded-2xl p-3.5 text-left transition hover:-translate-y-0.5 cursor-pointer"
                       >
                         <div>
-                          <div className="text-sm font-bold text-[#1c241e]">
+                          <div className="text-sm font-bold text-[#1a0f08]">
                             {item.jp}
                           </div>
-                          <div className="text-xs font-medium text-[#2b5d44]">
+                          <div className="text-xs font-medium text-[#2a543d]">
                             {item.romaji}
                           </div>
-                          <div className="text-xs text-[#666e67]">{item.vi}</div>
+                          <div className="text-xs text-[#6b4f39]">{item.vi}</div>
                         </div>
-                        <Volume2 className="h-4 w-4 shrink-0 text-[#2b5d44]" />
+                        <Volume2 className="h-4 w-4 shrink-0 text-[#2a543d]" />
                       </button>
                     ))}
                   </div>
@@ -690,7 +690,7 @@ function CoursesContent() {
       )}
 
       {isLoading && (
-        <div className="rounded-2xl border border-[#e6e4db] bg-white p-8 text-center text-sm text-[#666e67]">
+        <div className="rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] p-8 text-center text-sm text-[#6b4f39]">
           <div>Đang tải lộ trình 80 bài JLPT N5 → N1...</div>
           <ColdStartNotice active={isLoading} />
         </div>
@@ -804,36 +804,36 @@ function CoursesContent() {
                         {ch.stageNo}
                       </div>
 
-                      <Card className="overflow-hidden border-[#e4dfd3] bg-white shadow-xs transition hover:border-[#c8d8c4]">
+                      <Card className="overflow-hidden border-[1.5px] border-[#b99b63] bg-[#fdf9ee] shadow-[0_8px_22px_-12px_rgba(43,29,20,0.2)] transition hover:border-[#8c6534]">
                         {/* Chapter Header */}
                         <button
                           type="button"
                           onClick={() => toggleChapter(ch.id)}
-                          className="flex w-full items-start justify-between gap-3 border-b border-[#f0ede4] bg-[#fcfbf8] px-4 py-3.5 text-left transition hover:bg-[#f6f8f3] sm:px-5 sm:py-4 cursor-pointer"
+                          className="flex w-full items-start justify-between gap-3 border-b border-[#d6c297] bg-gradient-to-r from-[#f4e8cd] via-[#faf2dd] to-[#fdf9ee] px-4 py-3.5 text-left transition hover:from-[#efe0bc] sm:px-5 sm:py-4 cursor-pointer"
                         >
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span
                                 className={cn(
-                                  "inline-flex items-center rounded-lg px-2 py-0.5 text-[10px] font-bold uppercase",
+                                  "inline-flex items-center rounded-lg border border-black/10 px-2 py-0.5 text-[10px] font-bold uppercase",
                                   levelMeta.chapterPillClass,
                                 )}
                               >
                                 {ch.title}
                               </span>
-                              <span className="text-[11px] font-semibold text-[#7a827b]">
+                              <span className="text-[11px] font-semibold text-[#6b4f39]">
                                 {chapterLessons.length} bài · {totalVocab} từ ·{" "}
                                 {totalGrammar} ngữ pháp
                               </span>
                             </div>
-                            <h3 className="text-sm font-bold text-[#1c241e] sm:text-base">
+                            <h3 className="text-sm font-extrabold text-[#1a0f08] sm:text-base">
                               {ch.subtitle}
                             </h3>
-                            <p className="text-xs leading-relaxed text-[#666e67]">
+                            <p className="text-xs leading-relaxed text-[#6b4f39]">
                               {ch.desc}
                             </p>
                           </div>
-                          <span className="mt-1 shrink-0 rounded-lg border border-[#e6e4db] bg-white p-1.5 text-[#586059]">
+                          <span className="mt-1 shrink-0 rounded-lg border border-[#cbb78c] bg-[#fdf9ee] p-1.5 text-[#6b4f39]">
                             {isCollapsed ? (
                               <ChevronDown className="h-4 w-4" />
                             ) : (
@@ -851,30 +851,30 @@ function CoursesContent() {
                                   href={`/lessons/${lesson.slug}`}
                                   className={cn(
                                     "group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-b-[5px] p-4 transition-all duration-200",
-                                    "shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_20px_-14px_rgba(24,58,41,0.22)]",
-                                    "hover:-translate-y-1.5 hover:[transform:perspective(820px)_rotateX(3.5deg)_rotateY(-2.5deg)] active:translate-y-[2px] active:border-b-[2px]",
+                                    "shadow-[inset_0_1px_0_rgba(255,253,246,0.9),0_10px_20px_-14px_rgba(43,29,20,0.22)]",
+                                    "hover:-translate-y-1 hover:[transform:perspective(820px)_rotateX(3deg)_rotateY(-2deg)] active:translate-y-[2px] active:border-b-[2px]",
                                     levelMeta.card3dClass,
                                   )}
                                 >
                                   <div
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-white/0 via-white/80 to-white/0 opacity-60"
+                                    className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#fff9eb]/0 via-[#fff9eb]/80 to-[#fff9eb]/0 opacity-70"
                                   />
                                   <div>
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-2">
                                         <span
                                           className={cn(
-                                            "flex h-8 w-8 items-center justify-center rounded-xl border border-white/40 text-xs font-black text-white shadow-[0_6px_14px_-4px_rgba(0,0,0,0.28)] transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3",
+                                            "flex h-8 w-8 items-center justify-center rounded-xl border border-[#f5d7a3]/45 text-xs font-black text-[#fff9eb] shadow-[0_4px_10px_-3px_rgba(43,29,20,0.3)] transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2",
                                             lesson.isPro
                                               ? levelMeta.lessonNumberClass
-                                              : "bg-gradient-to-br from-emerald-500 to-emerald-700",
+                                              : "bg-gradient-to-b from-[#3d6e50] to-[#234833]",
                                           )}
                                         >
                                           {String(lesson.order).padStart(2, "0")}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#3c4a3f]">
-                                          <BookOpen className="h-3.5 w-3.5 text-[#26563e]" />
+                                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#2b1d14]">
+                                          <BookOpen className="h-3.5 w-3.5 text-[#2a543d]" />
                                           Bài {String(lesson.order).padStart(2, "0")}
                                         </span>
                                       </div>
@@ -894,27 +894,27 @@ function CoursesContent() {
                                       )}
                                     </div>
 
-                                    <h4 className="mt-3 line-clamp-2 text-[14.5px] leading-snug font-extrabold text-[#18211a] transition group-hover:text-[#26563e]">
+                                    <h4 className="mt-3 line-clamp-2 text-[14.5px] leading-snug font-extrabold text-[#1a0f08] transition group-hover:text-[#2a543d]">
                                       {lesson.title}
                                     </h4>
                                     {lesson.summary && (
-                                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#58635a]">
+                                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#6b4f39]">
                                         {lesson.summary}
                                       </p>
                                     )}
                                   </div>
 
-                                  <div className="mt-4 space-y-2 border-t border-black/[0.06] pt-2.5 text-[11px] text-[#58635a]">
+                                  <div className="mt-4 space-y-2 border-t border-[#d8c498]/70 pt-2.5 text-[11px] text-[#6b4f39]">
                                     <div className="flex items-center justify-between">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="rounded-lg border border-black/[0.06] bg-white/85 px-2 py-0.5 text-[11px] font-extrabold text-[#2a332b] shadow-2xs">
+                                        <span className="rounded-lg border border-[#d6c297] bg-[#fdf9ee]/90 px-2 py-0.5 text-[11px] font-extrabold text-[#2b1d14] shadow-2xs">
                                           {lesson._count?.vocabulary ?? 0} từ mới
                                         </span>
-                                        <span className="rounded-lg border border-[#cfe0cb] bg-[#eef6ec] px-2 py-0.5 text-[11px] font-extrabold text-[#26563e] shadow-2xs">
+                                        <span className="rounded-lg border border-[#a8c0a8] bg-[#e6efe5] px-2 py-0.5 text-[11px] font-extrabold text-[#234832] shadow-2xs">
                                           {lesson._count?.grammar ?? 0} mẫu
                                         </span>
                                       </div>
-                                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-[#26563e] shadow-2xs transition group-hover:translate-x-0.5 group-hover:bg-[#26563e] group-hover:text-white">
+                                      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#cbb78c] bg-[#fdf9ee] text-[#2a543d] shadow-2xs transition group-hover:translate-x-0.5 group-hover:border-[#1d3a29] group-hover:bg-[#2a543d] group-hover:text-[#fff9eb]">
                                         <ArrowRight className="h-3.5 w-3.5" />
                                       </span>
                                     </div>
@@ -924,14 +924,14 @@ function CoursesContent() {
                             </div>
 
                             {/* Checkpoint Review Banner */}
-                            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#e3d7ba] bg-gradient-to-r from-[#faf5e7] to-[#f4efe2] px-4 py-3 text-xs">
-                              <div className="flex items-center gap-2 font-semibold text-[#6a501e]">
-                                <Award className="h-4 w-4 shrink-0 text-[#b58939]" />
+                            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#cbb78c] bg-gradient-to-r from-[#f7ecd0] to-[#f1e3c0] px-4 py-3 text-xs">
+                              <div className="flex items-center gap-2 font-semibold text-[#6b4f39]">
+                                <Award className="h-4 w-4 shrink-0 text-[#b33022]" />
                                 <span>{ch.fukushu}</span>
                               </div>
                               <Link
                                 href={`/jlpt/${course.level}`}
-                                className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-[#2b5d44] shadow-2xs transition hover:bg-[#e9f0e7]"
+                                className="inline-flex items-center gap-1 rounded-xl border border-[#cbb78c] bg-[#fdf9ee] px-3 py-1.5 font-bold text-[#2a543d] shadow-2xs transition hover:bg-[#e6efe5]"
                               >
                                 Luyện đề {course.level} →
                               </Link>

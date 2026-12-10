@@ -496,14 +496,14 @@ function KanjiPageInner() {
       {/* RADICAL SELECTOR (Mode: Viết theo Bộ thủ) */}
       {tab === "radical" && (
         <div className="space-y-4">
-          <div className="rounded-3xl border-2 border-[#f2c6c0] bg-gradient-to-br from-[#fffdfd] to-[#fff5f4] p-5 shadow-xs space-y-3.5">
+          <div className="rounded-3xl border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf2dd] to-[#f4e8cd] p-5 shadow-[0_10px_24px_-12px_rgba(43,29,20,0.2)] space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="flex items-center gap-2 text-base font-extrabold text-[#18211a]">
-                  <Compass className="h-4.5 w-4.5 text-[#dc2626]" />
+                <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1a0f08]">
+                  <Compass className="h-4.5 w-4.5 text-[#b33022]" />
                   Chọn Bộ thủ Khang Hi ({radicals.length} bộ)
                 </h2>
-                <p className="text-xs font-medium text-[#6b5552] sm:text-sm">
+                <p className="text-xs font-medium text-[#6b4f39] sm:text-sm">
                   Học viết Kanji theo nhóm bộ thủ giúp nhớ mặt chữ và đoán nghĩa
                   nhanh gấp nhiều lần.
                 </p>
@@ -518,7 +518,7 @@ function KanjiPageInner() {
               </div>
             </div>
 
-            <div className="grid max-h-60 grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            <div className="grid max-h-64 grid-cols-2 gap-2.5 overflow-y-auto p-1 pr-1.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               {filteredRadicals.map((rad) => {
                 const isSelected = activeRadical?.id === rad.id;
                 return (
@@ -529,16 +529,16 @@ function KanjiPageInner() {
                     className={cn(
                       "flex items-center gap-2.5 rounded-2xl border border-b-[4px] p-2.5 text-left transition-all duration-150 cursor-pointer hover:-translate-y-0.5 active:translate-y-[1px] active:border-b-[2px]",
                       isSelected
-                        ? "border-[#991b1b] border-b-[#7f1d1d] bg-gradient-to-br from-[#ef4444] to-[#b91c1c] text-white shadow-sm ring-2 ring-[#fecaca]/70"
-                        : "border-[#f0c7c1] border-b-[#dba39a] bg-white hover:border-[#ef4444]",
+                        ? "border-[#7b1f15] border-b-[#59150d] bg-gradient-to-b from-[#cc4030] via-[#b33022] to-[#8f2116] text-[#fff9eb] shadow-sm ring-1 ring-[#f4cf88]/60"
+                        : "bamboo-slat border-[#c9b282] border-b-[#9d773e] hover:border-[#b33022]",
                     )}
                   >
                     <div
                       className={cn(
                         "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-xl font-black",
                         isSelected
-                          ? "border-white/30 bg-white/20 text-white"
-                          : "border-[#f0c7c1] bg-[#fff5f4] text-[#991b1b]",
+                          ? "border-white/30 bg-white/20 text-[#fff9eb]"
+                          : "border-[#e2b3aa] bg-[#fae8e3] text-[#b33022]",
                       )}
                     >
                       {rad.char}
@@ -547,7 +547,7 @@ function KanjiPageInner() {
                       <div
                         className={cn(
                           "truncate text-xs font-extrabold",
-                          isSelected ? "text-white" : "text-[#18211a]",
+                          isSelected ? "text-[#fff9eb]" : "text-[#1a0f08]",
                         )}
                       >
                         {rad.sinoVi}
@@ -555,7 +555,7 @@ function KanjiPageInner() {
                       <div
                         className={cn(
                           "truncate text-[10px]",
-                          isSelected ? "text-white/85" : "text-[#6b5552]",
+                          isSelected ? "text-[#fff9eb]/85" : "text-[#6b4f39]",
                         )}
                       >
                         {rad.kanjiCount} chữ · {rad.strokeCount} nét
@@ -568,7 +568,7 @@ function KanjiPageInner() {
           </div>
 
           {isLoading ? (
-            <div className="rounded-3xl border border-[#e4dfd1] bg-white p-10 text-center text-sm text-[#626b63]">
+            <div className="rounded-3xl border border-[#cbb78c] bg-[#fdf9ee] p-10 text-center text-sm text-[#6b4f39]">
               Đang tải chữ Kanji theo bộ thủ...
             </div>
           ) : (
@@ -601,15 +601,15 @@ function KanjiPageInner() {
           />
 
           {isLoading ? (
-            <div className="rounded-2xl border border-[#e6dfd5] bg-white p-8 text-center text-sm text-[#6b645c]">
+            <div className="rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] p-8 text-center text-sm text-[#6b4f39]">
               Đang tải dữ liệu Kanji...
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-2xl border border-[#e6dfd5] bg-white p-8 text-center text-sm text-[#6b645c]">
+            <div className="rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] p-8 text-center text-sm text-[#6b4f39]">
               Không tìm thấy chữ Kanji nào khớp từ khóa.
             </div>
           ) : tab === "quiz" ? (
-            <Card className="mx-auto max-w-xl border-[#d6e2d3] bg-[#fbfaf7]">
+            <Card className="mx-auto max-w-xl border-[#cbb78c] bg-[#fdf9ee]">
               <CardContent className="space-y-5 p-6">
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
@@ -636,11 +636,11 @@ function KanjiPageInner() {
 
                 {quizItem && (
                   <>
-                    <div className="flex flex-col items-center rounded-2xl border border-[#e6e4db] bg-white py-8">
-                      <div className="text-7xl font-bold text-[#2b5d44]">
+                    <div className="flex flex-col items-center rounded-2xl border border-[#cbb78c] bg-[#f8f0db] py-8">
+                      <div className="text-7xl font-bold text-[#1a0f08]">
                         {quizItem.char}
                       </div>
-                      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-[#666e67]">
+                      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-[#6b4f39]">
                         <span>{quizItem.strokeCount} nét</span>
                         {quizItem.radical && (
                           <>
@@ -675,35 +675,35 @@ function KanjiPageInner() {
                             disabled={Boolean(quizPick)}
                             onClick={() => handlePickOption(opt.id)}
                             className={cn(
-                              "flex items-center justify-between rounded-xl border p-3 text-left text-xs transition cursor-pointer",
+                              "flex items-center justify-between rounded-xl border border-b-[3px] p-3 text-left text-xs transition cursor-pointer",
                               !quizPick &&
-                                "border-[#e6e4db] bg-white hover:border-[#2b5d44] hover:bg-[#e9f0e7]/50",
+                                "border-[#cbb78c] border-b-[#9a783d] bg-[#fdf9ee] hover:border-[#2a543d] hover:bg-[#e6efe5]/60",
                               quizPick &&
                                 isRight &&
-                                "border-emerald-500 bg-emerald-50 text-emerald-900",
+                                "border-[#2a543d] border-b-[#1b3a29] bg-[#e6efe5] text-[#234832]",
                               quizPick &&
                                 isPicked &&
                                 !isRight &&
-                                "border-red-400 bg-red-50 text-red-900",
+                                "border-[#b33022] border-b-[#7b1f15] bg-[#fae8e3] text-[#8f2115]",
                               quizPick &&
                                 !isPicked &&
                                 !isRight &&
-                                "border-[#e6e4db] bg-white opacity-60",
+                                "border-[#dccaa3] bg-[#fdf9ee] opacity-60",
                             )}
                           >
                             <div>
-                              <div className="font-bold uppercase text-[#2b5d44]">
+                              <div className="font-bold uppercase text-[#2a543d]">
                                 {opt.sinoVi}
                               </div>
-                              <div className="mt-0.5 text-[#39423a]">
+                              <div className="mt-0.5 text-[#2b1d14]">
                                 {opt.meaningVi}
                               </div>
                             </div>
                             {quizPick && isRight && (
-                              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2a543d]" />
                             )}
                             {quizPick && isPicked && !isRight && (
-                              <XCircle className="h-4 w-4 shrink-0 text-red-500" />
+                              <XCircle className="h-4 w-4 shrink-0 text-[#b33022]" />
                             )}
                           </button>
                         );
@@ -711,7 +711,7 @@ function KanjiPageInner() {
                     </div>
 
                     {quizPick && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e2dac8] bg-[#f4efe2]/70 p-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#cbb78c] bg-[#f4e8cd]/80 p-3 text-xs text-[#2b1d14]">
                         <div>
                           <span className="font-bold">On:</span>{" "}
                           {quizItem.onyomi || "—"} ·{" "}
@@ -736,8 +736,8 @@ function KanjiPageInner() {
               </div>
 
               {totalPages > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6e4db] bg-white px-4 py-3 text-xs">
-                  <div className="text-[#666e67]">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] px-4 py-3 text-xs">
+                  <div className="text-[#6b4f39]">
                     Trang <strong>{page}</strong> / {totalPages} · Tổng{" "}
                     <strong>{totalCount}</strong> chữ Kanji
                   </div>

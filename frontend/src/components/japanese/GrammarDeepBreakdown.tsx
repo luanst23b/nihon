@@ -23,31 +23,31 @@ const SECTION_STYLE_MAP: Record<
   }
 > = {
   'Bản chất & Khi nào dùng': {
-    bg: 'bg-[#f4f8f5]',
-    border: 'border-[#d6e2d3]',
-    badgeBg: 'bg-[#e3efe6]',
-    badgeText: 'text-[#21543b]',
+    bg: 'bg-[#edf4ec]',
+    border: 'border-[#b7cbb2]',
+    badgeBg: 'bg-[#dcead9]',
+    badgeText: 'text-[#234832]',
     Icon: Lightbulb,
   },
   'Cách ghép & Quy tắc chia': {
-    bg: 'bg-[#fcf8ee]',
-    border: 'border-[#eadcb9]',
-    badgeBg: 'bg-[#f6ebd0]',
-    badgeText: 'text-[#7c5312]',
+    bg: 'bg-[#faf3df]',
+    border: 'border-[#decb9e]',
+    badgeBg: 'bg-[#efe0b8]',
+    badgeText: 'text-[#6d4914]',
     Icon: Layers,
   },
   'Phân tích ví dụ từng phần': {
-    bg: 'bg-[#f7f7fb]',
-    border: 'border-[#dcd9ec]',
-    badgeBg: 'bg-[#ebe8f7]',
-    badgeText: 'text-[#433675]',
+    bg: 'bg-[#f6eee0]',
+    border: 'border-[#d3bf99]',
+    badgeBg: 'bg-[#e9dac0]',
+    badgeText: 'text-[#3b2516]',
     Icon: BookOpenCheck,
   },
   'Bẫy thường gặp & Phân biệt': {
-    bg: 'bg-[#fdf6f5]',
-    border: 'border-[#efd6d2]',
-    badgeBg: 'bg-[#fae5e2]',
-    badgeText: 'text-[#8e2d24]',
+    bg: 'bg-[#fbf0ee]',
+    border: 'border-[#e2b8b0]',
+    badgeBg: 'bg-[#f5dcd6]',
+    badgeText: 'text-[#9b281c]',
     Icon: AlertTriangle,
   },
 };
@@ -78,7 +78,7 @@ function renderAnnotatedJapanese(text: string): React.ReactNode {
       return (
         <span
           key={idx}
-          className="mx-0.5 inline-block rounded-md border border-[#b9d4c2] bg-[#e6f3ea] px-1.5 py-0.5 text-xs font-bold text-[#1f573a]"
+          className="mx-0.5 inline-block rounded-md border border-[#a8c0a8] bg-[#e2efe3] px-1.5 py-0.5 text-xs font-bold text-[#1f4931]"
         >
           {part.slice(1, -1)}
         </span>
@@ -88,7 +88,7 @@ function renderAnnotatedJapanese(text: string): React.ReactNode {
       return (
         <span
           key={idx}
-          className="mx-0.5 inline-block rounded-md border border-[#d6cff0] bg-[#efecfa] px-1.5 py-0.5 text-xs font-semibold text-[#453482]"
+          className="mx-0.5 inline-block rounded-md border border-[#d2b886] bg-[#efe1be] px-1.5 py-0.5 text-xs font-semibold text-[#6a4212]"
         >
           {part.slice(1, -1)}
         </span>
@@ -104,9 +104,9 @@ function renderSectionLine(line: string, idx: number): React.ReactNode {
     return (
       <div
         key={idx}
-        className="rounded-xl border border-rose-200 bg-rose-50/90 px-3 py-2 text-xs leading-relaxed text-rose-900"
+        className="rounded-xl border border-[#e2b8b0] bg-[#fae8e4]/90 px-3 py-2 text-xs leading-relaxed text-[#7c1d13]"
       >
-        <span className="font-bold text-rose-700">❌ Sai: </span>
+        <span className="font-bold text-[#b33022]">❌ Sai: </span>
         <span>{line.replace(/^❌\s*(Sai:)?\s*/i, '')}</span>
       </div>
     );
@@ -117,9 +117,9 @@ function renderSectionLine(line: string, idx: number): React.ReactNode {
     return (
       <div
         key={idx}
-        className="rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs leading-relaxed text-emerald-950"
+        className="rounded-xl border border-[#a8c0a8] bg-[#e6efe5]/90 px-3 py-2 text-xs leading-relaxed text-[#1a3a28]"
       >
-        <span className="font-bold text-emerald-700">✅ Đúng: </span>
+        <span className="font-bold text-[#234832]">✅ Đúng: </span>
         <span>{line.replace(/^✅\s*(Đúng:)?\s*/i, '')}</span>
       </div>
     );
@@ -130,7 +130,7 @@ function renderSectionLine(line: string, idx: number): React.ReactNode {
     return (
       <div
         key={idx}
-        className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs leading-relaxed text-amber-950"
+        className="rounded-xl border border-[#decb9e] bg-[#f7ecd0]/85 px-3 py-2 text-xs leading-relaxed text-[#5c3e12]"
       >
         {line}
       </div>
@@ -141,8 +141,8 @@ function renderSectionLine(line: string, idx: number): React.ReactNode {
   const stepMatch = line.match(/^(Bước\s+\d+(?:\s*\([^)]+\))?)\s*:\s*(.*)$/i);
   if (stepMatch) {
     return (
-      <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm leading-relaxed text-[#39413a]">
-        <span className="mt-0.5 shrink-0 rounded-lg border border-[#e3cf9d] bg-white px-2 py-0.5 text-[11px] font-bold text-[#7c5312] shadow-2xs">
+      <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm leading-relaxed text-[#2b1d14]">
+        <span className="mt-0.5 shrink-0 rounded-lg border border-[#d1b479] bg-[#fdf9ee] px-2 py-0.5 text-[11px] font-bold text-[#7e541c] shadow-2xs">
           {stepMatch[1]}
         </span>
         <span>{stepMatch[2]}</span>
@@ -157,8 +157,8 @@ function renderSectionLine(line: string, idx: number): React.ReactNode {
     const label = colonIdx > 0 ? body.slice(0, colonIdx) : '';
     const value = colonIdx > 0 ? body.slice(colonIdx + 1).trim() : body;
     return (
-      <div key={idx} className="pl-3 text-xs leading-relaxed text-[#46495a]">
-        {label ? <span className="font-semibold text-[#312d4b]">{label}: </span> : null}
+      <div key={idx} className="pl-3 text-xs leading-relaxed text-[#5a422e]">
+        {label ? <span className="font-semibold text-[#2b1d14]">{label}: </span> : null}
         <span className="font-jp">{renderAnnotatedJapanese(value)}</span>
       </div>
     );
@@ -167,14 +167,14 @@ function renderSectionLine(line: string, idx: number): React.ReactNode {
   // Bullet line
   if (line.startsWith('•')) {
     return (
-      <div key={idx} className="pt-1 text-xs sm:text-sm font-semibold text-[#1f2430]">
+      <div key={idx} className="pt-1 text-xs sm:text-sm font-semibold text-[#1a0f08]">
         {line}
       </div>
     );
   }
 
   return (
-    <p key={idx} className="text-xs sm:text-sm leading-relaxed text-[#3f4740]">
+    <p key={idx} className="text-xs sm:text-sm leading-relaxed text-[#4b3828]">
       {line}
     </p>
   );
@@ -185,8 +185,8 @@ export function GrammarDeepBreakdown({ explanation }: GrammarDeepBreakdownProps)
 
   if (sections.length === 0) {
     return (
-      <div className="rounded-xl bg-[#fbfaf7] p-4 text-sm leading-relaxed text-[#454d46]">
-        <div className="mb-1 text-xs font-bold tracking-wide text-[#1c241e] uppercase">
+      <div className="rounded-xl border border-[#dfd0ae] bg-[#faf3e0] p-4 text-sm leading-relaxed text-[#4b3828]">
+        <div className="mb-1 text-xs font-bold tracking-wide text-[#1a0f08] uppercase">
           Giải thích chi tiết & Lưu ý
         </div>
         {explanation}
@@ -198,10 +198,10 @@ export function GrammarDeepBreakdown({ explanation }: GrammarDeepBreakdownProps)
     <div className="space-y-3">
       {sections.map((section) => {
         const theme = SECTION_STYLE_MAP[section.title] ?? {
-          bg: 'bg-[#fbfaf7]',
-          border: 'border-[#e7decb]',
-          badgeBg: 'bg-[#efe8d8]',
-          badgeText: 'text-[#39413a]',
+          bg: 'bg-[#faf3e0]',
+          border: 'border-[#d6c297]',
+          badgeBg: 'bg-[#efe1be]',
+          badgeText: 'text-[#3b2516]',
           Icon: Lightbulb,
         };
         const Icon = theme.Icon;

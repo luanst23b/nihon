@@ -29,20 +29,20 @@ export function getPitchPatternLabel(pattern: string): {
     return {
       code: 0,
       nameVi: "Heiban [0] · Bằng",
-      toneClass: "border-[#c7dbc3] bg-[#f1f6ef] text-[#26563e]",
+      toneClass: "border-[#a8c0a8] bg-[#e6efe5] text-[#234832]",
     };
   }
   if (num === 1) {
     return {
       code: 1,
       nameVi: "Atamadaka [1] · Đầu cao",
-      toneClass: "border-[#e6d09c] bg-[#fbf5e6] text-[#9b7022]",
+      toneClass: "border-[#e2b3aa] bg-[#fae8e3] text-[#a62d20]",
     };
   }
   return {
     code: num,
     nameVi: `Cao đến phách ${num} [${num}]`,
-    toneClass: "border-[#c9d7e6] bg-[#f1f6fb] text-[#355d87]",
+    toneClass: "border-[#d2bd92] bg-[#f3ead1] text-[#6b4212]",
   };
 }
 
@@ -117,7 +117,7 @@ export function PitchAccentBadge({
                 isHigh
                   ? "border-t-2 border-current font-bold"
                   : "border-b border-current/45 opacity-80",
-                isDrop && "border-r-2 border-r-rose-500/80 pr-1",
+                isDrop && "border-r-2 border-r-[#b33022] pr-1",
               )}
             >
               {m}

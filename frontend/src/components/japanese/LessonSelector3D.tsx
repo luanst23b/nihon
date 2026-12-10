@@ -35,17 +35,17 @@ const PIGMENT_MAP: Record<Selector3DPigment, PigmentStyle> = {
       "border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.22)]",
     headerIcon: "text-[#8c6534]",
     allActive:
-      "border border-[#754e24] border-b-[3px] bg-gradient-to-b from-[#6a4e32] to-[#46311d] text-[#fff9eb] shadow-sm",
+      "border border-[#7b1f15] border-b-[3px] bg-gradient-to-b from-[#cc4030] to-[#9c2519] text-[#fff9eb] shadow-sm",
     allIdle:
       "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#6b4f39] hover:border-[#8c6534] hover:bg-[#f4ebd3]",
     tileIdle:
-      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#f6e8c3] via-[#ebd7a4] to-[#dec182] hover:border-[#8c6534] hover:border-b-[#6b4f39] hover:shadow-[0_10px_20px_-10px_rgba(43,29,20,0.3)]",
+      "bamboo-slat border-[#c9b282] border-b-[#9d773e] hover:border-[#8c6534] hover:border-b-[#5d3d1b] hover:shadow-[0_10px_20px_-10px_rgba(43,29,20,0.28)]",
     tileActive:
-      "border-[#b33022] border-b-[#7b1f15] bg-gradient-to-br from-[#d89d4e] via-[#c78535] to-[#a86220] text-[#fffdf7] shadow-[0_12px_22px_-10px_rgba(179,48,34,0.45)] ring-2 ring-[#b33022]/35",
+      "bamboo-slat-active border-[#b33022] border-b-[#7b1f15] text-[#1a0f08] shadow-[0_10px_20px_-10px_rgba(179,48,34,0.42)] ring-1 ring-[#b33022]/30",
     numIdle: "bg-[#fdf6e2] text-[#6b4f39] border border-[#c9b282]",
     numActive: "bg-[#b33022] text-[#fff9eb] border border-[#f5d7a3]/60",
-    countIdle: "bg-[#fdf9ee]/85 text-[#6b4f39] border border-[#d6c297]",
-    countActive: "bg-black/20 text-[#fff3d6] border border-white/25",
+    countIdle: "bg-[#fdf9ee]/90 text-[#6b4f39] border border-[#d6c297]",
+    countActive: "bg-[#b33022]/15 text-[#7b1f15] border border-[#b33022]/35",
     triggerBtn:
       "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#8c6534]",
     popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
@@ -57,17 +57,17 @@ const PIGMENT_MAP: Record<Selector3DPigment, PigmentStyle> = {
       "border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.22)]",
     headerIcon: "text-[#b33022]",
     allActive:
-      "border border-[#7b1f15] border-b-[3px] bg-gradient-to-b from-[#c93d2d] to-[#9c2519] text-[#fff9eb] shadow-sm",
+      "border border-[#7b1f15] border-b-[3px] bg-gradient-to-b from-[#cc4030] to-[#9c2519] text-[#fff9eb] shadow-sm",
     allIdle:
       "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#b33022] hover:border-[#b33022] hover:bg-[#fae8e3]",
     tileIdle:
-      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#f6e8c3] via-[#ebd7a4] to-[#dec182] hover:border-[#b33022] hover:border-b-[#872116] hover:shadow-[0_10px_20px_-10px_rgba(179,48,34,0.3)]",
+      "bamboo-slat border-[#c9b282] border-b-[#9d773e] hover:border-[#b33022] hover:border-b-[#872116] hover:shadow-[0_10px_20px_-10px_rgba(179,48,34,0.28)]",
     tileActive:
-      "border-[#7b1f15] border-b-[#59150d] bg-gradient-to-br from-[#c93d2d] via-[#b33022] to-[#8f2116] text-[#fff9eb] shadow-[0_12px_22px_-10px_rgba(179,48,34,0.52)] ring-2 ring-[#f4cf88]/60",
+      "bamboo-slat-active border-[#b33022] border-b-[#7b1f15] text-[#1a0f08] shadow-[0_10px_20px_-10px_rgba(179,48,34,0.45)] ring-1 ring-[#b33022]/35",
     numIdle: "bg-[#fae8e3] text-[#b33022] border border-[#e2b3aa]",
-    numActive: "bg-white/20 text-[#fff4db] border border-white/30",
-    countIdle: "bg-[#fdf9ee]/85 text-[#872116] border border-[#dec198]",
-    countActive: "bg-black/20 text-[#ffe6df] border border-white/20",
+    numActive: "bg-[#b33022] text-[#fff9eb] border border-[#f5d7a3]/60",
+    countIdle: "bg-[#fdf9ee]/90 text-[#872116] border border-[#dec198]",
+    countActive: "bg-[#b33022]/15 text-[#7b1f15] border border-[#b33022]/35",
     triggerBtn:
       "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#b33022]",
     popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
@@ -83,13 +83,13 @@ const PIGMENT_MAP: Record<Selector3DPigment, PigmentStyle> = {
     allIdle:
       "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#2a543d] hover:border-[#2a543d] hover:bg-[#e8efe5]",
     tileIdle:
-      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#f6e8c3] via-[#ebd7a4] to-[#dec182] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_10px_20px_-10px_rgba(42,84,61,0.3)]",
+      "bamboo-slat border-[#c9b282] border-b-[#9d773e] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_10px_20px_-10px_rgba(42,84,61,0.28)]",
     tileActive:
-      "border-[#1b3a29] border-b-[#12281c] bg-gradient-to-br from-[#3d6e50] via-[#2a543d] to-[#1d3e2b] text-[#fff9eb] shadow-[0_12px_22px_-10px_rgba(42,84,61,0.52)] ring-2 ring-[#b7d3bc]/70",
+      "bamboo-slat-active border-[#2a543d] border-b-[#1b3a29] text-[#1a0f08] shadow-[0_10px_20px_-10px_rgba(42,84,61,0.4)] ring-1 ring-[#2a543d]/30",
     numIdle: "bg-[#e6efe5] text-[#2a543d] border border-[#a8c0a8]",
-    numActive: "bg-white/20 text-[#fff9eb] border border-white/30",
-    countIdle: "bg-[#fdf9ee]/85 text-[#2a543d] border border-[#c9d6be]",
-    countActive: "bg-black/20 text-[#e6efe5] border border-white/20",
+    numActive: "bg-[#2a543d] text-[#fff9eb] border border-[#f5d7a3]/60",
+    countIdle: "bg-[#fdf9ee]/90 text-[#2a543d] border border-[#c9d6be]",
+    countActive: "bg-[#2a543d]/15 text-[#1b3a29] border border-[#2a543d]/30",
     triggerBtn:
       "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#2a543d]",
     popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
@@ -105,13 +105,13 @@ const PIGMENT_MAP: Record<Selector3DPigment, PigmentStyle> = {
     allIdle:
       "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#2a543d] hover:border-[#2a543d] hover:bg-[#e8efe5]",
     tileIdle:
-      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#f6e8c3] via-[#ebd7a4] to-[#dec182] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_10px_20px_-10px_rgba(42,84,61,0.3)]",
+      "bamboo-slat border-[#c9b282] border-b-[#9d773e] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_10px_20px_-10px_rgba(42,84,61,0.28)]",
     tileActive:
-      "border-[#1b3a29] border-b-[#12281c] bg-gradient-to-br from-[#3d6e50] via-[#2a543d] to-[#1d3e2b] text-[#fff9eb] shadow-[0_12px_22px_-10px_rgba(42,84,61,0.52)] ring-2 ring-[#b7d3bc]/70",
+      "bamboo-slat-active border-[#2a543d] border-b-[#1b3a29] text-[#1a0f08] shadow-[0_10px_20px_-10px_rgba(42,84,61,0.4)] ring-1 ring-[#2a543d]/30",
     numIdle: "bg-[#e6efe5] text-[#2a543d] border border-[#a8c0a8]",
-    numActive: "bg-white/20 text-[#fff9eb] border border-white/30",
-    countIdle: "bg-[#fdf9ee]/85 text-[#2a543d] border border-[#c9d6be]",
-    countActive: "bg-black/20 text-[#e6efe5] border border-white/20",
+    numActive: "bg-[#2a543d] text-[#fff9eb] border border-[#f5d7a3]/60",
+    countIdle: "bg-[#fdf9ee]/90 text-[#2a543d] border border-[#c9d6be]",
+    countActive: "bg-[#2a543d]/15 text-[#1b3a29] border border-[#2a543d]/30",
     triggerBtn:
       "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#2a543d]",
     popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
@@ -164,11 +164,11 @@ export function LessonDeck3DGrid({
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-extrabold text-[#18211a]">
+          <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1a0f08]">
             <span className={p.headerIcon}>{icon}</span>
             {title}
           </h2>
-          <p className="text-xs font-medium text-[#5c665d] sm:text-sm">
+          <p className="text-xs font-medium text-[#6b4f39] sm:text-sm">
             {subtitle}
           </p>
         </div>
@@ -190,7 +190,7 @@ export function LessonDeck3DGrid({
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#dfd8c8] border-b-[3px] bg-white px-3 py-1.5 text-xs font-extrabold text-[#384239] transition-all hover:bg-[#faf7ef] active:translate-y-[1px] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] px-3 py-1.5 text-xs font-extrabold text-[#2b1d14] transition-all hover:bg-[#efe3c6] active:translate-y-[1px] cursor-pointer"
           >
             {expanded ? (
               <>
@@ -211,7 +211,7 @@ export function LessonDeck3DGrid({
       {expanded && (
         <div
           className={cn(
-            "mt-3.5 flex gap-2.5 overflow-x-auto pb-2 sm:grid sm:max-h-64 sm:overflow-y-auto sm:pr-1",
+            "mt-3.5 flex gap-2.5 overflow-x-auto p-1 pb-2 sm:grid sm:max-h-68 sm:overflow-y-auto sm:p-1.5",
             colsClass,
           )}
         >
@@ -226,8 +226,8 @@ export function LessonDeck3DGrid({
                 onClick={item.onClick}
                 className={cn(
                   "group relative min-w-[172px] shrink-0 rounded-2xl border border-b-[4px] px-3 py-2.5 text-left transition-all duration-150 cursor-pointer sm:min-w-0",
-                  "shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_6px_14px_-8px_rgba(24,58,41,0.18)]",
-                  "hover:-translate-y-1 hover:[transform:perspective(750px)_rotateX(5deg)_rotateY(-3deg)] active:translate-y-[2px] active:border-b-[2px]",
+                  "shadow-[inset_0_1px_0_rgba(255,253,246,0.85),0_6px_14px_-8px_rgba(43,29,20,0.2)]",
+                  "hover:-translate-y-0.5 hover:[transform:perspective(750px)_rotateX(4deg)_rotateY(-2deg)] active:translate-y-[2px] active:border-b-[2px]",
                   item.selected ? p.tileActive : p.tileIdle,
                 )}
               >
@@ -244,7 +244,7 @@ export function LessonDeck3DGrid({
                     <span
                       className={cn(
                         "text-xs font-extrabold",
-                        item.selected ? "text-white" : p.titleTextIdle,
+                        item.selected ? "text-[#1a0f08]" : p.titleTextIdle,
                       )}
                     >
                       Bài {String(item.order).padStart(2, "0")}
@@ -262,7 +262,7 @@ export function LessonDeck3DGrid({
                 <div
                   className={cn(
                     "mt-1.5 line-clamp-1 text-xs font-medium",
-                    item.selected ? "text-white/90" : p.subTextIdle,
+                    item.selected ? "text-[#3a2516]" : p.subTextIdle,
                   )}
                 >
                   {cleanTitle || item.countText}

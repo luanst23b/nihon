@@ -430,12 +430,12 @@ function GrammarContent() {
       </div>
 
       {isLoading ? (
-        <div className="rounded-2xl border border-[#e6e4db] bg-white p-8 text-center text-sm text-[#666e67]">
+        <div className="rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] p-8 text-center text-sm text-[#6b4f39]">
           <div>Đang tải ngữ pháp...</div>
           <ColdStartNotice active={isLoading} />
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-[#e6e4db] bg-white p-8 text-center text-sm text-[#666e67]">
+        <div className="rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] p-8 text-center text-sm text-[#6b4f39]">
           Không tìm thấy mẫu ngữ pháp phù hợp.
         </div>
       ) : (
@@ -452,14 +452,14 @@ function GrammarContent() {
             return (
               <Card
                 key={g.id}
-                className="overflow-hidden rounded-3xl border-2 border-b-[5px] border-[#c3d5f8] border-b-[#92b0ea] bg-white shadow-[0_14px_30px_-18px_rgba(37,99,235,0.22)] transition hover:border-[#3b82f6]"
+                className="overflow-hidden rounded-3xl border-2 border-b-[5px] border-[#cbb78c] border-b-[#8c6534] bg-[#fdf9ee] shadow-[0_14px_30px_-18px_rgba(43,29,20,0.22)] transition hover:border-[#8c6534]"
               >
                 <div
                   className={cn(
-                    "border-b border-[#dbe5f7] px-4 py-4 sm:px-6 sm:py-4.5",
+                    "border-b border-[#d6c297] px-4 py-4 sm:px-6 sm:py-4.5",
                     isN4
-                      ? "bg-gradient-to-r from-[#fef7e6] via-[#fffdf8] to-white"
-                      : "bg-gradient-to-r from-[#eef4ff] via-[#f7faff] to-white",
+                      ? "bg-gradient-to-r from-[#f6ebd0] via-[#faf2dd] to-[#fdf9ee]"
+                      : "bg-gradient-to-r from-[#f2e4c2] via-[#f9f0d8] to-[#fdf9ee]",
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -468,28 +468,28 @@ function GrammarContent() {
                         <Badge
                           className={
                             isN4
-                              ? "border-[#e5c989] bg-[#fef3c7] text-[#92400e]"
-                              : "border-[#b9cff8] bg-[#dbeafe] text-[#1e40af]"
+                              ? "border-[#e2b3aa] bg-[#fae8e3] text-[#b33022]"
+                              : "border-[#a8c0a8] bg-[#e6efe5] text-[#234832]"
                           }
                         >
                           {g.level}
                         </Badge>
                         {lessonOrder !== "ALL" && (
-                          <span className="rounded-md bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#1e40af] ring-1 ring-[#c3d5f8]">
+                          <span className="rounded-md border border-[#cbb78c] bg-[#fdf9ee] px-2.5 py-0.5 text-[11px] font-extrabold text-[#7e541c]">
                             Mẫu {String(gIdx + 1).padStart(2, "0")}
                           </span>
                         )}
                         {g.lesson?.order ? (
                           <Link
                             href={`/lessons/${g.lesson.slug}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#c3d5f8] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1d4ed8] hover:bg-[#eff6ff]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#cbb78c] bg-[#fdf9ee] px-2.5 py-0.5 text-[11px] font-bold text-[#2a543d] hover:bg-[#e6efe5]"
                           >
                             <BookOpen className="h-3 w-3" />
                             Bài {String(g.lesson.order).padStart(2, "0")}
                           </Link>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-lg border border-[#ebd5a7] bg-[#fffbeb] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400e]">
-                            <Sparkles className="h-3 w-3 text-[#d97706]" />
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-[#d1b479] bg-[#f6ebd0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#7e541c]">
+                            <Sparkles className="h-3 w-3 text-[#b33022]" />
                             Kho mở rộng JLPT
                           </span>
                         )}
@@ -501,10 +501,10 @@ function GrammarContent() {
                         )}
                       </div>
 
-                      <h3 className="text-lg font-extrabold text-[#1e3a8a] sm:text-xl">
+                      <h3 className="text-lg font-extrabold text-[#1a0f08] sm:text-xl">
                         {g.pattern}
                       </h3>
-                      <div className="text-sm font-bold text-[#18211a]">
+                      <div className="text-sm font-bold text-[#2b1d14]">
                         Ý nghĩa: {g.meaningVi}
                       </div>
                     </div>
@@ -514,7 +514,7 @@ function GrammarContent() {
                         type="button"
                         onClick={() => toggleBodyCollapse(g.id)}
                         aria-label={isCollapsed ? "Mở chi tiết" : "Thu gọn"}
-                        className="shrink-0 rounded-lg border border-[#e2ddd1] bg-white p-1.5 text-[#586059] hover:bg-[#f3f1ea] cursor-pointer"
+                        className="shrink-0 rounded-lg border border-[#cbb78c] bg-[#fdf9ee] p-1.5 text-[#6b4f39] hover:bg-[#efe3c6] cursor-pointer"
                       >
                         {isCollapsed ? (
                           <ChevronDown className="h-4 w-4" />
@@ -528,9 +528,9 @@ function GrammarContent() {
 
                 <CardContent className="space-y-3 p-4 sm:p-6">
                   {g.locked ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e2dac8] bg-[#f4efe2]/65 p-4 text-xs">
-                      <div className="flex items-center gap-2 text-[#6a562c]">
-                        <Lock className="h-4 w-4 shrink-0 text-[#9b7022]" />
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#cbb78c] bg-[#f4e8cd]/65 p-4 text-xs">
+                      <div className="flex items-center gap-2 text-[#6b4f39]">
+                        <Lock className="h-4 w-4 shrink-0 text-[#b33022]" />
                         <span>
                           Giải thích cấu trúc 4 tầng, ví dụ phát âm và{" "}
                           {g._count?.exercises ?? 4} bài tập thực hành dành
@@ -545,7 +545,7 @@ function GrammarContent() {
                     !isCollapsed && (
                       <>
                         {g.structure && (
-                          <div className="rounded-xl border border-[#b9cff8] bg-gradient-to-r from-[#eff4ff] to-[#f8faff] px-4 py-2.5 text-xs font-extrabold text-[#1e3a8a] sm:text-sm">
+                          <div className="rounded-xl border border-[#cbb78c] bg-gradient-to-r from-[#f3e6c6] to-[#faf2dd] px-4 py-2.5 text-xs font-extrabold text-[#2b1d14] sm:text-sm">
                             Cấu trúc ghép: {g.structure}
                           </div>
                         )}
@@ -553,25 +553,25 @@ function GrammarContent() {
                         <GrammarDeepBreakdown explanation={g.explanation} />
 
                         {Array.isArray(g.examples) && g.examples.length > 0 && (
-                          <div className="space-y-2 rounded-2xl border border-[#ece6d8] bg-[#faf7ef] p-3.5">
-                            <div className="text-[10px] font-bold tracking-wider text-[#7a7468] uppercase">
+                          <div className="space-y-2 rounded-2xl border border-[#d6c297] bg-[#f6ebd0]/55 p-3.5">
+                            <div className="text-[10px] font-bold tracking-wider text-[#6b4f39] uppercase">
                               Ví dụ minh họa &amp; Phát âm
                             </div>
                             {g.examples.map((ex, i) => (
                               <div
                                 key={i}
-                                className="flex items-center justify-between gap-3 rounded-xl bg-white p-2.5 text-sm shadow-2xs"
+                                className="flex items-center justify-between gap-3 rounded-xl border border-[#decb9f] bg-[#fdf9ee] p-2.5 text-sm shadow-2xs"
                               >
                                 <div className="min-w-0 flex-1 space-y-0.5">
-                                  <div className="font-bold text-[#1c241e]">
+                                  <div className="font-bold text-[#1a0f08]">
                                     {ex.jp}
                                   </div>
                                   {ex.furigana && (
-                                    <div className="text-[11px] font-medium text-[#3b5998]">
+                                    <div className="text-[11px] font-medium text-[#2a543d]">
                                       {ex.furigana}
                                     </div>
                                   )}
-                                  <div className="text-xs text-[#666e67]">
+                                  <div className="text-xs text-[#6b4f39]">
                                     {ex.vi}
                                   </div>
                                 </div>
@@ -585,18 +585,18 @@ function GrammarContent() {
                   )}
 
                   {exercises.length > 0 && (
-                    <div className="border-t border-[#e5ebf7] pt-3">
+                    <div className="border-t border-[#d8c7a0] pt-3">
                       <button
                         type="button"
                         onClick={() => toggleDrill(g.id)}
-                        className="inline-flex items-center gap-2 rounded-xl border border-[#b9cff8] border-b-[3px] bg-[#eff4ff] px-4 py-2 text-xs font-extrabold text-[#1e40af] transition hover:bg-[#dbeafe] active:translate-y-[1px] cursor-pointer"
+                        className="inline-flex items-center gap-2 rounded-xl border border-[#a8c0a8] border-b-[3px] border-b-[#2a543d] bg-[#e6efe5] px-4 py-2 text-xs font-extrabold text-[#234832] transition hover:bg-[#dcead9] active:translate-y-[1px] cursor-pointer"
                       >
                         <CheckSquare className="h-3.5 w-3.5" />
                         <span>
                           Bài tập thực hành ({exercises.length} câu)
                         </span>
                         {solvedCount > 0 && (
-                          <span className="rounded-full bg-[#2563eb] px-2 py-0.5 text-[10px] text-white">
+                          <span className="rounded-full bg-[#2a543d] px-2 py-0.5 text-[10px] text-[#fff9eb]">
                             ✓ {solvedCount}/{exercises.length}
                           </span>
                         )}
@@ -614,13 +614,13 @@ function GrammarContent() {
                             return (
                               <div
                                 key={ex.id}
-                                className="space-y-2.5 rounded-2xl border border-[#e6e4db] bg-[#fbfaf7] p-4"
+                                className="space-y-2.5 rounded-2xl border border-[#cbb78c] bg-[#f8f0db] p-4"
                               >
-                                <div className="text-xs font-bold text-[#1c241e] sm:text-sm">
+                                <div className="text-xs font-bold text-[#1a0f08] sm:text-sm">
                                   Câu {idx + 1}: {ex.prompt}
                                 </div>
                                 {ex.hint && (
-                                  <div className="text-[11px] text-[#7a827b]">
+                                  <div className="text-[11px] text-[#6b4f39]">
                                     💡 Gợi ý: {ex.hint}
                                   </div>
                                 )}
@@ -674,12 +674,12 @@ function GrammarContent() {
                                         className={cn(
                                           "rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition cursor-pointer",
                                           res && opt === res.correctAnswer
-                                            ? "border-[#2b5d44] bg-[#e9f0e7] font-bold text-[#2b5d44]"
+                                            ? "border-[#2a543d] bg-[#e6efe5] font-bold text-[#234832]"
                                             : selectedAnswers[ex.id] === opt &&
                                                 res &&
                                                 !res.isCorrect
-                                              ? "border-red-400 bg-red-50 text-red-700"
-                                              : "border-[#e6e4db] bg-white hover:border-[#2b5d44]",
+                                              ? "border-[#b33022] bg-[#fae8e3] text-[#8f2115]"
+                                              : "border-[#cbb78c] bg-[#fdf9ee] text-[#2b1d14] hover:border-[#2a543d]",
                                         )}
                                       >
                                         {opt}
@@ -691,10 +691,10 @@ function GrammarContent() {
                                 {res && (
                                   <div
                                     className={cn(
-                                      "rounded-xl p-3 text-xs",
+                                      "rounded-xl border p-3 text-xs",
                                       res.isCorrect
-                                        ? "bg-[#e9f0e7] text-[#2b5d44]"
-                                        : "bg-red-50 text-red-800",
+                                        ? "border-[#a8c0a8] bg-[#e6efe5] text-[#234832]"
+                                        : "border-[#e2b8b0] bg-[#fae8e3] text-[#8f2115]",
                                     )}
                                   >
                                     <div className="flex items-center gap-1.5 font-bold">
@@ -730,8 +730,8 @@ function GrammarContent() {
       )}
 
       {meta && (meta.totalPages ?? 1) > 1 && (
-        <div className="flex items-center justify-between rounded-2xl border border-[#e6e4db] bg-white px-4 py-3 text-xs">
-          <span className="text-[#666e67]">
+        <div className="flex items-center justify-between rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] px-4 py-3 text-xs">
+          <span className="text-[#6b4f39]">
             Trang {meta.page} / {meta.totalPages} ({meta.total} mẫu ngữ pháp)
           </span>
           <div className="flex gap-2">

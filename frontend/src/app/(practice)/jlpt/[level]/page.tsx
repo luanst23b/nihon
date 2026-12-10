@@ -124,15 +124,15 @@ export default function JlptLevelPage() {
                 </Badge>
               )}
             </div>
-            <h2 className="text-base font-extrabold text-[#18211a]">
+            <h2 className="text-base font-extrabold text-[#1a0f08]">
               Kiểm tra năng lực thích ứng JLPT {currentLevel} (IRT CAT)
             </h2>
-            <p className="max-w-2xl text-[13.5px] leading-relaxed text-[#4f4863]">
+            <p className="max-w-2xl text-[13.5px] leading-relaxed text-[#6b4f39]">
               {readiness?.adviceVi ||
                 `Làm bài thi thích ứng thông minh ${currentLevel}: hệ thống tự tăng hoặc giảm độ khó theo từng câu để đo chính xác khả năng đỗ của bạn.`}
             </p>
             {readiness?.authenticated && (
-              <div className="flex flex-wrap gap-3 pt-1 text-xs font-bold text-[#5b21b6]">
+              <div className="flex flex-wrap gap-3 pt-1 text-xs font-bold text-[#7e541c]">
                 <span>
                   Bài học: {readiness.breakdown.completedLessons}/
                   {readiness.breakdown.totalLessons} ({readiness.breakdown.lessonsPct}%)
@@ -148,7 +148,7 @@ export default function JlptLevelPage() {
             )}
           </div>
           <Link href={`/quiz/adaptive/${currentLevel}`} className="shrink-0">
-            <Button className="w-full border-0 bg-gradient-to-r from-[#7c3aed] to-[#5b21b6] text-white shadow-[0_10px_22px_-10px_rgba(91,33,182,0.55)] hover:from-[#6d28d9] hover:to-[#4c1d95] sm:w-auto">
+            <Button variant="vermilion" className="w-full sm:w-auto">
               <Gauge className="h-4 w-4" />
               Thi thích ứng {currentLevel} ngay
             </Button>
@@ -157,7 +157,7 @@ export default function JlptLevelPage() {
       </Card>
 
       {/* Filter bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dfd8ea] pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d6c297] pb-3.5">
         <div className="flex flex-wrap gap-2">
           {[
             { id: "all", label: `Tất cả (${tests.length})` },
@@ -174,8 +174,8 @@ export default function JlptLevelPage() {
               className={cn(
                 "rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer",
                 filterMode === tab.id
-                  ? "bg-gradient-to-r from-[#7c3aed] to-[#5b21b6] text-white shadow-xs"
-                  : "border border-[#dfd8ea] bg-white text-[#4f4863] hover:border-[#a78bfa] hover:bg-[#faf7ff]",
+                  ? "bamboo-slat-active text-[#1a0f08] shadow-xs"
+                  : "border border-[#cbb78c] bg-[#fdf9ee] text-[#6b4f39] hover:border-[#8c6534] hover:bg-[#f4e8cd]",
               )}
             >
               {tab.label}
@@ -185,7 +185,7 @@ export default function JlptLevelPage() {
 
         {filterMode !== "mock" && (
           <div className="relative w-full max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8c938c]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8c6534]" />
             <Input
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -198,7 +198,7 @@ export default function JlptLevelPage() {
 
       {isLoading ? (
         <Card>
-          <CardContent className="p-8 text-center text-sm text-[#666e67]">
+          <CardContent className="p-8 text-center text-sm text-[#6b4f39]">
             <div>Đang tải danh sách đề kiểm tra...</div>
             <ColdStartNotice active={isLoading} />
           </CardContent>
@@ -208,10 +208,10 @@ export default function JlptLevelPage() {
           {filterMode !== "lesson" && mockTests.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-[#1c241e]">
+                <h2 className="text-base font-extrabold text-[#1a0f08]">
                   Đề thi tổng hợp 50 câu &amp; Ôn tập 復習 ({currentLevel})
                 </h2>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#2b5d44]">
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2a543d]">
                   <Shuffle className="h-3.5 w-3.5" /> Trộn đều Từ vựng & Ngữ pháp
                 </span>
               </div>
@@ -219,13 +219,13 @@ export default function JlptLevelPage() {
                 {mockTests.map((test) => (
                   <Card
                     key={test.id}
-                    className="rounded-2xl border-2 border-b-[5px] border-[#d9ccf4] border-b-[#b8a2e6] bg-gradient-to-br from-[#f6f2ff] via-[#fffdf9] to-[#fbf6ea] shadow-[0_14px_26px_-20px_rgba(91,33,182,0.34)] transition-[transform,border-color,box-shadow] duration-200 hover:[transform:perspective(820px)_rotateX(1.6deg)_translateY(-3px)] hover:border-[#8b5cf6] hover:border-b-[#6d28d9] hover:shadow-[0_22px_34px_-18px_rgba(91,33,182,0.42)] motion-reduce:hover:transform-none"
+                    className="rounded-2xl border-2 border-b-[5px] border-[#cbb78c] border-b-[#8c6534] bg-gradient-to-br from-[#fdf9ee] via-[#faf2dc] to-[#f2e4c2] shadow-[0_14px_26px_-20px_rgba(43,29,20,0.3)] transition-[transform,border-color,box-shadow] duration-200 hover:[transform:perspective(820px)_rotateX(1.6deg)_translateY(-3px)] hover:border-[#b33022] hover:border-b-[#7b1f15] hover:shadow-[0_22px_34px_-18px_rgba(179,48,34,0.28)] motion-reduce:hover:transform-none"
                   >
                     <CardContent className="flex h-full flex-col justify-between space-y-4 p-5">
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">
-                            <Badge className="rounded-lg border-[#cbb8f3] bg-[#ede9fe] text-[#5b21b6]">
+                            <Badge className="rounded-lg border-[#e2b3aa] bg-[#fae8e3] text-[#b33022]">
                               {test._count.questions} CÂU TRỘN LẪN
                             </Badge>
                             <Badge variant="secondary" className="rounded-lg">
@@ -243,32 +243,29 @@ export default function JlptLevelPage() {
                             </Badge>
                           )}
                         </div>
-                        <h3 className="text-base font-extrabold leading-snug text-[#18211a]">
+                        <h3 className="text-base font-extrabold leading-snug text-[#1a0f08]">
                           {test.title}
                         </h3>
                         {test.description && (
-                          <p className="text-[13px] leading-relaxed text-[#524b66]">
+                          <p className="text-[13px] leading-relaxed text-[#6b4f39]">
                             {test.description}
                           </p>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-[#e7dff4] pt-3.5">
-                        <div className="flex items-center gap-3 text-xs font-bold text-[#4f4863]">
+                      <div className="flex items-center justify-between border-t border-[#d8c7a0] pt-3.5">
+                        <div className="flex items-center gap-3 text-xs font-bold text-[#6b4f39]">
                           <span className="flex items-center gap-1">
-                            <FileCheck2 className="h-3.5 w-3.5 text-[#7c3aed]" />
+                            <FileCheck2 className="h-3.5 w-3.5 text-[#b33022]" />
                             {test._count.questions} câu
                           </span>
                           <span className="flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5 text-[#7c3aed]" />
+                            <Clock className="h-3.5 w-3.5 text-[#8c6534]" />
                             {Math.round(test.timeLimit / 60)} phút
                           </span>
                         </div>
                         <Link href={`/quiz/${test.id}`}>
-                          <Button
-                            size="sm"
-                            className="rounded-xl border border-[#8b5cf6] border-b-[3px] border-b-[#4c1d95] bg-gradient-to-b from-[#7c3aed] to-[#5b21b6] text-white shadow-[0_6px_14px_-8px_rgba(91,33,182,0.65)] transition-[transform,filter] hover:brightness-105 active:translate-y-[1px] active:border-b"
-                          >
+                          <Button variant="vermilion" size="sm" className="rounded-xl">
                             Làm đề ngay →
                           </Button>
                         </Link>
@@ -283,10 +280,10 @@ export default function JlptLevelPage() {
           {filterMode !== "mock" && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-extrabold tracking-tight text-[#18211a]">
+                <h2 className="text-lg font-extrabold tracking-tight text-[#1a0f08]">
                   Bài kiểm tra cuối mỗi bài ({lessonTests.length} bài)
                 </h2>
-                <span className="rounded-full border border-[#d6c8f5] border-b-2 border-b-[#b8a2e6] bg-[#f4f0ff] px-3 py-1 text-xs font-bold text-[#5b21b6]">
+                <span className="bamboo-slat rounded-full px-3 py-1 text-xs font-bold text-[#2b1d14]">
                   Mỗi bài gồm 16 câu Từ vựng &amp; Ngữ pháp trộn lẫn
                 </span>
               </div>
@@ -294,12 +291,12 @@ export default function JlptLevelPage() {
                 {lessonTests.map((test) => (
                   <Card
                     key={test.id}
-                    className="rounded-2xl border-2 border-b-[5px] border-[#dfd4f4] border-b-[#b8a2e6] bg-gradient-to-b from-[#fffdf9] to-[#faf6ff] shadow-[0_12px_22px_-18px_rgba(91,33,182,0.28)] transition-[transform,border-color,box-shadow] duration-200 hover:[transform:perspective(820px)_rotateX(1.6deg)_translateY(-3px)] hover:border-[#8b5cf6] hover:border-b-[#6d28d9] hover:shadow-[0_20px_30px_-16px_rgba(91,33,182,0.38)] motion-reduce:hover:transform-none"
+                    className="rounded-2xl border-2 border-b-[5px] border-[#cbb78c] border-b-[#9a783d] bg-gradient-to-b from-[#fdf9ee] to-[#f4e8cd] shadow-[0_12px_22px_-18px_rgba(43,29,20,0.28)] transition-[transform,border-color,box-shadow] duration-200 hover:[transform:perspective(820px)_rotateX(1.6deg)_translateY(-3px)] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_20px_30px_-16px_rgba(42,84,61,0.3)] motion-reduce:hover:transform-none"
                   >
                     <CardContent className="flex h-full flex-col justify-between space-y-3.5 p-4.5">
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <Badge className="rounded-lg border-[#cbb8f3] bg-[#ede9fe] text-[#5b21b6]">
+                          <Badge className="rounded-lg border-[#d1b479] bg-[#f6ebd0] text-[#7e541c]">
                             Bài {String(test.lesson?.order ?? 1).padStart(2, "0")}
                           </Badge>
                           {test.isPro ? (
@@ -312,16 +309,16 @@ export default function JlptLevelPage() {
                             </Badge>
                           )}
                         </div>
-                        <h4 className="line-clamp-2 text-[14.5px] font-extrabold leading-snug text-[#18211a]">
+                        <h4 className="line-clamp-2 text-[14.5px] font-extrabold leading-snug text-[#1a0f08]">
                           {test.title}
                         </h4>
-                        <p className="text-xs text-[#5b5370]">
+                        <p className="text-xs text-[#6b4f39]">
                           復習 · Từ vựng &amp; Ngữ pháp trộn lẫn
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-[#e8e0f5] pt-3 text-xs">
-                        <span className="font-semibold text-[#5b5370]">
+                      <div className="flex items-center justify-between border-t border-[#d8c7a0] pt-3 text-xs">
+                        <span className="font-semibold text-[#6b4f39]">
                           {test._count.questions} câu ·{" "}
                           {Math.round(test.timeLimit / 60)} phút
                         </span>
@@ -329,7 +326,7 @@ export default function JlptLevelPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="rounded-xl border-2 border-b-[3px] border-[#d3c2f4] border-b-[#9b7ce8] bg-[#fffdf9] font-bold text-[#5b21b6] transition-[transform,background-color,border-color] hover:border-[#7c3aed] hover:bg-[#f4f0ff] active:translate-y-[1px] active:border-b-2"
+                            className="rounded-xl font-bold"
                           >
                             Kiểm tra →
                           </Button>

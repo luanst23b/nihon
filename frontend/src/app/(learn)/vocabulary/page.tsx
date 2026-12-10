@@ -499,7 +499,7 @@ function VocabularyContent() {
             </Link>
             <Link
               href={`/lessons/${activeLessonMeta.slug}`}
-              className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#d97706] to-[#b45309] px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs transition hover:from-[#b45309] hover:to-[#92400e]"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#7b1f15] bg-gradient-to-b from-[#cc4030] to-[#9c2519] px-3.5 py-1.5 text-xs font-extrabold text-[#fff9eb] shadow-xs transition hover:brightness-105"
             >
               Vào bài học
             </Link>
@@ -508,7 +508,7 @@ function VocabularyContent() {
       )}
 
       {/* Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ebd9b4] bg-[#fffdf7] p-3 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] p-3 shadow-2xs">
         <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-0.5 sm:pb-0">
           {[
             { id: "list", label: "Kho từ vựng", icon: BookOpen },
@@ -525,8 +525,8 @@ function VocabularyContent() {
               className={cn(
                 "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
                 tab === m.id
-                  ? "bg-gradient-to-r from-[#d97706] to-[#b45309] text-white shadow-xs"
-                  : "border border-[#ebd9b4] bg-[#fff9ec] text-[#784912] hover:border-[#f59e0b]",
+                  ? "bamboo-slat-active text-[#1a0f08] shadow-xs"
+                  : "border border-[#cbb78c] bg-[#f7eed7] text-[#6b4f39] hover:border-[#8c6534]",
               )}
             >
               <m.icon className="h-4 w-4" />
@@ -535,7 +535,7 @@ function VocabularyContent() {
           ))}
         </div>
 
-        <span className="text-xs font-medium text-[#626b63]">
+        <span className="text-xs font-medium text-[#6b4f39]">
           Đang hiển thị <strong>{items.length}</strong> từ
           {activeLessonMeta
             ? ` (Bài ${String(activeLessonMeta.order).padStart(2, "0")})`
@@ -548,7 +548,7 @@ function VocabularyContent() {
       {tab === "list" && (
         <>
           {/* Search + Study Toolbar */}
-          <Card className="border-[#e6e4db] bg-white">
+          <Card className="border-[#cbb78c] bg-[#fdf9ee]">
             <CardContent className="space-y-3 p-4">
               <JapaneseInput
                 value={q}
@@ -565,17 +565,13 @@ function VocabularyContent() {
                 }
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#f1efe8] pt-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e4d5b1] pt-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     size="sm"
                     variant={playingList ? "outline" : "default"}
                     disabled={items.length === 0}
                     onClick={() => void handlePlayAllPage()}
-                    className={cn(
-                      !playingList &&
-                        "border-0 border-b-[3px] border-[#92400e] bg-gradient-to-b from-[#f59e0b] to-[#d97706] text-white shadow-xs hover:from-[#d97706] hover:to-[#b45309]",
-                    )}
                   >
                     {playingList ? (
                       <>
@@ -610,15 +606,15 @@ function VocabularyContent() {
                   </Button>
                 </div>
 
-                <div className="inline-flex rounded-xl border border-[#ebd9b4] bg-[#fff9ec] p-0.5">
+                <div className="inline-flex rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-0.5">
                   <button
                     type="button"
                     onClick={() => setViewMode("cards")}
                     className={cn(
                       "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer",
                       viewMode === "cards"
-                        ? "bg-white text-[#b45309] shadow-2xs"
-                        : "text-[#784912]",
+                        ? "bg-[#fdf9ee] text-[#1a0f08] shadow-2xs"
+                        : "text-[#6b4f39]",
                     )}
                   >
                     <LayoutGrid className="h-3.5 w-3.5" />
@@ -630,8 +626,8 @@ function VocabularyContent() {
                     className={cn(
                       "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer",
                       viewMode === "table"
-                        ? "bg-white text-[#b45309] shadow-2xs"
-                        : "text-[#784912]",
+                        ? "bg-[#fdf9ee] text-[#1a0f08] shadow-2xs"
+                        : "text-[#6b4f39]",
                     )}
                   >
                     <List className="h-3.5 w-3.5" />
@@ -673,12 +669,12 @@ function VocabularyContent() {
                   <Card
                     key={v.id}
                     className={cn(
-                      "flex flex-col justify-between rounded-2xl border-2 border-b-[5px] transition-all duration-200",
-                      "shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_20px_-14px_rgba(180,83,9,0.2)]",
-                      "hover:-translate-y-1 hover:[transform:perspective(820px)_rotateX(3.5deg)_rotateY(-2.5deg)]",
+                      "flex flex-col justify-between rounded-2xl border-[1.5px] border-b-[5px] transition-all duration-200",
+                      "shadow-[inset_0_1px_0_rgba(255,253,246,0.9),0_10px_20px_-14px_rgba(43,29,20,0.22)]",
+                      "hover:-translate-y-1 hover:[transform:perspective(820px)_rotateX(3deg)_rotateY(-2deg)]",
                       isSpeakingNow
-                        ? "border-[#d97706] border-b-[#92400e] bg-gradient-to-b from-[#fffbeb] to-[#fef3c7] ring-2 ring-[#fde68a]"
-                        : "border-[#ebd8ae] border-b-[#d2b475] bg-gradient-to-b from-white via-[#fffdf8] to-[#fff9ec] hover:border-[#f59e0b] hover:border-b-[#d97706] hover:shadow-[0_18px_32px_-14px_rgba(217,119,6,0.3)]",
+                        ? "border-[#b33022] border-b-[#7b1f15] bg-gradient-to-b from-[#fdf9ee] to-[#f4e4bf] ring-2 ring-[#b33022]/30"
+                        : "border-[#cbb78c] border-b-[#9a783d] bg-gradient-to-b from-[#fdf9ee] via-[#f9f1dc] to-[#f1e4c2] hover:border-[#8c6534] hover:border-b-[#5d3d1b] hover:shadow-[0_16px_28px_-14px_rgba(43,29,20,0.3)]",
                     )}
                   >
                     <CardContent className="flex flex-1 flex-col justify-between space-y-3 p-4">
@@ -688,20 +684,20 @@ function VocabularyContent() {
                             {v.lesson?.order ? (
                               <Badge
                                 variant="warning"
-                                className="border-[#f3d189] bg-[#fef3c7] text-[#92400e]"
+                                className="border-[#d1b479] bg-[#f3e6c6] text-[#7e541c]"
                               >
                                 Bài {String(v.lesson.order).padStart(2, "0")}
                               </Badge>
                             ) : (
                               <Badge
-                                variant="success"
-                                className="border-[#a7d7bc] bg-[#ecf8f1] font-extrabold text-[#166534]"
+                                variant="primary"
+                                className="border-[#a8c0a8] bg-[#e6efe5] font-extrabold text-[#234832]"
                               >
                                 JLPT {v.level} · Mở rộng
                               </Badge>
                             )}
                             {v.sinoVi && (
-                              <span className="rounded-md border border-[#e7d4ab] bg-[#fffbeb] px-2 py-0.5 text-[10px] font-extrabold text-[#b45309]">
+                              <span className="rounded-md border border-[#e2b3aa] bg-[#fae8e3] px-2 py-0.5 text-[10px] font-extrabold text-[#b33022]">
                                 {v.sinoVi}
                               </span>
                             )}
@@ -714,21 +710,21 @@ function VocabularyContent() {
                               </Badge>
                             )}
                             {isSpeakingNow && (
-                              <Volume2 className="h-3.5 w-3.5 animate-pulse text-[#d97706]" />
+                              <Volume2 className="h-3.5 w-3.5 animate-pulse text-[#b33022]" />
                             )}
                           </div>
                           <SpeakButton text={v.reading || v.word} />
                         </div>
 
-                        <div className="mt-2.5 text-xl font-black text-[#18211a]">
+                        <div className="mt-2.5 text-xl font-black text-[#1a0f08]">
                           {v.word}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
-                          <span className="font-extrabold text-[#b45309]">
+                          <span className="font-extrabold text-[#2a543d]">
                             {v.reading}
                           </span>
                           {v.romaji && (
-                            <span className="text-[#7a827b]">· {v.romaji}</span>
+                            <span className="text-[#6b4f39]">· {v.romaji}</span>
                           )}
                           <PitchAccentBadge
                             reading={v.reading}
@@ -738,12 +734,12 @@ function VocabularyContent() {
                         </div>
                       </div>
 
-                      <div className="space-y-2 border-t border-[#efede6] pt-2.5">
+                      <div className="space-y-2 border-t border-[#decb9f] pt-2.5">
                         {isMeaningHidden ? (
                           <button
                             type="button"
                             onClick={() => toggleReveal(v.id)}
-                            className="w-full rounded-xl border border-dashed border-[#cfe0cb] bg-[#f7faf5] px-3 py-2 text-left text-xs font-semibold text-[#2b5d44] hover:bg-[#eef5ec] cursor-pointer"
+                            className="w-full rounded-xl border border-dashed border-[#a8c0a8] bg-[#e6efe5]/70 px-3 py-2 text-left text-xs font-semibold text-[#234832] hover:bg-[#dcead9] cursor-pointer"
                           >
                             👆 Chạm để hiện nghĩa tiếng Việt
                           </button>
@@ -755,7 +751,7 @@ function VocabularyContent() {
                                 : undefined
                             }
                             className={cn(
-                              "text-sm font-bold text-[#1c241e]",
+                              "text-sm font-bold text-[#1a0f08]",
                               hideMeanings && "cursor-pointer",
                             )}
                           >
@@ -774,10 +770,10 @@ function VocabularyContent() {
                                     : `/kanji?mode=browse`
                                 }
                                 title={`Tập viết ${k.char} (${k.sinoVi})`}
-                                className="inline-flex items-center gap-1 rounded-md border border-[#e4dfd1] bg-[#fbfaf7] px-1.5 py-0.5 text-[11px] font-bold text-[#26563e] hover:border-[#26563e] hover:bg-[#e9f0e7]"
+                                className="inline-flex items-center gap-1 rounded-md border border-[#cbb78c] bg-[#fdf9ee] px-1.5 py-0.5 text-[11px] font-bold text-[#2a543d] hover:border-[#2a543d] hover:bg-[#e6efe5]"
                               >
                                 <span>{k.char}</span>
-                                <span className="text-[9px] font-medium text-[#7a827b]">
+                                <span className="text-[9px] font-medium text-[#6b4f39]">
                                   {k.sinoVi}
                                 </span>
                               </Link>
@@ -786,13 +782,13 @@ function VocabularyContent() {
                         )}
 
                         {v.exampleJp && (
-                          <div className="flex items-start justify-between gap-2 rounded-xl bg-[#fbfaf7] p-2.5 text-xs">
+                          <div className="flex items-start justify-between gap-2 rounded-xl border border-[#decb9f]/80 bg-[#fbf4e1] p-2.5 text-xs">
                             <div className="min-w-0 flex-1 space-y-0.5">
-                              <div className="font-semibold text-[#2b5d44]">
+                              <div className="font-semibold text-[#2a543d]">
                                 {v.exampleJp}
                               </div>
                               {!isMeaningHidden && v.exampleVi && (
-                                <div className="text-[11px] text-[#666e67]">
+                                <div className="text-[11px] text-[#6b4f39]">
                                   {v.exampleVi}
                                 </div>
                               )}

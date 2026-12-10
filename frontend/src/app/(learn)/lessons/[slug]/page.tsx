@@ -640,23 +640,23 @@ export default function LessonDetailPage() {
                 <>
                   <div className="space-y-4">
                     {lesson.grammar.map((g, idx) => (
-                      <Card key={g.id}>
+                      <Card key={g.id} className="overflow-hidden border-[#cbb78c] bg-[#fdf9ee]">
                         <CardContent className="space-y-3.5 p-6">
                           <div className="flex items-center gap-3">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e9f0e7] text-xs font-bold text-[#2b5d44]">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#d1b479] bg-[#f6ebd0] text-xs font-extrabold text-[#7e541c]">
                               {String(idx + 1).padStart(2, "0")}
                             </span>
-                            <h3 className="text-lg font-bold text-[#2b5d44]">
+                            <h3 className="text-lg font-extrabold text-[#1a0f08]">
                               {g.pattern}
                             </h3>
                           </div>
 
-                          <div className="text-sm font-bold text-[#1c241e]">
+                          <div className="text-sm font-bold text-[#2b1d14]">
                             Ý nghĩa: {g.meaningVi}
                           </div>
 
                           {g.structure && (
-                            <div className="rounded-xl border border-[#d6e2d3] bg-[#e9f0e7]/55 px-3.5 py-2 text-xs font-semibold text-[#2b5d44]">
+                            <div className="rounded-xl border border-[#cbb78c] bg-gradient-to-r from-[#f3e6c6] to-[#faf2dd] px-3.5 py-2 text-xs font-bold text-[#2b1d14]">
                               Cấu trúc kết hợp: {g.structure}
                             </div>
                           )}
@@ -665,20 +665,20 @@ export default function LessonDetailPage() {
 
                           {Array.isArray(g.examples) &&
                             g.examples.length > 0 && (
-                              <div className="space-y-2 rounded-xl bg-[#f4efe2]/60 p-4">
-                                <div className="text-[10px] font-bold tracking-wider text-[#7a7468] uppercase">
+                              <div className="space-y-2 rounded-xl border border-[#d6c297] bg-[#f6ebd0]/60 p-4">
+                                <div className="text-[10px] font-bold tracking-wider text-[#6b4f39] uppercase">
                                   Ví dụ minh họa (例文)
                                 </div>
                                 {g.examples.map((ex, i) => (
                                   <div
                                     key={i}
-                                    className="flex items-center justify-between gap-3"
+                                    className="flex items-center justify-between gap-3 rounded-lg border border-[#decb9f]/80 bg-[#fdf9ee] px-3 py-2"
                                   >
                                     <div>
-                                      <div className="text-sm font-bold text-[#1c241e]">
+                                      <div className="text-sm font-bold text-[#1a0f08]">
                                         {ex.jp}
                                       </div>
-                                      <div className="text-xs text-[#666e67]">
+                                      <div className="text-xs text-[#6b4f39]">
                                         {ex.vi}
                                       </div>
                                     </div>
@@ -911,24 +911,24 @@ export default function LessonDetailPage() {
 
                   {/* End-of-lesson Quiz Card */}
                   {lesson.lessonTest && (
-                    <Card className="border-2 border-[#2b5d44]/40 bg-[#eef3ec]/70">
+                    <Card className="border-2 border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] to-[#f4e8cd]">
                       <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
                         <div className="space-y-1">
-                          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2b5d44]">
+                          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b33022]">
                             <FileCheck2 className="h-4 w-4" />
                             BÀI KIỂM TRA CUỐI BÀI
                           </div>
-                          <div className="text-base font-bold text-[#1c241e]">
+                          <div className="text-base font-bold text-[#1a0f08]">
                             {lesson.lessonTest.title}
                           </div>
-                          <p className="text-xs text-[#526053]">
+                          <p className="text-xs text-[#6b4f39]">
                             Gồm {lesson.lessonTest._count.questions} câu hỏi
                             tổng hợp từ vựng & ngữ pháp của Bài{" "}
                             {String(lesson.order).padStart(2, "0")}.
                           </p>
                         </div>
                         <Link href={`/quiz/${lesson.lessonTest.id}`}>
-                          <Button>Làm bài kiểm tra ngay →</Button>
+                          <Button variant="vermilion">Làm bài kiểm tra ngay →</Button>
                         </Link>
                       </CardContent>
                     </Card>
