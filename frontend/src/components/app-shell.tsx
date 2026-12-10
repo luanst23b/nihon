@@ -7,21 +7,20 @@ import { signOut, useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight,
-  Bell,
   BookOpen,
+  Bot,
   ChevronRight,
-  Crown,
-  FileText,
+  ClipboardCheck,
   Flame,
-  GitBranch,
-  Headphones,
+  GraduationCap,
   HelpCircle,
-  LayoutGrid,
+  Home,
   LogOut,
   Menu,
+  PenLine,
   PenTool,
   Search,
+  Settings,
   Shield,
   Sparkles,
   WifiOff,
@@ -29,6 +28,13 @@ import {
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { getQueuedSrsReviews } from "@/lib/offline-sync";
+import {
+  BronzeBellIcon,
+  CarvedSealStamp,
+  HempCordTie,
+  ScholarChibiAvatar,
+  ScholarStudyInkWashBackdrop,
+} from "@/components/japanese/BambooMotifs";
 import type { ProgressSummary } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -40,112 +46,99 @@ const DynamicHaruAiChatbox = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2 rounded-2xl border border-[#cfe0cb] bg-white px-3.5 py-2.5 text-xs font-bold text-[#2b5d44] shadow-xl lg:right-5 lg:bottom-5">
-        <Sparkles className="h-4 w-4 animate-pulse text-[#2b5d44]" />
+      <div className="fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2 rounded-2xl border-[1.5px] border-[#a88548] bg-[#fdf9ee] px-3.5 py-2.5 text-xs font-bold text-[#2b1d14] shadow-xl lg:right-5 lg:bottom-5">
+        <Sparkles className="h-4 w-4 animate-pulse text-[#b33022]" />
         Đang mở Haru AI Sensei...
       </div>
     ),
   },
 );
 
-const SIDEBAR_ITEMS = [
+interface BambooNavItem {
+  href: string;
+  label: string;
+  mobileLabel?: string;
+  kanji: string;
+  icon: typeof Home;
+  matchExact?: boolean;
+  prefixes?: string[];
+  prefetch?: boolean;
+}
+
+const UPPER_BAMBOO_ITEMS: BambooNavItem[] = [
   {
     href: "/",
-    label: "Tổng quan",
+    label: "Trang chủ",
+    mobileLabel: "Trang chủ",
     kanji: "春",
-    icon: LayoutGrid,
+    icon: Home,
     matchExact: true,
-    iconBg: "from-[#2d6a4c] to-[#1b4732]",
-    activeRow: "bg-[#e7f2ea] text-[#1a4932] ring-1 ring-[#26563e]/20",
-    hoverRow: "hover:bg-[#edf5ef]",
-    stripe: "from-[#2d6a4c] to-[#4ca176]",
-    kanjiTag: "bg-[#d8ebde] text-[#1c4a33]",
-    mobileActivePill: "bg-[#e3ede1]",
-    mobileActiveText: "text-[#1b4a33]",
   },
   {
     href: "/courses",
-    label: "Lộ trình học",
-    kanji: "道",
-    icon: GitBranch,
-    prefixes: ["/courses", "/lessons"],
-    iconBg: "from-[#ec4899] to-[#be185d]",
-    activeRow: "bg-[#fdf0f6] text-[#9d174d] ring-1 ring-[#db2777]/25",
-    hoverRow: "hover:bg-[#fdf4f8]",
-    stripe: "from-[#f43f5e] to-[#be185d]",
-    kanjiTag: "bg-[#fce0ee] text-[#9d174d]",
-    mobileActivePill: "bg-[#fce7f3]",
-    mobileActiveText: "text-[#be185d]",
+    label: "Học tập",
+    mobileLabel: "Học tập",
+    kanji: "学",
+    icon: GraduationCap,
+    prefixes: ["/courses", "/lessons", "/dashboard"],
   },
   {
     href: "/vocabulary",
     label: "Từ vựng",
-    kanji: "単",
-    icon: FileText,
+    mobileLabel: "Từ vựng",
+    kanji: "字",
+    icon: BookOpen,
     prefixes: ["/vocabulary"],
-    iconBg: "from-[#f59e0b] to-[#d97706]",
-    activeRow: "bg-[#fef6e5] text-[#9a4a06] ring-1 ring-[#d97706]/25",
-    hoverRow: "hover:bg-[#fefaf0]",
-    stripe: "from-[#f59e0b] to-[#c2410c]",
-    kanjiTag: "bg-[#fdeac2] text-[#9a4a06]",
-    mobileActivePill: "bg-[#fef3c7]",
-    mobileActiveText: "text-[#b45309]",
-  },
-  {
-    href: "/kanji",
-    label: "Kanji 3D",
-    kanji: "漢",
-    icon: PenTool,
-    prefixes: ["/kanji"],
-    iconBg: "from-[#ef4444] to-[#b91c1c]",
-    activeRow: "bg-[#fef1ef] text-[#991b1b] ring-1 ring-[#dc2626]/25",
-    hoverRow: "hover:bg-[#fef4f2]",
-    stripe: "from-[#ef4444] to-[#b91c1c]",
-    kanjiTag: "bg-[#fee0dc] text-[#991b1b]",
-    mobileActivePill: "bg-[#fee2e2]",
-    mobileActiveText: "text-[#b91c1c]",
   },
   {
     href: "/grammar",
     label: "Ngữ pháp",
+    mobileLabel: "Ngữ pháp",
     kanji: "文",
-    icon: BookOpen,
+    icon: PenLine,
     prefixes: ["/grammar"],
-    iconBg: "from-[#3b82f6] to-[#1d4ed8]",
-    activeRow: "bg-[#eff4ff] text-[#1e40af] ring-1 ring-[#2563eb]/25",
-    hoverRow: "hover:bg-[#f4f7ff]",
-    stripe: "from-[#3b82f6] to-[#1d4ed8]",
-    kanjiTag: "bg-[#dbeafe] text-[#1e40af]",
-    mobileActivePill: "bg-[#dbeafe]",
-    mobileActiveText: "text-[#1d4ed8]",
   },
   {
-    href: "/flashcard",
-    label: "Luyện nghe & SRS",
-    kanji: "聴",
-    icon: Headphones,
-    prefixes: ["/flashcard"],
-    iconBg: "from-[#14b8a6] to-[#0f766e]",
-    activeRow: "bg-[#eafbf8] text-[#0f5952] ring-1 ring-[#0d9488]/25",
-    hoverRow: "hover:bg-[#f0fcf9]",
-    stripe: "from-[#14b8a6] to-[#0f766e]",
-    kanjiTag: "bg-[#ccfbf1] text-[#0f5952]",
-    mobileActivePill: "bg-[#ccfbf1]",
-    mobileActiveText: "text-[#0f766e]",
+    href: "/kanji",
+    label: "Kanji",
+    mobileLabel: "Kanji",
+    kanji: "漢",
+    icon: PenTool,
+    prefixes: ["/kanji"],
   },
   {
     href: "/jlpt/N5",
-    label: "Luyện thi JLPT",
+    label: "Đề thi",
+    mobileLabel: "Đề thi",
     kanji: "試",
-    icon: Sparkles,
+    icon: ClipboardCheck,
     prefixes: ["/jlpt", "/quiz"],
-    iconBg: "from-[#8b5cf6] to-[#6d28d9]",
-    activeRow: "bg-[#f4f0ff] text-[#5b21b6] ring-1 ring-[#7c3aed]/25",
-    hoverRow: "hover:bg-[#f7f4ff]",
-    stripe: "from-[#8b5cf6] to-[#6d28d9]",
-    kanjiTag: "bg-[#ede9fe] text-[#5b21b6]",
-    mobileActivePill: "bg-[#ede9fe]",
-    mobileActiveText: "text-[#6d28d9]",
+  },
+  {
+    href: "/flashcard",
+    label: "AI Tutor",
+    mobileLabel: "AI Tutor",
+    kanji: "師",
+    icon: Bot,
+    prefixes: ["/flashcard"],
+  },
+];
+
+const LOWER_BAMBOO_ITEMS: BambooNavItem[] = [
+  {
+    href: "/settings",
+    label: "Cài đặt",
+    kanji: "設",
+    icon: Settings,
+    prefixes: ["/settings"],
+    prefetch: false,
+  },
+  {
+    href: "/contact",
+    label: "Trợ giúp",
+    kanji: "助",
+    icon: HelpCircle,
+    prefixes: ["/contact", "/about", "/privacy", "/terms"],
   },
 ];
 
@@ -154,7 +147,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { data: session } = useSession();
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [sidebarHovered, setSidebarHovered] = useState(false);
   const [accountMenu, setAccountMenu] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [isOffline, setIsOffline] = useState(false);
@@ -204,7 +196,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     enabled: Boolean(session?.accessToken),
   });
 
-  const streakDays = progressRes?.data?.streakDays ?? (session?.user ? 5 : 0);
+  const streakDays = progressRes?.data?.streakDays ?? (session?.user ? 0 : 0);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -226,230 +218,109 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.push(`/search?q=${encodeURIComponent(searchValue.trim())}`);
   };
 
-  const isActive = (item: (typeof SIDEBAR_ITEMS)[number]) => {
+  const isActive = (item: BambooNavItem) => {
     if (item.matchExact) return pathname === item.href;
     return item.prefixes?.some((p) => pathname.startsWith(p)) ?? false;
   };
 
-  const renderSidebarContent = (expanded: boolean) => (
-    <div
-      className={cn(
-        "flex h-full flex-col justify-between bg-[#fbfaf7]/95 py-5 backdrop-blur-xl transition-all duration-200",
-        expanded ? "px-4" : "px-2.5",
-      )}
-    >
-      <div className="space-y-6">
-        {/* Brand */}
+  const renderBambooSlip = (item: BambooNavItem) => {
+    const active = isActive(item);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        prefetch={item.prefetch}
+        onClick={() => setMobileMenu(false)}
+        className={cn(
+          "group relative flex items-center justify-between gap-1.5 rounded-[11px] px-1.5 py-2 text-[13px] transition-all duration-150",
+          active
+            ? "bamboo-slat-active z-10 translate-x-1.5 font-extrabold text-[#1a0f08]"
+            : "bamboo-slat font-bold text-[#2b1d14] hover:translate-x-1.5 hover:border-[#8c6534] hover:shadow-[0_5px_12px_-3px_rgba(43,29,20,0.28)]",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-1.5">
+          <HempCordTie active={active} />
+          <item.icon
+            className={cn(
+              "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105",
+              active ? "text-[#b33022]" : "text-[#4e3622]",
+            )}
+            strokeWidth={2.2}
+          />
+          <span className="truncate tracking-tight">{item.label}</span>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
+          {active && (
+            <CarvedSealStamp kanji={item.kanji} tone="vermilion" size="xs" />
+          )}
+          <HempCordTie active={active} />
+        </div>
+      </Link>
+    );
+  };
+
+  const renderBambooSidebar = () => (
+    <div className="bamboo-column-mat relative flex h-full flex-col justify-between px-3 py-4">
+      {/* Continuous background vertical hemp ropes linking the bamboo slips */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-24 left-[23px] w-0 border-l-2 border-dashed border-[#6b4f39]/60"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-24 right-[23px] w-0 border-l-2 border-dashed border-[#6b4f39]/60"
+      />
+
+      <div className="relative z-10 space-y-4">
+        {/* Top Carved Wood Plaque with "春" + "春風" Seals */}
         <Link
           href="/"
           onClick={() => setMobileMenu(false)}
-          title="Haru Japanese"
-          className={cn(
-            "group flex items-center px-1",
-            expanded ? "gap-3" : "justify-center",
-          )}
+          title="Haru Japanese — Trúc giản thư phòng"
+          className="wood-plaque-frame group relative mx-auto flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2.5 transition-transform duration-150 hover:scale-[1.02]"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#f3d8a3]/50 bg-gradient-to-br from-[#c5422d] via-[#b83b27] to-[#982d1c] text-lg font-extrabold text-[#fffcf4] shadow-[0_6px_16px_-6px_rgba(197,66,45,0.55)] transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3">
+          {/* Decorative wooden corner pins */}
+          <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
+          <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
+          <span className="absolute bottom-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
+          <span className="absolute right-1.5 bottom-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
+
+          <span className="flex h-11 w-11 items-center justify-center rounded-lg border-2 border-[#7b1f15] bg-gradient-to-br from-[#c93d2d] via-[#b33022] to-[#8f2116] text-2xl font-extrabold text-[#fff4db] shadow-[inset_0_1px_0_rgba(255,235,205,0.45),0_3px_6px_rgba(43,29,20,0.3)] transition-transform duration-200 group-hover:-rotate-3">
             春
           </span>
-          {expanded && (
-            <div className="min-w-0 leading-none">
-              <div className="flex items-center gap-1.5">
-                <span className="block truncate text-xl font-bold tracking-tight text-[#1a231c]">
-                  haru
-                </span>
-                <span className="rounded-full bg-[#e9f0e7] px-1.5 py-0.5 text-[9px] font-bold text-[#26563e]">
-                  JP
-                </span>
-              </div>
-              <span className="mt-1 block truncate text-[9px] font-semibold tracking-widest text-[#767e77] uppercase">
-                MỖI NGÀY MỘT CHÚT NHẬT
-              </span>
-            </div>
-          )}
+          <span className="inline-flex items-center justify-center rounded border-[1.5px] border-[#b33022] bg-[#f7ebd1]/90 px-1 py-1 text-[11px] leading-none font-extrabold text-[#b33022] shadow-2xs [writing-mode:vertical-rl]">
+            春風
+          </span>
         </Link>
 
-        {/* Nav Section */}
-        <div className="space-y-1.5">
-          {expanded ? (
-            <div className="px-3 text-[10px] font-bold tracking-wider text-[#8c938c] uppercase">
-              Không gian học tập
-            </div>
-          ) : (
-            <div className="mx-auto h-px w-6 bg-[#e4dfd1]" />
-          )}
-          <nav className="space-y-1.5">
-            {SIDEBAR_ITEMS.map((item) => {
-              const active = isActive(item);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenu(false)}
-                  title={!expanded ? item.label : undefined}
-                  className={cn(
-                    "group relative flex items-center rounded-xl py-2 text-sm font-semibold whitespace-nowrap transition-all duration-150",
-                    expanded ? "justify-between px-2.5" : "justify-center px-0",
-                    active
-                      ? cn("font-bold shadow-2xs", item.activeRow)
-                      : cn("text-[#424b44] hover:text-[#18211a]", item.hoverRow),
-                  )}
-                >
-                  {active && expanded && (
-                    <span
-                      className={cn(
-                        "absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-gradient-to-b",
-                        item.stripe,
-                      )}
-                    />
-                  )}
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={cn(
-                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm transition-transform duration-150 group-hover:scale-110 group-hover:-rotate-3",
-                        item.iconBg,
-                        active && "ring-2 ring-white/80 shadow-md",
-                      )}
-                    >
-                      <item.icon className="h-4 w-4 shrink-0" />
-                    </span>
-                    {expanded && <span className="truncate">{item.label}</span>}
-                  </span>
-                  {expanded && (
-                    <span
-                      className={cn(
-                        "ml-1.5 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold transition",
-                        active
-                          ? item.kanjiTag
-                          : "bg-[#f0ede3] text-[#7a827b] group-hover:bg-white",
-                      )}
-                    >
-                      {item.kanji}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-
-            <Link
-              href="/pricing"
-              onClick={() => setMobileMenu(false)}
-              title={!expanded ? "Haru Pro" : undefined}
-              className={cn(
-                "group relative flex items-center rounded-xl py-2 text-sm font-semibold whitespace-nowrap transition-all duration-150",
-                expanded ? "justify-between px-2.5" : "justify-center px-0",
-                pathname === "/pricing"
-                  ? "bg-[#fef7e4] font-bold text-[#92400e] ring-1 ring-[#d97706]/25 shadow-2xs"
-                  : "text-[#424b44] hover:bg-[#fefaf0] hover:text-[#18211a]",
-              )}
-            >
-              {pathname === "/pricing" && expanded && (
-                <span className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-gradient-to-b from-[#f59e0b] to-[#b45309]" />
-              )}
-              <span className="flex min-w-0 items-center gap-2.5">
-                <span
-                  className={cn(
-                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#f59e0b] to-[#b45309] text-white shadow-sm transition-transform duration-150 group-hover:scale-110 group-hover:-rotate-3",
-                    pathname === "/pricing" && "ring-2 ring-white/80 shadow-md",
-                  )}
-                >
-                  <Crown className="h-4 w-4 shrink-0" />
-                </span>
-                {expanded && <span className="truncate">Haru Pro</span>}
-              </span>
-              {expanded && (
-                <span className="ml-1.5 shrink-0 rounded-md bg-[#fdeac2] px-1.5 py-0.5 text-[10px] font-extrabold text-[#9a4a06]">
-                  PRO
-                </span>
-              )}
-            </Link>
-
-            {isAdmin && (
-              <Link
-                href="/admin/users"
-                onClick={() => setMobileMenu(false)}
-                title={!expanded ? "Quản trị Admin" : undefined}
-                className={cn(
-                  "flex items-center rounded-xl py-2.5 text-sm font-medium whitespace-nowrap transition",
-                  expanded ? "gap-3 px-3" : "justify-center px-0",
-                  pathname.startsWith("/admin")
-                    ? "bg-[#e7efe5] font-semibold text-[#24533c]"
-                    : "text-[#24533c] hover:bg-[#e7efe5]/60",
-                )}
-              >
-                <Shield className="h-4 w-4 shrink-0 text-[#24533c]" />
-                {expanded && <span className="truncate">Quản trị Admin</span>}
-              </Link>
-            )}
-          </nav>
+        {/* Hanging Cord Divider */}
+        <div className="mx-auto flex w-4/5 items-center justify-between px-2">
+          <span className="h-3 w-0 border-l-2 border-dashed border-[#6b4f39]" />
+          <span className="text-[9px] font-bold tracking-[0.2em] text-[#5e4124]/80 uppercase">
+            Trúc Giản
+          </span>
+          <span className="h-3 w-0 border-l-2 border-dashed border-[#6b4f39]" />
         </div>
 
-        {/* Bottom Promo Card (shown only when expanded to avoid duplicate collapsed badge) */}
-        {expanded &&
-          (isPro ? (
-            <div className="relative overflow-hidden rounded-2xl border border-[#cfe0cb] bg-gradient-to-br from-[#ecf4ea] via-[#f7faf6] to-[#faf6ea] p-4 shadow-xs">
-              <div className="text-[10px] font-bold tracking-wider text-[#26563e] uppercase">
-                HARU PRO ĐANG HOẠT ĐỘNG
-              </div>
-              <div className="mt-1 text-sm font-bold text-[#1a231c]">
-                Trọn vẹn hành trình.
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#526053]">
-                Đã mở khóa toàn bộ 80 bài N5 → N1, 1.116 Kanji &amp; Đối thoại AI.
-              </p>
-              <Link
-                href="/pricing"
-                onClick={() => setMobileMenu(false)}
-                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-white py-2 text-xs font-semibold text-[#26563e] shadow-xs transition hover:bg-[#f7f5ee]"
-              >
-                Quản lý gói <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          ) : (
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1f4934] via-[#285a41] to-[#326b4e] p-4 text-white shadow-[0_10px_24px_-10px_rgba(31,73,52,0.5)]">
-              <div className="pointer-events-none absolute -top-6 -right-6 h-20 w-20 rounded-full bg-white/10 blur-xl" />
-              <div className="text-[10px] font-bold tracking-wider text-white/75 uppercase">
-                HỌC KHÔNG GIỚI HẠN
-              </div>
-              <div className="mt-1 text-sm font-bold">
-                Tiến xa cùng Haru Pro
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-white/80">
-                Mở khóa trọn bộ 80 bài N5 → N1, luyện nghe AI &amp; 89 đề JLPT.
-              </p>
-              <Link
-                href="/pricing"
-                onClick={() => setMobileMenu(false)}
-                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-white py-2 text-xs font-semibold text-[#1a231c] shadow-xs transition hover:bg-[#f4efe2]"
-              >
-                Nâng cấp ngay <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          ))}
+        {/* Main Navigation Bamboo Slips */}
+        <nav aria-label="Điều hướng chính" className="space-y-2">
+          {UPPER_BAMBOO_ITEMS.map(renderBambooSlip)}
+
+          {isAdmin &&
+            renderBambooSlip({
+              href: "/admin/users",
+              label: "Quản trị",
+              kanji: "管",
+              icon: Shield,
+              prefixes: ["/admin"],
+            })}
+        </nav>
       </div>
 
-      {/* Sidebar Footer */}
-      <div className="space-y-2 border-t border-[#e4dfd1] pt-4 text-xs text-[#767e77]">
-        <Link
-          href="/grammar/practice"
-          onClick={() => setMobileMenu(false)}
-          title={!expanded ? "Bài tập & hỗ trợ" : undefined}
-          className={cn(
-            "flex items-center rounded-lg py-1.5 transition hover:bg-[#f0ede3] hover:text-[#1a231c]",
-            expanded ? "gap-2 px-2" : "justify-center px-0",
-          )}
-        >
-          <HelpCircle className="h-3.5 w-3.5 shrink-0" />
-          {expanded && <span className="truncate">Bài tập & hỗ trợ</span>}
-        </Link>
-        {expanded && (
-          <div className="flex items-center justify-between px-2 text-[11px] text-[#969c96]">
-            <span>© 2026 Haru JP</span>
-            <Link href="/terms" onClick={() => setMobileMenu(false)} className="hover:text-[#26563e] hover:underline">
-              Điều khoản
-            </Link>
-          </div>
-        )}
+      {/* Bottom Bamboo Slips (Settings & Support) */}
+      <div className="relative z-10 mt-6 space-y-2 border-t border-[#9d773e]/45 pt-4">
+        {LOWER_BAMBOO_ITEMS.map(renderBambooSlip)}
       </div>
     </div>
   );
@@ -457,115 +328,78 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const userInitial = (session?.user?.name || "H").trim().charAt(0).toUpperCase();
 
   return (
-    <div className="flex min-h-screen text-[#1a231c]">
-      {/* Desktop Auto-Collapse Sidebar (expands on hover without shifting layout) */}
-      <aside className="relative z-40 hidden w-[68px] shrink-0 lg:block">
-        <div
-          onMouseEnter={() => setSidebarHovered(true)}
-          onMouseLeave={() => setSidebarHovered(false)}
-          className={cn(
-            "fixed top-0 left-0 z-40 h-screen overflow-y-auto border-r border-[#e4dfd1]/90 bg-[#fbfaf7]/95 backdrop-blur-xl transition-all duration-200 ease-out",
-            sidebarHovered
-              ? "w-62 shadow-[16px_0_40px_-10px_rgba(24,58,41,0.16)]"
-              : "w-[68px]",
-          )}
-        >
-          {renderSidebarContent(sidebarHovered)}
+    <div className="flex min-h-screen text-[#2b1d14]">
+      {/* Desktop Persistent Hanging Bamboo Scroll Sidebar */}
+      <aside className="relative z-40 hidden w-[228px] shrink-0 lg:block">
+        <div className="fixed top-0 left-0 z-40 h-screen w-[228px] overflow-y-auto border-r-2 border-[#8c6534] shadow-[4px_0_18px_-4px_rgba(43,29,20,0.22)]">
+          {renderBambooSidebar()}
         </div>
       </aside>
 
-      {/* Mobile Sidebar Drawer */}
+      {/* Mobile Bamboo Drawer */}
       {mobileMenu && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/35 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#1a0f08]/45 backdrop-blur-xs"
             onClick={() => setMobileMenu(false)}
           />
-          <div className="relative z-10 w-68 max-w-[82vw] border-r border-[#e4dfd1] bg-[#fbfaf7] shadow-2xl">
+          <div className="relative z-10 h-full w-64 max-w-[82vw] overflow-y-auto border-r-2 border-[#8c6534] shadow-2xl">
             <button
               type="button"
               onClick={() => setMobileMenu(false)}
               aria-label="Đóng menu"
-              className="absolute top-4 right-3 rounded-lg p-1.5 text-[#586059] hover:bg-[#f0ede3]"
+              className="absolute top-3 right-3 z-20 rounded-lg border border-[#a88548] bg-[#f7f2e5] p-1.5 text-[#2b1d14] shadow-xs hover:bg-[#efe3c6]"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4.5 w-4.5" />
             </button>
-            {renderSidebarContent(true)}
+            {renderBambooSidebar()}
           </div>
         </div>
       )}
 
-      {/* Main Content Column */}
+      {/* Main Scholar Study Room Content Column */}
       <div className="relative flex min-w-0 flex-1 flex-col overflow-x-clip">
-        {/* Ambient Japanese Studio Framing on Outer Desktop Edges */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-y-0 right-0 left-[68px] z-0 hidden overflow-hidden lg:block"
-        >
-          {/* Left Washi Edge Accent */}
-          <div className="absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#2b5d44]/[0.045] blur-3xl" />
-          <div
-            className="absolute top-28 left-3 hidden select-none text-[13px] font-semibold tracking-[0.55em] text-[#2b5d44]/[0.09] 2xl:block"
-            style={{ writingMode: "vertical-rl" }}
-          >
-            毎日、少しずつ・一歩ずつ
-          </div>
-          <svg
-            className="absolute bottom-14 left-2 h-36 w-36 text-[#2b5d44]/[0.055]"
-            viewBox="0 0 160 160"
-            fill="none"
-          >
-            <circle cx="80" cy="80" r="68" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" />
-            <circle cx="80" cy="80" r="46" stroke="currentColor" strokeWidth="1" />
-            <path d="M24 114 C52 88, 108 88, 136 114" stroke="currentColor" strokeWidth="1.2" />
-          </svg>
+        <ScholarStudyInkWashBackdrop />
 
-          {/* Right Sakura & Horizon Edge Accent */}
-          <div className="absolute top-24 -right-20 h-96 w-96 rounded-full bg-[#d4922a]/[0.055] blur-3xl" />
-          <div className="absolute right-0 bottom-20 h-72 w-72 rounded-full bg-[#df8c96]/[0.05] blur-3xl" />
-          <div
-            className="absolute top-32 right-3 hidden select-none text-[13px] font-semibold tracking-[0.55em] text-[#9b7022]/[0.09] 2xl:block"
-            style={{ writingMode: "vertical-rl" }}
-          >
-            春・日本語の旅・Ｎ５とＮ４
-          </div>
-          <svg
-            className="absolute top-24 right-4 h-28 w-28 text-[#d97c87]/[0.14]"
-            viewBox="0 0 120 120"
-            fill="currentColor"
-          >
-            <path d="M58 18c4 8 2 16-4 20-4-6-4-14 4-20zM86 38c-7 5-15 3-20-3 6-5 14-4 20 3zM78 72c-8-2-13-9-11-17 7 1 13 8 11 17zM36 68c1-8 7-14 15-15 1 8-6 14-15 15zM30 34c8-2 15 3 17 11-8 2-15-3-17-11z" />
-            <circle cx="58" cy="48" r="4" opacity="0.6" />
-          </svg>
-        </div>
-
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#e4dfd1]/85 bg-[#f6f4ed]/85 px-3 backdrop-blur-xl sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
+        {/* Antique Top Bar */}
+        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-2 border-b border-[#c9b385]/85 bg-[#f7f2e5]/92 px-3 backdrop-blur-md sm:h-[68px] sm:gap-3.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenu(true)}
               aria-label="Mở menu"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#1a231c] transition hover:bg-[#ebe7db] lg:hidden cursor-pointer"
+              className="bamboo-slat flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#2b1d14] transition hover:border-[#8c6534] lg:hidden cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
 
+            {/* Bamboo-Tube Search Bar */}
             <form
               onSubmit={handleSearch}
-              className="relative min-w-0 flex-1 sm:max-w-md"
+              className="relative flex min-w-0 flex-1 items-center sm:max-w-md"
             >
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#858d85]" />
-              <input
-                ref={searchInputRef}
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
-                placeholder="Tìm từ vựng, ngữ pháp, kanji..."
-                className="h-10 w-full rounded-2xl border border-[#e2ddd0] bg-white/95 pr-3 pl-9.5 text-base text-[#1a231c] shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] transition placeholder:text-xs placeholder:text-[#858d85] focus:border-[#26563e] focus:bg-white focus:shadow-[0_0_0_3px_rgba(38,86,62,0.12)] focus:outline-none sm:pr-12 sm:text-sm sm:placeholder:text-sm"
-              />
-              <span className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-[#e4dfd1] bg-[#f6f4ed] px-1.5 py-0.5 text-[10px] font-semibold text-[#7b837b] sm:inline-block">
-                ⌘K
-              </span>
+              {/* Left & right bamboo tube end caps + hemp wraps on >= sm */}
+              <div className="bamboo-tube-grain relative flex h-10 w-full items-center rounded-2xl px-1.5">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none mr-1.5 hidden h-6 w-1 rounded-full border-x border-[#6b4f39]/60 bg-[#b89253] sm:block"
+                />
+                <Search className="pointer-events-none ml-1.5 h-4 w-4 shrink-0 text-[#6b4f39]" />
+                <input
+                  ref={searchInputRef}
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                  placeholder="Tìm từ vựng, ngữ pháp, kanji..."
+                  className="h-full min-w-0 flex-1 bg-transparent px-2 text-base font-medium text-[#2b1d14] placeholder:text-xs placeholder:text-[#7c5d41] focus:outline-none sm:text-sm sm:placeholder:text-sm"
+                />
+                <span className="pointer-events-none hidden shrink-0 rounded border border-[#a88548] bg-[#f7f2e5]/90 px-1.5 py-0.5 text-[10px] font-bold text-[#6b4f39] sm:inline-block">
+                  ⌘K
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none ml-1.5 hidden h-6 w-1 rounded-full border-x border-[#6b4f39]/60 bg-[#b89253] sm:block"
+                />
+              </div>
             </form>
           </div>
 
@@ -574,56 +408,63 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/flashcard"
                 title="Chế độ Offline PWA & đồng bộ thẻ SRS"
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 shadow-2xs"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#b33022] bg-[#fae8e3] px-2.5 py-1 text-[11px] font-bold text-[#b33022] shadow-2xs"
               >
                 <WifiOff className="h-3.5 w-3.5" />
                 {isOffline ? "Ngoại tuyến" : "Chờ đồng bộ"}
                 {queuedCount > 0 ? ` (${queuedCount})` : ""}
               </Link>
             )}
+
+            {/* Streak Wooden Tag tied with crimson cords */}
             <Link
               href="/dashboard"
               prefetch={false}
-              className="hidden items-center gap-1.5 rounded-full border border-[#f2dec0] bg-gradient-to-r from-[#fff8ec] to-[#fef1d8] px-3 py-1.5 text-xs font-bold text-[#ad621f] shadow-2xs transition hover:border-[#e6c592] md:inline-flex"
+              className="bamboo-slat hidden items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-[#2b1d14] transition hover:border-[#8c6534] md:inline-flex"
             >
-              <Flame className="h-3.5 w-3.5 text-[#df741c]" />
-              {streakDays} ngày liên tiếp
+              <span className="h-3.5 w-[2px] rounded-full bg-[#b33022]/80" />
+              <Flame className="h-3.5 w-3.5 fill-[#2b1d14] text-[#b33022]" />
+              <span>{streakDays} ngày liên tiếp</span>
+              <span className="h-3.5 w-[2px] rounded-full bg-[#b33022]/80" />
             </Link>
 
+            {/* Antique Bronze Bell */}
             <Link
               href="/flashcard"
               title="Thẻ Flashcard & Luyện nghe"
               aria-label="Thẻ Flashcard và Luyện nghe"
-              className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-full border border-transparent text-[#545d55] transition hover:border-[#e2ddd0] hover:bg-white"
+              className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#cbb78c] bg-[#f5ebd2]/80 transition hover:border-[#8c6534] hover:bg-[#ebd7a8]"
             >
-              <Bell className="h-4.5 w-4.5" />
+              <BronzeBellIcon className="h-5 w-5" />
             </Link>
 
+            {/* Scholar Profile Wooden Tag */}
             {session?.user ? (
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setAccountMenu((p) => !p)}
-                  className="flex items-center gap-2 rounded-full border border-[#e2ddd0] bg-white/90 py-1 pr-2.5 pl-1 text-xs font-semibold text-[#1a231c] shadow-2xs transition hover:border-[#c6d3c4] hover:bg-white cursor-pointer"
+                  className="bamboo-slat flex items-center gap-2 rounded-xl py-1 pr-2 pl-1.5 text-xs font-bold text-[#1a0f08] transition hover:border-[#8c6534] cursor-pointer"
                 >
-                  <span
-                    className={cn(
-                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white",
-                      isPro
-                        ? "bg-gradient-to-br from-[#2b5d44] to-[#1e4632] ring-2 ring-[#e5d5b0]"
-                        : "bg-[#6c756d]",
+                  <ScholarChibiAvatar initial={userInitial} isPro={isPro} />
+                  <div className="hidden min-w-0 text-left leading-tight sm:block">
+                    <div className="max-w-[140px] truncate text-[12px] font-extrabold text-[#2b1d14]">
+                      {isAdmin
+                        ? `Admin · ${session.user.name || "Quản trị"}`
+                        : isPro
+                          ? `Pro · ${session.user.name || "Bạn"}`
+                          : `${session.user.name || "Học viên"}`}
+                    </div>
+                    {isPro && (
+                      <div className="text-[9.5px] font-extrabold tracking-tight text-[#b33022]">
+                        Thành viên PRO
+                      </div>
                     )}
-                  >
-                    {userInitial}
+                  </div>
+                  <span className="max-w-[72px] truncate text-[11px] font-extrabold text-[#2b1d14] sm:hidden">
+                    {session.user.name || "Học viên"}
                   </span>
-                  <span className="max-w-[90px] truncate sm:max-w-[165px]">
-                    {isAdmin
-                      ? `Admin · ${session.user.name || "Quản trị"}`
-                      : isPro
-                        ? `Pro · ${session.user.name || "Bạn"}`
-                        : `${session.user.name || "Học viên"}`}
-                  </span>
-                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#7a827b]" />
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#6b4f39]" />
                 </button>
 
                 {accountMenu && (
@@ -634,13 +475,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     />
                     <div
                       onMouseLeave={() => setAccountMenu(false)}
-                      className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-[#e4dfd1] bg-white/98 p-1.5 shadow-[0_14px_34px_-10px_rgba(24,58,41,0.2)] backdrop-blur-xl"
+                      className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border-[1.5px] border-[#a88548] bg-[#fdf9ee] p-1.5 shadow-[0_14px_34px_-10px_rgba(43,29,20,0.28)]"
                     >
                       <Link
                         href="/dashboard"
                         prefetch={false}
                         onClick={() => setAccountMenu(false)}
-                        className="block rounded-xl px-3 py-2 text-xs font-medium text-[#1a231c] hover:bg-[#f2efe6]"
+                        className="block rounded-xl px-3 py-2 text-xs font-semibold text-[#2b1d14] hover:bg-[#efe3c6]"
                       >
                         Dashboard tiến độ
                       </Link>
@@ -648,14 +489,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         href="/settings"
                         prefetch={false}
                         onClick={() => setAccountMenu(false)}
-                        className="block rounded-xl px-3 py-2 text-xs font-medium text-[#1a231c] hover:bg-[#f2efe6]"
+                        className="block rounded-xl px-3 py-2 text-xs font-semibold text-[#2b1d14] hover:bg-[#efe3c6]"
                       >
                         Cài đặt hồ sơ
                       </Link>
                       <Link
                         href="/pricing"
                         onClick={() => setAccountMenu(false)}
-                        className="block rounded-xl px-3 py-2 text-xs font-medium text-[#966a1d] hover:bg-[#f6efdd]/70"
+                        className="block rounded-xl px-3 py-2 text-xs font-semibold text-[#8c6534] hover:bg-[#f2e2b8]/70"
                       >
                         {isPro ? "Quản lý Haru Pro" : "Nâng cấp Haru Pro"}
                       </Link>
@@ -663,7 +504,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <Link
                           href="/admin/lessons"
                           onClick={() => setAccountMenu(false)}
-                          className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#26563e] hover:bg-[#e7efe5]"
+                          className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#2a543d] hover:bg-[#e6efe5]"
                         >
                           <Shield className="h-3.5 w-3.5" />
                           Quản trị Admin
@@ -672,7 +513,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <button
                         type="button"
                         onClick={() => signOut({ callbackUrl: "/" })}
-                        className="mt-1 flex w-full items-center gap-1.5 rounded-xl border-t border-[#e6e4db] px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                        className="mt-1 flex w-full items-center gap-1.5 rounded-xl border-t border-[#dfd3b8] px-3 py-2 text-left text-xs font-semibold text-[#b33022] hover:bg-[#fae8e3] cursor-pointer"
                       >
                         <LogOut className="h-3.5 w-3.5" />
                         Đăng xuất
@@ -684,41 +525,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ) : (
               <Link
                 href="/login"
-                className="flex items-center gap-1 rounded-full border border-[#d6e2d3] bg-[#e9f0e7] px-3 py-1.5 text-xs font-semibold text-[#26563e] transition hover:bg-[#dce8d9]"
+                className="bamboo-slat flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold text-[#2b1d14] transition hover:border-[#8c6534]"
               >
                 <span className="hidden sm:inline">Đăng nhập / Tài khoản</span>
                 <span className="sm:hidden">Đăng nhập</span>
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-3.5 w-3.5 text-[#8c6534]" />
               </Link>
             )}
           </div>
         </header>
 
-        <main className="relative z-10 mx-auto w-full max-w-[1720px] flex-1 px-3.5 pt-4 pb-6 sm:px-6 sm:py-7 lg:px-8 lg:pb-8 xl:px-10">
+        <main className="relative z-10 mx-auto w-full max-w-[1600px] flex-1 px-3.5 pt-4 pb-6 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
           <div key={pathname} className="animate-page-enter">
             {children}
           </div>
         </main>
 
-        <footer className="relative z-10 border-t border-[#e5dfd2]/80 bg-[#fbfaf7]/75 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-xs text-[#5b655c] sm:px-6 lg:px-8 lg:py-4 lg:pb-5 xl:px-10">
-          <div className="mx-auto flex max-w-[1720px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] font-medium text-[#647065]">
+        <footer className="relative z-10 border-t border-[#c9b385]/80 bg-[#f1e7cf]/75 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-xs text-[#6b4f39] sm:px-6 lg:px-8 lg:py-4 lg:pb-5">
+          <div className="mx-auto flex max-w-[1600px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[11px] font-semibold text-[#6b4f39]">
               © 2026 Haru Japanese · Tự học tiếng Nhật JLPT N5 → N1
             </p>
             <nav
               aria-label="Liên kết pháp lý và thông tin"
-              className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-[#26563e]"
+              className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-bold text-[#2a543d]"
             >
-              <Link href="/about" className="hover:underline">
+              <Link href="/about" className="hover:text-[#b33022] hover:underline">
                 Giới thiệu
               </Link>
-              <Link href="/contact" className="hover:underline">
+              <Link href="/contact" className="hover:text-[#b33022] hover:underline">
                 Liên hệ
               </Link>
-              <Link href="/privacy" className="hover:underline">
+              <Link href="/privacy" className="hover:text-[#b33022] hover:underline">
                 Chính sách bảo mật
               </Link>
-              <Link href="/terms" className="hover:underline">
+              <Link href="/terms" className="hover:text-[#b33022] hover:underline">
                 Điều khoản sử dụng
               </Link>
             </nav>
@@ -726,49 +567,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </footer>
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
+      {/* Mobile Flat Bamboo Bottom Navigation Dock (Responsive 390x844) */}
       <nav
         aria-label="Điều hướng nhanh trên điện thoại"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#e4dfd1]/90 bg-[#fbfaf7]/92 px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-10px_28px_-14px_rgba(24,58,41,0.16)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t-2 border-[#a88548] bg-gradient-to-b from-[#f3e7c7] to-[#e4cd93] px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_-6px_rgba(43,29,20,0.22)] lg:hidden"
       >
-        {SIDEBAR_ITEMS.slice(0, 5).map((item) => {
+        {UPPER_BAMBOO_ITEMS.slice(0, 5).map((item) => {
           const active = isActive(item);
           return (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 text-[10px] font-semibold transition",
-                active ? cn("font-bold", item.mobileActiveText) : "text-[#5b655c]",
+                "flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] transition",
+                active
+                  ? "bg-[#d4b776]/60 font-extrabold text-[#b33022] ring-1 ring-[#b33022]/40"
+                  : "font-semibold text-[#4e3622]",
               )}
             >
-              <span
+              <item.icon
                 className={cn(
-                  "flex h-7 w-11 items-center justify-center rounded-full transition",
-                  active ? item.mobileActivePill : "bg-transparent",
+                  "h-4 w-4 shrink-0",
+                  active ? "text-[#b33022]" : "text-[#5c4028]",
                 )}
-              >
-                <span
-                  className={cn(
-                    "flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br text-white shadow-2xs",
-                    item.iconBg,
-                    !active && "opacity-85",
-                  )}
-                >
-                  <item.icon className="h-3.5 w-3.5" />
-                </span>
-              </span>
-              <span className="max-w-full truncate px-1">
-                {item.href === "/courses"
-                  ? "Lộ trình"
-                  : item.href === "/"
-                    ? "Trang chủ"
-                    : item.label}
+              />
+              <span className="max-w-full truncate">
+                {item.mobileLabel || item.label}
               </span>
             </Link>
           );
         })}
       </nav>
+
+      {/* Haru AI Sensei Launcher */}
       {chatMounted ? (
         <DynamicHaruAiChatbox
           defaultOpen
@@ -780,19 +611,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setChatMounted(true)}
           title="Mở trợ lý Haru Sensei AI"
           aria-label="Mở hộp thoại Haru AI Sensei"
-          className="group fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-12.5 w-12.5 items-center justify-center rounded-full border border-emerald-200/60 bg-gradient-to-br from-[#23533b] via-[#2b5d44] to-[#1a3f2d] text-white shadow-[0_10px_24px_rgba(24,58,41,0.34)] transition duration-200 hover:-translate-y-0.5 hover:scale-108 hover:shadow-[0_14px_30px_rgba(24,58,41,0.45)] active:scale-95 sm:h-13 sm:w-13 lg:right-5 lg:bottom-5 cursor-pointer"
+          className="group fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-12.5 w-12.5 items-center justify-center rounded-full border-2 border-[#e6d09a] bg-gradient-to-br from-[#2a543d] via-[#224632] to-[#1a3425] text-[#fff8e7] shadow-[0_8px_22px_rgba(43,29,20,0.38)] transition duration-200 hover:-translate-y-0.5 hover:scale-108 active:scale-95 sm:h-13 sm:w-13 lg:right-5 lg:bottom-5 cursor-pointer"
         >
-          <span className="text-base font-extrabold tracking-tight text-emerald-50">
+          <span className="text-base font-extrabold tracking-tight text-[#fdf2d6]">
             春
           </span>
-          <Sparkles className="ml-0.5 h-3.5 w-3.5 text-emerald-200" />
-          <span className="absolute top-0.5 right-0.5 flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-[#1d4431] bg-emerald-400" />
+          <Sparkles className="ml-0.5 h-3.5 w-3.5 text-[#f4cf88]" />
+          <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#d44230] opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-[#fdf2d6] bg-[#b33022]" />
           </span>
         </button>
       )}
     </div>
   );
 }
-

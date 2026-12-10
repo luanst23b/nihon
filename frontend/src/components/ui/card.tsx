@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-[#dcd5c4] bg-[#fffdf8]/95 text-[#18211a] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_32px_-16px_rgba(24,58,41,0.16)] transition-all duration-200",
+        "rounded-2xl border-[1.5px] border-[#cbb78c] bg-[#fdf9ee]/95 text-[#2b1d14] shadow-[inset_0_1px_0_rgba(255,250,234,0.85),0_4px_14px_-4px_rgba(43,29,20,0.14)] transition-all duration-200",
         className,
       )}
       {...props}
@@ -32,7 +32,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "text-lg font-bold leading-snug tracking-tight text-[#18211a]",
+        "text-lg font-bold leading-snug tracking-tight text-[#1a0f08]",
         className,
       )}
       {...props}

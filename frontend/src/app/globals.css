@@ -1,36 +1,63 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f2e9;
-  --foreground: #18211a;
-  --card: #fffdf8;
-  --card-foreground: #18211a;
-  --primary: #26563e;
-  --primary-foreground: #ffffff;
-  --secondary: #e7efe5;
-  --secondary-foreground: #26563e;
-  --muted: #efeade;
-  --muted-foreground: #58635a;
-  --border: #dfd9c8;
-  --sand: #f4efe2;
-  --gold: #b58939;
-  --hanko: #c5422d;
+  --background: #f7f2e5;
+  --foreground: #2b1d14;
+  --card: #fdf9ee;
+  --card-foreground: #2b1d14;
+  --primary: #2a543d;
+  --primary-foreground: #fff9eb;
+  --secondary: #efe3c6;
+  --secondary-foreground: #2b1d14;
+  --muted: #eee2c7;
+  --muted-foreground: #6b4f39;
+  --border: #c9b385;
+  --sand: #f0e4c8;
+  --gold: #a88548;
+  --hanko: #b33022;
+
+  /* Bamboo Scholar Theme Tokens */
+  --washi-base: #f7f2e5;
+  --washi-grid: #eae0cc;
+  --bamboo-light: #e6d09a;
+  --bamboo-honey: #d4b776;
+  --bamboo-node: #8c6534;
+  --bamboo-edge: #a88548;
+  --ink-dark: #2b1d14;
+  --ink-deep: #1a0f08;
+  --ink-sepia: #6b4f39;
+  --seal-vermilion: #b33022;
+  --seal-bright: #d44230;
+  --bamboo-green: #2a543d;
+  --bamboo-leaf: #3d6e50;
+}
+
+@theme inline {
+  --color-washi-base: #f7f2e5;
+  --color-washi-grid: #eae0cc;
+  --color-bamboo-light: #e6d09a;
+  --color-bamboo-honey: #d4b776;
+  --color-bamboo-node: #8c6534;
+  --color-bamboo-edge: #a88548;
+  --color-ink-dark: #2b1d14;
+  --color-ink-deep: #1a0f08;
+  --color-ink-sepia: #6b4f39;
+  --color-seal-vermilion: #b33022;
+  --color-seal-bright: #d44230;
+  --color-bamboo-green: #2a543d;
+  --color-bamboo-leaf: #3d6e50;
 }
 
 html,
 body {
-  background-color: var(--background);
+  background-color: var(--washi-base);
   background-image:
-    radial-gradient(940px 540px at 8% -6%, rgba(38, 86, 62, 0.085), transparent 64%),
-    radial-gradient(760px 440px at 94% 6%, rgba(197, 66, 45, 0.055), transparent 60%),
-    radial-gradient(640px 420px at 52% 98%, rgba(181, 137, 57, 0.065), transparent 65%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(26, 35, 28, 0.012) 0px,
-      rgba(26, 35, 28, 0.012) 1px,
-      transparent 1px,
-      transparent 28px
-    );
+    radial-gradient(960px 560px at 6% 0%, rgba(168, 133, 72, 0.095), transparent 64%),
+    radial-gradient(760px 460px at 96% 8%, rgba(42, 84, 61, 0.065), transparent 60%),
+    radial-gradient(700px 440px at 54% 98%, rgba(212, 183, 118, 0.14), transparent 66%),
+    linear-gradient(to right, rgba(234, 224, 204, 0.52) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(234, 224, 204, 0.52) 1px, transparent 1px);
+  background-size: auto, auto, auto, 32px 32px, 32px 32px;
   background-attachment: scroll;
   color: var(--foreground);
   overflow-x: clip;
@@ -51,7 +78,7 @@ a,
   touch-action: manipulation;
 }
 
-/* Subtle refined scrollbars */
+/* Antique Bamboo Scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -60,11 +87,11 @@ a,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(88, 99, 90, 0.28);
+  background: rgba(140, 101, 52, 0.35);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(38, 86, 62, 0.5);
+  background: rgba(140, 101, 52, 0.58);
 }
 
 ruby {
@@ -73,7 +100,7 @@ ruby {
 
 rt {
   font-size: 0.58em;
-  color: #58635a;
+  color: #6b4f39;
   font-weight: 500;
   user-select: none;
 }
@@ -137,17 +164,122 @@ rt {
   animation: sakuraDrift 9s ease-in-out infinite;
 }
 
-/* Signature Japanese Material Patterns */
+/* Ancient Scholar Bamboo & Washi Material Surfaces */
+.bamboo-column-mat {
+  background-color: #d9bf88;
+  background-image:
+    linear-gradient(180deg, rgba(255, 248, 224, 0.25) 0%, rgba(140, 101, 52, 0.08) 50%, rgba(43, 29, 20, 0.14) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(241, 223, 178, 0.55) 0px,
+      rgba(230, 208, 154, 0.65) 14px,
+      rgba(168, 133, 72, 0.45) 14px,
+      rgba(140, 101, 52, 0.38) 16px,
+      rgba(220, 194, 136, 0.65) 16px,
+      rgba(236, 217, 169, 0.5) 31px,
+      rgba(155, 118, 63, 0.35) 31px,
+      rgba(155, 118, 63, 0.35) 32px
+    );
+}
+
+.bamboo-slat {
+  background-color: #e6d09a;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(140, 101, 52, 0.06) 0px,
+      rgba(140, 101, 52, 0.06) 1px,
+      transparent 1px,
+      transparent 10px
+    ),
+    linear-gradient(
+      180deg,
+      #f2e2b8 0%,
+      #e6d09a 36%,
+      #d8bc7c 88%,
+      #c6a35e 100%
+    );
+  border: 1.5px solid #a88548;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.72),
+    inset 0 -2px 0 rgba(140, 101, 52, 0.36),
+    0 2px 4px rgba(43, 29, 20, 0.16);
+}
+
+.bamboo-slat-active {
+  background-color: #d4b776;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(120, 42, 24, 0.07) 0px,
+      rgba(120, 42, 24, 0.07) 1px,
+      transparent 1px,
+      transparent 9px
+    ),
+    linear-gradient(
+      180deg,
+      #e9c783 0%,
+      #d8af62 45%,
+      #c79546 100%
+    );
+  border: 1.5px solid #b33022;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 210, 0.75),
+    inset 0 -2px 0 rgba(140, 42, 25, 0.45),
+    0 0 0 1px rgba(179, 48, 34, 0.35),
+    0 5px 12px -3px rgba(130, 38, 22, 0.35);
+}
+
+.bamboo-tube-grain {
+  background-color: #e9d5a3;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(140, 101, 52, 0.05) 0px,
+      rgba(140, 101, 52, 0.05) 1px,
+      transparent 1px,
+      transparent 12px
+    ),
+    linear-gradient(180deg, #f5e9c8 0%, #ead6a4 52%, #d8be82 100%);
+  border: 1.5px solid #9d773e;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 251, 236, 0.8),
+    inset 0 -2px 0 rgba(140, 101, 52, 0.32),
+    0 2px 5px rgba(43, 29, 20, 0.14);
+}
+
+.wood-plaque-frame {
+  background: linear-gradient(180deg, #d7b778 0%, #c19a55 55%, #a87f3e 100%);
+  border: 2px solid #754e24;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 214, 0.65),
+    inset 0 -3px 0 rgba(88, 55, 21, 0.45),
+    0 4px 10px -2px rgba(43, 29, 20, 0.28);
+}
+
+.scholar-scroll-bg {
+  background-color: #fbf6e8;
+  background-image:
+    linear-gradient(90deg, rgba(168, 133, 72, 0.14) 0%, transparent 4%, transparent 96%, rgba(168, 133, 72, 0.14) 100%),
+    linear-gradient(180deg, #fcf8ec 0%, #f6edda 55%, #efe2c6 100%);
+  border-top: 2px solid #9d773e;
+  border-bottom: 2.5px solid #8c6534;
+  box-shadow:
+    inset 0 2px 6px rgba(140, 101, 52, 0.12),
+    inset 0 -3px 8px rgba(140, 101, 52, 0.12),
+    0 6px 16px -6px rgba(43, 29, 20, 0.22);
+}
+
 .haru-washi-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(255, 248, 224, 0.22) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
 .haru-genkou-grid {
   background-image:
-    linear-gradient(to right, rgba(38, 86, 62, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(38, 86, 62, 0.055) 1px, transparent 1px);
-  background-size: 26px 26px;
+    linear-gradient(to right, rgba(168, 133, 72, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 133, 72, 0.11) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 .haru-seigaiha {
@@ -156,14 +288,14 @@ rt {
 }
 
 .haru-seigaiha-ink {
-  background-image: url("data:image/svg+xml,%3Csvg width='72' height='36' viewBox='0 0 72 36' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2326563e' stroke-opacity='0.055' stroke-width='1'%3E%3Cpath d='M0 36a18 18 0 0 1 36 0M6 36a12 12 0 0 1 24 0M12 36a6 6 0 0 1 12 0M36 36a18 18 0 0 1 36 0M42 36a12 12 0 0 1 24 0M48 36a6 6 0 0 1 12 0M-18 18a18 18 0 0 1 36 0M-12 18a12 12 0 0 1 24 0M-6 18a6 6 0 0 1 12 0M18 18a18 18 0 0 1 36 0M24 18a12 12 0 0 1 24 0M30 18a6 6 0 0 1 12 0M54 18a18 18 0 0 1 36 0'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg width='72' height='36' viewBox='0 0 72 36' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%238c6534' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M0 36a18 18 0 0 1 36 0M6 36a12 12 0 0 1 24 0M12 36a6 6 0 0 1 12 0M36 36a18 18 0 0 1 36 0M42 36a12 12 0 0 1 24 0M48 36a6 6 0 0 1 12 0M-18 18a18 18 0 0 1 36 0M-12 18a12 12 0 0 1 24 0M-6 18a6 6 0 0 1 12 0M18 18a18 18 0 0 1 36 0M24 18a12 12 0 0 1 24 0M30 18a6 6 0 0 1 12 0M54 18a18 18 0 0 1 36 0'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 72px 36px;
 }
 
 .haru-hanko-stamp {
   box-shadow:
     inset 0 0 0 1.5px currentColor,
-    0 2px 8px -2px rgba(197, 66, 45, 0.25);
+    0 2px 6px -2px rgba(179, 48, 34, 0.3);
 }
 
 .no-scrollbar {

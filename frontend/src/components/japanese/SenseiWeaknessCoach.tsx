@@ -70,11 +70,11 @@ export function SenseiWeaknessCoach() {
   if (!session?.accessToken) return null;
 
   return (
-    <Card className="border-[#d6e2d3] bg-gradient-to-br from-[#ffffff] via-[#fbfaf7] to-[#f4f7f1]">
-      <CardHeader className="border-b border-[#ece7da] pb-4">
+    <Card className="border-[#cbb78c] bg-gradient-to-br from-[#fdf9ee] via-[#faf4e4] to-[#f4e9cf]">
+      <CardHeader className="border-b border-[#dfd2b5] pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#e7efe5] text-[#26563e]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#a8c0a8] bg-[#e6efe5] text-[#2a543d]">
               <Brain className="h-5 w-5" />
             </div>
             <div>
@@ -86,7 +86,7 @@ export function SenseiWeaknessCoach() {
                   <Badge variant="primary">{summary.targetLevel}</Badge>
                 )}
               </div>
-              <p className="text-xs text-[#626b63]">
+              <p className="text-xs text-[#6b4f39]">
                 Tổng hợp từ thẻ SRS hay quên &amp; câu làm sai trong đề kiểm tra của bạn.
               </p>
             </div>

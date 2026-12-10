@@ -2,11 +2,11 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const variantStyles = {
-  default: "bg-[#f3f1ea] text-[#454d46]",
-  primary: "bg-[#e9f0e7] text-[#2b5d44] border border-[#cfe0cb]",
-  secondary: "bg-white text-[#2b5d44] border border-[#d6e2d3]",
-  success: "bg-[#e9f0e7] text-[#2b5d44] border border-[#cfe0cb]",
-  warning: "bg-[#f5efe0] text-[#9b7022] border border-[#e5d5b0]",
+  default: "border border-[#d8c8a2] bg-[#f3ead3] text-[#4e3826]",
+  primary: "border border-[#a8c0a8] bg-[#e6efe5] text-[#2a543d]",
+  secondary: "border border-[#cbb78c] bg-[#fdf9ee] text-[#2a543d]",
+  success: "border border-[#9bb99d] bg-[#e6efe5] text-[#2a543d]",
+  warning: "border border-[#d1b479] bg-[#f6ebd0] text-[#7e541c]",
 };
 
 export function Badge({
