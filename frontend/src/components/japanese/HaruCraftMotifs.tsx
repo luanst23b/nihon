@@ -3,8 +3,8 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Authentic carved Japanese Hanko / Rakkan seal stamp (朱肉 vermilion ink or kinpaku gold).
- * Pure decorative craft mark that adds stationery character without obstructing taps.
+ * Authentic carved Japanese Hanko / Rakkan seal stamp (vermilion / bamboo ink).
+ * Pure decorative craft mark harmonized with Bamboo Scholar aesthetic.
  */
 export function HankoSeal({
   kanji,
@@ -21,12 +21,12 @@ export function HankoSeal({
 }) {
   const toneCls =
     tone === "vermilion"
-      ? "border-[#c5422d] bg-[#c5422d]/[0.09] text-[#b93520]"
+      ? "border-[#b33022] bg-[#b33022]/[0.09] text-[#b33022]"
       : tone === "gold"
-        ? "border-[#b58939] bg-[#b58939]/[0.12] text-[#8c631a]"
+        ? "border-[#8c6534] bg-[#d4b776]/25 text-[#6b4f39]"
         : tone === "ivory"
-          ? "border-[#f3d8a3]/85 bg-[#f3d8a3]/12 text-[#fde6b7]"
-          : "border-[#26563e] bg-[#26563e]/[0.09] text-[#1e4a34]";
+          ? "border-[#b33022] bg-[#fdf7e7]/90 text-[#b33022]"
+          : "border-[#2a543d] bg-[#2a543d]/[0.1] text-[#2a543d]";
 
   const sizeCls =
     size === "sm"
@@ -38,7 +38,7 @@ export function HankoSeal({
   return (
     <span
       className={cn(
-        "inline-flex -rotate-2 items-center gap-1.5 rounded-[7px] border-2 font-extrabold tracking-wider select-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.45)]",
+        "inline-flex -rotate-2 items-center gap-1.5 rounded-[7px] border-2 font-extrabold tracking-wider select-none shadow-[inset_0_0_0_1px_rgba(255,250,234,0.5)]",
         toneCls,
         sizeCls,
         className,
@@ -55,14 +55,13 @@ export function HankoSeal({
 }
 
 /**
- * Lightweight pointer-events-none floating Sakura petal overlay for deep forest hero banners.
- * Pure CSS transform/opacity respecting prefers-reduced-motion.
+ * Lightweight pointer-events-none floating Sakura petal overlay.
  */
 export function SakuraDriftLayer({ className }: { className?: string }) {
   const petals = [
-    { left: "14%", top: "6%", delay: "0s", size: 15 },
-    { left: "42%", top: "2%", delay: "2.6s", size: 12 },
-    { left: "71%", top: "8%", delay: "4.8s", size: 14 },
+    { left: "14%", top: "6%", delay: "0s", size: 14 },
+    { left: "42%", top: "2%", delay: "2.6s", size: 11 },
+    { left: "71%", top: "8%", delay: "4.8s", size: 13 },
     { left: "86%", top: "14%", delay: "1.4s", size: 11 },
   ];
 
@@ -85,7 +84,7 @@ export function SakuraDriftLayer({ className }: { className?: string }) {
             height: p.size,
             animationDelay: p.delay,
           }}
-          className="animate-sakura-drift absolute text-[#f8c6d4]/70"
+          className="animate-sakura-drift absolute text-[#b33022]/18"
           fill="currentColor"
         >
           <path d="M12 2C9.5 6.5 5 9.5 5 14.5C5 18.2 8 21 12 21C16 21 19 18.2 19 14.5C19 9.5 14.5 6.5 12 2ZM12 6.5L13.5 10.5L12 12L10.5 10.5L12 6.5Z" />
@@ -96,7 +95,7 @@ export function SakuraDriftLayer({ className }: { className?: string }) {
 }
 
 /**
- * Japanese wooden Ema / stationery chapter divider with subtle brush-line + Kanji seal.
+ * Classical Bamboo & Sumi-ink section divider with carved numeral stamp.
  */
 export function EditorialSectionHeader({
   kanjiNum,
@@ -114,22 +113,22 @@ export function EditorialSectionHeader({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-end justify-between gap-3 border-b border-[#dfd8c7] pb-2.5",
+        "flex flex-wrap items-end justify-between gap-3 border-b border-[#cbb78c] pb-2.5",
         className,
       )}
     >
       <div className="flex items-center gap-3">
         {kanjiNum && (
-          <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border-2 border-[#c5422d]/70 bg-[#c5422d]/[0.08] px-2 text-xs font-extrabold tracking-widest text-[#b93520] shadow-2xs">
+          <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border-2 border-[#b33022] bg-[#b33022]/[0.08] px-2 text-xs font-extrabold tracking-widest text-[#b33022] shadow-2xs">
             {kanjiNum}
           </span>
         )}
         <div>
-          <h3 className="text-lg font-extrabold tracking-tight text-[#18211a] sm:text-xl">
+          <h3 className="text-lg font-extrabold tracking-tight text-[#1a0f08] sm:text-xl">
             {title}
           </h3>
           {subtitle && (
-            <p className="text-xs font-medium text-[#5c665d] sm:text-sm">
+            <p className="text-xs font-medium text-[#6b4f39] sm:text-sm">
               {subtitle}
             </p>
           )}
@@ -139,4 +138,3 @@ export function EditorialSectionHeader({
     </div>
   );
 }
-

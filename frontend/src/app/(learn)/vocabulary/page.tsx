@@ -35,9 +35,8 @@ import {
   stopJapaneseAudio,
   unlockAudioPlayback,
 } from "@/lib/japanese";
-import { HaruSticker } from "@/components/japanese/HaruStickers";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
-import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
 import { JapaneseInput } from "@/components/japanese/JapaneseInput";
 import { LessonDeck3DGrid } from "@/components/japanese/LessonSelector3D";
 import { PitchAccentBadge } from "@/components/japanese/PitchAccentBadge";
@@ -266,43 +265,14 @@ function VocabularyContent() {
 
   return (
     <div className="space-y-6">
-      {/* Kitsune Amber & Yuzu Gold Vocabulary Studio Hero */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#b45309]/40 bg-gradient-to-br from-[#632908] via-[#a3450b] to-[#d97706] p-5 text-white shadow-[0_22px_50px_rgba(120,53,15,0.3)] sm:p-7">
-        <div className="haru-seigaiha pointer-events-none absolute inset-0 opacity-60" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-14 -right-14 h-52 w-52 rounded-full bg-[#fde047]/22 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 left-10 h-44 w-44 rounded-full bg-[#fb923c]/20 blur-2xl"
-        />
-
-        <div className="relative z-10 grid items-center gap-5 lg:grid-cols-12">
-          <div className="flex items-start gap-3.5 lg:col-span-7">
-            <div className="hidden shrink-0 rounded-2xl border border-white/25 bg-white/12 p-1.5 backdrop-blur-xs sm:block">
-              <HaruSticker id="maneki" size="md" />
-            </div>
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <HankoSeal kanji="単" label="80 BÀI N5–N1" tone="ivory" size="sm" />
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-xs font-bold text-[#fef3c7]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#fde047]" />
-                  KHO TỪ VỰNG · {HARU_STATS.vocabularyFormatted} TỪ
-                </span>
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Từ vựng theo Bài, Flashcard 3D &amp; Trò chơi ghi nhớ
-              </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-[#fff2d6]">
-                {HARU_STATS.vocabularyFormatted} từ vựng chuẩn JLPT N5 → N1 (80 bài học &amp; 5.000 từ
-                kho mở rộng JLPT) kèm âm Hán Việt, ví dụ phát âm bản xứ, nối
-                thẳng sang Ngữ pháp và Luyện viết Kanji cùng bài.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-start gap-3 lg:col-span-5 lg:items-end">
+      {/* Bamboo Scholar Vocabulary Hero */}
+      <ScholarHeroScroll
+        sealKanji="単"
+        eyebrow={`KHO TỪ VỰNG · ${HARU_STATS.vocabularyFormatted} TỪ`}
+        title="Từ vựng theo Bài, Flashcard 3D & Trò chơi ghi nhớ"
+        description={`${HARU_STATS.vocabularyFormatted} từ vựng chuẩn JLPT N5 → N1 (80 bài học & 5.000 từ kho mở rộng JLPT) kèm âm Hán Việt, ví dụ phát âm bản xứ, nối thẳng sang Ngữ pháp và Luyện viết Kanji cùng bài.`}
+        rightPanel={
+          <div className="flex flex-col items-start gap-2.5 lg:items-end">
             <div className="grid w-full grid-cols-3 gap-2">
               {[
                 { val: HARU_STATS.vocabularyFormatted, label: "Từ vựng chuẩn" },
@@ -311,19 +281,19 @@ function VocabularyContent() {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border border-white/20 bg-white/10 px-3 py-2.5 text-center backdrop-blur-xs"
+                  className="bamboo-slat rounded-xl px-2.5 py-2 text-center"
                 >
-                  <div className="text-sm font-extrabold text-[#fef3c7] sm:text-base">
+                  <div className="text-sm font-extrabold text-[#1a0f08] sm:text-base">
                     {stat.val}
                   </div>
-                  <div className="text-[11px] font-medium text-white/80">
+                  <div className="text-[10.5px] font-semibold text-[#6b4f39]">
                     {stat.label}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="inline-flex flex-wrap rounded-2xl border border-white/25 bg-black/15 p-1 backdrop-blur-xs">
+            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1">
               {LEVELS.map((lvl) => (
                 <button
                   key={lvl}
@@ -341,10 +311,10 @@ function VocabularyContent() {
                     setEnrollNotice(null);
                   }}
                   className={cn(
-                    "rounded-xl px-3 py-1.5 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
+                    "rounded-lg px-2.5 py-1 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
                     level === lvl
-                      ? "bg-[#fffbeb] text-[#92400e] shadow-sm"
-                      : "text-[#fef3c7] hover:bg-white/10 hover:text-white",
+                      ? "bamboo-slat-active text-[#1a0f08]"
+                      : "text-[#6b4f39] hover:text-[#1a0f08]",
                   )}
                 >
                   {lvl === "ALL" ? "Tất cả" : lvl}
@@ -352,8 +322,8 @@ function VocabularyContent() {
               ))}
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* 3D Keycap Lesson Selector Grid (Theo bài 01–80 & Kho mở rộng JLPT) */}
       <LessonDeck3DGrid
@@ -368,8 +338,8 @@ function VocabularyContent() {
             className={cn(
               "inline-flex items-center gap-1.5 rounded-xl border border-b-[3px] px-3.5 py-1.5 text-xs font-extrabold transition-all active:translate-y-[1px] active:border-b-[2px] cursor-pointer",
               lessonOrder === "STANDALONE"
-                ? "border-[#047857] bg-gradient-to-b from-[#10b981] to-[#059669] text-white shadow-sm"
-                : "border-[#b7d9c4] bg-white text-[#1f6241] hover:border-[#10b981] hover:bg-[#eef7f1]",
+                ? "border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] to-[#2a543d] text-[#fff9eb] shadow-sm"
+                : "border-[#a8c0a8] bg-[#fdf9ee] text-[#2a543d] hover:border-[#2a543d] hover:bg-[#e6efe5]",
             )}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -393,22 +363,19 @@ function VocabularyContent() {
 
       {/* Active Standalone JLPT Context Bar */}
       {lessonOrder === "STANDALONE" && (
-        <div className="space-y-2.5 rounded-2xl border border-[#b7d9c4] bg-gradient-to-r from-[#eef7f1] via-[#f7fbf8] to-white px-4 py-3.5 sm:px-5">
+        <div className="space-y-2.5 rounded-2xl border-[1.5px] border-[#a8c0a8] bg-[#eef5ec] px-4 py-3.5 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                  variant="success"
-                  className="border-[#a7d7bc] bg-[#dcfce7] font-extrabold text-[#166534]"
-                >
+                <Badge variant="success" className="font-extrabold">
                   Kho mở rộng JLPT {level !== "ALL" ? `· ${level}` : "· N5–N1"}
                 </Badge>
-                <span className="text-xs font-bold text-[#1f6241]">
+                <span className="text-xs font-bold text-[#2a543d]">
                   {(meta?.total ?? 5000).toLocaleString("vi-VN")} từ vựng chuẩn
                   JLPT
                 </span>
               </div>
-              <div className="text-xs text-[#4a6253] sm:text-sm">
+              <div className="text-xs text-[#6b4f39] sm:text-sm">
                 Mở miễn phí toàn bộ từ mở rộng N5–N4 · Kho N3–N1 dành cho gói Haru
                 Pro. Dùng bộ lọc N5–N1 phía trên để chuyển cấp độ hoặc nạp vào
                 FSRS.
@@ -421,7 +388,7 @@ function VocabularyContent() {
                   size="sm"
                   onClick={() => enrollLevelMutation.mutate()}
                   disabled={enrollLevelMutation.isPending || isLessonLocked}
-                  className="rounded-xl bg-[#1f6241] text-white hover:bg-[#174b31]"
+                  className="rounded-xl"
                 >
                   {enrollLevelMutation.isPending ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -433,18 +400,18 @@ function VocabularyContent() {
               ) : (
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#b7d9c4] bg-white px-3 py-1.5 text-xs font-bold text-[#1f6241] transition hover:bg-[#eef7f1]"
+                  className="bamboo-slat inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[#2b1d14]"
                 >
-                  <Database className="h-3.5 w-3.5" />
+                  <Database className="h-3.5 w-3.5 text-[#2a543d]" />
                   Đăng nhập để nạp vào FSRS
                 </Link>
               )}
               <Link
                 href="/flashcard"
-                className="inline-flex items-center gap-1 rounded-xl border border-[#b7d9c4] bg-white px-3 py-1.5 text-xs font-bold text-[#1f6241] transition hover:bg-[#eef7f1]"
+                className="bamboo-slat inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-[#2b1d14]"
               >
                 Ôn tập FSRS
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5 text-[#b33022]" />
               </Link>
             </div>
           </div>
@@ -454,8 +421,8 @@ function VocabularyContent() {
               className={cn(
                 "flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold",
                 enrollNotice.type === "success"
-                  ? "bg-[#dcfce7] text-[#166534]"
-                  : "bg-[#fef2f2] text-[#991b1b]",
+                  ? "border border-[#a8c0a8] bg-[#e6efe5] text-[#2a543d]"
+                  : "border border-[#e2b3aa] bg-[#fae8e3] text-[#b33022]",
               )}
             >
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -467,19 +434,19 @@ function VocabularyContent() {
 
       {/* Active Lesson Context Bar + Sibling Links */}
       {activeLessonMeta && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#edd9b1] bg-gradient-to-r from-[#fef6e4] via-[#fffaf0] to-white px-4 py-3.5 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[#cbb78c] bg-[#f8f1de] px-4 py-3.5 sm:px-5">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="warning">
                 Bài {String(activeLessonMeta.order).padStart(2, "0")} ·{" "}
                 {activeLessonMeta.level}
               </Badge>
-              <span className="text-xs font-bold text-[#9a4a06]">
+              <span className="text-xs font-bold text-[#8c6534]">
                 {meta?.total ?? activeLessonMeta.vocabCount ?? items.length} từ
                 vựng
               </span>
             </div>
-            <div className="truncate text-sm font-extrabold text-[#18211a] sm:text-base">
+            <div className="truncate text-sm font-extrabold text-[#1a0f08] sm:text-base">
               {activeLessonMeta.title}
             </div>
           </div>

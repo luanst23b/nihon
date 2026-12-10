@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { HARU_STATS } from "@/lib/curriculum-meta";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { Tilt3DCard } from "@/components/japanese/Interactive3D";
 import { Badge } from "@/components/ui/badge";
@@ -263,59 +264,54 @@ export default function PricingPage() {
         </Link>
       </div>
 
-      {/* Signature Hero Banner */}
-      <div className="relative overflow-hidden rounded-[28px] border border-[#25553d]/30 bg-gradient-to-br from-[#173928] via-[#23523a] to-[#2e674a] px-6 py-8 text-white shadow-[0_22px_50px_-24px_rgba(23,57,40,0.65)] sm:px-10 sm:py-10">
-        <div className="haru-washi-dots pointer-events-none absolute inset-0 opacity-45" />
-        <div className="pointer-events-none absolute -top-24 -right-20 h-72 w-72 rounded-full bg-[#f0c774]/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-emerald-300/15 blur-3xl" />
-
-        <div className="relative z-10 grid items-center gap-6 lg:grid-cols-12">
-          <div className="space-y-3.5 lg:col-span-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-100 uppercase backdrop-blur-xs">
-              <Crown className="h-3.5 w-3.5 text-[#f4cf88]" />
-              Haru Pro · Đầu tư trọn lộ trình JLPT N5 → N1
-            </div>
-            <h1 className="text-2xl leading-[1.15] font-bold tracking-tight sm:text-4xl">
-              Học trọn vẹn 80 bài N5 → N1.
-              <br />
-              <span className="text-[#cde6d4]">
-                Thanh toán minh bạch, không phí ẩn.
-              </span>
-            </h1>
-            <p className="max-w-2xl text-xs leading-relaxed text-white/85 sm:text-sm">
-              Mở khóa toàn bộ lộ trình JLPT N5 → N1 ({HARU_STATS.lessons} bài),{" "}
-              {HARU_STATS.exercisesFormatted}+ bài tập giải thích chi tiết,{" "}
-              {HARU_STATS.tests} bộ đề thi và tính năng{" "}
-              <strong>Đối thoại trực tiếp với Haru Sensei AI</strong>. Chỉ trả
-              tiền 1 lần theo gói đã chọn — không tự động trừ tiền gia hạn.
-            </p>
-          </div>
-
-          <div className="space-y-2.5 rounded-2xl border border-white/15 bg-white/10 p-4 text-xs text-white/95 backdrop-blur-sm lg:col-span-4 sm:text-sm">
-            <div className="flex items-center gap-2.5 border-b border-white/15 pb-2.5">
+      {/* Bamboo Scholar Pro Hero Banner */}
+      <ScholarHeroScroll
+        sealKanji="王"
+        eyebrow="HARU PRO · ĐẦU TƯ TRỌN LỘ TRÌNH JLPT N5 → N1"
+        title={
+          <>
+            Học trọn vẹn {HARU_STATS.lessons} bài N5 → N1.
+            <br />
+            <span className="text-[#2a543d]">
+              Thanh toán minh bạch, không phí ẩn.
+            </span>
+          </>
+        }
+        description={
+          <>
+            Mở khóa toàn bộ lộ trình JLPT N5 → N1 ({HARU_STATS.lessons} bài),{" "}
+            {HARU_STATS.exercisesFormatted}+ bài tập giải thích chi tiết,{" "}
+            {HARU_STATS.tests} bộ đề thi và tính năng{" "}
+            <strong>Đối thoại trực tiếp với Haru Sensei AI</strong>. Chỉ trả
+            tiền 1 lần theo gói đã chọn — không tự động trừ tiền gia hạn.
+          </>
+        }
+        rightPanel={
+          <div className="bamboo-slat space-y-2 rounded-2xl p-4 text-xs text-[#2b1d14] sm:text-sm">
+            <div className="flex items-center gap-2.5 border-b border-[#c9b282] pb-2">
               <HaruSticker id="maneki" size="sm" />
-              <div className="text-xs font-bold text-[#f6deaa]">
+              <div className="text-xs font-extrabold text-[#b33022] uppercase">
                 Quyền lợi đặc quyền Haru Pro
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Check className="h-4 w-4 shrink-0 text-[#9ce0b5]" />
+            <div className="flex items-center gap-2 font-semibold">
+              <Check className="h-4 w-4 shrink-0 text-[#2a543d]" />
               {HARU_STATS.lessons} bài học N5 → N1 · {HARU_STATS.vocabularyFormatted}+ từ · {HARU_STATS.kanjiFormatted} KanjiVG
             </div>
-            <div className="flex items-center gap-2">
-              <Check className="h-4 w-4 shrink-0 text-[#9ce0b5]" />
+            <div className="flex items-center gap-2 font-semibold">
+              <Check className="h-4 w-4 shrink-0 text-[#2a543d]" />
               Đối thoại giọng nói 1–1 cùng Haru AI 3D
             </div>
-            <div className="flex items-center gap-2">
-              <Check className="h-4 w-4 shrink-0 text-[#9ce0b5]" />
+            <div className="flex items-center gap-2 font-semibold">
+              <Check className="h-4 w-4 shrink-0 text-[#2a543d]" />
               {HARU_STATS.tests} đề thi JLPT N5–N1 &amp; SRS không giới hạn
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {!proPaymentsEnabled && (
-        <div className="rounded-2xl border border-[#cfe0cb] bg-gradient-to-r from-[#eaf2e8] via-[#f7faf6] to-[#faf6eb] p-5 shadow-2xs">
+        <div className="rounded-2xl border-[1.5px] border-[#cbb78c] bg-gradient-to-r from-[#eef5ec] via-[#fdf9ee] to-[#f6ebd0] p-5 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#26563e] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase">

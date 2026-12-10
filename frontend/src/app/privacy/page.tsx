@@ -6,9 +6,9 @@ import {
   Database,
   Lock,
   Mic,
-  ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buildPublicMetadata, CONTACT_EMAIL } from "@/lib/site-config";
 
@@ -53,24 +53,12 @@ export default function PrivacyPage() {
       </div>
 
       {/* Privacy Header */}
-      <div className="relative overflow-hidden rounded-[26px] border border-[#25553d]/30 bg-gradient-to-br from-[#183a29] via-[#24533c] to-[#2e6649] p-6 text-white shadow-[0_18px_40px_-20px_rgba(24,58,41,0.5)] sm:p-8">
-        <div className="haru-washi-dots pointer-events-none absolute inset-0 opacity-40" />
-        <div className="relative space-y-2.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-100 uppercase">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#f4cf88]" />
-            Chính sách bảo mật · NĐ 13/2023/NĐ-CP
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Chính sách bảo mật &amp; Quyền riêng tư
-          </h1>
-          <p className="max-w-2xl text-xs leading-relaxed text-white/85 sm:text-sm">
-            Haru Japanese tôn trọng quyền riêng tư của người học. Văn bản này
-            giải thích rõ dữ liệu nào được thu thập, cách dữ liệu được xử lý
-            khi bạn học hoặc trò chuyện cùng Haru AI, cách dùng cookie và quyền
-            kiểm soát/xóa tài khoản của bạn.
-          </p>
-        </div>
-      </div>
+      <ScholarHeroScroll
+        sealKanji="秘"
+        eyebrow="CHÍNH SÁCH BẢO MẬT · NĐ 13/2023/NĐ-CP"
+        title="Chính sách bảo mật & Quyền riêng tư"
+        description="Haru Japanese tôn trọng quyền riêng tư của người học. Văn bản này giải thích rõ dữ liệu nào được thu thập, cách dữ liệu được xử lý khi bạn học hoặc trò chuyện cùng Haru AI, cách dùng cookie và quyền kiểm soát/xóa tài khoản của bạn."
+      />
 
       <Card>
         <CardHeader className="border-b border-[#efeae0] pb-3">

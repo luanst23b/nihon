@@ -12,13 +12,13 @@ export default function GlobalAppError({
 }) {
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center justify-center space-y-4 py-16 text-center">
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-800">
+      <div className="rounded-2xl border border-[#e2b3aa] bg-[#fae8e3] px-4 py-2 text-xs font-extrabold text-[#b33022]">
         Tạm thời gián đoạn kết nối
       </div>
-      <h1 className="text-xl font-bold text-[#1c241e]">
+      <h1 className="text-xl font-extrabold text-[#1a0f08]">
         Không thể tải nội dung lúc này
       </h1>
-      <p className="text-sm text-[#666e67]">
+      <p className="text-sm text-[#6b4f39]">
         Hệ thống vừa gặp sự cố tạm thời. Bạn hãy thử tải lại trang hoặc quay về
         trang chủ.
       </p>

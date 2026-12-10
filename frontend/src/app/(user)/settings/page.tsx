@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiPatch } from "@/lib/api-client";
 import { saveLocalAiMemory } from "@/lib/ai-memory";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -103,19 +104,21 @@ export default function SettingsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-2xl space-y-5 px-4 py-8 sm:px-6">
+      <ScholarHeroScroll
+        sealKanji="設"
+        eyebrow="HỒ SƠ CÁ NHÂN & BỘ NHỚ AI"
+        title="Cài đặt tài khoản"
+        description="Haru AI sẽ ghi nhớ các thông tin này để cá nhân hóa ví dụ tiếng Nhật và trò chuyện tự nhiên hơn với bạn."
+      />
       <Card>
         <CardHeader>
-          <CardTitle>Hồ sơ học viên & Bộ nhớ Haru AI</CardTitle>
-          <p className="text-xs text-[#626b63]">
-            Haru AI sẽ ghi nhớ các thông tin này để cá nhân hóa ví dụ tiếng Nhật
-            và trò chuyện tự nhiên hơn với bạn.
-          </p>
+          <CardTitle>Thông tin học viên &amp; Mục tiêu JLPT</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {saved && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-700">
-              Đã lưu thay đổi hồ sơ & đồng bộ với bộ nhớ Haru AI!
+            <div className="rounded-xl border border-[#a8c0a8] bg-[#e6efe5] p-3 text-xs font-semibold text-[#2a543d]">
+              Đã lưu thay đổi hồ sơ &amp; đồng bộ với bộ nhớ Haru AI!
             </div>
           )}
 

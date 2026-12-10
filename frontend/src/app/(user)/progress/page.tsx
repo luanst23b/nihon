@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api-client";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,26 +24,24 @@ export default function ProgressPage() {
   const summary = data?.data;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1917]">
-            Tiến độ chi tiết
-          </h1>
-          <p className="text-sm text-[#6b645c]">
-            Mục tiêu hiện tại: JLPT {summary?.jlptLevel || "N5"}
-          </p>
-        </div>
-        <Link href="/settings">
-          <Button variant="outline" size="sm">
-            Cài đặt hồ sơ
-          </Button>
-        </Link>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <ScholarHeroScroll
+        sealKanji="進"
+        eyebrow="BẢNG TỔNG KẾT HỌC TẬP"
+        title="Tiến độ chi tiết"
+        description={`Mục tiêu hiện tại: JLPT ${summary?.jlptLevel || "N5"}`}
+        actions={
+          <Link href="/settings">
+            <Button variant="outline" size="sm">
+              Cài đặt hồ sơ
+            </Button>
+          </Link>
+        }
+      />
 
       {isLoading ? (
         <Card>
-          <CardContent className="p-8 text-center text-sm text-[#6b645c]">
+          <CardContent className="p-8 text-center text-sm text-[#6b4f39]">
             Đang tải dữ liệu...
           </CardContent>
         </Card>
@@ -53,25 +52,25 @@ export default function ProgressPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-xl bg-[#fbfaf7] p-4">
-                <div className="text-xs text-[#666e67]">Bài học đã xong</div>
-                <div className="mt-1 text-xl font-bold">
+              <div className="bamboo-slat rounded-xl p-4">
+                <div className="text-xs font-bold text-[#6b4f39]">Bài học đã xong</div>
+                <div className="mt-1 text-xl font-extrabold text-[#1a0f08]">
                   {summary?.completedLessons ?? 0} /{" "}
                   {summary?.totalLessons ?? 80}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#fbfaf7] p-4">
-                <div className="text-xs text-[#666e67]">Từ vựng đang ôn SRS</div>
-                <div className="mt-1 text-xl font-bold">
+              <div className="bamboo-slat rounded-xl p-4">
+                <div className="text-xs font-bold text-[#6b4f39]">Từ vựng đang ôn SRS</div>
+                <div className="mt-1 text-xl font-extrabold text-[#1a0f08]">
                   {summary?.learnedVocab ?? 0} đã thuộc ·{" "}
                   {summary?.dueVocab ?? 0} đến hạn
                 </div>
               </div>
-              <div className="rounded-xl bg-[#fbfaf7] p-4">
-                <div className="text-xs text-[#666e67]">
+              <div className="bamboo-slat rounded-xl p-4">
+                <div className="text-xs font-bold text-[#6b4f39]">
                   Danh hiệu & Phần thưởng
                 </div>
-                <div className="mt-1 text-lg font-bold text-[#2b5d44]">
+                <div className="mt-1 text-lg font-extrabold text-[#2a543d]">
                   {summary?.rewards?.rankTitle || "Tân binh Sakura"} ·{" "}
                   {summary?.rewards?.xp ?? 0} XP ({summary?.rewards?.sakuraCoins ?? 0} 🌸)
                 </div>
@@ -79,8 +78,8 @@ export default function ProgressPage() {
             </div>
 
             {summary?.rewards && (
-              <div className="rounded-2xl border border-[#d6e2d3] bg-[#e9f0e7]/40 p-4">
-                <div className="mb-3 text-xs font-bold text-[#2b5d44] uppercase">
+              <div className="rounded-2xl border border-[#cbb78c] bg-[#f8f1dd] p-4">
+                <div className="mb-3 text-xs font-extrabold text-[#2a543d] uppercase">
                   Sticker Thành tựu đã mở ({summary.rewards.unlockedCount}/
                   {summary.rewards.totalBadges})
                 </div>

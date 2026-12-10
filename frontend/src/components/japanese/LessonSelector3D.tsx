@@ -32,91 +32,91 @@ interface PigmentStyle {
 const PIGMENT_MAP: Record<Selector3DPigment, PigmentStyle> = {
   amber: {
     shell:
-      "border-2 border-[#ebd5a7] bg-gradient-to-br from-[#fffdf7] via-[#fffaf0] to-[#fdf3dc] shadow-[0_14px_32px_-18px_rgba(180,83,9,0.28)]",
-    headerIcon: "text-[#d97706]",
+      "border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.22)]",
+    headerIcon: "text-[#8c6534]",
     allActive:
-      "border border-[#b45309] border-b-[3px] bg-gradient-to-b from-[#d97706] to-[#b45309] text-white shadow-sm",
+      "border border-[#754e24] border-b-[3px] bg-gradient-to-b from-[#6a4e32] to-[#46311d] text-[#fff9eb] shadow-sm",
     allIdle:
-      "border border-[#e6d1a4] border-b-[3px] bg-white text-[#92400e] hover:border-[#f59e0b] hover:bg-[#fffbeb]",
+      "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#6b4f39] hover:border-[#8c6534] hover:bg-[#f4ebd3]",
     tileIdle:
-      "border-[#ead7b0] border-b-[#d4b679] bg-gradient-to-b from-white to-[#fff9ec] hover:border-[#f59e0b] hover:border-b-[#d97706] hover:shadow-[0_12px_24px_-12px_rgba(217,119,6,0.38)]",
+      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#f6e8c3] via-[#ebd7a4] to-[#dec182] hover:border-[#8c6534] hover:border-b-[#6b4f39] hover:shadow-[0_10px_20px_-10px_rgba(43,29,20,0.3)]",
     tileActive:
-      "border-[#b45309] border-b-[#78350f] bg-gradient-to-br from-[#f59e0b] via-[#d97706] to-[#b45309] text-white shadow-[0_14px_26px_-10px_rgba(180,83,9,0.58)] ring-2 ring-[#fde68a]/70",
-    numIdle: "bg-[#fef3c7] text-[#92400e] border border-[#f6d98e]",
-    numActive: "bg-white/22 text-[#fef9c3] border border-white/30",
-    countIdle: "bg-[#fffbeb] text-[#b45309] border border-[#f3e1b6]",
-    countActive: "bg-black/20 text-[#fef3c7] border border-white/20",
+      "border-[#b33022] border-b-[#7b1f15] bg-gradient-to-br from-[#d89d4e] via-[#c78535] to-[#a86220] text-[#fffdf7] shadow-[0_12px_22px_-10px_rgba(179,48,34,0.45)] ring-2 ring-[#b33022]/35",
+    numIdle: "bg-[#fdf6e2] text-[#6b4f39] border border-[#c9b282]",
+    numActive: "bg-[#b33022] text-[#fff9eb] border border-[#f5d7a3]/60",
+    countIdle: "bg-[#fdf9ee]/85 text-[#6b4f39] border border-[#d6c297]",
+    countActive: "bg-black/20 text-[#fff3d6] border border-white/25",
     triggerBtn:
-      "border-[#e3cc9b] border-b-[#c9a969] bg-gradient-to-b from-white to-[#fff8e6] text-[#78350f] hover:border-[#f59e0b]",
-    popoverBorder: "border-[#ebd5a7] bg-[#fffdf7]",
-    titleTextIdle: "text-[#18211a]",
-    subTextIdle: "text-[#6e5f48]",
+      "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#8c6534]",
+    popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
+    titleTextIdle: "text-[#1a0f08]",
+    subTextIdle: "text-[#6b4f39]",
   },
   vermilion: {
     shell:
-      "border-2 border-[#f2c6c0] bg-gradient-to-br from-[#fffdfd] via-[#fff7f6] to-[#feece9] shadow-[0_14px_32px_-18px_rgba(185,28,28,0.28)]",
-    headerIcon: "text-[#dc2626]",
+      "border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.22)]",
+    headerIcon: "text-[#b33022]",
     allActive:
-      "border border-[#b91c1c] border-b-[3px] bg-gradient-to-b from-[#ef4444] to-[#b91c1c] text-white shadow-sm",
+      "border border-[#7b1f15] border-b-[3px] bg-gradient-to-b from-[#c93d2d] to-[#9c2519] text-[#fff9eb] shadow-sm",
     allIdle:
-      "border border-[#f1c4be] border-b-[3px] bg-white text-[#991b1b] hover:border-[#ef4444] hover:bg-[#fef2f2]",
+      "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#b33022] hover:border-[#b33022] hover:bg-[#fae8e3]",
     tileIdle:
-      "border-[#f0c7c1] border-b-[#dca097] bg-gradient-to-b from-white to-[#fff5f4] hover:border-[#ef4444] hover:border-b-[#b91c1c] hover:shadow-[0_12px_24px_-12px_rgba(220,38,38,0.38)]",
+      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#f6e8c3] via-[#ebd7a4] to-[#dec182] hover:border-[#b33022] hover:border-b-[#872116] hover:shadow-[0_10px_20px_-10px_rgba(179,48,34,0.3)]",
     tileActive:
-      "border-[#991b1b] border-b-[#7f1d1d] bg-gradient-to-br from-[#ef4444] via-[#dc2626] to-[#b91c1c] text-white shadow-[0_14px_26px_-10px_rgba(185,28,28,0.58)] ring-2 ring-[#fecaca]/70",
-    numIdle: "bg-[#fee2e2] text-[#991b1b] border border-[#fca5a5]",
-    numActive: "bg-white/22 text-[#fee2e2] border border-white/30",
-    countIdle: "bg-[#fff5f5] text-[#c93822] border border-[#f7cfc9]",
-    countActive: "bg-black/20 text-[#ffe4e6] border border-white/20",
+      "border-[#7b1f15] border-b-[#59150d] bg-gradient-to-br from-[#c93d2d] via-[#b33022] to-[#8f2116] text-[#fff9eb] shadow-[0_12px_22px_-10px_rgba(179,48,34,0.52)] ring-2 ring-[#f4cf88]/60",
+    numIdle: "bg-[#fae8e3] text-[#b33022] border border-[#e2b3aa]",
+    numActive: "bg-white/20 text-[#fff4db] border border-white/30",
+    countIdle: "bg-[#fdf9ee]/85 text-[#872116] border border-[#dec198]",
+    countActive: "bg-black/20 text-[#ffe6df] border border-white/20",
     triggerBtn:
-      "border-[#ecc1ba] border-b-[#d2988f] bg-gradient-to-b from-white to-[#fff3f1] text-[#7f1d1d] hover:border-[#ef4444]",
-    popoverBorder: "border-[#f2c6c0] bg-[#fffdfd]",
-    titleTextIdle: "text-[#18211a]",
-    subTextIdle: "text-[#6b5552]",
+      "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#b33022]",
+    popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
+    titleTextIdle: "text-[#1a0f08]",
+    subTextIdle: "text-[#6b4f39]",
   },
   indigo: {
     shell:
-      "border-2 border-[#c3d5f8] bg-gradient-to-br from-[#fdfeff] via-[#f6f9ff] to-[#ebf2ff] shadow-[0_14px_32px_-18px_rgba(29,78,216,0.28)]",
-    headerIcon: "text-[#2563eb]",
+      "border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.22)]",
+    headerIcon: "text-[#2a543d]",
     allActive:
-      "border border-[#1d4ed8] border-b-[3px] bg-gradient-to-b from-[#3b82f6] to-[#1d4ed8] text-white shadow-sm",
+      "border border-[#1d3a29] border-b-[3px] bg-gradient-to-b from-[#3d6e50] to-[#234833] text-[#fff9eb] shadow-sm",
     allIdle:
-      "border border-[#c3d5f8] border-b-[3px] bg-white text-[#1e40af] hover:border-[#3b82f6] hover:bg-[#eff6ff]",
+      "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#2a543d] hover:border-[#2a543d] hover:bg-[#e8efe5]",
     tileIdle:
-      "border-[#cad9f5] border-b-[#9fb9eb] bg-gradient-to-b from-white to-[#f5f8ff] hover:border-[#3b82f6] hover:border-b-[#1d4ed8] hover:shadow-[0_12px_24px_-12px_rgba(37,99,235,0.38)]",
+      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#f6e8c3] via-[#ebd7a4] to-[#dec182] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_10px_20px_-10px_rgba(42,84,61,0.3)]",
     tileActive:
-      "border-[#1e40af] border-b-[#1e3a8a] bg-gradient-to-br from-[#3b82f6] via-[#2563eb] to-[#1d4ed8] text-white shadow-[0_14px_26px_-10px_rgba(29,78,216,0.58)] ring-2 ring-[#bfdbfe]/70",
-    numIdle: "bg-[#dbeafe] text-[#1e40af] border border-[#93c5fd]",
-    numActive: "bg-white/22 text-[#eff6ff] border border-white/30",
-    countIdle: "bg-[#eff6ff] text-[#2563eb] border border-[#c7dcfa]",
-    countActive: "bg-black/20 text-[#dbeafe] border border-white/20",
+      "border-[#1b3a29] border-b-[#12281c] bg-gradient-to-br from-[#3d6e50] via-[#2a543d] to-[#1d3e2b] text-[#fff9eb] shadow-[0_12px_22px_-10px_rgba(42,84,61,0.52)] ring-2 ring-[#b7d3bc]/70",
+    numIdle: "bg-[#e6efe5] text-[#2a543d] border border-[#a8c0a8]",
+    numActive: "bg-white/20 text-[#fff9eb] border border-white/30",
+    countIdle: "bg-[#fdf9ee]/85 text-[#2a543d] border border-[#c9d6be]",
+    countActive: "bg-black/20 text-[#e6efe5] border border-white/20",
     triggerBtn:
-      "border-[#bdd0f5] border-b-[#92b0ea] bg-gradient-to-b from-white to-[#f0f5ff] text-[#1e3a8a] hover:border-[#3b82f6]",
-    popoverBorder: "border-[#c3d5f8] bg-[#fdfeff]",
-    titleTextIdle: "text-[#18211a]",
-    subTextIdle: "text-[#52607a]",
+      "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#2a543d]",
+    popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
+    titleTextIdle: "text-[#1a0f08]",
+    subTextIdle: "text-[#6b4f39]",
   },
   teal: {
     shell:
-      "border-2 border-[#bce3dc] bg-gradient-to-br from-[#fcfffe] via-[#f2fbf9] to-[#e6f7f4] shadow-[0_14px_32px_-18px_rgba(15,118,110,0.28)]",
-    headerIcon: "text-[#0d9488]",
+      "border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.22)]",
+    headerIcon: "text-[#2a543d]",
     allActive:
-      "border border-[#0f766e] border-b-[3px] bg-gradient-to-b from-[#14b8a6] to-[#0f766e] text-white shadow-sm",
+      "border border-[#1d3a29] border-b-[3px] bg-gradient-to-b from-[#3d6e50] to-[#234833] text-[#fff9eb] shadow-sm",
     allIdle:
-      "border border-[#bce3dc] border-b-[3px] bg-white text-[#0f5952] hover:border-[#14b8a6] hover:bg-[#f0fdfa]",
+      "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#2a543d] hover:border-[#2a543d] hover:bg-[#e8efe5]",
     tileIdle:
-      "border-[#bfe3dc] border-b-[#8cc9be] bg-gradient-to-b from-white to-[#f2fbf9] hover:border-[#14b8a6] hover:border-b-[#0f766e] hover:shadow-[0_12px_24px_-12px_rgba(13,148,136,0.38)]",
+      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#f6e8c3] via-[#ebd7a4] to-[#dec182] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_10px_20px_-10px_rgba(42,84,61,0.3)]",
     tileActive:
-      "border-[#0f766e] border-b-[#115e59] bg-gradient-to-br from-[#14b8a6] via-[#0d9488] to-[#0f766e] text-white shadow-[0_14px_26px_-10px_rgba(15,118,110,0.58)] ring-2 ring-[#99f6e4]/70",
-    numIdle: "bg-[#ccfbf1] text-[#0f5952] border border-[#5eead4]",
-    numActive: "bg-white/22 text-[#f0fdfa] border border-white/30",
-    countIdle: "bg-[#f0fdfa] text-[#0f766e] border border-[#bce7df]",
-    countActive: "bg-black/20 text-[#ccfbf1] border border-white/20",
+      "border-[#1b3a29] border-b-[#12281c] bg-gradient-to-br from-[#3d6e50] via-[#2a543d] to-[#1d3e2b] text-[#fff9eb] shadow-[0_12px_22px_-10px_rgba(42,84,61,0.52)] ring-2 ring-[#b7d3bc]/70",
+    numIdle: "bg-[#e6efe5] text-[#2a543d] border border-[#a8c0a8]",
+    numActive: "bg-white/20 text-[#fff9eb] border border-white/30",
+    countIdle: "bg-[#fdf9ee]/85 text-[#2a543d] border border-[#c9d6be]",
+    countActive: "bg-black/20 text-[#e6efe5] border border-white/20",
     triggerBtn:
-      "border-[#aadad1] border-b-[#76beb1] bg-gradient-to-b from-white to-[#edf9f7] text-[#115e59] hover:border-[#0d9488]",
-    popoverBorder: "border-[#bce3dc] bg-[#fcfffe]",
-    titleTextIdle: "text-[#18211a]",
-    subTextIdle: "text-[#426662]",
+      "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#2a543d]",
+    popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
+    titleTextIdle: "text-[#1a0f08]",
+    subTextIdle: "text-[#6b4f39]",
   },
 };
 
@@ -319,7 +319,7 @@ export function LessonDropdown3D({
         disabled={!prevOrder}
         onClick={() => prevOrder && onSelectOrder(prevOrder)}
         aria-label="Bài trước"
-        className="flex h-9 w-8 items-center justify-center rounded-xl border border-[#cde6e1] border-b-[3px] bg-white text-[#0f5952] transition hover:bg-[#f0fdfa] active:translate-y-[1px] disabled:opacity-40 cursor-pointer"
+        className="flex h-9 w-8 items-center justify-center rounded-xl border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#2b1d14] transition hover:bg-[#f4ebd3] active:translate-y-[1px] disabled:opacity-40 cursor-pointer"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
@@ -349,7 +349,7 @@ export function LessonDropdown3D({
         disabled={!nextOrder}
         onClick={() => nextOrder && onSelectOrder(nextOrder)}
         aria-label="Bài tiếp theo"
-        className="flex h-9 w-8 items-center justify-center rounded-xl border border-[#cde6e1] border-b-[3px] bg-white text-[#0f5952] transition hover:bg-[#f0fdfa] active:translate-y-[1px] disabled:opacity-40 cursor-pointer"
+        className="flex h-9 w-8 items-center justify-center rounded-xl border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#2b1d14] transition hover:bg-[#f4ebd3] active:translate-y-[1px] disabled:opacity-40 cursor-pointer"
       >
         <ChevronRight className="h-4 w-4" />
       </button>
@@ -357,16 +357,16 @@ export function LessonDropdown3D({
       {open && (
         <div
           className={cn(
-            "haru-genkou-grid absolute top-full right-0 z-50 mt-2 w-[310px] rounded-3xl border-2 p-3.5 shadow-[0_24px_54px_-16px_rgba(10,54,60,0.38)] backdrop-blur-xl sm:w-[390px]",
+            "haru-genkou-grid absolute top-full right-0 z-50 mt-2 w-[310px] rounded-3xl border-2 p-3.5 shadow-[0_24px_54px_-16px_rgba(43,29,20,0.34)] backdrop-blur-xl sm:w-[390px]",
             p.popoverBorder,
           )}
         >
-          <div className="mb-2.5 flex items-center justify-between border-b border-[#d9ece8] pb-2">
-            <span className="text-xs font-extrabold text-[#0f5952]">
+          <div className="mb-2.5 flex items-center justify-between border-b border-[#dfd2b5] pb-2">
+            <span className="text-xs font-extrabold text-[#1a0f08]">
               Chọn nhanh bài {levelLabel} ({orders.length} bài)
             </span>
-            <span className="rounded-md bg-[#e6f7f4] px-2 py-0.5 text-[10px] font-extrabold text-[#0f766e]">
-              3D Deck
+            <span className="rounded-md border border-[#cbb78c] bg-[#f4ebd3] px-2 py-0.5 text-[10px] font-extrabold text-[#6b4f39]">
+              Trúc Giản 3D
             </span>
           </div>
           <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">

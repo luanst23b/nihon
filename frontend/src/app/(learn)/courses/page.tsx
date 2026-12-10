@@ -20,12 +20,9 @@ import {
   X,
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { KanaFlip3DTile } from "@/components/japanese/Interactive3D";
-import {
-  HankoSeal,
-  SakuraDriftLayer,
-} from "@/components/japanese/HaruCraftMotifs";
 import type { StickerId } from "@/components/japanese/HaruStickers";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { speakJapanese } from "@/lib/japanese";
@@ -61,16 +58,16 @@ const LEVEL_STYLES: Record<
     badgeVariant: "primary",
     sticker: "sakura",
     bannerClass:
-      "border-[#cfe0cb] bg-gradient-to-r from-[#eef5ec] via-[#f8faf6] to-[#e9f0e7]",
-    ctaClass: "bg-[#2b5d44]",
-    spineClass: "bg-[#cfe0cb]",
-    nodeClass: "bg-[#2b5d44]",
+      "border-[#a8c0a8] bg-gradient-to-r from-[#e6efe5] via-[#fdf9ee] to-[#f4ebd3]",
+    ctaClass: "bg-[#2a543d]",
+    spineClass: "bg-[#a8c0a8]",
+    nodeClass: "bg-[#2a543d]",
     chipClass:
-      "border-[#d4e2d0] bg-[#f4f9f2] text-[#2b5d44] hover:bg-[#e4f0e0]",
-    chapterPillClass: "bg-[#e9f0e7] text-[#2b5d44]",
-    lessonNumberClass: "bg-[#2b5d44]",
+      "border-[#a8c0a8] bg-[#eef5ec] text-[#2a543d] hover:bg-[#dfece0]",
+    chapterPillClass: "bg-[#e6efe5] text-[#2a543d]",
+    lessonNumberClass: "bg-[#2a543d]",
     card3dClass:
-      "border-[#cfe0cb] border-b-[#8eb58a] bg-gradient-to-b from-white via-[#fcfefb] to-[#eef6ec] hover:border-[#26563e] hover:border-b-[#1b4430] hover:shadow-[0_18px_32px_-14px_rgba(38,86,62,0.34)]",
+      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#fdf9ee] via-[#f9f1db] to-[#efe1bf] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_14px_26px_-12px_rgba(42,84,61,0.3)]",
     examQuestions: 50,
   },
   N4: {
@@ -79,73 +76,73 @@ const LEVEL_STYLES: Record<
     badgeVariant: "warning",
     sticker: "fuji",
     bannerClass:
-      "border-[#e2d4b4] bg-gradient-to-r from-[#faf5e8] via-[#fdfbf6] to-[#f4efe2]",
-    ctaClass: "bg-[#9b7022]",
-    spineClass: "bg-[#e5d5b0]",
-    nodeClass: "bg-[#b58939]",
+      "border-[#d1b479] bg-gradient-to-r from-[#f6ebd0] via-[#fdf9ee] to-[#f2e4c2]",
+    ctaClass: "bg-[#8c6534]",
+    spineClass: "bg-[#d1b479]",
+    nodeClass: "bg-[#8c6534]",
     chipClass:
-      "border-[#e5d9bc] bg-[#faf5e8] text-[#8a631b] hover:bg-[#f2e8ce]",
-    chapterPillClass: "bg-[#f5efe0] text-[#8a631b]",
-    lessonNumberClass: "bg-[#9b7022]",
+      "border-[#d1b479] bg-[#f8efd7] text-[#6b4f39] hover:bg-[#efe0bb]",
+    chapterPillClass: "bg-[#f6ebd0] text-[#7e541c]",
+    lessonNumberClass: "bg-[#8c6534]",
     card3dClass:
-      "border-[#e7d4a8] border-b-[#c7a562] bg-gradient-to-b from-white via-[#fffdf8] to-[#fbf3df] hover:border-[#d97706] hover:border-b-[#92400e] hover:shadow-[0_18px_32px_-14px_rgba(180,83,9,0.34)]",
+      "border-[#cbb78c] border-b-[#9d773e] bg-gradient-to-b from-[#fdf9ee] via-[#f9efda] to-[#eedbb4] hover:border-[#8c6534] hover:border-b-[#5d3d1b] hover:shadow-[0_14px_26px_-12px_rgba(140,101,52,0.32)]",
     examQuestions: 50,
   },
   N3: {
     shortLabel: "Trung cấp N3",
     badgeLabel: "TRUNG CẤP · JLPT N3",
     badgeVariant: "primary",
-    badgeClass: "bg-[#e6f1ee] text-[#1f5c52] border-[#b7dad0]",
+    badgeClass: "bg-[#e5f0ec] text-[#225243] border-[#a8c7bc]",
     sticker: "matcha",
     bannerClass:
-      "border-[#bfd8d0] bg-gradient-to-r from-[#ebf5f2] via-[#f8fbfa] to-[#e3efeb]",
-    ctaClass: "bg-[#1f5c52]",
-    spineClass: "bg-[#bfd8d0]",
-    nodeClass: "bg-[#1f5c52]",
+      "border-[#a8c7bc] bg-gradient-to-r from-[#eaf4f0] via-[#fdf9ee] to-[#efe3c6]",
+    ctaClass: "bg-[#225243]",
+    spineClass: "bg-[#a8c7bc]",
+    nodeClass: "bg-[#225243]",
     chipClass:
-      "border-[#c4ded6] bg-[#eef7f4] text-[#1f5c52] hover:bg-[#deeee8]",
-    chapterPillClass: "bg-[#e6f1ee] text-[#1f5c52]",
-    lessonNumberClass: "bg-[#1f5c52]",
+      "border-[#a8c7bc] bg-[#edf6f2] text-[#225243] hover:bg-[#dceee6]",
+    chapterPillClass: "bg-[#e5f0ec] text-[#225243]",
+    lessonNumberClass: "bg-[#225243]",
     card3dClass:
-      "border-[#bce0d6] border-b-[#6eb5a5] bg-gradient-to-b from-white via-[#f9fdfc] to-[#e9f6f2] hover:border-[#0d9488] hover:border-b-[#0f766e] hover:shadow-[0_18px_32px_-14px_rgba(13,148,136,0.34)]",
+      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#fdf9ee] via-[#f6f3e4] to-[#e9e8d4] hover:border-[#225243] hover:border-b-[#173a2f] hover:shadow-[0_14px_26px_-12px_rgba(34,82,67,0.3)]",
     examQuestions: 40,
   },
   N2: {
     shortLabel: "Trung cao cấp N2",
     badgeLabel: "TRUNG CAO CẤP · JLPT N2",
     badgeVariant: "primary",
-    badgeClass: "bg-[#e8edf6] text-[#2e4870] border-[#c4d0e6]",
+    badgeClass: "bg-[#efe3c6] text-[#2b1d14] border-[#b99b63]",
     sticker: "torii",
     bannerClass:
-      "border-[#c9d3e4] bg-gradient-to-r from-[#eef2f8] via-[#fafbfd] to-[#e7ecf5]",
-    ctaClass: "bg-[#2e4870]",
-    spineClass: "bg-[#c9d3e4]",
-    nodeClass: "bg-[#2e4870]",
+      "border-[#b99b63] bg-gradient-to-r from-[#f4e8cd] via-[#fdf9ee] to-[#ead9b4]",
+    ctaClass: "bg-[#513a23]",
+    spineClass: "bg-[#b99b63]",
+    nodeClass: "bg-[#513a23]",
     chipClass:
-      "border-[#cbd5e6] bg-[#f1f4fa] text-[#2e4870] hover:bg-[#e4eaf4]",
-    chapterPillClass: "bg-[#e8edf6] text-[#2e4870]",
-    lessonNumberClass: "bg-[#2e4870]",
+      "border-[#cbb78c] bg-[#f7eed7] text-[#2b1d14] hover:bg-[#ecdcba]",
+    chapterPillClass: "bg-[#efe3c6] text-[#2b1d14]",
+    lessonNumberClass: "bg-[#513a23]",
     card3dClass:
-      "border-[#c6d4ec] border-b-[#7f9ad0] bg-gradient-to-b from-white via-[#f9fbff] to-[#ebf0fa] hover:border-[#2563eb] hover:border-b-[#1d4ed8] hover:shadow-[0_18px_32px_-14px_rgba(37,99,235,0.34)]",
+      "border-[#cbb78c] border-b-[#8c6534] bg-gradient-to-b from-[#fdf9ee] via-[#f7eed9] to-[#ebd9b1] hover:border-[#513a23] hover:border-b-[#2b1d14] hover:shadow-[0_14px_26px_-12px_rgba(43,29,20,0.32)]",
     examQuestions: 40,
   },
   N1: {
     shortLabel: "Cao cấp N1",
     badgeLabel: "CAO CẤP · JLPT N1",
     badgeVariant: "warning",
-    badgeClass: "bg-[#f6eaec] text-[#7c2939] border-[#e2c2c8]",
+    badgeClass: "bg-[#fae8e3] text-[#b33022] border-[#e2b3aa]",
     sticker: "daruma",
     bannerClass:
-      "border-[#e2c6cb] bg-gradient-to-r from-[#faf0f2] via-[#fdfafb] to-[#f4e7ea]",
-    ctaClass: "bg-[#7c2939]",
-    spineClass: "bg-[#e2c6cb]",
-    nodeClass: "bg-[#7c2939]",
+      "border-[#e2b3aa] bg-gradient-to-r from-[#fbeee9] via-[#fdf9ee] to-[#f4e4d0]",
+    ctaClass: "bg-[#b33022]",
+    spineClass: "bg-[#e2b3aa]",
+    nodeClass: "bg-[#b33022]",
     chipClass:
-      "border-[#e3c8cd] bg-[#fbf1f3] text-[#7c2939] hover:bg-[#f4e4e7]",
-    chapterPillClass: "bg-[#f6eaec] text-[#7c2939]",
-    lessonNumberClass: "bg-[#7c2939]",
+      "border-[#e2b3aa] bg-[#fcf2ef] text-[#b33022] hover:bg-[#f6dfd9]",
+    chapterPillClass: "bg-[#fae8e3] text-[#b33022]",
+    lessonNumberClass: "bg-[#b33022]",
     card3dClass:
-      "border-[#e6c5cb] border-b-[#be7a88] bg-gradient-to-b from-white via-[#fffafa] to-[#faedf0] hover:border-[#be185d] hover:border-b-[#881337] hover:shadow-[0_18px_32px_-14px_rgba(190,24,93,0.34)]",
+      "border-[#d9b89c] border-b-[#9c4c3e] bg-gradient-to-b from-[#fdf9ee] via-[#fbf1e8] to-[#f2dfd4] hover:border-[#b33022] hover:border-b-[#7b1f15] hover:shadow-[0_14px_26px_-12px_rgba(179,48,34,0.32)]",
     examQuestions: 40,
   },
 };
@@ -426,126 +423,99 @@ function CoursesContent() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      {/* Scenic Sakura Plum & Rose Roadmap Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#8f1f47]/40 bg-gradient-to-br from-[#56132b] via-[#8b1e44] to-[#be2d59] p-5 text-white shadow-[0_22px_50px_rgba(91,20,45,0.34)] sm:p-8">
-        <div className="haru-seigaiha pointer-events-none absolute inset-0 opacity-65" />
-        <SakuraDriftLayer />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none -top-16 -right-16 absolute h-56 w-56 rounded-full bg-[#fda4af]/25 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none -bottom-16 -left-10 absolute h-48 w-48 rounded-full bg-[#fde68a]/18 blur-2xl"
-        />
-
-        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <HankoSeal kanji="道" label="80 BÀI N5–N1" tone="ivory" size="sm" />
-              {session?.user && (
-                <div className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-100">
-                  <Flame className="h-3.5 w-3.5 text-amber-300" />
-                  Chuỗi {streakDays} ngày
+      {/* Unrolled Bamboo Scholar Roadmap Hero Banner */}
+      <ScholarHeroScroll
+        sealKanji="道"
+        eyebrow="80 BÀI N5 → N1 · 14 CHẶNG"
+        badges={
+          session?.user ? (
+            <span className="bamboo-slat inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-[#2b1d14]">
+              <Flame className="h-3.5 w-3.5 text-[#b33022]" />
+              Chuỗi {streakDays} ngày
+            </span>
+          ) : undefined
+        }
+        title="Lộ trình chinh phục tiếng Nhật N5 → N1"
+        description="Bám sát từng bước từ Nhập môn bảng chữ cái → Sơ cấp (N5–N4 · Bài 01–50) → Trung & Cao cấp (N3–N1 · Bài 51–80) với 14 chặng ôn tập 復習 và 95 bài kiểm tra."
+        actions={
+          <>
+            {session?.user && (
+              <div className="w-full space-y-1 rounded-xl border border-[#cbb78c] bg-[#fdf9ee] px-3 py-2 sm:w-auto sm:min-w-[200px]">
+                <div className="flex items-center justify-between text-[11px] font-bold">
+                  <span className="text-[#6b4f39]">Tiến độ toàn khóa</span>
+                  <span className="font-extrabold text-[#1a0f08]">
+                    {completedCount}/{totalLessonsCount} ({overallPct}%)
+                  </span>
                 </div>
-              )}
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="hidden shrink-0 rounded-2xl border border-white/25 bg-white/12 p-1.5 backdrop-blur-xs sm:block">
-                <HaruSticker id="sakura" size="md" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                  Lộ trình chinh phục tiếng Nhật N5 → N1
-                </h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#ffe6ed]">
-                  Bám sát từng bước từ Nhập môn bảng chữ cái → Sơ cấp (N5–N4 · Bài 01–50) → Trung &amp; Cao cấp (N3–N1 · Bài 51–80) với 14 chặng ôn tập 復習 và 89 bài kiểm tra.
-                </p>
-              </div>
-            </div>
-
-            {/* Live Progress Track & Quick CTA */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              {session?.user && (
-                <div className="w-full space-y-1.5 rounded-2xl border border-white/20 bg-white/12 px-3.5 py-2.5 backdrop-blur-xs sm:w-auto sm:min-w-[210px] sm:flex-1 sm:max-w-xs">
-                  <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="text-[#ffd9e4]">Tiến độ toàn khóa</span>
-                    <span className="font-bold text-white">
-                      {completedCount}/{totalLessonsCount} bài ({overallPct}%)
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-white/20">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#fde68a] to-[#fda4af] transition-all duration-500"
-                      style={{ width: `${Math.max(4, overallPct)}%` }}
-                    />
-                  </div>
+                <div className="h-2 w-full overflow-hidden rounded-full border border-[#cbb78c] bg-[#efe3c6]">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#3d6e50] to-[#2a543d] transition-all duration-500"
+                    style={{ width: `${Math.max(4, overallPct)}%` }}
+                  />
                 </div>
-              )}
-
-              <Link
-                href={
-                  firstLesson
-                    ? `/lessons/${firstLesson.slug}`
-                    : "/lessons/n5-bai-01"
-                }
-                className="inline-flex items-center gap-2 rounded-2xl bg-[#fff7ed] px-5 py-2.5 text-sm font-extrabold text-[#7f1d3a] shadow-md transition hover:-translate-y-0.5 hover:bg-white"
-              >
-                Vào học ngay <ArrowRight className="h-4 w-4 text-[#be185d]" />
-              </Link>
-              <Link
-                href="/flashcard"
-                className="inline-flex items-center gap-1.5 rounded-2xl border border-white/30 bg-white/12 px-4 py-2.5 text-sm font-bold text-white backdrop-blur-xs transition hover:bg-white/20"
-              >
-                <Headphones className="h-4 w-4 text-[#fde6b7]" />
-                Luyện nghe
-              </Link>
-            </div>
-          </div>
-
-          {/* Stats Summary Tile */}
-          <div className="grid grid-cols-3 gap-2.5 lg:w-64 lg:shrink-0 lg:grid-cols-1">
+              </div>
+            )}
+            <Link
+              href={
+                firstLesson
+                  ? `/lessons/${firstLesson.slug}`
+                  : "/lessons/n5-bai-01"
+              }
+              className="inline-flex items-center gap-2 rounded-xl border border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] via-[#2a543d] to-[#1d3e2b] px-4 py-2.5 text-xs font-extrabold text-[#fff9eb] shadow-xs transition hover:-translate-y-0.5 sm:text-sm"
+            >
+              Vào học ngay <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/flashcard"
+              className="bamboo-slat inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold text-[#2b1d14] transition hover:-translate-y-0.5 sm:text-sm"
+            >
+              <Headphones className="h-4 w-4 text-[#b33022]" />
+              Luyện nghe
+            </Link>
+          </>
+        }
+        rightPanel={
+          <div className="grid grid-cols-3 gap-2 lg:grid-cols-1">
             {[
               { label: "Bài học N5 → N1", value: "80 bài", sub: "50 N5–N4 + 30 N3–N1" },
               { label: "Chặng & Mốc ôn tập", value: "14 chặng", sub: "復習 A → N" },
-              { label: "Từ vựng & Ngữ pháp", value: "2.190+", sub: "400 mẫu · 1.116 Kanji" },
+              { label: "Từ vựng & Ngữ pháp", value: "7.460+", sub: "755 mẫu · 2.161 Kanji" },
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5 backdrop-blur-xs"
+                className="bamboo-slat rounded-xl px-3 py-2"
               >
-                <div className="text-[10px] font-medium text-emerald-100/80">
+                <div className="text-[10px] font-bold text-[#6b4f39]">
                   {stat.label}
                 </div>
                 <div className="mt-0.5 flex items-baseline justify-between gap-1">
-                  <span className="text-sm font-bold text-white sm:text-base">
+                  <span className="text-sm font-extrabold text-[#1a0f08] sm:text-base">
                     {stat.value}
                   </span>
-                  <span className="hidden text-[10px] text-emerald-200 sm:inline">
+                  <span className="hidden text-[10px] font-semibold text-[#8c6534] lg:inline">
                     {stat.sub}
                   </span>
                 </div>
               </div>
             ))}
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Filter Bar: Level Tabs + Quick Lesson Search + Jump Chips */}
-      <div className="space-y-3 rounded-2xl border border-[#e6e4db] bg-white p-3.5 shadow-2xs sm:p-4">
+      <div className="space-y-3 rounded-2xl border-[1.5px] border-[#cbb78c] bg-[#fdf9ee] p-3.5 shadow-2xs sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="no-scrollbar flex w-full overflow-x-auto rounded-xl border border-[#e6e4db] bg-[#f4f1ea] p-1 sm:inline-flex sm:w-auto">
+          <div className="no-scrollbar flex w-full overflow-x-auto rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1 sm:inline-flex sm:w-auto">
             {LEVELS.map((lvl) => (
               <button
                 key={lvl}
                 type="button"
                 onClick={() => setLevel(lvl)}
                 className={cn(
-                  "flex-1 rounded-lg px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition sm:flex-none cursor-pointer",
+                  "flex-1 rounded-lg px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap transition sm:flex-none cursor-pointer",
                   level === lvl
-                    ? "bg-white text-[#2b5d44] shadow-xs"
-                    : "text-[#666e67] hover:text-[#1c241e]",
+                    ? "bamboo-slat-active text-[#1a0f08]"
+                    : "text-[#6b4f39] hover:text-[#1a0f08]",
                 )}
               >
                 {lvl === "ALL" ? "Trọn bộ 80 bài" : LEVEL_STYLES[lvl].shortLabel}
@@ -554,20 +524,20 @@ function CoursesContent() {
           </div>
 
           <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8c938c]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8c6534]" />
             <input
               type="text"
               value={lessonSearch}
               onChange={(e) => setLessonSearch(e.target.value)}
               placeholder="Tìm nhanh bài, ngữ pháp (vd: thể て, bài 14)..."
-              className="h-10 w-full rounded-xl border border-[#e6e4db] bg-[#fbfaf7] pr-8 pl-9 text-base text-[#1c241e] placeholder:text-xs placeholder:text-[#8c938c] focus:border-[#2b5d44] focus:bg-white focus:outline-none sm:text-sm sm:placeholder:text-sm"
+              className="h-10 w-full rounded-xl border border-[#cbb78c] bg-[#fffdf7] pr-8 pl-9 text-base text-[#2b1d14] placeholder:text-xs placeholder:text-[#8d745a] focus:border-[#2a543d] focus:outline-none sm:text-sm sm:placeholder:text-sm"
             />
             {lessonSearch && (
               <button
                 type="button"
                 onClick={() => setLessonSearch("")}
                 aria-label="Xóa tìm kiếm"
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#7a827b] hover:bg-[#efede6] cursor-pointer"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#6b4f39] hover:bg-[#efe3c6] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

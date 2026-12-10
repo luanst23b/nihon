@@ -47,9 +47,8 @@ import {
   saveSrsCardsSnapshot,
 } from "@/lib/offline-sync";
 import { useFlashcardStore } from "@/stores/flashcard-store";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { AiListeningStudio } from "@/components/japanese/AiListeningStudio";
-import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
-import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { LessonAudioStudio } from "@/components/japanese/LessonAudioStudio";
 import { LessonDropdown3D } from "@/components/japanese/LessonSelector3D";
 import { PitchAccentBadge } from "@/components/japanese/PitchAccentBadge";
@@ -448,42 +447,14 @@ export default function ListeningAndSrsPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      {/* Asagi Peacock Teal Acoustic & SRS Studio Hero */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#0f766e]/40 bg-gradient-to-br from-[#0a363c] via-[#0e5a61] to-[#0f7e82] p-5 text-white shadow-[0_22px_50px_rgba(10,54,60,0.34)] sm:p-7">
-        <div className="haru-seigaiha pointer-events-none absolute inset-0 opacity-65" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-14 -right-14 h-52 w-52 rounded-full bg-[#5eead4]/20 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 left-10 h-44 w-44 rounded-full bg-[#2dd4bf]/15 blur-2xl"
-        />
-
-        <div className="relative z-10 grid items-center gap-5 lg:grid-cols-12">
-          <div className="flex items-start gap-3.5 sm:items-center lg:col-span-7">
-            <div className="hidden shrink-0 rounded-2xl border border-white/25 bg-white/12 p-1.5 backdrop-blur-xs sm:block">
-              <HaruSticker id="shiba" size="md" />
-            </div>
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <HankoSeal kanji="聴" label="ÂM THANH & FSRS" tone="ivory" size="sm" />
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-xs font-bold text-[#ccfbf1]">
-                  <Headphones className="h-3.5 w-3.5 text-[#5eead4]" />
-                  80 BÀI N5 → N1
-                </span>
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Luyện nghe tiếng Nhật &amp; Flashcard SRS
-              </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-[#dafbf6]">
-                Luyện phản xạ nghe từ vựng – hội thoại trọn bộ 80 bài N5 → N1 và
-                ôn tập trí nhớ thông minh FSRS.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-start gap-3 lg:col-span-5 lg:items-end">
+      {/* Bamboo Scholar Acoustic & SRS Hero */}
+      <ScholarHeroScroll
+        sealKanji="聴"
+        eyebrow="ÂM THANH & FSRS · 80 BÀI N5 → N1"
+        title="Luyện nghe tiếng Nhật & Flashcard SRS"
+        description="Luyện phản xạ nghe từ vựng – hội thoại trọn bộ 80 bài N5 → N1 và ôn tập trí nhớ thông minh FSRS."
+        rightPanel={
+          <div className="flex flex-col items-start gap-2.5 lg:items-end">
             <div className="grid w-full grid-cols-3 gap-2">
               {[
                 { val: "5 phòng", label: "Nghe · Đọc · SRS" },
@@ -492,29 +463,29 @@ export default function ListeningAndSrsPage() {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border border-white/20 bg-white/10 px-3 py-2.5 text-center backdrop-blur-xs"
+                  className="bamboo-slat rounded-xl px-2.5 py-2 text-center"
                 >
-                  <div className="text-sm font-extrabold text-[#ccfbf1] sm:text-base">
+                  <div className="text-sm font-extrabold text-[#1a0f08] sm:text-base">
                     {stat.val}
                   </div>
-                  <div className="text-[11px] font-medium text-white/80">
+                  <div className="text-[10.5px] font-semibold text-[#6b4f39]">
                     {stat.label}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="inline-flex flex-wrap rounded-2xl border border-white/25 bg-black/15 p-1 backdrop-blur-xs">
+            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1">
               {ALL_JLPT_LEVELS.map((lvl) => (
                 <button
                   key={lvl}
                   type="button"
                   onClick={() => handleLevelSwitch(lvl)}
                   className={cn(
-                    "rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer",
+                    "rounded-lg px-3 py-1 text-xs font-extrabold transition cursor-pointer",
                     selectedLevel === lvl
-                      ? "bg-[#f0fdfa] text-[#115e59] shadow-sm"
-                      : "text-[#ccfbf1] hover:bg-white/10 hover:text-white",
+                      ? "bamboo-slat-active text-[#1a0f08]"
+                      : "text-[#6b4f39] hover:text-[#1a0f08]",
                   )}
                 >
                   {lvl}
@@ -522,11 +493,11 @@ export default function ListeningAndSrsPage() {
               ))}
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
-      {/* Multi-color Mode Switcher + Lesson Picker */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#cbe8e3] bg-[#f4fbfa] p-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Bamboo Slip Mode Switcher + Lesson Picker */}
+      <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-[#cbb78c] bg-[#f8f1dd] p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">
           {[
             {
@@ -534,40 +505,40 @@ export default function ListeningAndSrsPage() {
               label: "Luyện nghe phản xạ",
               icon: Headphones,
               proOnly: false,
-              activeCls: "bg-gradient-to-r from-[#0d9488] to-[#0f766e] text-white shadow-sm",
-              iconCls: "text-[#0d9488]",
+              activeCls: "border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] to-[#2a543d] text-[#fff9eb] shadow-sm",
+              iconCls: "text-[#2a543d]",
             },
             {
               id: "ai-listen",
               label: "AI Sinh Bài Nghe (100% 日本語)",
               icon: Sparkles,
               proOnly: true,
-              activeCls: "bg-gradient-to-r from-[#d97706] to-[#b45309] text-white shadow-sm",
-              iconCls: "text-[#d97706]",
+              activeCls: "bamboo-slat-active text-[#1a0f08]",
+              iconCls: "text-[#8c6534]",
             },
             {
               id: "dialogue",
               label: "Nghe Hội thoại",
               icon: MessageCircle,
               proOnly: false,
-              activeCls: "bg-gradient-to-r from-[#e11d48] to-[#be185d] text-white shadow-sm",
-              iconCls: "text-[#e11d48]",
+              activeCls: "border-[#7b1f15] bg-gradient-to-b from-[#c93d2d] to-[#b33022] text-[#fff9eb] shadow-sm",
+              iconCls: "text-[#b33022]",
             },
             {
               id: "passage",
               label: "Nghe Bài văn (読解)",
               icon: BookOpenText,
               proOnly: false,
-              activeCls: "bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white shadow-sm",
-              iconCls: "text-[#2563eb]",
+              activeCls: "border-[#513a23] bg-gradient-to-b from-[#6a4e32] to-[#46311d] text-[#fff9eb] shadow-sm",
+              iconCls: "text-[#6b4f39]",
             },
             {
               id: "srs",
               label: "Flashcard FSRS",
               icon: Layers,
               proOnly: false,
-              activeCls: "bg-gradient-to-r from-[#7c3aed] to-[#6d28d9] text-white shadow-sm",
-              iconCls: "text-[#7c3aed]",
+              activeCls: "border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] to-[#2a543d] text-[#fff9eb] shadow-sm",
+              iconCls: "text-[#2a543d]",
             },
           ].map((tab) => (
             <button
@@ -575,18 +546,18 @@ export default function ListeningAndSrsPage() {
               type="button"
               onClick={() => setMode(tab.id as typeof mode)}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
                 mode === tab.id
                   ? tab.activeCls
                   : tab.proOnly
-                    ? "border border-[#e7d09c] bg-[#fffaf0] text-[#4d3c16] hover:bg-[#fef3d6]"
-                    : "border border-[#cfe5e1] bg-white text-[#2e4441] hover:border-[#14b8a6]/55 hover:bg-white",
+                    ? "border-[#d1b479] bg-[#f6ebd0] text-[#6b4f39] hover:bg-[#efe0bb]"
+                    : "border-[#cbb78c] bg-[#fdf9ee] text-[#2b1d14] hover:border-[#8c6534] hover:bg-[#f4ebd3]",
               )}
             >
               <tab.icon
                 className={cn(
                   "h-4 w-4",
-                  mode === tab.id ? "text-white" : tab.iconCls,
+                  mode === tab.id ? "text-current" : tab.iconCls,
                 )}
               />
               {tab.label}
@@ -595,8 +566,8 @@ export default function ListeningAndSrsPage() {
                   className={cn(
                     "ml-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide uppercase",
                     mode === tab.id
-                      ? "bg-white/20 text-[#fef3c7]"
-                      : "bg-[#b58939]/15 text-[#8a6219]",
+                      ? "bg-[#b33022] text-[#fff9eb]"
+                      : "bg-[#8c6534]/15 text-[#7e541c]",
                   )}
                 >
                   {isPro ? (
@@ -612,7 +583,7 @@ export default function ListeningAndSrsPage() {
         </div>
 
         <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
-          <span className="text-xs font-extrabold text-[#0f5952]">Chọn bài:</span>
+          <span className="text-xs font-extrabold text-[#2b1d14]">Chọn bài:</span>
           <LessonDropdown3D
             pigment="teal"
             orders={
@@ -641,7 +612,7 @@ export default function ListeningAndSrsPage() {
       {mode === "listen" && (
         <div className="space-y-4">
           {/* Listening Drill Type & Speed Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#c6e7e1] bg-[#f4fbfa] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#cbb78c] bg-[#f7f0de]/90 p-3 shadow-[0_2px_6px_rgba(43,29,20,0.06)]">
             <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto">
               {[
                 { id: "vocab", label: "Nghe Từ vựng", icon: Headphones },
@@ -666,8 +637,8 @@ export default function ListeningAndSrsPage() {
                   className={cn(
                     "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
                     listenDrill === d.id
-                      ? "border-b-[3px] border-[#0f5952] bg-gradient-to-b from-[#14b8a6] to-[#0d9488] text-white shadow-xs"
-                      : "border border-[#cbe8e3] bg-white text-[#0f5952] hover:bg-[#e6f7f4]",
+                      ? "border-b-[3px] border-[#1b3a29] bg-gradient-to-b from-[#35664b] to-[#2a543d] text-[#fdf9ee] shadow-xs"
+                      : "border border-[#cbb78c] bg-[#fdf9ee] text-[#2b1d14] hover:border-[#8c6534] hover:bg-[#efe4c8]",
                   )}
                 >
                   <d.icon className="h-3.5 w-3.5" />
@@ -677,8 +648,8 @@ export default function ListeningAndSrsPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0f5952]">
-                <Gauge className="h-3.5 w-3.5 text-[#0d9488]" />
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6b4f39]">
+                <Gauge className="h-3.5 w-3.5 text-[#2a543d]" />
               </span>
               {[
                 { v: 0.72, l: "0.7x" },
@@ -692,8 +663,8 @@ export default function ListeningAndSrsPage() {
                   className={cn(
                     "rounded-lg px-2 py-1 text-[11px] font-extrabold transition cursor-pointer",
                     listenSpeed === sp.v
-                      ? "bg-[#0d9488] text-white"
-                      : "border border-[#cbe8e3] bg-white text-[#3c605c]",
+                      ? "bg-[#2a543d] text-[#fdf9ee]"
+                      : "border border-[#cbb78c] bg-[#fdf9ee] text-[#6b4f39] hover:border-[#8c6534]",
                   )}
                 >
                   {sp.l}
@@ -705,8 +676,8 @@ export default function ListeningAndSrsPage() {
                 className={cn(
                   "rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer",
                   autoPlayNext
-                    ? "border-[#5eead4] bg-[#ccfbf1] text-[#0f5952]"
-                    : "border-[#d8e6e3] bg-white text-[#7a827b]",
+                    ? "border-[#8ca88d] bg-[#e6efe5] text-[#234832]"
+                    : "border-[#cbb78c] bg-[#fdf9ee] text-[#7e644c]",
                 )}
               >
                 {autoPlayNext ? "Tự phát: Bật" : "Tự phát: Tắt"}
@@ -716,7 +687,7 @@ export default function ListeningAndSrsPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="border-[#99f6e4] bg-[#ccfbf1] text-[#0f5952]">
+              <Badge className="border-[#8ca88d] bg-[#e6efe5] text-[#234832]">
                 Bài {String(selectedLessonOrder).padStart(2, "0")} ·{" "}
                 {activeListenPool.length} câu
               </Badge>
@@ -791,11 +762,11 @@ export default function ListeningAndSrsPage() {
               </CardContent>
             </Card>
           ) : (
-            <Card className="rounded-3xl border-2 border-b-[5px] border-[#bce3dc] border-b-[#7ec4b7] bg-gradient-to-b from-[#fcfffe] to-[#f2fbf9] shadow-[0_18px_40px_-20px_rgba(15,118,110,0.28)]">
+            <Card className="rounded-3xl border-2 border-b-[5px] border-[#cbb78c] border-b-[#8c6534] bg-gradient-to-b from-[#fdfaf0] to-[#f4ebd3] shadow-[0_18px_40px_-20px_rgba(43,29,20,0.28)]">
               <CardContent className="space-y-5 p-5 sm:p-8">
                 {/* Progress Strip */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] font-extrabold tracking-wider text-[#0f5952] uppercase">
+                  <div className="flex items-center justify-between text-[11px] font-extrabold tracking-wider text-[#2a543d] uppercase">
                     <span>
                       Câu {listenIdx + 1} / {activeListenPool.length} ·{" "}
                       {listenDrill === "dictation"
@@ -806,9 +777,9 @@ export default function ListeningAndSrsPage() {
                     </span>
                     {nextListenItem && <span>Tự tải trước câu kế</span>}
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#daf2ee]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#e4d6b5]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#0d9488] to-[#06b6d4] transition-all duration-300"
+                      className="h-full rounded-full bg-gradient-to-r from-[#2a543d] to-[#568968] transition-all duration-300"
                       style={{
                         width: `${((listenIdx + 1) / Math.max(1, activeListenPool.length)) * 100}%`,
                       }}
@@ -830,12 +801,12 @@ export default function ListeningAndSrsPage() {
                           void prefetchJapaneseSpeech(prefetchTxt);
                         }
                       }}
-                      className="rounded-2xl border-0 border-b-[4px] border-[#0f5952] bg-gradient-to-b from-[#14b8a6] to-[#0d9488] px-6 text-white shadow-[0_12px_24px_-10px_rgba(13,148,136,0.55)] transition hover:-translate-y-0.5 hover:from-[#0d9488] hover:to-[#0f766e] active:translate-y-[2px] active:border-b-[2px]"
+                      className="rounded-2xl border-0 border-b-[4px] border-[#1b3a29] bg-gradient-to-b from-[#35664b] to-[#2a543d] px-6 text-[#fdf9ee] shadow-[0_12px_24px_-10px_rgba(42,84,61,0.5)] transition hover:-translate-y-0.5 hover:from-[#2f5d44] hover:to-[#224431] active:translate-y-[2px] active:border-b-[2px]"
                     >
                       <Volume2
                         className={cn(
                           "h-5 w-5",
-                          audioPlaying && "animate-pulse text-[#ccfbf1]",
+                          audioPlaying && "animate-pulse text-[#e6d09a]",
                         )}
                       />
                       {audioPlaying ? "Đang phát..." : "Phát âm thanh"}
@@ -844,7 +815,7 @@ export default function ListeningAndSrsPage() {
                       variant="outline"
                       size="lg"
                       onClick={() => void playListenPrompt(currentListenItem, 0.68)}
-                      className="rounded-2xl border-2 border-b-[4px] border-[#bce3dc] border-b-[#8cc9be] bg-white text-[#0f5952] hover:bg-[#f0fdfa] active:translate-y-[2px] active:border-b-[2px]"
+                      className="rounded-2xl border-2 border-b-[4px] border-[#cbb78c] border-b-[#9d7d47] bg-[#fdf9ee] text-[#2b1d14] hover:bg-[#f1e5c8] active:translate-y-[2px] active:border-b-[2px]"
                     >
                       Nghe chậm (0.7x)
                     </Button>
@@ -853,13 +824,13 @@ export default function ListeningAndSrsPage() {
                   {!hidePromptText ||
                   listenSelected ||
                   dictationResult ? (
-                    <div className="w-full max-w-lg rounded-2xl bg-[#fbfaf7] px-5 py-3.5">
-                      <div className="text-2xl font-bold text-[#1c241e] sm:text-3xl">
+                    <div className="w-full max-w-lg rounded-2xl border border-[#dccaa3] bg-[#fdf9ee] px-5 py-3.5">
+                      <div className="text-2xl font-bold text-[#2b1d14] sm:text-3xl">
                         {listenDrill === "sentence" && currentListenItem.exampleJp
                           ? currentListenItem.exampleJp
                           : currentListenItem.word}
                       </div>
-                      <div className="mt-1 text-sm font-medium text-[#2b5d44]">
+                      <div className="mt-1 text-sm font-medium text-[#2a543d]">
                         {currentListenItem.reading}
                         {currentListenItem.romaji
                           ? ` · ${currentListenItem.romaji}`
@@ -867,7 +838,7 @@ export default function ListeningAndSrsPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-dashed border-[#d6e2d3] bg-[#fbfaf7] px-6 py-4 text-xs text-[#666e67]">
+                    <div className="rounded-2xl border border-dashed border-[#cbb78c] bg-[#fdf9ee]/85 px-6 py-4 text-xs text-[#6b4f39]">
                       Đang bật chế độ Nghe thuần — Tập trung lắng nghe âm thanh để rèn phản xạ tai!
                     </div>
                   )}
@@ -987,16 +958,16 @@ export default function ListeningAndSrsPage() {
                             }}
                             className={cn(
                               "group flex items-center gap-3 rounded-2xl border-2 border-b-[4px] p-4 text-left text-sm font-bold transition-all duration-150 cursor-pointer",
-                              "shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]",
+                              "shadow-[inset_0_1px_0_rgba(255,253,246,0.9)]",
                               !listenSelected &&
                                 "hover:-translate-y-0.5 hover:[transform:perspective(750px)_rotateX(3deg)] active:translate-y-[2px] active:border-b-[2px]",
                               listenSelected
                                 ? isRight
-                                  ? "border-[#0d9488] border-b-[#0f5952] bg-[#ccfbf1] text-[#0f5952]"
+                                  ? "border-[#2a543d] border-b-[#1b3a29] bg-[#e6efe5] text-[#234832]"
                                   : isChosen
-                                    ? "border-red-400 border-b-red-600 bg-red-50 text-red-700"
-                                    : "border-[#d8e6e3] bg-white opacity-60"
-                                : "border-[#bfe3dc] border-b-[#8cc9be] bg-white text-[#18211a] hover:border-[#14b8a6] hover:bg-[#f0fdfa]",
+                                    ? "border-[#b33022] border-b-[#821e14] bg-[#fbe8e5] text-[#8f2115]"
+                                    : "border-[#dccaa3] bg-[#fdf9ee] opacity-60"
+                                : "border-[#cbb78c] border-b-[#9d7d47] bg-[#fdf9ee] text-[#2b1d14] hover:border-[#8c6534] hover:bg-[#f4ebd3]",
                             )}
                           >
                             <span
@@ -1004,11 +975,11 @@ export default function ListeningAndSrsPage() {
                                 "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-xs font-black transition",
                                 listenSelected
                                   ? isRight
-                                    ? "border-[#0f766e] bg-[#0d9488] text-white"
+                                    ? "border-[#1b3a29] bg-[#2a543d] text-[#fdf9ee]"
                                     : isChosen
-                                      ? "border-red-500 bg-red-500 text-white"
-                                      : "border-[#d8e6e3] bg-[#f4f7f6] text-[#7a827b]"
-                                  : "border-[#99f6e4] bg-[#e6faf6] text-[#0f766e] group-hover:bg-[#0d9488] group-hover:text-white",
+                                      ? "border-[#b33022] bg-[#b33022] text-white"
+                                      : "border-[#dccaa3] bg-[#f4ebd3] text-[#7e644c]"
+                                  : "border-[#cbb78c] bg-[#f3e7c8] text-[#7e541c] group-hover:bg-[#2a543d] group-hover:text-[#fdf9ee] group-hover:border-[#1b3a29]",
                               )}
                             >
                               {letter}
@@ -1236,7 +1207,7 @@ export default function ListeningAndSrsPage() {
                       transition={{ duration: 0.22 }}
                     >
                       <Card
-                        className="min-h-[300px] cursor-pointer border-2 border-[#e6e4db] bg-white transition hover:border-[#2b5d44]/40"
+                        className="min-h-[300px] cursor-pointer border-2 border-[#cbb78c] border-b-[5px] border-b-[#8c6534] bg-[#fdf9ee] transition hover:border-[#8c6534]"
                         onClick={() => setFlipped(!isFlipped)}
                       >
                         <CardContent className="flex min-h-[265px] flex-col items-center justify-between p-5 text-center sm:min-h-[300px] sm:p-8">

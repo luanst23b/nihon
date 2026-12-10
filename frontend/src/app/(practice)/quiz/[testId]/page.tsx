@@ -145,7 +145,7 @@ export default function QuizPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Header Banner */}
-      <Card className="border-[#d6e2d3] bg-[#e9f0e7]/60">
+      <Card className="scholar-scroll-bg border-[1.5px] border-[#b99b63]">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -155,20 +155,20 @@ export default function QuizPage() {
                 {totalQ} câu Từ vựng & Ngữ pháp trộn lẫn
               </Badge>
               {challengeCount > 0 && (
-                <Badge className="gap-1 border-[#d6c2f5] bg-[#efe7fb] text-[#54348d]">
+                <Badge className="gap-1 border-[#e2b3aa] bg-[#fae8e3] text-[#b33022]">
                   <Brain className="h-3 w-3" />
                   {challengeCount} câu Thử thách tư duy
                 </Badge>
               )}
             </div>
-            <CardTitle className="text-xl text-[#1c241e]">{test.title}</CardTitle>
+            <CardTitle className="text-xl text-[#1a0f08]">{test.title}</CardTitle>
             {test.description && (
-              <p className="text-xs text-[#526053]">{test.description}</p>
+              <p className="text-xs text-[#6b4f39]">{test.description}</p>
             )}
           </div>
           {secondsLeft !== null && !result && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#cfe0cb] bg-white px-4 py-2 font-mono text-base font-bold text-[#2b5d44] shadow-xs">
-              <Clock className="h-4 w-4" />
+            <div className="bamboo-slat flex items-center gap-2 rounded-xl px-4 py-2 font-mono text-base font-extrabold text-[#1a0f08]">
+              <Clock className="h-4 w-4 text-[#b33022]" />
               {formatTime(secondsLeft)}
             </div>
           )}
@@ -177,26 +177,26 @@ export default function QuizPage() {
 
       {result ? (
         <div className="space-y-6">
-          <Card className="border-2 border-[#2b5d44]/35 bg-white">
+          <Card className="border-2 border-[#a88548] bg-[#fdf9ee]">
             <CardContent className="flex flex-col items-center space-y-3 p-6 text-center">
               <HaruSticker
                 id={result.score >= 80 ? "daruma" : "shiba"}
                 size="lg"
               />
-              <div className="text-xs font-bold tracking-wider text-[#526053] uppercase">
+              <div className="text-xs font-extrabold tracking-wider text-[#6b4f39] uppercase">
                 Kết quả bài làm
               </div>
-              <div className="text-5xl font-bold text-[#2b5d44]">
+              <div className="text-5xl font-extrabold text-[#2a543d]">
                 {result.score} / 100
               </div>
-              <p className="text-sm text-[#454d46]">
+              <p className="text-sm text-[#6b4f39]">
                 Đúng{" "}
-                <span className="font-bold text-[#2b5d44]">
+                <span className="font-extrabold text-[#2a543d]">
                   {result.correctCount}
                 </span>{" "}
                 / {result.totalQuestions} câu hỏi
               </p>
-              <div className="inline-flex items-center gap-2 rounded-xl border border-[#cfe0cb] bg-[#e9f0e7]/70 px-4 py-1.5 text-xs font-bold text-[#2b5d44]">
+              <div className="inline-flex items-center gap-2 rounded-xl border border-[#a8c0a8] bg-[#e6efe5] px-4 py-1.5 text-xs font-extrabold text-[#2a543d]">
                 <span>Phần thưởng: +80 XP</span>
                 {result.score >= 80 && <span>· +40 🌸 Sakura (Đạt ≥80%)</span>}
               </div>
@@ -212,7 +212,7 @@ export default function QuizPage() {
           </Card>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-[#1c241e]">
+            <h2 className="text-base font-extrabold text-[#1a0f08]">
               Chi tiết từng câu & Giải thích
             </h2>
             <div className="flex gap-1.5">
@@ -229,10 +229,10 @@ export default function QuizPage() {
                   type="button"
                   onClick={() => setReviewFilter(f.id as typeof reviewFilter)}
                   className={cn(
-                    "rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer",
+                    "rounded-lg px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
                     reviewFilter === f.id
-                      ? "bg-[#2b5d44] text-white"
-                      : "border border-[#e6e4db] bg-white text-[#586059]",
+                      ? "bamboo-slat-active text-[#1a0f08]"
+                      : "border border-[#cbb78c] bg-[#fdf9ee] text-[#6b4f39]",
                   )}
                 >
                   {f.label}

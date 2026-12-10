@@ -25,11 +25,9 @@ import {
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { JLPT_LEVEL_INFO } from "@/lib/curriculum-meta";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { GrammarDeepBreakdown } from "@/components/japanese/GrammarDeepBreakdown";
-import {
-  HankoSeal,
-  SakuraDriftLayer,
-} from "@/components/japanese/HaruCraftMotifs";
+import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { LessonAudioStudio } from "@/components/japanese/LessonAudioStudio";
 
@@ -275,114 +273,94 @@ export default function LessonDetailPage() {
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-[#7a827b]">
-        <Link href="/courses" className="hover:text-[#1c241e]">
+      <div className="flex items-center gap-2 text-xs text-[#6b4f39]">
+        <Link href="/courses" className="hover:text-[#1a0f08]">
           Lộ trình học
         </Link>
         <span>/</span>
         <Link
           href={`/courses?level=${lesson.course.level}`}
-          className="hover:text-[#1c241e]"
+          className="hover:text-[#1a0f08]"
         >
           JLPT {lesson.course.level}
         </Link>
         <span>/</span>
-        <span className="font-medium text-[#1c241e]">
+        <span className="font-bold text-[#1a0f08]">
           Bài {String(lesson.order).padStart(2, "0")}
         </span>
       </div>
 
-      {/* Kyoto Woodblock & Matcha Lesson Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#25553d]/40 bg-gradient-to-br from-[#132f21] via-[#1e4a34] to-[#2c6547] px-6 py-6 text-white shadow-[0_22px_50px_-24px_rgba(19,47,33,0.6)] sm:px-8 sm:py-7">
-        <div className="haru-seigaiha pointer-events-none absolute inset-0 opacity-65" />
-        <SakuraDriftLayer />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -right-12 h-64 w-64 rounded-full bg-[#e8b86d]/18 blur-3xl"
-        />
-
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
-          <div className="max-w-2xl space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <HankoSeal
-                kanji={lesson.course.level}
-                label={isCompleted ? "Hoàn thành" : "Giáo trình"}
-                tone="ivory"
-                size="sm"
-              />
-              {lesson.locked ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#f0ce86]/45 bg-[#f0ce86]/15 px-3 py-1 text-xs font-bold text-[#fde6b7]">
-                  <Crown className="h-3.5 w-3.5" />
-                  XEM TRƯỚC · PRO
-                </span>
-              ) : lesson.isPro ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#f0ce86]/45 bg-[#f0ce86]/15 px-3 py-1 text-xs font-bold text-[#fde6b7]">
-                  <Crown className="h-3.5 w-3.5" />
-                  HARU PRO
-                </span>
-              ) : (
-                <span className="rounded-full border border-white/25 bg-white/12 px-3 py-1 text-xs font-bold text-[#dff2e5]">
-                  MIỄN PHÍ
-                </span>
-              )}
-            </div>
-
-            <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-[34px]">
-              {lesson.title}
-            </h1>
-            {lesson.summary && (
-              <p className="text-sm leading-relaxed text-[#e0ede4] sm:text-[15px]">
-                {lesson.summary}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-semibold text-white/90 sm:text-sm">
-              <span className="rounded-lg border border-white/15 bg-black/20 px-2.5 py-1">
+      {/* Bamboo Scholar Lesson Banner */}
+      <ScholarHeroScroll
+        sealKanji={lesson.course.level}
+        eyebrow={isCompleted ? "ĐÃ HOÀN THÀNH" : "GIÁO TRÌNH CHÍNH"}
+        badges={
+          lesson.locked || lesson.isPro ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#d1b479] bg-[#f6ebd0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#7e541c]">
+              <Crown className="h-3 w-3" />
+              {lesson.locked ? "XEM TRƯỚC · PRO" : "HARU PRO"}
+            </span>
+          ) : (
+            <span className="rounded-full border border-[#a8c0a8] bg-[#e6efe5] px-2.5 py-0.5 text-[11px] font-extrabold text-[#2a543d]">
+              MIỄN PHÍ
+            </span>
+          )
+        }
+        title={lesson.title}
+        description={
+          <div className="space-y-2.5">
+            {lesson.summary && <p>{lesson.summary}</p>}
+            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#2b1d14]">
+              <span className="rounded-lg border border-[#cbb78c] bg-[#f6ebd0] px-2.5 py-1">
                 {totalVocab} từ vựng
               </span>
-              <span className="rounded-lg border border-white/15 bg-black/20 px-2.5 py-1">
+              <span className="rounded-lg border border-[#cbb78c] bg-[#f6ebd0] px-2.5 py-1">
                 {totalGrammar} mẫu ngữ pháp
               </span>
-              <span className="rounded-lg border border-white/15 bg-black/20 px-2.5 py-1">
+              <span className="rounded-lg border border-[#cbb78c] bg-[#f6ebd0] px-2.5 py-1">
                 {totalExercises} bài tập
               </span>
               {lessonKanji.length > 0 && (
-                <span className="rounded-lg border border-white/15 bg-black/20 px-2.5 py-1">
+                <span className="rounded-lg border border-[#cbb78c] bg-[#f6ebd0] px-2.5 py-1">
                   {lessonKanji.length} Kanji
                 </span>
               )}
               {lesson.lessonTest && (
-                <span className="rounded-lg border border-[#f0ce86]/35 bg-[#f0ce86]/15 px-2.5 py-1 text-[#fde6b7]">
+                <span className="rounded-lg border border-[#b33022]/35 bg-[#fae8e3] px-2.5 py-1 text-[#b33022]">
                   Kiểm tra {lesson.lessonTest._count.questions} câu
                 </span>
               )}
             </div>
           </div>
-
-          <div className="hidden items-center gap-4 rounded-2xl border border-white/15 bg-white/8 px-4 py-3 text-right backdrop-blur-xs sm:flex">
-            <div
-              className="text-xs font-semibold tracking-[0.35em] text-[#fde6b7]/80 select-none"
-              style={{ writingMode: "vertical-rl" }}
-            >
-              第{String(lesson.order).padStart(2, "0")}課
-            </div>
-            <HaruSticker
-              id={JLPT_LEVEL_INFO[lesson.course.level]?.sticker ?? "sakura"}
-              size="md"
-            />
-            <div>
-              <div className="text-xs font-bold tracking-widest text-[#cde6d4] uppercase">
-                {lesson.course.level}
+        }
+        rightPanel={
+          <div className="hidden items-center justify-end lg:flex">
+            <div className="bamboo-tube-grain flex items-center gap-4 rounded-2xl px-4 py-3 text-right">
+              <div
+                className="text-xs font-bold tracking-[0.35em] text-[#6b4f39] select-none"
+                style={{ writingMode: "vertical-rl" }}
+              >
+                第{String(lesson.order).padStart(2, "0")}課
               </div>
-              <div className="text-5xl leading-none font-black tracking-tight text-[#fde6b7]">
-                {String(lesson.order).padStart(2, "0")}
+              <HaruSticker
+                id={JLPT_LEVEL_INFO[lesson.course.level]?.sticker ?? "sakura"}
+                size="md"
+              />
+              <div>
+                <div className="text-xs font-extrabold tracking-widest text-[#b33022] uppercase">
+                  {lesson.course.level}
+                </div>
+                <div className="text-5xl leading-none font-black tracking-tight text-[#1a0f08]">
+                  {String(lesson.order).padStart(2, "0")}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
-      {/* 4-Part Japanese Notebook Index Switcher */}
-      <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#ddd5c2] bg-[#efebe0]/90 p-1.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] sm:flex-wrap sm:gap-2">
+      {/* 4-Part Bamboo Slip Notebook Index Switcher */}
+      <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#cbb78c] bg-[#efe3c6]/90 p-1.5 shadow-2xs sm:flex-wrap sm:gap-2">
         {(
           [
             {
@@ -415,18 +393,18 @@ export default function LessonDetailPage() {
             type="button"
             onClick={() => switchTab(t.key)}
             className={cn(
-              "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer active:scale-[0.98] sm:gap-2 sm:px-4 sm:text-sm",
+              "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold whitespace-nowrap transition cursor-pointer active:scale-[0.98] sm:gap-2 sm:px-4 sm:text-sm",
               activeTab === t.key
-                ? "bg-[#1f4d36] text-[#fffcf2] shadow-[0_6px_16px_-6px_rgba(20,51,36,0.55)]"
-                : "text-[#4e594f] hover:bg-white/80 hover:text-[#18211a]",
+                ? "bamboo-slat-active text-[#1a0f08]"
+                : "text-[#6b4f39] hover:bg-[#fdf9ee]/80 hover:text-[#1a0f08]",
             )}
           >
             <span
               className={cn(
                 "rounded px-1.5 py-0.5 text-[11px] font-extrabold",
                 activeTab === t.key
-                  ? "bg-white/15 text-[#fde6b7]"
-                  : "bg-[#e3ddd0] text-[#78653c]",
+                  ? "bg-[#b33022] text-[#fff9eb]"
+                  : "bg-[#e3d2ab] text-[#6b4f39]",
               )}
             >
               {t.jpNum}

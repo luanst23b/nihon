@@ -724,17 +724,17 @@ export function HaruAiChatbox({
       role="dialog"
       aria-label="Chatbox Haru AI Sensei"
       className={cn(
-        "fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-[#cfe0cb]/90 bg-gradient-to-b from-[#fbfaf7] to-[#f4f1ea] shadow-[0_24px_64px_rgba(20,45,32,0.28)] backdrop-blur-md transition-all duration-200 sm:rounded-3xl",
+        "fixed z-50 flex flex-col overflow-hidden rounded-2xl border-[1.5px] border-[#a88548] bg-gradient-to-b from-[#fdf9ee] to-[#f4ebd3] shadow-[0_24px_64px_rgba(43,29,20,0.34)] backdrop-blur-md transition-all duration-200 sm:rounded-3xl",
         expanded
           ? "inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:top-auto sm:left-auto sm:right-5 sm:bottom-5 sm:h-[min(710px,calc(100dvh-2.5rem))] sm:w-[min(700px,calc(100vw-2.5rem))]"
           : "inset-x-2 top-[max(0.75rem,env(safe-area-inset-top))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:top-auto sm:left-auto sm:right-5 sm:bottom-5 sm:h-[min(600px,calc(100dvh-2.5rem))] sm:w-[430px]",
       )}
     >
-      {/* 3D Glass Header */}
-      <div className="relative flex items-center justify-between overflow-hidden bg-gradient-to-r from-[#193e2c] via-[#2b5d44] to-[#23523b] px-3 py-2 text-white sm:px-4 sm:py-2.5">
+      {/* Scholar Wood & Deep Bamboo Header */}
+      <div className="relative flex items-center justify-between overflow-hidden border-b border-[#8c6534] bg-gradient-to-r from-[#2b1d14] via-[#4a3420] to-[#2a543d] px-3 py-2 text-[#fff9eb] sm:px-4 sm:py-2.5">
         <div
           aria-hidden="true"
-          className="pointer-events-none -right-8 -top-8 absolute h-24 w-24 rounded-full bg-emerald-300/15 blur-xl"
+          className="pointer-events-none -right-8 -top-8 absolute h-24 w-24 rounded-full bg-[#e6d09a]/18 blur-xl"
         />
         <div className="relative flex items-center gap-2.5">
           <HaruAiAvatar3D
@@ -745,11 +745,11 @@ export function HaruAiChatbox({
           <div>
             <div className="flex items-center gap-1.5 text-sm font-bold tracking-tight">
               Haru AI Sensei
-              <span className="rounded-full border border-emerald-200/30 bg-emerald-300/20 px-2 py-0.5 text-[9px] font-bold text-emerald-100">
+              <span className="rounded-full border border-[#e6d09a]/40 bg-[#b33022]/85 px-2 py-0.5 text-[9px] font-bold text-[#fff4db]">
                 Sensei 1-1
               </span>
             </div>
-            <div className="text-[11px] text-emerald-100/80">
+            <div className="text-[11px] text-[#e6d09a]/90">
               {currentLessonSlug
                 ? "Hiểu ngữ cảnh bài đang học · Sẵn sàng 24/7"
                 : "Tự suy nghĩ · Nhật–Việt–Kanji & Đối thoại"}

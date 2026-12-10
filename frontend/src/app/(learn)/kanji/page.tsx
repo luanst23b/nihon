@@ -13,13 +13,12 @@ import {
   Grid2x2,
   PenTool,
   RotateCcw,
-  Sparkles,
   CheckCircle2,
   XCircle,
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { HARU_STATS } from "@/lib/curriculum-meta";
-import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { KanjiCard } from "@/components/japanese/KanjiCard";
 import { KanjiStroke } from "@/components/japanese/KanjiStroke";
 import { LessonDeck3DGrid } from "@/components/japanese/LessonSelector3D";
@@ -318,60 +317,40 @@ function KanjiPageInner() {
 
   return (
     <div className="space-y-6">
-      {/* Shu-iro Torii Vermilion Kanji Studio Hero */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#991b1b]/45 bg-gradient-to-br from-[#5c120d] via-[#9e2119] to-[#c93822] p-5 text-white shadow-[0_22px_50px_rgba(127,29,29,0.34)] sm:p-7">
-        <div className="haru-seigaiha pointer-events-none absolute inset-0 opacity-60" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -right-14 h-56 w-56 rounded-full bg-[#fca5a5]/22 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 left-8 h-48 w-48 rounded-full bg-[#f59e0b]/15 blur-2xl"
-        />
-
-        <div className="relative z-10 grid items-center gap-6 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-8">
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <HankoSeal kanji="漢" label="CHUẨN KANJIVG" tone="ivory" size="sm" />
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-xs font-bold text-[#ffe4df]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#fde047]" />
-                  {HARU_STATS.kanjiFormatted} chữ N5–N1 · {HARU_STATS.radicals} bộ thủ
-                </span>
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Luyện viết Kanji theo Bài &amp; Bộ thủ
-              </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-[#ffe6e1]">
-                Chọn chữ theo từng <strong>Bài học (01–80)</strong> hoặc{" "}
-                <strong>Bộ thủ Khang Hi (Kangxi)</strong> để xem hướng bút lông,
-                tập viết từng nét trực tiếp trên giấy kẻ ô vuông và xoay Khối 3D.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex flex-wrap gap-1 rounded-2xl border border-white/25 bg-black/15 p-1 backdrop-blur-xs">
-                {LEVELS.map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => handleLevelChange(lvl)}
-                    className={cn(
-                      "rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
-                      level === lvl
-                        ? "bg-[#fff5f5] text-[#991b1b] shadow-sm"
-                        : "text-[#ffe4df] hover:bg-white/10 hover:text-white",
-                    )}
-                  >
-                    {lvl === "ALL" ? "Tất cả N5–N1" : lvl}
-                  </button>
-                ))}
-              </div>
+      {/* Bamboo Scholar Kanji Studio Hero */}
+      <ScholarHeroScroll
+        sealKanji="漢"
+        eyebrow={`CHUẨN KANJIVG · ${HARU_STATS.kanjiFormatted} CHỮ N5–N1 · ${HARU_STATS.radicals} BỘ THỦ`}
+        title="Luyện viết Kanji theo Bài & Bộ thủ"
+        description={
+          <>
+            Chọn chữ theo từng <strong>Bài học (01–80)</strong> hoặc{" "}
+            <strong>Bộ thủ Khang Hi (Kangxi)</strong> để xem hướng bút lông,
+            tập viết từng nét trực tiếp trên giấy kẻ ô vuông và xoay Khối 3D.
+          </>
+        }
+        actions={
+          <div className="space-y-2.5">
+            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1">
+              {LEVELS.map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => handleLevelChange(lvl)}
+                  className={cn(
+                    "rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer",
+                    level === lvl
+                      ? "bamboo-slat-active text-[#1a0f08]"
+                      : "text-[#6b4f39] hover:text-[#1a0f08]",
+                  )}
+                >
+                  {lvl === "ALL" ? "Tất cả N5–N1" : lvl}
+                </button>
+              ))}
             </div>
 
             {/* 4 Studio Mode Switcher */}
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/20 pt-3.5">
+            <div className="flex flex-wrap items-center gap-2 border-t border-[#d8c49a] pt-2.5">
               {[
                 {
                   id: "lesson" as const,
@@ -402,21 +381,22 @@ function KanjiPageInner() {
                     setPage(1);
                   }}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all duration-150 cursor-pointer",
+                    "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all duration-150 cursor-pointer",
                     tab === t.id
-                      ? "bg-[#fff5f5] text-[#991b1b] shadow-md"
-                      : "border border-white/25 bg-white/10 text-white hover:bg-white/20",
+                      ? "bamboo-slat-active text-[#1a0f08]"
+                      : "border-[#cbb78c] bg-[#fdf9ee] text-[#2b1d14] hover:border-[#8c6534] hover:bg-[#f4ebd3]",
                   )}
                 >
-                  <t.icon className="h-4 w-4" />
+                  <t.icon className="h-3.5 w-3.5 text-[#b33022]" />
                   {t.label}
                 </button>
               ))}
             </div>
           </div>
-
-          <div className="hidden items-center justify-end gap-4 lg:col-span-4 lg:flex">
-            <div className="flex items-center gap-4 rounded-3xl border border-[#fde6b7]/30 bg-white/10 p-4 shadow-inner backdrop-blur-xs">
+        }
+        rightPanel={
+          <div className="hidden items-center justify-end lg:flex">
+            <div className="bamboo-tube-grain flex items-center gap-4 rounded-3xl p-4">
               <div className="animate-float-slow">
                 <KanjiCube3D
                   compact
@@ -425,15 +405,15 @@ function KanjiPageInner() {
                 />
               </div>
               <div
-                className="text-xs font-bold tracking-[0.42em] text-[#fde6b7]/85 select-none"
+                className="text-xs font-extrabold tracking-[0.42em] text-[#6b4f39] select-none"
                 style={{ writingMode: "vertical-rl" }}
               >
                 漢字練習
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* 3D LESSON SELECTOR (Mode: Viết theo Bài) */}
       {tab === "lesson" && (

@@ -24,10 +24,9 @@ import {
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { HARU_STATS } from "@/lib/curriculum-meta";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { GrammarDeepBreakdown } from "@/components/japanese/GrammarDeepBreakdown";
-import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
-import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { JapaneseInput } from "@/components/japanese/JapaneseInput";
 import { LessonDeck3DGrid } from "@/components/japanese/LessonSelector3D";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
@@ -199,43 +198,14 @@ function GrammarContent() {
 
   return (
     <div className="space-y-6">
-      {/* Aizome Kyoto Indigo Grammar Studio Header */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#1d4ed8]/40 bg-gradient-to-br from-[#13224d] via-[#1c367a] to-[#2952ad] p-5 text-white shadow-[0_22px_50px_rgba(23,37,84,0.34)] sm:p-7">
-        <div className="haru-seigaiha pointer-events-none absolute inset-0 opacity-60" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-14 -right-14 h-52 w-52 rounded-full bg-[#93c5fd]/22 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 left-8 h-44 w-44 rounded-full bg-[#60a5fa]/15 blur-2xl"
-        />
-
-        <div className="relative z-10 grid items-center gap-5 lg:grid-cols-12">
-          <div className="flex items-start gap-3.5 lg:col-span-7">
-            <div className="hidden shrink-0 rounded-2xl border border-white/25 bg-white/12 p-1.5 backdrop-blur-xs sm:block">
-              <HaruSticker id="fuji" size="md" />
-            </div>
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <HankoSeal kanji="文" label="80 BÀI N5–N1" tone="ivory" size="sm" />
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-xs font-bold text-[#dbeafe]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#fde047]" />
-                  {HARU_STATS.grammarFormatted} MẪU NGỮ PHÁP
-                </span>
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Ngữ pháp theo Bài &amp; Phân tích 4 tầng
-              </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-[#e0ecff]">
-                {HARU_STATS.grammarFormatted} mẫu ngữ pháp trọng tâm JLPT N5 → N1 chia rõ theo {HARU_STATS.lessons} bài,
-                giải thích bản chất – cách ghép – ví dụ phát âm và {HARU_STATS.exercisesFormatted} bài tập
-                chấm ngay tại chỗ.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-start gap-3 lg:col-span-5 lg:items-end">
+      {/* Bamboo Scholar Grammar Hero */}
+      <ScholarHeroScroll
+        sealKanji="文"
+        eyebrow={`${HARU_STATS.grammarFormatted} MẪU NGỮ PHÁP · 80 BÀI N5–N1`}
+        title="Ngữ pháp theo Bài & Phân tích 4 tầng"
+        description={`${HARU_STATS.grammarFormatted} mẫu ngữ pháp trọng tâm JLPT N5 → N1 chia rõ theo ${HARU_STATS.lessons} bài, giải thích bản chất – cách ghép – ví dụ phát âm và ${HARU_STATS.exercisesFormatted} bài tập chấm ngay tại chỗ.`}
+        rightPanel={
+          <div className="flex flex-col items-start gap-2.5 lg:items-end">
             <div className="grid w-full grid-cols-3 gap-2">
               {[
                 { val: HARU_STATS.grammarFormatted, label: "Mẫu ngữ pháp" },
@@ -244,12 +214,12 @@ function GrammarContent() {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border border-white/20 bg-white/10 px-3 py-2.5 text-center backdrop-blur-xs"
+                  className="bamboo-slat rounded-xl px-2.5 py-2 text-center"
                 >
-                  <div className="text-sm font-extrabold text-[#dbeafe] sm:text-base">
+                  <div className="text-sm font-extrabold text-[#1a0f08] sm:text-base">
                     {stat.val}
                   </div>
-                  <div className="text-[11px] font-medium text-white/80">
+                  <div className="text-[10.5px] font-semibold text-[#6b4f39]">
                     {stat.label}
                   </div>
                 </div>
@@ -259,13 +229,13 @@ function GrammarContent() {
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/grammar/practice"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#eff6ff] px-4 py-2 text-xs font-extrabold text-[#1e3a8a] shadow-sm transition hover:bg-white"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] to-[#2a543d] px-3.5 py-1.5 text-xs font-extrabold text-[#fff9eb] shadow-2xs transition hover:-translate-y-0.5"
               >
-                <CheckSquare className="h-4 w-4 text-[#2563eb]" />
+                <CheckSquare className="h-3.5 w-3.5" />
                 Luyện bài tập tổng hợp
               </Link>
 
-              <div className="inline-flex flex-wrap rounded-2xl border border-white/25 bg-black/15 p-1 backdrop-blur-xs">
+              <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1">
                 {LEVELS.map((lvl) => (
                   <button
                     key={lvl}
@@ -278,10 +248,10 @@ function GrammarContent() {
                       setPage(1);
                     }}
                     className={cn(
-                      "rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer",
+                      "rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer",
                       level === lvl
-                        ? "bg-[#eff6ff] text-[#1e3a8a] shadow-sm"
-                        : "text-[#dbeafe] hover:bg-white/10 hover:text-white",
+                        ? "bamboo-slat-active text-[#1a0f08]"
+                        : "text-[#6b4f39] hover:text-[#1a0f08]",
                     )}
                   >
                     {lvl === "ALL" ? "Tất cả" : lvl}
@@ -290,8 +260,8 @@ function GrammarContent() {
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* 3D Keycap Lesson Selector Grid (Theo bài 01–80 & Kho mở rộng JLPT) */}
       <LessonDeck3DGrid
@@ -306,8 +276,8 @@ function GrammarContent() {
             className={cn(
               "inline-flex items-center gap-1.5 rounded-xl border border-b-[3px] px-3.5 py-1.5 text-xs font-extrabold transition-all active:translate-y-[1px] active:border-b-[2px] cursor-pointer",
               lessonOrder === "STANDALONE"
-                ? "border-[#b45309] bg-gradient-to-b from-[#f59e0b] to-[#d97706] text-white shadow-sm"
-                : "border-[#e6d1a4] bg-white text-[#92400e] hover:border-[#f59e0b] hover:bg-[#fffbeb]",
+                ? "border-[#7b1f15] bg-gradient-to-b from-[#c93d2d] to-[#b33022] text-[#fff9eb] shadow-sm"
+                : "border-[#cbb78c] bg-[#fdf9ee] text-[#b33022] hover:border-[#b33022] hover:bg-[#fae8e3]",
             )}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -331,18 +301,18 @@ function GrammarContent() {
 
       {/* Active Lesson Context Bar + Sibling Links */}
       {activeLessonMeta && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c9d9f6] bg-gradient-to-r from-[#eef4ff] via-[#f6f9ff] to-white px-4 py-3.5 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[#cbb78c] bg-[#f8f1de] px-4 py-3.5 sm:px-5">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="border-[#b9cff8] bg-[#e0ecff] text-[#1e40af]">
+              <Badge variant="primary">
                 Bài {String(activeLessonMeta.order).padStart(2, "0")} ·{" "}
                 {activeLessonMeta.level}
               </Badge>
-              <span className="text-xs font-bold text-[#1e40af]">
+              <span className="text-xs font-bold text-[#2a543d]">
                 {items.length} mẫu ngữ pháp trọng tâm
               </span>
             </div>
-            <div className="truncate text-sm font-extrabold text-[#18211a] sm:text-base">
+            <div className="truncate text-sm font-extrabold text-[#1a0f08] sm:text-base">
               {activeLessonMeta.title}
             </div>
           </div>
@@ -357,7 +327,7 @@ function GrammarContent() {
                   selectLesson(String(lessons[activeLessonIdx - 1].order));
                 }
               }}
-              className="rounded-xl bg-white"
+              className="rounded-xl"
             >
               <ChevronLeft className="h-4 w-4" /> Bài trước
             </Button>
@@ -375,27 +345,27 @@ function GrammarContent() {
                   selectLesson(String(lessons[activeLessonIdx + 1].order));
                 }
               }}
-              className="rounded-xl bg-white"
+              className="rounded-xl"
             >
               Bài tiếp <ChevronRight className="h-4 w-4" />
             </Button>
             <Link
               href={`/vocabulary?lessonOrder=${activeLessonMeta.order}`}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#cfe0cb] bg-white px-3 py-1.5 text-xs font-bold text-[#26563e] transition hover:bg-[#e9f0e7]"
+              className="bamboo-slat inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-[#2b1d14]"
             >
               Từ vựng Bài {String(activeLessonMeta.order).padStart(2, "0")}
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 text-[#2a543d]" />
             </Link>
             <Link
               href={`/kanji?mode=lesson&lessonId=${activeLessonMeta.id}`}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#e4d5b1] bg-[#faf4e4] px-3 py-1.5 text-xs font-bold text-[#8a651d] transition hover:bg-[#f4ead0]"
+              className="bamboo-slat inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-[#2b1d14]"
             >
-              <PenTool className="h-3.5 w-3.5" />
+              <PenTool className="h-3.5 w-3.5 text-[#b33022]" />
               Viết Kanji
             </Link>
             <Link
               href={`/lessons/${activeLessonMeta.slug}`}
-              className="inline-flex items-center gap-1 rounded-xl border-b-[3px] border-[#1e3a8a] bg-gradient-to-b from-[#3b82f6] to-[#1d4ed8] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:from-[#2563eb] hover:to-[#1e40af]"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] to-[#2a543d] px-3.5 py-1.5 text-xs font-extrabold text-[#fff9eb]"
             >
               Vào bài học
             </Link>
@@ -404,9 +374,9 @@ function GrammarContent() {
       )}
 
       {/* Search & Quick Topic Chips */}
-      <div className="space-y-3 rounded-2xl border-2 border-[#cddaf3] bg-[#fcfdff] p-3.5 shadow-2xs sm:p-4">
+      <div className="space-y-3 rounded-2xl border-[1.5px] border-[#cbb78c] bg-[#fdf9ee] p-3.5 shadow-2xs sm:p-4">
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#3b82f6]" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8c6534]" />
           <input
             value={q}
             onChange={(e) => {
@@ -416,7 +386,7 @@ function GrammarContent() {
               setPage(1);
             }}
             placeholder="Tìm nhanh mẫu ngữ pháp toàn bộ 80 bài (vd: です, て, ことにする, ざるを得ない, 極まりない...)"
-            className="h-10 w-full rounded-xl border border-[#cddaf3] bg-[#f4f7ff] pr-8 pl-9 text-base text-[#18211a] placeholder:text-xs placeholder:text-[#6e7e99] focus:border-[#2563eb] focus:bg-white focus:outline-none sm:text-sm sm:placeholder:text-sm"
+            className="h-10 w-full rounded-xl border border-[#cbb78c] bg-[#fffdf7] pr-8 pl-9 text-base text-[#2b1d14] placeholder:text-xs placeholder:text-[#8d745a] focus:border-[#2a543d] focus:outline-none sm:text-sm sm:placeholder:text-sm"
           />
           {q && (
             <button
@@ -426,15 +396,15 @@ function GrammarContent() {
                 setPage(1);
               }}
               aria-label="Xóa tìm kiếm"
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#7a827b] hover:bg-[#efede6] cursor-pointer"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#6b4f39] hover:bg-[#efe3c6] cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
 
-        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-[#f0eee6] pt-2.5">
-          <span className="shrink-0 text-[10px] font-bold tracking-wider text-[#7a827b] uppercase">
+        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-[#dfd2b5] pt-2.5">
+          <span className="shrink-0 text-[10px] font-bold tracking-wider text-[#6b4f39] uppercase">
             Tra chủ điểm:
           </span>
           {QUICK_GRAMMAR_TOPICS.map((topic) => (
@@ -449,8 +419,8 @@ function GrammarContent() {
               className={cn(
                 "shrink-0 rounded-xl border border-b-[3px] px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap transition cursor-pointer",
                 q === topic.q && lessonOrder === "ALL"
-                  ? "border-[#1d4ed8] border-b-[#1e3a8a] bg-gradient-to-b from-[#3b82f6] to-[#1d4ed8] text-white"
-                  : "border-[#d4dff5] border-b-[#b8c9eb] bg-white text-[#1e40af] hover:border-[#3b82f6]",
+                  ? "bamboo-slat-active text-[#1a0f08]"
+                  : "border-[#cbb78c] border-b-[#9d773e] bg-[#fdf9ee] text-[#2b1d14] hover:border-[#8c6534]",
               )}
             >
               {topic.label}

@@ -3,7 +3,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Brain,
   CheckCircle2,
   Compass,
@@ -11,6 +10,7 @@ import {
   Layers3,
   Sparkles,
 } from "lucide-react";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HARU_STATS } from "@/lib/curriculum-meta";
 import { buildPublicMetadata, CONTACT_EMAIL } from "@/lib/site-config";
@@ -82,26 +82,13 @@ export default function AboutPage() {
         </div>
       </div>
 
-      {/* Hero Washi & Matcha Banner */}
-      <div className="relative overflow-hidden rounded-[26px] border border-[#25553d]/30 bg-gradient-to-br from-[#183a29] via-[#24533c] to-[#2e6649] p-6 text-white shadow-[0_18px_40px_-20px_rgba(24,58,41,0.5)] sm:p-8">
-        <div className="haru-washi-dots pointer-events-none absolute inset-0 opacity-40" />
-        <div className="relative space-y-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-100 uppercase">
-            <BookOpen className="h-3.5 w-3.5 text-[#f4cf88]" />
-            Về Haru Japanese · 春日本語
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Mỗi ngày một chút Nhật — Học nhẹ nhàng, nhớ bền lâu
-          </h1>
-          <p className="max-w-2xl text-xs leading-relaxed text-white/85 sm:text-sm">
-            Haru Japanese được xây dựng cho người Việt tự học tiếng Nhật bài bản
-            từ con số 0 (JLPT N5) đến trình độ đọc hiểu chuyên sâu (JLPT N1).
-            Lấy cảm hứng từ giấy Washi và sắc trà Matcha tĩnh lặng, nền tảng kết
-            hợp kho học liệu chuẩn hóa cùng phương pháp ghi nhớ FSRS và gia sư
-            AI để việc học trở thành thói quen dễ chịu mỗi ngày.
-          </p>
-        </div>
-      </div>
+      {/* Hero Bamboo Scholar Scroll */}
+      <ScholarHeroScroll
+        sealKanji="春"
+        eyebrow="VỀ HARU JAPANESE · 春日本語"
+        title="Mỗi ngày một chút Nhật — Học nhẹ nhàng, nhớ bền lâu"
+        description="Haru Japanese được xây dựng cho người Việt tự học tiếng Nhật bài bản từ con số 0 (JLPT N5) đến trình độ đọc hiểu chuyên sâu (JLPT N1). Lấy cảm hứng từ Trúc giản & Thư phòng đèn sách, nền tảng kết hợp kho học liệu chuẩn hóa cùng phương pháp ghi nhớ FSRS và gia sư AI để việc học trở thành thói quen dễ chịu mỗi ngày."
+      />
 
       {/* Key Metrics */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -117,12 +104,12 @@ export default function AboutPage() {
         ].map((metric) => (
           <div
             key={metric.label}
-            className="rounded-2xl border border-[#e6e0d2] bg-white px-4 py-3.5 shadow-2xs"
+            className="bamboo-slat rounded-2xl px-4 py-3.5"
           >
-            <p className="text-lg font-extrabold text-[#1f4f38] sm:text-xl">
+            <p className="text-lg font-extrabold text-[#1a0f08] sm:text-xl">
               {metric.value}
             </p>
-            <p className="mt-0.5 text-[11px] font-medium text-[#5a635b]">
+            <p className="mt-0.5 text-[11px] font-bold text-[#6b4f39]">
               {metric.label}
             </p>
           </div>

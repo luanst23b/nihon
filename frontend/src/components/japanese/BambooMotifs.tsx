@@ -462,3 +462,95 @@ export function ScholarStudyInkWashBackdrop() {
   );
 }
 
+/**
+ * Reusable Unrolled Horizontal Bamboo Scholar Scroll Hero Banner
+ * matching the signature Ancient Scholar Study Room design across every page.
+ */
+export function ScholarHeroScroll({
+  sealKanji,
+  eyebrow,
+  title,
+  description,
+  badges,
+  actions,
+  rightPanel,
+  children,
+  className,
+}: {
+  sealKanji: string;
+  eyebrow?: React.ReactNode;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  badges?: React.ReactNode;
+  actions?: React.ReactNode;
+  rightPanel?: React.ReactNode;
+  children?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("relative flex items-stretch", className)}>
+      <BambooScrollEndCap side="left" />
+
+      <div className="scholar-scroll-bg relative flex-1 overflow-hidden rounded-2xl px-4 py-5 sm:rounded-md sm:px-7 sm:py-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-2 right-2 h-14 w-14 text-[#8c6534]/18"
+        >
+          <svg viewBox="0 0 64 64" fill="none" className="h-full w-full">
+            <path d="M10 6H58V54M24 16H48V40" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+        </div>
+
+        <div className="relative z-10 grid items-center gap-5 lg:grid-cols-12">
+          <div className={cn("space-y-3", rightPanel ? "lg:col-span-7 xl:col-span-8" : "lg:col-span-12")}>
+            <div className="flex items-start gap-3 sm:gap-4">
+              <CarvedSealStamp
+                kanji={sealKanji}
+                vertical
+                size="md"
+                tone="vermilion"
+                className="mt-1 shrink-0 py-1.5"
+              />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                {(eyebrow || badges) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {eyebrow && (
+                      <span className="text-[11px] font-extrabold tracking-widest text-[#b33022] uppercase">
+                        {eyebrow}
+                      </span>
+                    )}
+                    {badges}
+                  </div>
+                )}
+                <h1 className="text-xl font-extrabold tracking-tight text-[#1a0f08] sm:text-2xl md:text-[30px] leading-tight">
+                  {title}
+                </h1>
+                {description && (
+                  <div className="max-w-2xl text-xs leading-relaxed text-[#6b4f39] sm:text-sm">
+                    {description}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {actions && (
+              <div className="flex flex-wrap items-center gap-2.5 pt-1 sm:pl-11">
+                {actions}
+              </div>
+            )}
+          </div>
+
+          {rightPanel && (
+            <div className="lg:col-span-5 xl:col-span-4">{rightPanel}</div>
+          )}
+        </div>
+
+        {children && <div className="relative z-10 mt-4 border-t border-[#d8c49a] pt-4">{children}</div>}
+      </div>
+
+      <BambooScrollEndCap side="right" />
+    </div>
+  );
+}
+
+

@@ -9,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiPost } from "@/lib/api-client";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
+import { CarvedSealStamp } from "@/components/japanese/BambooMotifs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -65,13 +66,19 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-14">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-center text-2xl">
+    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-12">
+      <Card className="scholar-scroll-bg border-[1.5px] border-[#b99b63] shadow-[0_14px_34px_-14px_rgba(43,29,20,0.28)]">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-1 flex items-center justify-center gap-2">
+            <CarvedSealStamp kanji="記" tone="vermilion" size="sm" />
+            <span className="text-[11px] font-extrabold tracking-widest text-[#b33022] uppercase">
+              Ghi danh Thư phòng
+            </span>
+          </div>
+          <CardTitle className="text-center text-2xl font-extrabold text-[#1a0f08]">
             Tạo tài khoản học tiếng Nhật
           </CardTitle>
-          <p className="text-center text-sm text-[#6b645c]">
+          <p className="text-center text-sm text-[#6b4f39]">
             Lưu tiến độ bài học, streak và thẻ Flashcard SRS
           </p>
         </CardHeader>
@@ -138,7 +145,7 @@ export default function RegisterPage() {
               </label>
               <select
                 {...register("jlptLevel")}
-                className="flex h-10 w-full rounded-lg border border-[#e6dfd5] bg-white px-3 text-sm"
+                className="flex h-10 w-full rounded-xl border-[1.5px] border-[#cbb78c] bg-[#fffdf7] px-3 text-sm font-medium text-[#2b1d14] focus:border-[#2a543d] focus:outline-none"
               >
                 <option value="N5">N5 — Nhập môn</option>
                 <option value="N4">N4 — Sơ cấp</option>
@@ -149,11 +156,11 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-[#e4dfd1] bg-[#faf8f2] p-3 text-xs leading-relaxed text-[#454d46]">
+              <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-[#cbb78c] bg-[#f8f1dd] p-3 text-xs leading-relaxed text-[#6b4f39]">
                 <input
                   type="checkbox"
                   {...register("acceptedPrivacy")}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#26563e] cursor-pointer"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#2a543d] cursor-pointer"
                 />
                 <span>
                   Tôi đồng ý cho Haru Japanese thu thập và lưu trữ tên, email,
@@ -161,7 +168,7 @@ export default function RegisterPage() {
                   <Link
                     href="/terms#privacy"
                     target="_blank"
-                    className="font-semibold text-[#26563e] underline"
+                    className="font-bold text-[#2a543d] underline"
                   >
                     Chính sách quyền riêng tư &amp; Điều khoản sử dụng
                   </Link>{" "}

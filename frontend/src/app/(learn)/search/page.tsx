@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api-client";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { JapaneseInput } from "@/components/japanese/JapaneseInput";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { Badge } from "@/components/ui/badge";
@@ -32,23 +33,22 @@ function SearchInner({ initialQ }: { initialQ: string }) {
 
   return (
     <div className="space-y-7">
-      <div className="rounded-3xl border border-[#e4dfd1] bg-gradient-to-br from-[#ffffff] via-[#fbfaf7] to-[#f4efe2] p-6 shadow-[0_18px_40px_-24px_rgba(24,58,41,0.18)] sm:p-8">
-        <div className="flex flex-col gap-5">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#26563e]/15 bg-[#e9f0e7] px-3 py-1 text-[11px] font-bold tracking-wide text-[#26563e]">
-              <span>辞書</span>
-              <span>·</span>
-              <span>TỪ ĐIỂN SONG NGỮ NHẬT – VIỆT</span>
-            </div>
-            <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-[#1a231c] sm:text-3xl">
-              Tra cứu tiếng Nhật tức thì
-            </h1>
-            <p className="mt-1 text-sm text-[#626b63]">
-              Tìm theo Kanji, Kana, Romaji (vd: <code className="rounded bg-[#f4efe2] px-1.5 py-0.5 text-xs text-[#26563e]">taberu</code>) hoặc nghĩa tiếng Việt.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[#e4dfd1] bg-white p-3.5 shadow-sm sm:p-4">
+      <ScholarHeroScroll
+        sealKanji="探"
+        eyebrow="辞書 · TỪ ĐIỂN SONG NGỮ NHẬT – VIỆT"
+        title="Tra cứu tiếng Nhật tức thì"
+        description={
+          <>
+            Tìm theo Kanji, Kana, Romaji (vd:{" "}
+            <code className="rounded border border-[#cbb78c] bg-[#f4ebd3] px-1.5 py-0.5 text-xs font-bold text-[#2a543d]">
+              taberu
+            </code>
+            ) hoặc nghĩa tiếng Việt.
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div className="rounded-2xl border border-[#cbb78c] bg-[#fffdf7] p-3 shadow-xs sm:p-4">
             <JapaneseInput
               value={q}
               onChange={setQ}
@@ -57,20 +57,20 @@ function SearchInner({ initialQ }: { initialQ: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-medium text-[#626b63]">Gợi ý nhanh:</span>
+            <span className="font-bold text-[#6b4f39]">Gợi ý nhanh:</span>
             {["食べる", "経験", "挑戦", "ざるを得ない", "極まりない"].map((sample) => (
               <button
                 key={sample}
                 type="button"
                 onClick={() => setQ(sample)}
-                className="rounded-full border border-[#e4dfd1] bg-white px-3 py-1.5 font-medium text-[#1a231c] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#26563e]/50 hover:bg-[#e9f0e7]/60 hover:text-[#26563e]"
+                className="bamboo-slat rounded-full px-3 py-1 font-bold text-[#2b1d14] transition-all duration-150 hover:-translate-y-0.5 cursor-pointer"
               >
                 {sample}
               </button>
             ))}
           </div>
         </div>
-      </div>
+      </ScholarHeroScroll>
 
       {isFetching && (
         <p className="text-sm text-[#666e67]">Đang tìm kiếm...</p>

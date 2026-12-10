@@ -6,12 +6,12 @@ import { Suspense, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
-  CheckSquare,
   RotateCcw,
   Sparkles,
   XCircle,
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { JapaneseInput } from "@/components/japanese/JapaneseInput";
 import { ProPaywallCard } from "@/components/pro-paywall";
 import { Badge } from "@/components/ui/badge";
@@ -76,48 +76,45 @@ function GrammarPracticeContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-[#1c241e]">
-            <CheckSquare className="h-6 w-6 text-[#2b5d44]" />
-            Bài tập ngữ pháp N5 → N1
-          </h1>
-          <p className="text-sm text-[#6b645c]">
-            Luyện tập chọn trợ từ, chia thể động từ và cấu trúc câu với đáp án
-            giải thích ngay lập tức.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="success">
-            Đúng: {correctCount}/{answeredCount}
-          </Badge>
-          <Button variant="outline" size="sm" onClick={handleReset}>
-            <RotateCcw className="h-3.5 w-3.5" />
-            Làm lại
-          </Button>
-          <div className="flex gap-1.5">
-            {LEVELS.map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => {
-                  setLevel(lvl);
-                  handleReset();
-                }}
-                className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer",
-                  level === lvl
-                    ? "bg-[#2b5d44] text-white"
-                    : "border border-[#e6e4db] bg-white text-[#586059] hover:bg-[#f3f1ea]",
-                )}
-              >
-                {lvl === "ALL" ? "Tất cả" : lvl}
-              </button>
-            ))}
+      <ScholarHeroScroll
+        sealKanji="練"
+        eyebrow="THỰC HÀNH CHIA THỂ & TRỢ TỪ"
+        title="Bài tập ngữ pháp N5 → N1"
+        description="Luyện tập chọn trợ từ, chia thể động từ và cấu trúc câu với đáp án giải thích ngay lập tức."
+        rightPanel={
+          <div className="flex flex-col items-start gap-2.5 lg:items-end">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="success">
+                Đúng: {correctCount}/{answeredCount}
+              </Badge>
+              <Button variant="outline" size="sm" onClick={handleReset}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                Làm lại
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-1 rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1">
+              {LEVELS.map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => {
+                    setLevel(lvl);
+                    handleReset();
+                  }}
+                  className={cn(
+                    "rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer",
+                    level === lvl
+                      ? "bamboo-slat-active text-[#1a0f08]"
+                      : "text-[#6b4f39] hover:text-[#1a0f08]",
+                  )}
+                >
+                  {lvl === "ALL" ? "Tất cả" : lvl}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {isLoading ? (
         <Card>

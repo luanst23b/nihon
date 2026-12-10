@@ -9,6 +9,7 @@ import {
   MessageSquareHeart,
   ShieldAlert,
 } from "lucide-react";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buildPublicMetadata, CONTACT_EMAIL } from "@/lib/site-config";
 
@@ -53,27 +54,16 @@ export default function ContactPage() {
       </div>
 
       {/* Contact Hero */}
-      <div className="relative overflow-hidden rounded-[26px] border border-[#25553d]/30 bg-gradient-to-br from-[#183a29] via-[#24533c] to-[#2e6649] p-6 text-white shadow-[0_18px_40px_-20px_rgba(24,58,41,0.5)] sm:p-8">
-        <div className="haru-washi-dots pointer-events-none absolute inset-0 opacity-40" />
-        <div className="relative space-y-2.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-100 uppercase">
-            <Mail className="h-3.5 w-3.5 text-[#f4cf88]" />
-            Trung tâm hỗ trợ · Haru Care
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Liên hệ với đội ngũ Haru Japanese
-          </h1>
-          <p className="max-w-2xl text-xs leading-relaxed text-white/85 sm:text-sm">
-            Bạn gặp trục trặc đăng nhập Google, phát hiện lỗi dịch trong bài
-            học hay cần đối soát giao dịch nâng cấp Haru Pro? Gửi thông tin cho
-            chúng tôi qua kênh chính thức bên dưới để được hỗ trợ nhanh nhất.
-          </p>
-        </div>
-      </div>
+      <ScholarHeroScroll
+        sealKanji="問"
+        eyebrow="TRUNG TÂM HỖ TRỢ · HARU CARE"
+        title="Liên hệ với đội ngũ Haru Japanese"
+        description="Bạn gặp trục trặc đăng nhập Google, phát hiện lỗi dịch trong bài học hay cần đối soát giao dịch nâng cấp Haru Pro? Gửi thông tin cho chúng tôi qua kênh chính thức bên dưới để được hỗ trợ nhanh nhất."
+      />
 
       {/* Primary Contact Box */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Card className="border-[#d6e2d3] bg-[#f4f8f3]">
+        <Card className="border-[#b99b63] bg-[#f8f1de]">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base text-[#1a231c]">
               <Mail className="h-4.5 w-4.5 text-[#26563e]" />

@@ -7,10 +7,10 @@ import {
   FileText,
   Mail,
   RefreshCw,
-  Scale,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HARU_STATS } from "@/lib/curriculum-meta";
 import { buildPublicMetadata, CONTACT_EMAIL } from "@/lib/site-config";
@@ -59,23 +59,12 @@ export default function TermsPage() {
       </div>
 
       {/* Legal Header */}
-      <div className="relative overflow-hidden rounded-[26px] border border-[#25553d]/30 bg-gradient-to-br from-[#183a29] via-[#24533c] to-[#2e6649] p-6 text-white shadow-[0_18px_40px_-20px_rgba(24,58,41,0.5)] sm:p-8">
-        <div className="haru-washi-dots pointer-events-none absolute inset-0 opacity-40" />
-        <div className="relative space-y-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-100 uppercase">
-            <Scale className="h-3.5 w-3.5 text-[#f4cf88]" />
-            Điều khoản sử dụng &amp; Chính sách dịch vụ
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Điều khoản sử dụng, Fair Use AI &amp; Quy định gói Haru Pro
-          </h1>
-          <p className="max-w-2xl text-xs leading-relaxed text-white/85 sm:text-sm">
-            Văn bản quy định quyền và nghĩa vụ của người học khi sử dụng nền tảng
-            Haru Japanese, nguyên tắc sử dụng hợp lý đối với tính năng AI, quy
-            trình kích hoạt gói Pro qua SePay/VietQR và bản quyền kho học liệu.
-          </p>
-        </div>
-      </div>
+      <ScholarHeroScroll
+        sealKanji="規"
+        eyebrow="ĐIỀU KHOẢN SỬ DỤNG & CHÍNH SÁCH DỊCH VỤ"
+        title="Điều khoản sử dụng, Fair Use AI & Quy định gói Haru Pro"
+        description="Văn bản quy định quyền và nghĩa vụ của người học khi sử dụng nền tảng Haru Japanese, nguyên tắc sử dụng hợp lý đối với tính năng AI, quy trình kích hoạt gói Pro qua SePay/VietQR và bản quyền kho học liệu."
+      />
 
       {/* Section 1: Hỗ trợ & Vận hành */}
       <Card id="support">

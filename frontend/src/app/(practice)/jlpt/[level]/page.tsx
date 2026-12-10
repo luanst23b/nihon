@@ -5,14 +5,10 @@ import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Crown, FileCheck2, Gauge, Search, Shuffle, Sparkles } from "lucide-react";
+import { Clock, Crown, FileCheck2, Gauge, Search, Shuffle } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
-import {
-  HankoSeal,
-  SakuraDriftLayer,
-} from "@/components/japanese/HaruCraftMotifs";
-import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -65,51 +61,14 @@ export default function JlptLevelPage() {
 
   return (
     <div className="space-y-8">
-      {/* Imperial Edo Violet & Kinpaku Gold JLPT Arena Hero */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#6d28d9]/45 bg-gradient-to-br from-[#29124e] via-[#4a1f8a] to-[#6d32b8] p-6 text-white shadow-[0_22px_50px_rgba(49,23,94,0.36)] sm:p-7">
-        <div className="haru-seigaiha pointer-events-none absolute inset-0 opacity-65" />
-        <SakuraDriftLayer />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-14 -right-14 h-56 w-56 rounded-full bg-[#e9d5ff]/20 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 left-10 h-44 w-44 rounded-full bg-[#c084fc]/15 blur-2xl"
-        />
-
-        <div className="relative z-10 grid items-center gap-5 lg:grid-cols-12">
-          <div className="flex items-start gap-4 sm:items-center lg:col-span-7">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/12 shadow-sm backdrop-blur-xs">
-              <HaruSticker
-                id={currentLevel === "N5" ? "torii" : "daruma"}
-                size="md"
-              />
-            </div>
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <HankoSeal
-                  kanji={currentLevel}
-                  label="模擬試験 · THI THẬT"
-                  tone="ivory"
-                  size="sm"
-                />
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-xs font-bold text-[#f3e8ff]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#fde047]" />
-                  TRỘN TỪ VỰNG &amp; NGỮ PHÁP
-                </span>
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Luyện thi JLPT {currentLevel} &amp; Kiểm tra sau mỗi bài
-              </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-[#efe6ff]">
-                Đề tổng hợp Từ vựng &amp; Ngữ pháp trộn lẫn cho từng cấp độ JLPT{" "}
-                {currentLevel} và bài kiểm tra củng cố ngay sau mỗi bài học.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-start gap-3 lg:col-span-5 lg:items-end">
+      {/* Bamboo Scholar JLPT Examination Hero */}
+      <ScholarHeroScroll
+        sealKanji={currentLevel}
+        eyebrow="模擬試験 · THI THẬT · TRỘN TỪ VỰNG & NGỮ PHÁP"
+        title={`Luyện thi JLPT ${currentLevel} & Kiểm tra sau mỗi bài`}
+        description={`Đề tổng hợp Từ vựng & Ngữ pháp trộn lẫn cho từng cấp độ JLPT ${currentLevel} và bài kiểm tra củng cố ngay sau mỗi bài học.`}
+        rightPanel={
+          <div className="flex flex-col items-start gap-2.5 lg:items-end">
             <div className="grid w-full grid-cols-3 gap-2">
               {[
                 { val: `${tests.length} đề`, label: `Tổng hợp ${currentLevel}` },
@@ -118,28 +77,28 @@ export default function JlptLevelPage() {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border border-white/20 bg-white/10 px-3 py-2.5 text-center backdrop-blur-xs"
+                  className="bamboo-slat rounded-xl px-2.5 py-2 text-center"
                 >
-                  <div className="text-sm font-extrabold text-[#f3e8ff] sm:text-base">
+                  <div className="text-sm font-extrabold text-[#1a0f08] sm:text-base">
                     {stat.val}
                   </div>
-                  <div className="text-[11px] font-medium text-white/80">
+                  <div className="text-[10.5px] font-semibold text-[#6b4f39]">
                     {stat.label}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="inline-flex flex-wrap rounded-2xl border border-white/25 bg-black/15 p-1 backdrop-blur-xs">
+            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1">
               {LEVELS.map((lvl) => (
                 <Link
                   key={lvl}
                   href={`/jlpt/${lvl}`}
                   className={cn(
-                    "rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition",
+                    "rounded-lg px-3 py-1 text-xs font-extrabold transition",
                     lvl === currentLevel
-                      ? "bg-[#faf5ff] text-[#5b21b6] shadow-sm"
-                      : "text-[#e9d5ff] hover:bg-white/10 hover:text-white",
+                      ? "bamboo-slat-active text-[#1a0f08]"
+                      : "text-[#6b4f39] hover:text-[#1a0f08]",
                   )}
                 >
                   JLPT {lvl}
@@ -147,15 +106,15 @@ export default function JlptLevelPage() {
               ))}
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Adaptive JLPT Readiness Banner */}
-      <Card className="border-2 border-[#d8ccf3] bg-gradient-to-br from-[#f4effe] via-[#fffdf9] to-[#fdf6e6]">
+      <Card className="border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd]">
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="border-[#cbb8f3] bg-[#ede9fe] text-[#5b21b6]">
+              <Badge variant="warning">
                 JLPT Adaptive &amp; Readiness
               </Badge>
               {readiness?.authenticated && (

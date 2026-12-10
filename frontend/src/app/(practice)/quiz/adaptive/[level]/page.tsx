@@ -29,9 +29,9 @@ import type {
 } from "@/types";
 
 const TIER_LABELS: Record<1 | 2 | 3, { label: string; badge: string }> = {
-  1: { label: "Cơ bản (Tier 1)", badge: "bg-[#e9f0e7] text-[#26563e]" },
-  2: { label: "Trung cấp (Tier 2)", badge: "bg-[#f6efdd] text-[#8a651d]" },
-  3: { label: "Thử thách JLPT (Tier 3)", badge: "bg-[#fbe9e7] text-[#9b2c2c]" },
+  1: { label: "Cơ bản (Tier 1)", badge: "border border-[#a8c0a8] bg-[#e6efe5] text-[#2a543d]" },
+  2: { label: "Trung cấp (Tier 2)", badge: "border border-[#d1b479] bg-[#f6ebd0] text-[#7e541c]" },
+  3: { label: "Thử thách JLPT (Tier 3)", badge: "border border-[#e2b3aa] bg-[#fae8e3] text-[#b33022]" },
 };
 
 export default function AdaptiveJlptExamPage() {
@@ -139,23 +139,23 @@ export default function AdaptiveJlptExamPage() {
 
       {/* Intro / Setup Screen */}
       {!currentQ && !finalResult && (
-        <Card className="border-[#d6e2d3] bg-gradient-to-br from-[#ffffff] via-[#fbfaf7] to-[#f1f6ef]">
-          <CardHeader className="space-y-2 border-b border-[#ece7da] pb-5">
-            <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#e7efe5] px-3 py-1 text-[11px] font-bold text-[#26563e]">
-              <Sparkles className="h-3.5 w-3.5" />
+        <Card className="scholar-scroll-bg border-[1.5px] border-[#b99b63]">
+          <CardHeader className="space-y-2 border-b border-[#dfd2b5] pb-5">
+            <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#a8c0a8] bg-[#e6efe5] px-3 py-1 text-[11px] font-extrabold text-[#2a543d]">
+              <Sparkles className="h-3.5 w-3.5 text-[#b33022]" />
               Kiểm tra năng lực thích ứng thông minh (IRT CAT)
             </div>
-            <CardTitle className="text-2xl">
+            <CardTitle className="text-2xl font-extrabold text-[#1a0f08]">
               Đánh giá mức sẵn sàng thi JLPT {level}
             </CardTitle>
-            <p className="text-sm leading-relaxed text-[#545d55]">
+            <p className="text-sm leading-relaxed text-[#6b4f39]">
               Hệ thống sẽ bắt đầu từ mức trung bình (Tier 2), tự động nâng lên mức thử thách JLPT (Tier 3) nếu bạn làm đúng liên tiếp, hoặc hạ nhịp (Tier 1) để dò đúng lỗ hổng kiến thức và ước tính xác suất đỗ thực tế.
             </p>
           </CardHeader>
 
           <CardContent className="space-y-5 pt-5">
             <div className="space-y-2">
-              <div className="text-xs font-bold text-[#626b63] uppercase">
+              <div className="text-xs font-extrabold text-[#6b4f39] uppercase">
                 Số câu kiểm tra thích ứng
               </div>
               <div className="flex flex-wrap gap-2">
@@ -165,10 +165,10 @@ export default function AdaptiveJlptExamPage() {
                     type="button"
                     onClick={() => setQuestionCount(cnt)}
                     className={cn(
-                      "rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer",
+                      "rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer",
                       questionCount === cnt
-                        ? "bg-[#26563e] text-white"
-                        : "border border-[#e2ddd0] bg-white text-[#4f5851] hover:bg-[#f2efe6]",
+                        ? "bamboo-slat-active text-[#1a0f08]"
+                        : "border border-[#cbb78c] bg-[#fdf9ee] text-[#6b4f39] hover:bg-[#efe3c6]",
                     )}
                   >
                     {cnt} câu ({cnt === 5 ? "Nhanh 3 phút" : cnt === 10 ? "Chuẩn 6 phút" : "Chuyên sâu 10 phút"})
