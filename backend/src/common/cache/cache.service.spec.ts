@@ -105,4 +105,36 @@ describe('CacheService', () => {
     expect(await cache.getAsync('adaptive:s1')).toEqual({ theta: 55 });
     expect(cache.stats().backend).toBe('memory');
   });
+
+  it('coalesces concurrent cold cache misses (single-flight stampede guard) and cleans up failures', async () => {
+    const cache = new CacheService();
+    let factoryCalls = 0;
+
+    const results = await Promise.all(
+      Array.from({ length: 25 }, () =>
+        cache.getOrSet('search:taberu', async () => {
+          factoryCalls += 1;
+          await new Promise<void>((resolve) => setTimeout(resolve, 15));
+          return { count: 1, callNo: factoryCalls };
+        }),
+      ),
+    );
+
+    expect(factoryCalls).toBe(1);
+    for (const item of results) {
+      expect(item).toEqual({ count: 1, callNo: 1 });
+    }
+
+    // Rejections clear inflight map cleanly so subsequent requests can recover
+    await expect(
+      cache.getOrSet('search:err', () =>
+        Promise.reject(new Error('DB transient')),
+      ),
+    ).rejects.toThrow('DB transient');
+
+    const recovered = await cache.getOrSet('search:err', () =>
+      Promise.resolve('recovered'),
+    );
+    expect(recovered).toBe('recovered');
+  });
 });

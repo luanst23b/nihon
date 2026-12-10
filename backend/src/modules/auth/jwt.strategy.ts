@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { PlanTier, Role } from '@prisma/client';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { CacheService } from '../../common/cache/cache.service';
+import { resolveJwtSecret } from '../../common/security/security.util';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface JwtPayload {
@@ -27,16 +28,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly prisma: PrismaService,
     @Optional() private readonly cache?: CacheService,
   ) {
-    const jwtSecret = config.get<string>('JWT_SECRET');
-    if (process.env.NODE_ENV === 'production' && !jwtSecret) {
-      throw new Error(
-        'JWT_SECRET must be set in production environment variables',
-      );
-    }
+    const secretOrKey = resolveJwtSecret(config.get<string>('JWT_SECRET'));
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: jwtSecret || 'nihon-dev-jwt-secret-fallback',
+      secretOrKey,
     });
   }
 

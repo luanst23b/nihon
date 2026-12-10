@@ -9,6 +9,7 @@ interface CacheEntry<T> {
 @Injectable()
 export class CacheService {
   private readonly store = new Map<string, CacheEntry<unknown>>();
+  private readonly inflight = new Map<string, Promise<unknown>>();
   private readonly maxEntries = 2000;
 
   constructor(@Optional() private readonly redis?: RedisService) {}
@@ -66,6 +67,7 @@ export class CacheService {
 
   async delAsync(key: string): Promise<void> {
     this.store.delete(key);
+    this.inflight.delete(key);
     if (this.redis?.isConnected()) {
       await this.redis.del(this.toRedisKey(key));
     }
@@ -80,9 +82,24 @@ export class CacheService {
     if (cached !== undefined) {
       return cached;
     }
-    const fresh = await factory();
-    await this.setAsync(key, fresh, ttlMs);
-    return fresh;
+
+    const existing = this.inflight.get(key) as Promise<T> | undefined;
+    if (existing) {
+      return existing;
+    }
+
+    const pending = (async () => {
+      try {
+        const fresh = await factory();
+        await this.setAsync(key, fresh, ttlMs);
+        return fresh;
+      } finally {
+        this.inflight.delete(key);
+      }
+    })();
+
+    this.inflight.set(key, pending);
+    return pending;
   }
 
   invalidatePrefix(prefix: string): void {
@@ -135,6 +152,11 @@ export class CacheService {
     for (const key of this.store.keys()) {
       if (key.startsWith(prefix)) {
         this.store.delete(key);
+      }
+    }
+    for (const key of this.inflight.keys()) {
+      if (key.startsWith(prefix)) {
+        this.inflight.delete(key);
       }
     }
   }

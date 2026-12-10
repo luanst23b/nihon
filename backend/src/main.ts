@@ -63,15 +63,23 @@ async function bootstrap() {
 
   const corsOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000')
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+  const allowedOriginSet = new Set(corsOrigins);
 
   app.setGlobalPrefix('api');
   app.enableCors({
-    origin:
-      corsOrigins.length <= 1
-        ? (corsOrigins[0] ?? 'http://localhost:3000')
-        : corsOrigins,
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const normalizedOrigin = origin.replace(/\/+$/, '');
+      callback(null, allowedOriginSet.has(normalizedOrigin));
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
@@ -94,6 +102,7 @@ async function bootstrap() {
       maxAge: '7d',
       setHeaders: (res: Response) => {
         res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
         res.setHeader('Content-Security-Policy', "default-src 'none'");
       },
     },

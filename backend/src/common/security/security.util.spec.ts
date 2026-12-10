@@ -1,5 +1,6 @@
 import {
   isSafeUploadFile,
+  resolveJwtSecret,
   sanitizePlainText,
   timingSafeCompare,
 } from './security.util';
@@ -28,5 +29,28 @@ describe('Security utilities', () => {
     expect(isSafeUploadFile('.svg', 'image/svg+xml')).toBe(false);
     expect(isSafeUploadFile('.js', 'application/javascript')).toBe(false);
     expect(isSafeUploadFile('.png', 'text/html')).toBe(false);
+  });
+
+  it('validates JWT_SECRET strictly in production and rejects insecure dev placeholders', () => {
+    expect(() => resolveJwtSecret(undefined, 'production')).toThrow();
+    expect(() => resolveJwtSecret('', 'production')).toThrow();
+    expect(() => resolveJwtSecret('short-secret', 'production')).toThrow();
+    expect(() =>
+      resolveJwtSecret(
+        'nihon-dev-jwt-secret-change-in-production',
+        'production',
+      ),
+    ).toThrow();
+    expect(() =>
+      resolveJwtSecret('nihon-dev-jwt-secret-fallback', 'production'),
+    ).toThrow();
+
+    expect(
+      resolveJwtSecret('xK9!mP2#qR8vL5zN4wB7cY1tF6hJ3dG0', 'production'),
+    ).toBe('xK9!mP2#qR8vL5zN4wB7cY1tF6hJ3dG0');
+
+    expect(resolveJwtSecret(undefined, 'development')).toBe(
+      'nihon-dev-jwt-secret-fallback',
+    );
   });
 });

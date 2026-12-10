@@ -142,13 +142,7 @@ export const aiVoiceRoleplaySchema = z.object({
     .max(800, 'Lời nói tối đa 800 ký tự')
     .transform((v) => sanitizePlainText(v))
     .optional(),
-  audioBase64: z
-    .string()
-    .max(
-      MAX_VOICE_AUDIO_BASE64_LENGTH,
-      'Đoạn ghi âm quá dài (tối đa 2.5 MB). Vui lòng nói ngắn gọn dưới ~45 giây nhé!',
-    )
-    .optional(),
+  audioBase64: z.string().optional(),
   audioMimeType: z.string().max(80).optional(),
   preferredLang: z.enum(['auto', 'vi', 'ja']).optional(),
   startNew: z.boolean().optional(),
@@ -3066,13 +3060,6 @@ export class AiService {
     dto: AiVoiceRoleplayDto,
     user?: AccessActor & { id?: string; email?: string },
   ): Promise<AiVoiceRoleplayResponse> {
-    if (isProBillingEnabled() && !hasProAccess(user)) {
-      throw new ForbiddenException({
-        message:
-          'Tính năng Đối thoại trực tiếp với AI dành riêng cho thành viên Haru Pro',
-        code: 'PRO_REQUIRED',
-      });
-    }
     if (
       dto.audioBase64 &&
       Buffer.byteLength(dto.audioBase64, 'utf8') > MAX_VOICE_AUDIO_BASE64_LENGTH
@@ -3081,6 +3068,13 @@ export class AiService {
         code: 'AUDIO_PAYLOAD_TOO_LARGE',
         message:
           'Đoạn ghi âm quá dài (vượt quá giới hạn ~2.5 MB). Vui lòng thu âm ngắn gọn dưới ~45 giây để hệ thống xử lý mượt mà và tiết kiệm bộ nhớ nhé!',
+      });
+    }
+    if (isProBillingEnabled() && !hasProAccess(user)) {
+      throw new ForbiddenException({
+        message:
+          'Tính năng Đối thoại trực tiếp với AI dành riêng cho thành viên Haru Pro',
+        code: 'PRO_REQUIRED',
       });
     }
 

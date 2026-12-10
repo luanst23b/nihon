@@ -42,3 +42,35 @@ export function isSafeUploadFile(ext: string, mimetype: string): boolean {
   }
   return allowedMimes.includes(mimetype.toLowerCase());
 }
+
+const INSECURE_DEV_JWT_SECRETS = new Set([
+  'nihon-dev-jwt-secret-change-in-production',
+  'nihon-dev-jwt-secret-fallback',
+  'CHANGE_ME_RANDOM_JWT_SECRET_AT_LEAST_32_CHARS',
+  'secret',
+  'changeme',
+]);
+
+/**
+ * Resolves JWT_SECRET and fails fast in production when missing, too short,
+ * or left on a known development placeholder value.
+ */
+export function resolveJwtSecret(
+  rawSecret: string | undefined | null,
+  nodeEnv = process.env.NODE_ENV,
+): string {
+  const trimmed = rawSecret?.trim() || '';
+  if (nodeEnv === 'production') {
+    if (
+      !trimmed ||
+      trimmed.length < 16 ||
+      INSECURE_DEV_JWT_SECRETS.has(trimmed)
+    ) {
+      throw new Error(
+        'JWT_SECRET must be set to a strong non-default value (>= 16 chars) in production.',
+      );
+    }
+    return trimmed;
+  }
+  return trimmed || 'nihon-dev-jwt-secret-fallback';
+}

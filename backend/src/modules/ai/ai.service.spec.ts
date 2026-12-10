@@ -9,6 +9,7 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import { AiQuotaService } from './ai-quota.service';
 import {
   AI_CHAT_CACHE_TTL_MS,
+  aiVoiceRoleplaySchema,
   AiService,
   extractUserMemoryFromText,
   MAX_LLM_HISTORY_MESSAGES,
@@ -514,19 +515,34 @@ describe('AiService Voice Roleplay & Caching', () => {
     }
   });
 
-  it('rejects oversized voiceRoleplay audio payloads (>2.5 MB) with BadRequestException before consuming quota', async () => {
+  it('rejects oversized voiceRoleplay audio payloads (>2.5 MB) with AUDIO_PAYLOAD_TOO_LARGE before consuming quota', async () => {
     const cache = new CacheService();
     const quota = new AiQuotaService();
     const consumeSpy = jest.spyOn(quota, 'consumeOrThrow');
     const svc = new AiService({} as unknown as PrismaService, cache, quota);
 
     const oversizedAudio = 'A'.repeat(MAX_VOICE_AUDIO_BASE64_LENGTH + 16);
-    await expect(
-      svc.voiceRoleplay(
+    expect(
+      aiVoiceRoleplaySchema.safeParse({
+        scenario: 'free',
+        audioBase64: oversizedAudio,
+      }).success,
+    ).toBe(true);
+
+    let caught: unknown;
+    try {
+      await svc.voiceRoleplay(
         { scenario: 'free', audioBase64: oversizedAudio },
         { id: 'u-pro', plan: 'PRO', role: 'STUDENT' },
-      ),
-    ).rejects.toThrow(BadRequestException);
+      );
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(BadRequestException);
+    expect((caught as BadRequestException).getResponse()).toMatchObject({
+      code: 'AUDIO_PAYLOAD_TOO_LARGE',
+    });
 
     expect(consumeSpy).not.toHaveBeenCalled();
   });

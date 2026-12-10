@@ -12,7 +12,10 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { timingSafeCompare } from '../../common/security/security.util';
+import {
+  resolveJwtSecret,
+  timingSafeCompare,
+} from '../../common/security/security.util';
 import { loginSchema, oauthSyncSchema, registerSchema } from './auth.schemas';
 import type { LoginDto, OAuthSyncDto, RegisterDto } from './auth.schemas';
 import { AuthService } from './auth.service';
@@ -39,8 +42,7 @@ export class AuthController {
     @Headers('x-oauth-bridge-secret') bridgeSecret: string | undefined,
     @Body(new ZodValidationPipe(oauthSyncSchema)) dto: OAuthSyncDto,
   ) {
-    const expected =
-      this.config.get<string>('JWT_SECRET') || 'nihon-dev-jwt-secret-fallback';
+    const expected = resolveJwtSecret(this.config.get<string>('JWT_SECRET'));
     if (!timingSafeCompare(bridgeSecret, expected)) {
       throw new UnauthorizedException('Invalid OAuth bridge signature');
     }

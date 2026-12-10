@@ -24,16 +24,20 @@ const RATE_RULES: RateLimitRule[] = [
   { prefix: '/api/', limit: 6000, windowMs: 60_000 },
 ];
 
+function normalizeIp(raw: string | undefined): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return 'unknown';
+  return trimmed.startsWith('::ffff:') ? trimmed.slice(7) : trimmed;
+}
+
 export function extractClientIp(req: Request): string {
-  const cfIp = req.headers['cf-connecting-ip'];
-  if (typeof cfIp === 'string' && cfIp.trim()) {
-    return cfIp.trim();
+  if (process.env.TRUST_CLOUDFLARE_PROXY === 'true') {
+    const cfIp = req.headers['cf-connecting-ip'];
+    if (typeof cfIp === 'string' && cfIp.trim()) {
+      return normalizeIp(cfIp);
+    }
   }
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.ip || req.socket.remoteAddress || 'unknown';
+  return normalizeIp(req.ip || req.socket?.remoteAddress);
 }
 
 export function createRateLimitMiddleware(redis?: RedisService) {
@@ -141,10 +145,17 @@ export function createRateLimitMiddleware(redis?: RedisService) {
 }
 
 export function securityHeadersMiddleware(
-  _req: Request,
+  req: Request,
   res: Response,
   next: NextFunction,
 ) {
+  const reqPath = req.originalUrl || req.url || '';
+  const isCrossOriginMedia =
+    reqPath.startsWith('/api/audio/') ||
+    reqPath === '/api/audio' ||
+    reqPath.startsWith('/uploads/') ||
+    reqPath === '/uploads';
+
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -154,10 +165,16 @@ export function securityHeadersMiddleware(
     'camera=(), microphone=(self), geolocation=(), payment=()',
   );
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+  res.setHeader(
+    'Cross-Origin-Resource-Policy',
+    isCrossOriginMedia ? 'cross-origin' : 'same-site',
+  );
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'none'; frame-ancestors 'none'",
   );
+  if (typeof res.vary === 'function') {
+    res.vary('Origin');
+  }
   next();
 }

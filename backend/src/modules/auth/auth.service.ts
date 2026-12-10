@@ -4,15 +4,19 @@ import {
   HttpStatus,
   Injectable,
   Logger,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import { RedisService } from '../../common/redis/redis.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto, OAuthSyncDto, RegisterDto } from './auth.schemas';
 
 const MAX_FAILED_LOGINS = 5;
 const LOCK_DURATION_MS = 5 * 60_000;
+const LOCK_WINDOW_SEC = Math.ceil(LOCK_DURATION_MS / 1000);
+const MAX_MEMORY_FAILED_RECORDS = 10_000;
 
 @Injectable()
 export class AuthService {
@@ -25,6 +29,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -58,17 +63,7 @@ export class AuthService {
   async login(dto: LoginDto) {
     const email = dto.email.toLowerCase();
     const now = Date.now();
-    const record = this.failedAttempts.get(email);
-    if (record?.lockedUntil && record.lockedUntil > now) {
-      const waitMinutes = Math.ceil((record.lockedUntil - now) / 60_000);
-      throw new HttpException(
-        {
-          message: `Tài khoản tạm khóa bảo mật do nhập sai nhiều lần. Vui lòng thử lại sau ${waitMinutes} phút.`,
-          code: 'ACCOUNT_LOCKED',
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
+    await this.assertNotLocked(email, now);
 
     const user = await this.prisma.user.findUnique({
       where: { email },
@@ -79,25 +74,14 @@ export class AuthService {
         : false;
 
     if (!user || !valid) {
-      const nextCount = (record?.count ?? 0) + 1;
-      if (nextCount >= MAX_FAILED_LOGINS) {
-        this.failedAttempts.set(email, {
-          count: nextCount,
-          lockedUntil: now + LOCK_DURATION_MS,
-        });
-        this.logger.warn(
-          `Locked account ${email} after ${nextCount} failed attempts`,
-        );
-      } else {
-        this.failedAttempts.set(email, { count: nextCount });
-      }
+      await this.recordFailedLogin(email, now);
       throw new UnauthorizedException({
         message: 'Email hoặc mật khẩu không đúng',
         code: 'INVALID_CREDENTIALS',
       });
     }
 
-    this.failedAttempts.delete(email);
+    await this.clearFailedLogin(email);
 
     const safeUser = {
       id: user.id,
@@ -149,6 +133,98 @@ export class AuthService {
       throw new UnauthorizedException('Không tìm thấy tài khoản');
     }
     return user;
+  }
+
+  private failKey(email: string): string {
+    return `auth:fail:${email}`;
+  }
+
+  private lockKey(email: string): string {
+    return `auth:lock:${email}`;
+  }
+
+  private throwIfLocked(lockedUntil: number, now: number): void {
+    if (Number.isFinite(lockedUntil) && lockedUntil > now) {
+      const waitMinutes = Math.ceil((lockedUntil - now) / 60_000);
+      throw new HttpException(
+        {
+          message: `Tài khoản tạm khóa bảo mật do nhập sai nhiều lần. Vui lòng thử lại sau ${waitMinutes} phút.`,
+          code: 'ACCOUNT_LOCKED',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  private async assertNotLocked(email: string, now: number): Promise<void> {
+    if (this.redis?.isConnected()) {
+      const rawLock = await this.redis.get(this.lockKey(email));
+      this.throwIfLocked(Number(rawLock || 0), now);
+    }
+
+    const record = this.failedAttempts.get(email);
+    this.throwIfLocked(record?.lockedUntil ?? 0, now);
+  }
+
+  private async recordFailedLogin(email: string, now: number): Promise<void> {
+    if (this.redis?.isConnected()) {
+      const redisCount = await this.redis.incrWithTtl(
+        this.failKey(email),
+        LOCK_WINDOW_SEC,
+      );
+      if (redisCount !== null) {
+        if (redisCount >= MAX_FAILED_LOGINS) {
+          await this.redis.set(
+            this.lockKey(email),
+            String(now + LOCK_DURATION_MS),
+            LOCK_DURATION_MS,
+          );
+          this.logger.warn(
+            `Locked account ${email} in Redis after ${redisCount} failed attempts`,
+          );
+        }
+        return;
+      }
+    }
+
+    if (this.failedAttempts.size >= MAX_MEMORY_FAILED_RECORDS) {
+      for (const [k, v] of this.failedAttempts) {
+        if (v.lockedUntil && v.lockedUntil <= now) {
+          this.failedAttempts.delete(k);
+        }
+      }
+      if (this.failedAttempts.size >= MAX_MEMORY_FAILED_RECORDS) {
+        const firstKey = this.failedAttempts.keys().next().value as
+          string | undefined;
+        if (firstKey !== undefined) {
+          this.failedAttempts.delete(firstKey);
+        }
+      }
+    }
+
+    const prev = this.failedAttempts.get(email);
+    const nextCount = (prev?.count ?? 0) + 1;
+    if (nextCount >= MAX_FAILED_LOGINS) {
+      this.failedAttempts.set(email, {
+        count: nextCount,
+        lockedUntil: now + LOCK_DURATION_MS,
+      });
+      this.logger.warn(
+        `Locked account ${email} after ${nextCount} failed attempts`,
+      );
+    } else {
+      this.failedAttempts.set(email, { count: nextCount });
+    }
+  }
+
+  private async clearFailedLogin(email: string): Promise<void> {
+    this.failedAttempts.delete(email);
+    if (this.redis?.isConnected()) {
+      await Promise.all([
+        this.redis.del(this.failKey(email)),
+        this.redis.del(this.lockKey(email)),
+      ]);
+    }
   }
 
   private signUser(id: string, email: string, role: string) {

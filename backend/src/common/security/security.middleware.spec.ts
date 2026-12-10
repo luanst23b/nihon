@@ -1,6 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { RedisService } from '../redis/redis.service';
-import { createRateLimitMiddleware } from './security.middleware';
+import {
+  createRateLimitMiddleware,
+  extractClientIp,
+  securityHeadersMiddleware,
+} from './security.middleware';
 
 function createMockReq(url: string, ip = '10.0.0.1'): Request {
   return {
@@ -17,10 +21,17 @@ function createMockRes() {
   let statusCode = 200;
   let body: unknown;
 
+  const vary = jest.fn((field: string) => {
+    const prev = headers['Vary'];
+    headers['Vary'] = prev ? `${prev}, ${field}` : field;
+    return res;
+  });
+
   const res = {
     setHeader: jest.fn((k: string, v: string) => {
       headers[k] = v;
     }),
+    vary,
     status: jest.fn((code: number) => {
       statusCode = code;
       return res;
@@ -119,5 +130,60 @@ describe('createRateLimitMiddleware', () => {
       'rl:/api/auth/register:203.0.113.8',
       60,
     );
+  });
+
+  it('ignores spoofed CF-Connecting-IP and X-Forwarded-For unless TRUST_CLOUDFLARE_PROXY=true and normalizes IPv4-mapped IPv6', () => {
+    const prevFlag = process.env.TRUST_CLOUDFLARE_PROXY;
+    delete process.env.TRUST_CLOUDFLARE_PROXY;
+    try {
+      const req = {
+        originalUrl: '/api/ai/chat',
+        url: '/api/ai/chat',
+        ip: '::ffff:203.0.113.10',
+        headers: {
+          'cf-connecting-ip': '1.1.1.1',
+          'x-forwarded-for': '8.8.8.8, 203.0.113.10',
+        },
+        socket: { remoteAddress: '::ffff:203.0.113.10' },
+      } as unknown as Request;
+      expect(extractClientIp(req)).toBe('203.0.113.10');
+
+      process.env.TRUST_CLOUDFLARE_PROXY = 'true';
+      expect(extractClientIp(req)).toBe('1.1.1.1');
+    } finally {
+      if (prevFlag === undefined) delete process.env.TRUST_CLOUDFLARE_PROXY;
+      else process.env.TRUST_CLOUDFLARE_PROXY = prevFlag;
+    }
+  });
+
+  it('sets CORP cross-origin for /api/audio and /uploads and same-site for other routes', () => {
+    const audioRes = createMockRes();
+    const uploadRes = createMockRes();
+    const apiRes = createMockRes();
+    const next = jest.fn() as unknown as NextFunction;
+
+    securityHeadersMiddleware(
+      createMockReq('/api/audio/tts?text=a'),
+      audioRes.res,
+      next,
+    );
+    securityHeadersMiddleware(
+      createMockReq('/uploads/avatar.png'),
+      uploadRes.res,
+      next,
+    );
+    securityHeadersMiddleware(createMockReq('/api/health'), apiRes.res, next);
+
+    expect(audioRes.getHeaders()['Cross-Origin-Resource-Policy']).toBe(
+      'cross-origin',
+    );
+    expect(uploadRes.getHeaders()['Cross-Origin-Resource-Policy']).toBe(
+      'cross-origin',
+    );
+    expect(apiRes.getHeaders()['Cross-Origin-Resource-Policy']).toBe(
+      'same-site',
+    );
+    expect(apiRes.getHeaders()['Vary']).toBe('Origin');
+    expect(next).toHaveBeenCalledTimes(3);
   });
 });
