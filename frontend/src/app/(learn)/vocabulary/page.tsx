@@ -4,19 +4,22 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
   BookOpen,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Crown,
+  Database,
   Eye,
   EyeOff,
   Gamepad2,
   LayoutGrid,
   Layers,
   List,
+  Loader2,
   Lock,
   PenTool,
   Play,
@@ -24,7 +27,7 @@ import {
   Square,
   Volume2,
 } from "lucide-react";
-import { apiGet } from "@/lib/api-client";
+import { apiGet, apiPost } from "@/lib/api-client";
 import { HARU_STATS } from "@/lib/curriculum-meta";
 import {
   prefetchJapaneseSpeech,
@@ -33,6 +36,7 @@ import {
   unlockAudioPlayback,
 } from "@/lib/japanese";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
+import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
 import { JapaneseInput } from "@/components/japanese/JapaneseInput";
 import { LessonDeck3DGrid } from "@/components/japanese/LessonSelector3D";
@@ -74,7 +78,7 @@ function VocabularyContent() {
     if (urlLevel && ["N5", "N4", "N3", "N2", "N1"].includes(urlLevel)) {
       return urlLevel;
     }
-    if (!urlLessonOrder || urlLessonOrder === "ALL") return "ALL";
+    if (!urlLessonOrder || urlLessonOrder === "ALL" || urlLessonOrder === "STANDALONE") return "ALL";
     const num = Number(urlLessonOrder);
     if (!Number.isNaN(num)) {
       if (num >= 71) return "N1";
@@ -100,6 +104,44 @@ function VocabularyContent() {
   const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
   const [playingList, setPlayingList] = useState(false);
   const [activeSpeakId, setActiveSpeakId] = useState<string | null>(null);
+  const [enrollNotice, setEnrollNotice] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const queryClient = useQueryClient();
+  const enrollTargetLevel: JlptLevel = level === "ALL" ? "N5" : level;
+  const enrollLevelMutation = useMutation({
+    mutationFn: () =>
+      apiPost<{ enrolled: number; level: JlptLevel; remaining: number }>(
+        `/srs/enroll-level/${enrollTargetLevel}?limit=25`,
+        {},
+        session?.accessToken,
+      ),
+    onSuccess: (res) => {
+      const payload = res.data;
+      if (!payload || payload.enrolled === 0) {
+        setEnrollNotice({
+          type: "success",
+          text: `Bạn đã nạp toàn bộ kho mở rộng ${enrollTargetLevel} vào FSRS rồi!`,
+        });
+      } else {
+        setEnrollNotice({
+          type: "success",
+          text: `Đã nạp +${payload.enrolled} từ ${payload.level} vào FSRS (còn ${payload.remaining.toLocaleString("vi-VN")} từ mở rộng).`,
+        });
+      }
+      void queryClient.invalidateQueries({ queryKey: ["srs-due"] });
+      void queryClient.invalidateQueries({ queryKey: ["progress-summary"] });
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Không thể nạp từ vựng vào FSRS lúc này.";
+      setEnrollNotice({ type: "error", text: message });
+    },
+  });
 
   const playListRef = useRef(false);
   const playGenRef = useRef(0);
@@ -151,7 +193,11 @@ function VocabularyContent() {
       : {}),
     ...(q.trim() ? { q: q.trim() } : {}),
     page: isGameOrCard ? "1" : String(page),
-    limit: isGameOrCard || effectiveLessonOrder !== "ALL" ? "100" : "24",
+    limit:
+      isGameOrCard ||
+      (effectiveLessonOrder !== "ALL" && effectiveLessonOrder !== "STANDALONE")
+        ? "100"
+        : "24",
   }).toString();
 
   const { data, isLoading } = useQuery({
@@ -215,6 +261,7 @@ function VocabularyContent() {
     setLessonOrder(orderStr);
     setPage(1);
     setRevealedIds(new Set());
+    setEnrollNotice(null);
   };
 
   return (
@@ -248,9 +295,9 @@ function VocabularyContent() {
                 Từ vựng theo Bài, Flashcard 3D &amp; Trò chơi ghi nhớ
               </h1>
               <p className="max-w-2xl text-sm leading-relaxed text-[#fff2d6]">
-                {HARU_STATS.vocabularyFormatted} từ vựng chuẩn JLPT N5 → N1 (Bài 01–80) kèm âm Hán Việt,
-                ví dụ phát âm bản xứ, nối thẳng sang Ngữ pháp và Luyện viết
-                Kanji cùng bài.
+                {HARU_STATS.vocabularyFormatted} từ vựng chuẩn JLPT N5 → N1 (80 bài học &amp; 5.000 từ
+                kho mở rộng JLPT) kèm âm Hán Việt, ví dụ phát âm bản xứ, nối
+                thẳng sang Ngữ pháp và Luyện viết Kanji cùng bài.
               </p>
             </div>
           </div>
@@ -284,8 +331,14 @@ function VocabularyContent() {
                   onClick={() => {
                     stopAutoPlay();
                     setLevel(lvl);
-                    setLessonOrder(LEVEL_FIRST_LESSON[lvl]);
+                    if (
+                      lessonOrder !== "STANDALONE" &&
+                      lessonOrder !== "ALL"
+                    ) {
+                      setLessonOrder(LEVEL_FIRST_LESSON[lvl]);
+                    }
                     setPage(1);
+                    setEnrollNotice(null);
                   }}
                   className={cn(
                     "rounded-xl px-3 py-1.5 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
@@ -294,7 +347,7 @@ function VocabularyContent() {
                       : "text-[#fef3c7] hover:bg-white/10 hover:text-white",
                   )}
                 >
-                  {lvl === "ALL" ? "Tất cả 80 bài" : lvl}
+                  {lvl === "ALL" ? "Tất cả" : lvl}
                 </button>
               ))}
             </div>
@@ -302,12 +355,27 @@ function VocabularyContent() {
         </div>
       </div>
 
-      {/* 3D Keycap Lesson Selector Grid (Theo bài 01–80) */}
+      {/* 3D Keycap Lesson Selector Grid (Theo bài 01–80 & Kho mở rộng JLPT) */}
       <LessonDeck3DGrid
         pigment="amber"
         icon={<BookOpen className="h-4.5 w-4.5" />}
-        title={`Chọn bài học (${lessons.length || HARU_STATS.lessons} bài)`}
-        subtitle='Bấm thẻ phím nổi 3D để chọn bài theo giáo trình, hoặc bấm "Tất cả" để tra cứu toàn kho.'
+        title={`Chọn bài học hoặc kho mở rộng JLPT (${lessons.length || HARU_STATS.lessons} bài)`}
+        subtitle='Bấm thẻ phím nổi 3D để chọn bài 01–80, hoặc mở Kho mở rộng JLPT (5.000 từ N5–N1).'
+        rightBadge={
+          <button
+            type="button"
+            onClick={() => selectLesson("STANDALONE")}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-xl border border-b-[3px] px-3.5 py-1.5 text-xs font-extrabold transition-all active:translate-y-[1px] active:border-b-[2px] cursor-pointer",
+              lessonOrder === "STANDALONE"
+                ? "border-[#047857] bg-gradient-to-b from-[#10b981] to-[#059669] text-white shadow-sm"
+                : "border-[#b7d9c4] bg-white text-[#1f6241] hover:border-[#10b981] hover:bg-[#eef7f1]",
+            )}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Kho mở rộng JLPT
+          </button>
+        }
         allButton={{
           label: `Tất cả ${HARU_STATS.vocabularyFormatted} từ`,
           active: lessonOrder === "ALL",
@@ -322,6 +390,80 @@ function VocabularyContent() {
           onClick: () => selectLesson(String(l.order)),
         }))}
       />
+
+      {/* Active Standalone JLPT Context Bar */}
+      {lessonOrder === "STANDALONE" && (
+        <div className="space-y-2.5 rounded-2xl border border-[#b7d9c4] bg-gradient-to-r from-[#eef7f1] via-[#f7fbf8] to-white px-4 py-3.5 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge
+                  variant="success"
+                  className="border-[#a7d7bc] bg-[#dcfce7] font-extrabold text-[#166534]"
+                >
+                  Kho mở rộng JLPT {level !== "ALL" ? `· ${level}` : "· N5–N1"}
+                </Badge>
+                <span className="text-xs font-bold text-[#1f6241]">
+                  {(meta?.total ?? 5000).toLocaleString("vi-VN")} từ vựng chuẩn
+                  JLPT
+                </span>
+              </div>
+              <div className="text-xs text-[#4a6253] sm:text-sm">
+                Mở miễn phí toàn bộ từ mở rộng N5–N4 · Kho N3–N1 dành cho gói Haru
+                Pro. Dùng bộ lọc N5–N1 phía trên để chuyển cấp độ hoặc nạp vào
+                FSRS.
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {session?.accessToken ? (
+                <Button
+                  size="sm"
+                  onClick={() => enrollLevelMutation.mutate()}
+                  disabled={enrollLevelMutation.isPending || isLessonLocked}
+                  className="rounded-xl bg-[#1f6241] text-white hover:bg-[#174b31]"
+                >
+                  {enrollLevelMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Database className="h-3.5 w-3.5" />
+                  )}
+                  Nạp 25 từ {enrollTargetLevel} vào FSRS
+                </Button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#b7d9c4] bg-white px-3 py-1.5 text-xs font-bold text-[#1f6241] transition hover:bg-[#eef7f1]"
+                >
+                  <Database className="h-3.5 w-3.5" />
+                  Đăng nhập để nạp vào FSRS
+                </Link>
+              )}
+              <Link
+                href="/flashcard"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#b7d9c4] bg-white px-3 py-1.5 text-xs font-bold text-[#1f6241] transition hover:bg-[#eef7f1]"
+              >
+                Ôn tập FSRS
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          {enrollNotice && (
+            <div
+              className={cn(
+                "flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold",
+                enrollNotice.type === "success"
+                  ? "bg-[#dcfce7] text-[#166534]"
+                  : "bg-[#fef2f2] text-[#991b1b]",
+              )}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>{enrollNotice.text}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Active Lesson Context Bar + Sibling Links */}
       {activeLessonMeta && (
@@ -430,7 +572,9 @@ function VocabularyContent() {
           Đang hiển thị <strong>{items.length}</strong> từ
           {activeLessonMeta
             ? ` (Bài ${String(activeLessonMeta.order).padStart(2, "0")})`
-            : ""}
+            : lessonOrder === "STANDALONE"
+              ? ` (Kho mở rộng JLPT${level !== "ALL" ? ` · ${level}` : ""})`
+              : ""}
         </span>
       </div>
 
@@ -447,8 +591,10 @@ function VocabularyContent() {
                 }}
                 placeholder={
                   lessonOrder === "ALL"
-                    ? "Tìm từ vựng theo Romaji, Kana, Kanji hoặc nghĩa tiếng Việt..."
-                    : `Tìm trong Bài ${lessonOrder.padStart(2, "0")} theo Romaji, Kana hoặc tiếng Việt...`
+                    ? `Tìm trong ${HARU_STATS.vocabularyFormatted} từ theo Romaji, Kana, Kanji hoặc nghĩa tiếng Việt...`
+                    : lessonOrder === "STANDALONE"
+                      ? "Tìm trong Kho mở rộng JLPT (5.000 từ) theo Romaji, Kana, Kanji hoặc tiếng Việt..."
+                      : `Tìm trong Bài ${lessonOrder.padStart(2, "0")} theo Romaji, Kana hoặc tiếng Việt...`
                 }
               />
 
@@ -532,7 +678,8 @@ function VocabularyContent() {
           {isLoading ? (
             <Card>
               <CardContent className="p-10 text-center text-sm text-[#666e67]">
-                Đang tải từ vựng...
+                <div>Đang tải từ vựng...</div>
+                <ColdStartNotice active={isLoading} />
               </CardContent>
             </Card>
           ) : items.length === 0 ? (
@@ -571,11 +718,21 @@ function VocabularyContent() {
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <Badge variant="warning" className="border-[#f3d189] bg-[#fef3c7] text-[#92400e]">
-                              {v.lesson?.order
-                                ? `Bài ${String(v.lesson.order).padStart(2, "0")}`
-                                : v.level}
-                            </Badge>
+                            {v.lesson?.order ? (
+                              <Badge
+                                variant="warning"
+                                className="border-[#f3d189] bg-[#fef3c7] text-[#92400e]"
+                              >
+                                Bài {String(v.lesson.order).padStart(2, "0")}
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="success"
+                                className="border-[#a7d7bc] bg-[#ecf8f1] font-extrabold text-[#166534]"
+                              >
+                                JLPT {v.level} · Mở rộng
+                              </Badge>
+                            )}
                             {v.sinoVi && (
                               <span className="rounded-md border border-[#e7d4ab] bg-[#fffbeb] px-2 py-0.5 text-[10px] font-extrabold text-[#b45309]">
                                 {v.sinoVi}
@@ -710,11 +867,18 @@ function VocabularyContent() {
                           )}
                         >
                           <td className="py-3 pr-3">
-                            <Badge variant="primary">
-                              {v.lesson?.order
-                                ? `Bài ${String(v.lesson.order).padStart(2, "0")}`
-                                : v.level}
-                            </Badge>
+                            {v.lesson?.order ? (
+                              <Badge variant="primary">
+                                Bài {String(v.lesson.order).padStart(2, "0")}
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="success"
+                                className="border-[#a7d7bc] bg-[#ecf8f1] font-bold text-[#166534]"
+                              >
+                                JLPT {v.level} · Mở rộng
+                              </Badge>
+                            )}
                           </td>
                           <td className="py-3 pr-3 text-base font-bold text-[#1c241e]">
                             {v.word}
@@ -779,9 +943,9 @@ function VocabularyContent() {
               <div className="flex items-center gap-2 font-semibold text-[#6a562c]">
                 <Lock className="h-4 w-4 text-[#9b7022]" />
                 <span>
-                  Đang xem trước {items.length} từ của Bài {lessonOrder}. Nâng
-                  cấp Haru Pro để mở đủ từ vựng, câu ví dụ, Flashcard và Trò
-                  chơi!
+                  {lessonOrder === "STANDALONE"
+                    ? `Đang xem trước ${items.length} từ thuộc Kho mở rộng JLPT ${level !== "ALL" ? level : "N3–N1"}. Kho N5–N4 được mở miễn phí, nâng cấp Haru Pro để mở trọn bộ ${HARU_STATS.vocabularyFormatted} từ!`
+                    : `Đang xem trước ${items.length} từ của Bài ${lessonOrder}. Nâng cấp Haru Pro để mở đủ từ vựng, câu ví dụ, Flashcard và Trò chơi!`}
                 </span>
               </div>
               <Link href="/pricing">
@@ -830,11 +994,14 @@ function VocabularyContent() {
             <CardContent className="space-y-3 p-8 text-center">
               <Crown className="mx-auto h-10 w-10 text-[#9b7022]" />
               <h3 className="text-lg font-bold text-[#1c241e]">
-                Flashcard Bài {lessonOrder} thuộc gói Haru Pro
+                {lessonOrder === "STANDALONE"
+                  ? `Flashcard Kho mở rộng ${level !== "ALL" ? level : "N3–N1"} thuộc gói Haru Pro`
+                  : `Flashcard Bài ${lessonOrder} thuộc gói Haru Pro`}
               </h3>
               <p className="text-xs text-[#586059]">
-                Tài khoản miễn phí mở khóa đầy đủ Bài 01–03. Nâng cấp Pro để học
-                Flashcard toàn bộ {HARU_STATS.lessons} bài N5 → N1.
+                {lessonOrder === "STANDALONE"
+                  ? "Kho mở rộng N5–N4 được mở miễn phí. Nâng cấp Pro để học Flashcard trọn bộ N3–N1."
+                  : `Tài khoản miễn phí mở khóa đầy đủ Bài 01–03. Nâng cấp Pro để học Flashcard toàn bộ ${HARU_STATS.lessons} bài N5 → N1.`}
               </p>
               <Link href="/pricing">
                 <Button>Nâng cấp Haru Pro →</Button>
@@ -851,11 +1018,14 @@ function VocabularyContent() {
             <CardContent className="space-y-3 p-8 text-center">
               <Crown className="mx-auto h-10 w-10 text-[#9b7022]" />
               <h3 className="text-lg font-bold text-[#1c241e]">
-                Trò chơi từ vựng Bài {lessonOrder} thuộc gói Haru Pro
+                {lessonOrder === "STANDALONE"
+                  ? `Trò chơi Kho mở rộng ${level !== "ALL" ? level : "N3–N1"} thuộc gói Haru Pro`
+                  : `Trò chơi từ vựng Bài ${lessonOrder} thuộc gói Haru Pro`}
               </h3>
               <p className="text-xs text-[#586059]">
-                Nâng cấp Haru Pro để luyện trò chơi ghi nhớ từ vựng cho cả 50
-                bài.
+                {lessonOrder === "STANDALONE"
+                  ? "Kho mở rộng N5–N4 được mở miễn phí. Nâng cấp Haru Pro để chơi minigame trọn bộ N3–N1."
+                  : `Nâng cấp Haru Pro để luyện trò chơi ghi nhớ từ vựng cho cả ${HARU_STATS.lessons} bài.`}
               </p>
               <Link href="/pricing">
                 <Button>Nâng cấp Haru Pro →</Button>

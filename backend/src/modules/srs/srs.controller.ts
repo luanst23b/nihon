@@ -42,6 +42,20 @@ export class SrsController {
     );
   }
 
+  @Post('enroll-level/:level')
+  enrollLevel(
+    @CurrentUser() user: AuthUser,
+    @Param('level') level: string,
+    @Query('limit') limit?: string,
+    @Query('includeLessons') includeLessons?: string,
+  ) {
+    return this.srsService.enrollLevelVocabulary(user.id, level, {
+      hasPro: hasProAccess(user),
+      limit: limit !== undefined ? Number(limit) : undefined,
+      includeLessons: includeLessons === 'true',
+    });
+  }
+
   @Post('review')
   review(
     @CurrentUser() user: AuthUser,

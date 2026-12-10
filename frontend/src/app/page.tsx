@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -15,7 +16,18 @@ import {
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { ALL_JLPT_LEVELS, HARU_STATS, JLPT_LEVEL_INFO } from "@/lib/curriculum-meta";
-import { KanjiCube3D, Tilt3DCard } from "@/components/japanese/Interactive3D";
+import { Tilt3DCard } from "@/components/japanese/Interactive3D";
+
+const KanjiCube3D = dynamic(
+  () =>
+    import("@/components/japanese/Interactive3D").then((m) => m.KanjiCube3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[132px] w-[132px] animate-pulse rounded-2xl bg-white/15" />
+    ),
+  },
+);
 import { DailyStudyPlanCard } from "@/components/japanese/DailyStudyPlanCard";
 import {
   EditorialSectionHeader,

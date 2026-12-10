@@ -128,6 +128,48 @@ export const VOICE_TOPIC_POOLS: Record<QuickVoiceCategory, VoiceTopicSeed[]> = {
       prompt:
         "Phòng khám nha khoa Nhật: Sensei làm lễ tân hỏi mình đau răng hàm bên nào và đặt lịch khám sớm nhất trong tuần nhé!",
     },
+    {
+      id: "sc-n5-100yen",
+      label: "🛍️ Mua đồ ở tiệm 100 yên (N5 Ít Kanji)",
+      prompt:
+        "Vào vai mua đồ ở cửa hàng 100 yên (câu ngắn N5, viết nhiều Hiragana hạn chế Kanji khó): Sensei làm nhân viên hỏi mình tìm bát đĩa hay móc áo và báo giá 110 yên có thuế nhé!",
+    },
+    {
+      id: "sc-n5-takeout",
+      label: "🥤 Gọi đồ uống mang đi (N5 Ít Kanji)",
+      prompt:
+        "Tình huống quán cà phê buổi sáng trình độ N5 (dùng Hiragana dễ đọc): Sensei hỏi mình chọn size S/M/L, uống đá hay nóng và có mang đi (もちかえり) không nhé!",
+    },
+    {
+      id: "sc-n5-supermarket",
+      label: "🛒 Hỏi tìm quầy trứng & giảm giá (N5 Ít Kanji)",
+      prompt:
+        "Nhập vai đi siêu thị buổi tối (N5 câu ngắn, ít Kanji): Sensei làm nhân viên chỉ mình chỗ để trứng/sữa và báo hộp cơm giảm giá 30% nhé!",
+    },
+    {
+      id: "sc-n5-bus",
+      label: "🚌 Hỏi trạm xe buýt & cách trả tiền (N5 Ít Kanji)",
+      prompt:
+        "Tình huống mới qua Nhật hỏi đi xe buýt (N5 câu ngắn gọn, ưu tiên Hiragana): Sensei đóng vai tài xế trả lời xem xe có qua ga tàu không và dặn chạm thẻ khi xuống nhé!",
+    },
+    {
+      id: "sc-n4-shift-swap",
+      label: "🔄 Nhờ đồng nghiệp đổi ca làm thêm (N4)",
+      prompt:
+        "Tình huống đi làm thêm (trình độ N4 ít Kanji, kèm Hiragana rõ): Sensei đóng vai đồng nghiệp để mình xin đổi ca thứ Bảy sang Chủ Nhật vì có việc bận nhé!",
+    },
+    {
+      id: "sc-n4-coin-laundry",
+      label: "🧺 Dùng máy sấy ở tiệm giặt tự động (N4)",
+      prompt:
+        "Vào vai tiệm giặt tự động ngày mưa (N4 tự nhiên, ít Kanji khó): Sensei làm bác hàng xóm chỉ mình chỗ đổi tiền xu 100 yên và hẹn giờ sấy khô áo nhé!",
+    },
+    {
+      id: "sc-n4-redelivery",
+      label: "📦 Hẹn giao lại bưu kiện vắng mặt (N4)",
+      prompt:
+        "Nhập vai gọi hẹn giao lại gói hàng (さいはいたつ - N4 gọn gàng ít Kanji): Sensei làm nhân viên giao hàng hỏi chọn khung giờ tối 19h–21h ngày mai nhé!",
+    },
   ],
   speaking: [
     {
@@ -250,6 +292,30 @@ export const VOICE_TOPIC_POOLS: Record<QuickVoiceCategory, VoiceTopicSeed[]> = {
       prompt:
         "Tâm sự cách học từ vựng và Kanji sao cho đỡ quên — Sensei chia sẻ 1 mẹo nhớ vui nhộn rồi kiểm tra mình đọc 1 câu tiếng Nhật liên quan nhé!",
     },
+    {
+      id: "sp-n5-hiragana-daily",
+      label: "🌱 Hội thoại N5 siêu ngắn 100% Hiragana",
+      prompt:
+        "Mình mới học N5 nên còn ngợp Kanji! Sensei nói chuyện thật chậm bằng câu ngắn N5 (viết chủ yếu Hiragana, giải thích vui) về chủ đề ăn uống và giờ giấc hôm nay nhé!",
+    },
+    {
+      id: "sp-n5-shopping-polite",
+      label: "🛍️ Luyện nói câu mua sắm 〜を ください (N5)",
+      prompt:
+        "Cùng mình tập nói lưu loát 3 mẫu mua sắm đơn giản (これを ください, いくらですか, スイカで おねがいします) bằng Hiragana rõ ràng để ra Konbini nói mượt nha Sensei!",
+    },
+    {
+      id: "sp-n4-reason-ndesu",
+      label: "💡 Luyện giải thích lý do bằng 〜んです (N4)",
+      prompt:
+        "Sensei giúp mình tập dùng mẫu N4 「〜んです / 〜ので」 (viết ít Kanji hoặc kèm Hiragana) để giải thích lý do đi muộn hay đau bụng thật tự nhiên nhé!",
+    },
+    {
+      id: "sp-n4-baito-keigo",
+      label: "🛎️ Câu cửa miệng khi làm thêm Arubaito (N4)",
+      prompt:
+        "Tập phát âm chuẩn mấy câu cửa miệng siêu hữu ích khi đi làm thêm tại Nhật như いらっしゃいませ, かしこまりました, おまたせしました nhé Sensei!",
+    },
   ],
   quiz: [
     {
@@ -371,6 +437,30 @@ export const VOICE_TOPIC_POOLS: Record<QuickVoiceCategory, VoiceTopicSeed[]> = {
       label: "🏆 Mini-test tốc độ đúng trình độ JLPT",
       prompt:
         "Dựa theo cấp JLPT trong hồ sơ của mình, Sensei tổ chức ngay 1 bài kiểm tra phản xạ tốc độ từng câu (hỏi 1 câu -> chờ mình đáp -> chấm điểm & giải thích hài hước) nhé!",
+    },
+    {
+      id: "qz-n5-hiragana-only",
+      label: "🐣 Đố phản xạ N5 thuần Hiragana không Kanji",
+      prompt:
+        "Kiểm tra phản xạ giao tiếp N5 cho người mới bằng câu ngắn 100% Hiragana (không dùng Kanji khó): Sensei hỏi 1 câu hỏi đời sống đơn giản để mình đáp lại ngay nhé!",
+    },
+    {
+      id: "qz-n5-time-dates",
+      label: "📅 Đố ngày thứ & giờ giấc hay nhầm (N5)",
+      prompt:
+        "Đố phản xạ nhanh ngày mùng 1–10 (ついたち, ふつか...) và thứ trong tuần (げつようび〜にちようび) bằng mẹo nhớ hài hước nhé Sensei!",
+    },
+    {
+      id: "qz-n4-te-kureru-morau",
+      label: "🎁 Bẫy Cho - Nhận hành động (~てあげる / ~てもらう)",
+      prompt:
+        "Kiểm tra mình phân biệt 3 mẫu N4 hay lộn nhất: てあげる, てくれる, てもらう qua 1 tình huống thực tế vui nhộn (viết kèm Hiragana rõ ràng) nha Sensei!",
+    },
+    {
+      id: "qz-n4-baito-emergency",
+      label: "🚨 Phản xạ xử lý ca làm thêm (N4 Ít Kanji)",
+      prompt:
+        "Thử thách N4: Sensei tung 1 tình huống bất ngờ khi đi làm thêm (khách làm rơi đồ, xin đổi ca, gọi xin nghỉ sốt) viết bằng Hiragana dễ đọc để mình bật câu đối đáp nhé!",
     },
   ],
 };

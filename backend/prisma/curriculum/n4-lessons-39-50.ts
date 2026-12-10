@@ -694,8 +694,8 @@ export const N4_LESSONS_39_50: CurriculumLessonSeed[] = [
         ],
       },
       {
-        pattern: 'Vる のに vs Vる ので vs Vる のに (Mục đích vs Nhượng bộ)',
-        meaningVi: 'Phân biệt 2 cách dùng của のに',
+        pattern: 'Phân biệt ～のに (Mặc dù - Bài 45) vs ～のに (Mục đích - Bài 42) vs ～ので (Vì - Bài 39)',
+        meaningVi: 'Phân biệt 2 cách dùng của のに và liên từ ので',
         structure: 'V1る のに [Nhận xét tiện ích] (Bài 42)  vs  [Mệnh đề] のに [Trái ngược] (Bài 45)',
         explanation:
           'Để không nhầm giữa Bài 42 và Bài 45: nếu vế sau là "cần, tiện, mất thời gian, dùng để..." thì のに là "để làm V1". Nếu hai vế đối lập gây hụt hẫng thì のに là "thế mà".',

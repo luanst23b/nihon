@@ -3,16 +3,16 @@ import type { JlptLevel } from "@/types";
 
 export const HARU_STATS = {
   lessons: 80,
-  vocabulary: 2190,
-  vocabularyFormatted: "2.190",
-  grammar: 400,
-  grammarFormatted: "400",
-  exercises: 1595,
-  exercisesFormatted: "1.595",
-  kanji: 1116,
-  kanjiFormatted: "1.116",
+  vocabulary: 7460,
+  vocabularyFormatted: "7.460",
+  grammar: 755,
+  grammarFormatted: "755",
+  exercises: 2305,
+  exercisesFormatted: "2.305",
+  kanji: 2161,
+  kanjiFormatted: "2.161",
   radicals: 58,
-  tests: 89,
+  tests: 95,
 } as const;
 
 export const ALL_JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];

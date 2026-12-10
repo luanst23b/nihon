@@ -80,7 +80,7 @@ function buildVocabQuestionPool(
       });
     } else {
       // Type 3: Reading / Kanji recognition
-      const hasKanji = target.word !== target.reading;
+      const hasKanji = /[\u4E00-\u9FAF\u3400-\u4DBF]/.test(target.word);
       const distractors: string[] = [];
       for (let k = 1; k < allVocab.length && distractors.length < 3; k++) {
         const cand = hasKanji

@@ -104,7 +104,7 @@ export function VocabFlashcards({ items }: { items: Vocabulary[] }) {
       <div style={{ perspective: "1200px" }}>
         <div
           onClick={() => setFlipped((p) => !p)}
-          className="relative min-h-[300px] w-full cursor-pointer transition-transform duration-500"
+          className="relative min-h-[270px] w-full cursor-pointer transition-transform duration-500 sm:min-h-[300px]"
           style={{
             transformStyle: "preserve-3d",
             transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
@@ -112,10 +112,10 @@ export function VocabFlashcards({ items }: { items: Vocabulary[] }) {
         >
           {/* Mặt trước 3D */}
           <Card
-            className="absolute inset-0 min-h-[300px] border-2 border-[#d6e2d3] bg-white shadow-sm transition hover:border-[#2b5d44]"
+            className="absolute inset-0 min-h-[270px] border-2 border-[#d6e2d3] bg-white shadow-sm transition hover:border-[#2b5d44] sm:min-h-[300px]"
             style={{ backfaceVisibility: "hidden" }}
           >
-            <CardContent className="flex min-h-[300px] flex-col items-center justify-between p-7 text-center">
+            <CardContent className="flex min-h-[270px] flex-col items-center justify-between p-5 text-center sm:min-h-[300px] sm:p-7">
               <div className="flex w-full items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Badge variant="primary">{current.level}</Badge>
@@ -134,7 +134,7 @@ export function VocabFlashcards({ items }: { items: Vocabulary[] }) {
               </div>
 
               <div className="my-auto space-y-2.5">
-                <div className="text-5xl font-bold text-[#1c241e] sm:text-6xl">
+                <div className="text-4xl font-bold break-words text-[#1c241e] sm:text-6xl">
                   {current.word}
                 </div>
                 {showReading && (
@@ -160,13 +160,13 @@ export function VocabFlashcards({ items }: { items: Vocabulary[] }) {
 
           {/* Mặt sau 3D */}
           <Card
-            className="min-h-[300px] border-2 border-[#2b5d44] bg-gradient-to-br from-[#ffffff] to-[#f4f8f3] shadow-md"
+            className="min-h-[270px] border-2 border-[#2b5d44] bg-gradient-to-br from-[#ffffff] to-[#f4f8f3] shadow-md sm:min-h-[300px]"
             style={{
               backfaceVisibility: "hidden",
               transform: "rotateY(180deg)",
             }}
           >
-            <CardContent className="flex min-h-[300px] flex-col items-center justify-between p-7 text-center">
+            <CardContent className="flex min-h-[270px] flex-col items-center justify-between p-5 text-center sm:min-h-[300px] sm:p-7">
               <div className="flex w-full items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Badge variant="primary">{current.level}</Badge>
@@ -218,18 +218,21 @@ export function VocabFlashcards({ items }: { items: Vocabulary[] }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <Button variant="outline" onClick={prevCard}>
+      <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:justify-between sm:gap-3">
+        <Button variant="outline" onClick={prevCard} className="h-10.5 sm:h-10">
           <ChevronLeft className="h-4 w-4" />
           Thẻ trước
         </Button>
 
-        <Button onClick={markRemembered}>
+        <Button
+          onClick={markRemembered}
+          className="order-first col-span-2 h-11 sm:order-none sm:col-span-1 sm:h-10"
+        >
           <Check className="h-4 w-4" />
           Đã thuộc từ này
         </Button>
 
-        <Button variant="outline" onClick={nextCard}>
+        <Button variant="outline" onClick={nextCard} className="h-10.5 sm:h-10">
           Thẻ sau
           <ChevronRight className="h-4 w-4" />
         </Button>

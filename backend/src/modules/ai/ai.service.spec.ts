@@ -1,9 +1,23 @@
-import { ForbiddenException, HttpException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+} from '@nestjs/common';
+import type { Response } from 'express';
 import { CacheService } from '../../common/cache/cache.service';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AiQuotaService } from './ai-quota.service';
-import { AiService, extractUserMemoryFromText } from './ai.service';
-import { ROLEPLAY_SCENARIO_IDS } from './roleplay-scenarios';
+import {
+  AI_CHAT_CACHE_TTL_MS,
+  AiService,
+  extractUserMemoryFromText,
+  MAX_LLM_HISTORY_MESSAGES,
+  MAX_VOICE_AUDIO_BASE64_LENGTH,
+} from './ai.service';
+import {
+  ROLEPLAY_SCENARIOS,
+  ROLEPLAY_SCENARIO_IDS,
+} from './roleplay-scenarios';
 import { conjugateJapaneseVerb } from './japanese-conjugator';
 
 describe('Japanese verb conjugator (Haru AI Sensei)', () => {
@@ -39,22 +53,39 @@ describe('Japanese verb conjugator (Haru AI Sensei)', () => {
 });
 
 describe('AiService Voice Roleplay & Caching', () => {
-  it('blocks FREE and unauthenticated users from Pro voiceRoleplay with PRO_REQUIRED', async () => {
-    const cache = new CacheService();
-    const svc = new AiService({} as unknown as PrismaService, cache);
+  it('blocks FREE and unauthenticated users from Pro voiceRoleplay with PRO_REQUIRED when billing is enabled, and allows FREE when disabled', async () => {
+    const prevBilling = process.env.ENABLE_PRO_BILLING;
+    process.env.ENABLE_PRO_BILLING = 'true';
+    try {
+      const cache = new CacheService();
+      const svc = new AiService({} as unknown as PrismaService, cache);
 
-    await expect(
-      svc.voiceRoleplay({ scenario: 'restaurant', startNew: true }, undefined),
-    ).rejects.toThrow(ForbiddenException);
+      await expect(
+        svc.voiceRoleplay(
+          { scenario: 'restaurant', startNew: true },
+          undefined,
+        ),
+      ).rejects.toThrow(ForbiddenException);
 
-    await expect(
-      svc.voiceRoleplay(
+      await expect(
+        svc.voiceRoleplay(
+          { scenario: 'restaurant', startNew: true },
+          { id: 'u-free', plan: 'FREE', role: 'STUDENT' },
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'PRO_REQUIRED' },
+      });
+
+      process.env.ENABLE_PRO_BILLING = 'false';
+      const freeBetaRes = await svc.voiceRoleplay(
         { scenario: 'restaurant', startNew: true },
         { id: 'u-free', plan: 'FREE', role: 'STUDENT' },
-      ),
-    ).rejects.toMatchObject({
-      response: { code: 'PRO_REQUIRED' },
-    });
+      );
+      expect(freeBetaRes.jpReply).toContain('いらっしゃいませ');
+    } finally {
+      if (prevBilling === undefined) delete process.env.ENABLE_PRO_BILLING;
+      else process.env.ENABLE_PRO_BILLING = prevBilling;
+    }
   });
 
   it('allows PRO and ADMIN users to start live Japanese voice roleplay', async () => {
@@ -76,7 +107,15 @@ describe('AiService Voice Roleplay & Caching', () => {
     expect(adminRes.viMeaning.length).toBeGreaterThan(5);
     expect(adminRes.suggestedReplies).toEqual([]);
 
-    expect(ROLEPLAY_SCENARIO_IDS.length).toBeGreaterThanOrEqual(53);
+    expect(ROLEPLAY_SCENARIO_IDS.length).toBeGreaterThanOrEqual(83);
+    const publicScenarios = svc.getRoleplayScenarios();
+    expect(
+      publicScenarios.filter((s) => s.level === 'N5').length,
+    ).toBeGreaterThanOrEqual(22);
+    expect(
+      publicScenarios.filter((s) => s.level === 'N4').length,
+    ).toBeGreaterThanOrEqual(30);
+    expect(ROLEPLAY_SCENARIOS.n5_konbini_pay.level).toBe('N5');
 
     const jaOnlyRes = await svc.voiceRoleplay(
       { scenario: 'supermarket', immersionMode: 'ja-only', startNew: true },
@@ -88,37 +127,51 @@ describe('AiService Voice Roleplay & Caching', () => {
     expect(jaOnlyRes.jpReply).toMatch(/[\u3040-\u30ff\u4e00-\u9faf]/);
   });
 
-  it('locks AI Listening Generator behind Haru Pro and outputs 100% Japanese exercises', async () => {
-    const cache = new CacheService();
-    const svc = new AiService({} as unknown as PrismaService, cache);
-    (svc as unknown as { callLlmChain: () => Promise<null> }).callLlmChain =
-      () => Promise.resolve(null);
+  it('locks AI Listening Generator behind Haru Pro when billing is enabled and outputs 100% Japanese exercises', async () => {
+    const prevBilling = process.env.ENABLE_PRO_BILLING;
+    process.env.ENABLE_PRO_BILLING = 'true';
+    try {
+      const cache = new CacheService();
+      const svc = new AiService({} as unknown as PrismaService, cache);
+      (svc as unknown as { callLlmChain: () => Promise<null> }).callLlmChain =
+        () => Promise.resolve(null);
 
-    await expect(
-      svc.generateListening(
-        { level: 'N5', includeWeakWords: false },
-        undefined,
-      ),
-    ).rejects.toThrow(ForbiddenException);
+      await expect(
+        svc.generateListening(
+          { level: 'N5', includeWeakWords: false },
+          undefined,
+        ),
+      ).rejects.toThrow(ForbiddenException);
 
-    await expect(
-      svc.generateListening(
-        { level: 'N5', includeWeakWords: false },
+      await expect(
+        svc.generateListening(
+          { level: 'N5', includeWeakWords: false },
+          { id: 'u-free', plan: 'FREE', role: 'STUDENT' },
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'PRO_REQUIRED' },
+      });
+
+      const proExercise = await svc.generateListening(
+        { level: 'N4', topic: 'コンビニ', includeWeakWords: false },
+        { id: 'u-pro', plan: 'PRO', role: 'STUDENT' },
+      );
+      expect(proExercise.questions.length).toBeGreaterThanOrEqual(3);
+      for (const q of proExercise.questions) {
+        expect(q.prompt).toMatch(/[\u3040-\u30ff\u4e00-\u9faf]/);
+        expect(q.options).toContain(q.correctAnswer);
+        expect(q.explanation).toMatch(/[\u3040-\u30ff\u4e00-\u9faf]/);
+      }
+
+      process.env.ENABLE_PRO_BILLING = 'false';
+      const freeBetaExercise = await svc.generateListening(
+        { level: 'N5', topic: '買い物', includeWeakWords: false },
         { id: 'u-free', plan: 'FREE', role: 'STUDENT' },
-      ),
-    ).rejects.toMatchObject({
-      response: { code: 'PRO_REQUIRED' },
-    });
-
-    const proExercise = await svc.generateListening(
-      { level: 'N4', topic: 'コンビニ', includeWeakWords: false },
-      { id: 'u-pro', plan: 'PRO', role: 'STUDENT' },
-    );
-    expect(proExercise.questions.length).toBeGreaterThanOrEqual(3);
-    for (const q of proExercise.questions) {
-      expect(q.prompt).toMatch(/[\u3040-\u30ff\u4e00-\u9faf]/);
-      expect(q.options).toContain(q.correctAnswer);
-      expect(q.explanation).toMatch(/[\u3040-\u30ff\u4e00-\u9faf]/);
+      );
+      expect(freeBetaExercise.questions.length).toBeGreaterThanOrEqual(3);
+    } finally {
+      if (prevBilling === undefined) delete process.env.ENABLE_PRO_BILLING;
+      else process.env.ENABLE_PRO_BILLING = prevBilling;
     }
   });
 
@@ -377,5 +430,166 @@ describe('AiService Voice Roleplay & Caching', () => {
       if (prevGlobal === undefined) delete process.env.AI_GLOBAL_DAILY_LIMIT;
       else process.env.AI_GLOBAL_DAILY_LIMIT = prevGlobal;
     }
+  });
+
+  it('trims chat history to latest 8 turns, shares 6h normalized cache across users, and exposes quota status', async () => {
+    const prevFree = process.env.AI_DAILY_LIMIT_FREE;
+    process.env.AI_DAILY_LIMIT_FREE = '10';
+
+    try {
+      const cache = new CacheService();
+      const setAsyncSpy = jest.spyOn(cache, 'setAsync');
+      const quota = new AiQuotaService();
+      const consumeSpy = jest.spyOn(quota, 'consumeOrThrow');
+
+      const svc = new AiService({} as unknown as PrismaService, cache, quota);
+      const llmMock = jest.fn(
+        (opts: {
+          systemPrompt: string;
+          history: { role: 'user' | 'assistant'; content: string }[];
+        }) =>
+          Promise.resolve({
+            text: `Giải thích gọn nhẹ nè! (${opts.history.length})`,
+            provider: 'gemini' as const,
+          }),
+      );
+      (
+        svc as unknown as {
+          callLlmChain: typeof llmMock;
+        }
+      ).callLlmChain = llmMock;
+
+      // 1) History with 14 messages is clamped to MAX_LLM_HISTORY_MESSAGES (8)
+      const longHistory: { role: 'user' | 'assistant'; content: string }[] =
+        Array.from({ length: 14 }, (_, idx) => ({
+          role: idx % 2 === 0 ? 'user' : 'assistant',
+          content: `Tin nhắn ${idx + 1}`,
+        }));
+      await svc.chat(
+        { message: 'Cụ thể hơn nữa đi Sensei', history: longHistory },
+        { id: 'u-hist', plan: 'FREE', role: 'STUDENT' },
+      );
+      expect(llmMock).toHaveBeenCalledTimes(1);
+      expect(llmMock.mock.calls[0][0].history).toHaveLength(
+        MAX_LLM_HISTORY_MESSAGES,
+      );
+      expect(llmMock.mock.calls[0][0].history[0].content).toBe('Tin nhắn 7');
+
+      // 2) Normalized knowledge query shares 6h cache across distinct logged-in users without burning extra quota
+      const resA = await svc.chat(
+        { message: 'Phân biệt は và が?' },
+        { id: 'u-a', plan: 'FREE', role: 'STUDENT' },
+      );
+      const callsAfterA = llmMock.mock.calls.length;
+      expect(setAsyncSpy).toHaveBeenCalledWith(
+        expect.stringContaining('ai:chat:v2:'),
+        expect.objectContaining({ mode: 'gemini' }),
+        AI_CHAT_CACHE_TTL_MS,
+      );
+
+      const resB = await svc.chat(
+        { message: '  phân biệt  は   và が!! ' },
+        { id: 'u-b', plan: 'PRO', role: 'STUDENT' },
+      );
+      expect(llmMock).toHaveBeenCalledTimes(callsAfterA);
+      expect(resB.reply).toBe(resA.reply);
+      expect(resB.userMemory).toBeUndefined();
+      // Only 2 uncached calls consumed quota (history call for u-hist + cold call for u-a)
+      expect(consumeSpy).toHaveBeenCalledTimes(2);
+
+      const quotaStatusA = await svc.getQuotaStatus({
+        id: 'u-a',
+        plan: 'FREE',
+        role: 'STUDENT',
+      });
+      expect(quotaStatusA).toMatchObject({
+        used: 1,
+        limit: 10,
+        remaining: 9,
+        plan: 'FREE',
+      });
+    } finally {
+      if (prevFree === undefined) delete process.env.AI_DAILY_LIMIT_FREE;
+      else process.env.AI_DAILY_LIMIT_FREE = prevFree;
+    }
+  });
+
+  it('rejects oversized voiceRoleplay audio payloads (>2.5 MB) with BadRequestException before consuming quota', async () => {
+    const cache = new CacheService();
+    const quota = new AiQuotaService();
+    const consumeSpy = jest.spyOn(quota, 'consumeOrThrow');
+    const svc = new AiService({} as unknown as PrismaService, cache, quota);
+
+    const oversizedAudio = 'A'.repeat(MAX_VOICE_AUDIO_BASE64_LENGTH + 16);
+    await expect(
+      svc.voiceRoleplay(
+        { scenario: 'free', audioBase64: oversizedAudio },
+        { id: 'u-pro', plan: 'PRO', role: 'STUDENT' },
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    expect(consumeSpy).not.toHaveBeenCalled();
+  });
+
+  it('streams SSE deltas and strips hidden <haru_memory> tag cleanly in chatStream', async () => {
+    const cache = new CacheService();
+    const quota = new AiQuotaService();
+    const svc = new AiService({} as unknown as PrismaService, cache, quota);
+
+    (
+      svc as unknown as {
+        streamLlmChain: (opts: {
+          onToken: (tok: string) => void;
+        }) => Promise<{ text: string; provider: 'gemini' }>;
+      }
+    ).streamLlmChain = (opts) => {
+      opts.onToken('Ồ hô ');
+      opts.onToken('học rất tốt!');
+      opts.onToken('<haru_memory>{"name":"Minh"}</haru_memory>');
+      return Promise.resolve({
+        text: 'Ồ hô học rất tốt!<haru_memory>{"name":"Minh"}</haru_memory>',
+        provider: 'gemini',
+      });
+    };
+
+    const written: string[] = [];
+    const headers: Record<string, string> = {};
+    const mockRes = {
+      headersSent: false,
+      writableEnded: false,
+      status: jest.fn().mockReturnThis(),
+      setHeader: jest.fn((k: string, v: string) => {
+        headers[k] = v;
+      }),
+      flushHeaders: jest.fn(),
+      write: jest.fn((chunk: string) => {
+        written.push(chunk);
+        return true;
+      }),
+      end: jest.fn(() => {
+        mockRes.writableEnded = true;
+      }),
+      json: jest.fn(),
+      on: jest.fn(),
+      off: jest.fn(),
+    } as unknown as Response & { writableEnded: boolean };
+
+    await svc.chatStream(
+      {
+        message: 'Mình tên Minh nè Sensei',
+        history: [{ role: 'user', content: 'Chào Sensei' }],
+      },
+      mockRes,
+      { id: 'u-stream', plan: 'FREE', role: 'STUDENT' },
+    );
+
+    expect(headers['Content-Type']).toContain('text/event-stream');
+    const joined = written.join('');
+    expect(joined).toContain('event: delta');
+    expect(joined).toContain('event: done');
+    // Hidden memory tag must never be flushed in delta events
+    const deltaText = joined.split('event: done')[0].replace(/\s+/g, ' ');
+    expect(deltaText).not.toContain('haru_memory');
+    expect(joined).toContain('Ồ hô học rất tốt!');
   });
 });

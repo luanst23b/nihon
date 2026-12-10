@@ -87,18 +87,27 @@ export class VocabularyService {
     const { page, limit, skip } = parsePagination(query.page, query.limit, 100);
     const proBilling = isProBillingEnabled();
     const hasPro = Boolean(query.hasPro) || !proBilling;
-    const cacheKey = `vocab:v2:${query.level ?? ''}:${query.lessonId ?? ''}:${query.lessonOrder ?? ''}:${query.q ?? ''}:${page}:${limit}:${hasPro}`;
+    const cacheKey = `vocab:v3:${query.level ?? ''}:${query.lessonId ?? ''}:${query.lessonOrder ?? ''}:${query.q ?? ''}:${page}:${limit}:${hasPro}`;
 
     return this.cache.getOrSet(
       cacheKey,
       async () => {
-        const lessonOrderNum = query.lessonOrder
-          ? Number(query.lessonOrder)
-          : null;
+        const isStandaloneFilter = query.lessonOrder === 'STANDALONE';
+        const lessonOrderNum =
+          !isStandaloneFilter && query.lessonOrder
+            ? Number(query.lessonOrder)
+            : null;
+        const hasValidLessonOrderNum =
+          lessonOrderNum !== null &&
+          !Number.isNaN(lessonOrderNum) &&
+          lessonOrderNum > 0;
         const where: Prisma.VocabularyWhereInput = {
           ...(query.level ? { level: query.level } : {}),
           ...(query.lessonId ? { lessonId: query.lessonId } : {}),
-          ...(lessonOrderNum ? { lesson: { order: lessonOrderNum } } : {}),
+          ...(isStandaloneFilter ? { lessonId: null } : {}),
+          ...(hasValidLessonOrderNum
+            ? { lesson: { order: lessonOrderNum } }
+            : {}),
           ...(query.q
             ? {
                 OR: [
@@ -137,15 +146,34 @@ export class VocabularyService {
           this.prisma.vocabulary.count({ where }),
         ]);
 
-        // Enforce Pro tier preview on locked lessons (Bài 04–50) when filtering by a Pro lesson
+        const requestedLockedStandaloneLevel =
+          isStandaloneFilter &&
+          Boolean(
+            query.level &&
+            (query.level === 'N3' ||
+              query.level === 'N2' ||
+              query.level === 'N1'),
+          );
+        const allItemsProLocked =
+          items.length > 0 &&
+          items.every(
+            (v) => Boolean(v.lesson?.isPro) || this.isStandaloneProLocked(v),
+          );
+
+        // Enforce Pro tier preview on locked lessons (Bài 04–80) or Pro standalone JLPT levels (N3–N1)
         const requestedLockedLesson =
           !hasPro &&
-          (lessonOrderNum !== null || Boolean(query.lessonId)) &&
-          items.some((v) => v.lesson?.isPro);
+          (((hasValidLessonOrderNum || Boolean(query.lessonId)) &&
+            items.some((v) => v.lesson?.isPro)) ||
+            (requestedLockedStandaloneLevel &&
+              items.some((v) => this.isStandaloneProLocked(v))) ||
+            (isStandaloneFilter && allItemsProLocked));
 
         const visibleItems = requestedLockedLesson ? items.slice(0, 4) : items;
         const scopedItems = visibleItems.map((v) => {
-          const isLocked = Boolean(v.lesson?.isPro) && !hasPro;
+          const isProItem =
+            Boolean(v.lesson?.isPro) || this.isStandaloneProLocked(v);
+          const isLocked = isProItem && !hasPro;
           if (!isLocked) return { ...v, locked: false };
           return {
             ...v,
@@ -164,6 +192,16 @@ export class VocabularyService {
         };
       },
       1_800_000,
+    );
+  }
+
+  private isStandaloneProLocked(item: {
+    lessonId: string | null;
+    level: JlptLevel;
+  }): boolean {
+    return (
+      item.lessonId === null &&
+      (item.level === 'N3' || item.level === 'N2' || item.level === 'N1')
     );
   }
 

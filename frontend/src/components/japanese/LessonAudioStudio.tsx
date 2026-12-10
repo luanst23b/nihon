@@ -401,7 +401,7 @@ export function LessonAudioStudio({
 
       {/* Live Sticky Mini Audio Player Bar while playing Dialogue or Passage */}
       {playingTarget && totalPlayingCount > 0 && (
-        <div className="sticky top-16 z-20 rounded-2xl border border-[#2b5d44]/40 bg-gradient-to-r from-[#1d4431] via-[#2b5d44] to-[#23523b] p-3 text-white shadow-lg">
+        <div className="sticky top-14 z-20 rounded-2xl border border-[#2b5d44]/40 bg-gradient-to-r from-[#1d4431] via-[#2b5d44] to-[#23523b] p-3 text-white shadow-lg sm:top-16">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 text-xs font-bold">

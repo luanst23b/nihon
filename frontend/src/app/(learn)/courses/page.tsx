@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
+import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { KanaFlip3DTile } from "@/components/japanese/Interactive3D";
 import {
   HankoSeal,
@@ -467,7 +468,7 @@ function CoursesContent() {
             {/* Live Progress Track & Quick CTA */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               {session?.user && (
-                <div className="min-w-[200px] flex-1 max-w-xs space-y-1.5 rounded-2xl border border-white/20 bg-white/12 px-3.5 py-2.5 backdrop-blur-xs">
+                <div className="w-full space-y-1.5 rounded-2xl border border-white/20 bg-white/12 px-3.5 py-2.5 backdrop-blur-xs sm:w-auto sm:min-w-[210px] sm:flex-1 sm:max-w-xs">
                   <div className="flex items-center justify-between text-xs font-semibold">
                     <span className="text-[#ffd9e4]">Tiến độ toàn khóa</span>
                     <span className="font-bold text-white">
@@ -534,7 +535,7 @@ function CoursesContent() {
       {/* Filter Bar: Level Tabs + Quick Lesson Search + Jump Chips */}
       <div className="space-y-3 rounded-2xl border border-[#e6e4db] bg-white p-3.5 shadow-2xs sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="inline-flex rounded-xl border border-[#e6e4db] bg-[#f4f1ea] p-1">
+          <div className="no-scrollbar flex w-full overflow-x-auto rounded-xl border border-[#e6e4db] bg-[#f4f1ea] p-1 sm:inline-flex sm:w-auto">
             {LEVELS.map((lvl) => (
               <button
                 key={lvl}
@@ -559,7 +560,7 @@ function CoursesContent() {
               value={lessonSearch}
               onChange={(e) => setLessonSearch(e.target.value)}
               placeholder="Tìm nhanh bài, ngữ pháp (vd: thể て, bài 14)..."
-              className="h-9.5 w-full rounded-xl border border-[#e6e4db] bg-[#fbfaf7] pr-8 pl-9 text-xs text-[#1c241e] placeholder:text-[#8c938c] focus:border-[#2b5d44] focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#e6e4db] bg-[#fbfaf7] pr-8 pl-9 text-base text-[#1c241e] placeholder:text-xs placeholder:text-[#8c938c] focus:border-[#2b5d44] focus:bg-white focus:outline-none sm:text-sm sm:placeholder:text-sm"
             />
             {lessonSearch && (
               <button
@@ -720,7 +721,8 @@ function CoursesContent() {
 
       {isLoading && (
         <div className="rounded-2xl border border-[#e6e4db] bg-white p-8 text-center text-sm text-[#666e67]">
-          Đang tải lộ trình 80 bài JLPT N5 → N1...
+          <div>Đang tải lộ trình 80 bài JLPT N5 → N1...</div>
+          <ColdStartNotice active={isLoading} />
         </div>
       )}
 

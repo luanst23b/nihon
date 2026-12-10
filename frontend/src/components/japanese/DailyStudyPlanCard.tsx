@@ -288,7 +288,7 @@ export function DailyStudyPlanCard({
             </p>
           </div>
 
-          <div className="min-w-[225px] space-y-1.5 rounded-2xl border-2 border-b-[4px] border-[#ded8c9] border-b-[#beb6a2] bg-white px-3.5 py-2.5 text-xs shadow-2xs">
+          <div className="w-full space-y-1.5 rounded-2xl border-2 border-b-[4px] border-[#ded8c9] border-b-[#beb6a2] bg-white px-3.5 py-2.5 text-xs shadow-2xs sm:w-auto sm:min-w-[225px]">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-[#26563e]" />

@@ -1,10 +1,13 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { JlptLevel } from '@prisma/client';
 import { CacheService } from '../../common/cache/cache.service';
+import { isProBillingEnabled } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
 import { calculateFsrs, type FsrsCardState } from './fsrs';
 import { type Sm2Quality } from './sm2';
@@ -87,6 +90,81 @@ export class SrsService {
     );
     await this.cache?.invalidatePrefixAsync(`progress:summary:${userId}`);
     return { enrolled: vocabs.length };
+  }
+
+  async enrollLevelVocabulary(
+    userId: string,
+    levelRaw: string,
+    options?: {
+      hasPro?: boolean;
+      limit?: number;
+      includeLessons?: boolean;
+    },
+  ) {
+    const normalized = String(levelRaw || '')
+      .trim()
+      .toUpperCase();
+    const validLevels: JlptLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];
+    if (!validLevels.includes(normalized as JlptLevel)) {
+      throw new BadRequestException('Cấp độ JLPT không hợp lệ (N5–N1)');
+    }
+    const level = normalized as JlptLevel;
+    const effectiveHasPro = Boolean(options?.hasPro) || !isProBillingEnabled();
+    const requiresPro = level === 'N3' || level === 'N2' || level === 'N1';
+    if (requiresPro && !effectiveHasPro) {
+      throw new ForbiddenException({
+        message: `Nạp từ vựng kho mở rộng ${level} vào SRS yêu cầu gói Haru Pro`,
+        code: 'PRO_REQUIRED',
+      });
+    }
+
+    const safeLimit = Math.min(
+      30,
+      Math.max(1, Math.floor(Number(options?.limit) || 25)),
+    );
+    const where = {
+      level,
+      ...(options?.includeLessons ? {} : { lessonId: null }),
+      srsCards: { none: { userId } },
+    };
+
+    const [vocabs, totalRemainingBefore] = await Promise.all([
+      this.prisma.vocabulary.findMany({
+        where,
+        take: safeLimit,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: { id: true },
+      }),
+      this.prisma.vocabulary.count({ where }),
+    ]);
+
+    if (vocabs.length === 0) {
+      return {
+        enrolled: 0,
+        level,
+        remaining: 0,
+      };
+    }
+
+    const now = new Date();
+    const created = await this.prisma.srsCard.createMany({
+      data: vocabs.map((v) => ({
+        userId,
+        vocabId: v.id,
+        ease: 2.5,
+        interval: 1,
+        repetitions: 0,
+        dueDate: now,
+      })),
+      skipDuplicates: true,
+    });
+
+    await this.cache?.invalidatePrefixAsync(`progress:summary:${userId}`);
+    return {
+      enrolled: created.count,
+      level,
+      remaining: Math.max(0, totalRemainingBefore - created.count),
+    };
   }
 
   async reviewCard(userId: string, vocabId: string, quality: Sm2Quality) {

@@ -6,9 +6,10 @@ import {
   Patch,
   Post,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import {
@@ -69,6 +70,12 @@ export class AiController {
   }
 
   @UseGuards(OptionalJwtAuthGuard)
+  @Get('quota')
+  quota(@CurrentUser() user: AuthUser | undefined, @Req() req: Request) {
+    return this.aiService.getQuotaStatus(user, extractClientIp(req));
+  }
+
+  @UseGuards(OptionalJwtAuthGuard)
   @Post('chat')
   chat(
     @CurrentUser() user: AuthUser | undefined,
@@ -76,6 +83,17 @@ export class AiController {
     @Req() req: Request,
   ) {
     return this.aiService.chat(dto, user, extractClientIp(req));
+  }
+
+  @UseGuards(OptionalJwtAuthGuard)
+  @Post('chat/stream')
+  chatStream(
+    @CurrentUser() user: AuthUser | undefined,
+    @Body(new ZodValidationPipe(aiChatSchema)) dto: AiChatDto,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    return this.aiService.chatStream(dto, res, user, extractClientIp(req));
   }
 
   @UseGuards(JwtAuthGuard)

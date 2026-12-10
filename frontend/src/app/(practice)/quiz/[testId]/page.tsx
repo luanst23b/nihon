@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Brain, CheckCircle2, Clock, Shuffle, XCircle } from "lucide-react";
+import { Brain, CheckCircle2, ChevronUp, Clock, ListChecks, Shuffle, XCircle } from "lucide-react";
 import { ApiError, apiGet, apiPost } from "@/lib/api-client";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { ProPaywallCard } from "@/components/pro-paywall";
@@ -49,6 +49,7 @@ export default function QuizPage() {
   const [reviewFilter, setReviewFilter] = useState<"all" | "wrong" | "correct">(
     "all",
   );
+  const [showMobileSheet, setShowMobileSheet] = useState(false);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["test-detail", testId, session?.accessToken],
@@ -361,6 +362,11 @@ export default function QuizPage() {
                     <div className="whitespace-pre-line text-sm font-semibold leading-relaxed text-[#1c241e]">
                       {parsed.cleanPrompt}
                     </div>
+                    {q.promptFurigana && (
+                      <div className="rounded-lg bg-[#f6f4ec] px-2.5 py-1 text-xs text-[#626b63]">
+                        {q.promptFurigana}
+                      </div>
+                    )}
                     <div className="grid gap-2.5 sm:grid-cols-2">
                       {(Array.isArray(q.options) ? q.options : []).map(
                         (opt, oIdx) => {
@@ -402,6 +408,84 @@ export default function QuizPage() {
                 </Card>
               );
             })}
+
+            {/* Sticky Mobile Quick Answer Bar (kept clear of bottom nav + Haru AI launcher) */}
+            <div className="sticky bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-20 mr-15 lg:hidden">
+              {showMobileSheet && (
+                <div className="mb-2 max-h-56 overflow-y-auto rounded-2xl border border-[#d6e2d3] bg-white/98 p-3 shadow-xl backdrop-blur-md">
+                  <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-[#1c241e]">
+                    <span>Chọn nhanh câu hỏi ({answeredCount}/{totalQ})</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowMobileSheet(false)}
+                      className="rounded-lg bg-[#f3f1ea] px-2 py-0.5 text-[11px] font-semibold text-[#586059]"
+                    >
+                      Đóng
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {test.questions.map((q, idx) => {
+                      const done = Boolean(answers[q.id]);
+                      return (
+                        <button
+                          key={`mob-${q.id}`}
+                          type="button"
+                          onClick={() => {
+                            jumpToQuestion(idx);
+                            setShowMobileSheet(false);
+                          }}
+                          className={cn(
+                            "h-9 rounded-lg text-xs font-bold transition cursor-pointer",
+                            done
+                              ? "bg-[#2b5d44] text-white"
+                              : "border border-[#e6e4db] bg-[#fbfaf7] text-[#666e67]",
+                          )}
+                        >
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#cfe0cb] bg-white/95 px-2.5 py-2 shadow-[0_12px_28px_-10px_rgba(24,58,41,0.3)] backdrop-blur-md">
+                <div className="flex min-w-0 items-center gap-1.5 text-xs font-extrabold text-[#1c241e]">
+                  {secondsLeft !== null && (
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#eef5ec] px-2 py-1 font-mono text-[11px] font-bold text-[#2b5d44]">
+                      <Clock className="h-3 w-3 shrink-0" />
+                      {formatTime(secondsLeft)}
+                    </span>
+                  )}
+                  <span className="truncate text-[11px] text-[#526053]">
+                    {answeredCount}/{totalQ}
+                  </span>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileSheet((p) => !p)}
+                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#dcd6c8] bg-[#fbfaf7] px-2.5 text-xs font-bold text-[#1c241e]"
+                  >
+                    {showMobileSheet ? (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <ListChecks className="h-3.5 w-3.5 text-[#2b5d44]" />
+                    )}
+                    Câu
+                  </button>
+                  <Button
+                    size="sm"
+                    disabled={!session?.accessToken || submitMutation.isPending}
+                    onClick={() => submitMutation.mutate()}
+                    className="h-9 rounded-xl px-3 text-xs font-bold"
+                  >
+                    {submitMutation.isPending ? "Đang nộp..." : "Nộp bài"}
+                  </Button>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Right Sticky Question Navigator */}

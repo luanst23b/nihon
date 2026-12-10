@@ -24,9 +24,11 @@ import {
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { HARU_STATS } from "@/lib/curriculum-meta";
+import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { GrammarDeepBreakdown } from "@/components/japanese/GrammarDeepBreakdown";
 import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
+import { JapaneseInput } from "@/components/japanese/JapaneseInput";
 import { LessonDeck3DGrid } from "@/components/japanese/LessonSelector3D";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { Badge } from "@/components/ui/badge";
@@ -136,7 +138,8 @@ function GrammarContent() {
     ...(lessonOrder !== "ALL" ? { lessonOrder } : {}),
     ...(q.trim() ? { q: q.trim() } : {}),
     page: String(page),
-    limit: lessonOrder !== "ALL" ? "50" : "15",
+    limit:
+      lessonOrder === "ALL" || lessonOrder === "STANDALONE" ? "20" : "50",
   }).toString();
 
   const { data, isLoading } = useQuery({
@@ -269,7 +272,9 @@ function GrammarContent() {
                     type="button"
                     onClick={() => {
                       setLevel(lvl);
-                      setLessonOrder(LEVEL_FIRST_LESSON[lvl]);
+                      if (lessonOrder !== "STANDALONE" && lessonOrder !== "ALL") {
+                        setLessonOrder(LEVEL_FIRST_LESSON[lvl]);
+                      }
                       setPage(1);
                     }}
                     className={cn(
@@ -288,12 +293,27 @@ function GrammarContent() {
         </div>
       </div>
 
-      {/* 3D Keycap Lesson Selector Grid (Theo bài 01–80) */}
+      {/* 3D Keycap Lesson Selector Grid (Theo bài 01–80 & Kho mở rộng JLPT) */}
       <LessonDeck3DGrid
         pigment="indigo"
         icon={<BookOpen className="h-4.5 w-4.5" />}
-        title={`Chọn bài học để xem ngữ pháp (${lessons.length || HARU_STATS.lessons} bài)`}
-        subtitle="Bấm thẻ phím nổi 3D để lọc các mẫu câu cốt lõi kèm ví dụ & bài tập từng bài."
+        title={`Chọn bài học hoặc kho mở rộng JLPT (${lessons.length || HARU_STATS.lessons} bài)`}
+        subtitle="Bấm thẻ phím nổi 3D để xem bài 01–80, hoặc mở Kho mở rộng JLPT tổng hợp mẫu chuyên sâu N5–N1."
+        rightBadge={
+          <button
+            type="button"
+            onClick={() => selectLesson("STANDALONE")}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-xl border border-b-[3px] px-3.5 py-1.5 text-xs font-extrabold transition-all active:translate-y-[1px] active:border-b-[2px] cursor-pointer",
+              lessonOrder === "STANDALONE"
+                ? "border-[#b45309] bg-gradient-to-b from-[#f59e0b] to-[#d97706] text-white shadow-sm"
+                : "border-[#e6d1a4] bg-white text-[#92400e] hover:border-[#f59e0b] hover:bg-[#fffbeb]",
+            )}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Kho mở rộng JLPT
+          </button>
+        }
         allButton={{
           label: `Tất cả ${HARU_STATS.grammarFormatted} mẫu`,
           active: lessonOrder === "ALL",
@@ -396,7 +416,7 @@ function GrammarContent() {
               setPage(1);
             }}
             placeholder="Tìm nhanh mẫu ngữ pháp toàn bộ 80 bài (vd: です, て, ことにする, ざるを得ない, 極まりない...)"
-            className="h-10 w-full rounded-xl border border-[#cddaf3] bg-[#f4f7ff] pr-8 pl-9 text-xs text-[#18211a] placeholder:text-[#6e7e99] focus:border-[#2563eb] focus:bg-white focus:outline-none sm:text-sm"
+            className="h-10 w-full rounded-xl border border-[#cddaf3] bg-[#f4f7ff] pr-8 pl-9 text-base text-[#18211a] placeholder:text-xs placeholder:text-[#6e7e99] focus:border-[#2563eb] focus:bg-white focus:outline-none sm:text-sm sm:placeholder:text-sm"
           />
           {q && (
             <button
@@ -441,7 +461,8 @@ function GrammarContent() {
 
       {isLoading ? (
         <div className="rounded-2xl border border-[#e6e4db] bg-white p-8 text-center text-sm text-[#666e67]">
-          Đang tải ngữ pháp...
+          <div>Đang tải ngữ pháp...</div>
+          <ColdStartNotice active={isLoading} />
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-[#e6e4db] bg-white p-8 text-center text-sm text-[#666e67]">
@@ -488,7 +509,7 @@ function GrammarContent() {
                             Mẫu {String(gIdx + 1).padStart(2, "0")}
                           </span>
                         )}
-                        {g.lesson?.order && (
+                        {g.lesson?.order ? (
                           <Link
                             href={`/lessons/${g.lesson.slug}`}
                             className="inline-flex items-center gap-1 rounded-lg border border-[#c3d5f8] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1d4ed8] hover:bg-[#eff6ff]"
@@ -496,6 +517,11 @@ function GrammarContent() {
                             <BookOpen className="h-3 w-3" />
                             Bài {String(g.lesson.order).padStart(2, "0")}
                           </Link>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-[#ebd5a7] bg-[#fffbeb] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400e]">
+                            <Sparkles className="h-3 w-3 text-[#d97706]" />
+                            Kho mở rộng JLPT
+                          </span>
                         )}
                         {g.locked && (
                           <Badge variant="warning" className="gap-1">
@@ -566,10 +592,15 @@ function GrammarContent() {
                                 key={i}
                                 className="flex items-center justify-between gap-3 rounded-xl bg-white p-2.5 text-sm shadow-2xs"
                               >
-                                <div className="min-w-0 flex-1">
+                                <div className="min-w-0 flex-1 space-y-0.5">
                                   <div className="font-bold text-[#1c241e]">
                                     {ex.jp}
                                   </div>
+                                  {ex.furigana && (
+                                    <div className="text-[11px] font-medium text-[#3b5998]">
+                                      {ex.furigana}
+                                    </div>
+                                  )}
                                   <div className="text-xs text-[#666e67]">
                                     {ex.vi}
                                   </div>
@@ -623,39 +654,69 @@ function GrammarContent() {
                                     💡 Gợi ý: {ex.hint}
                                   </div>
                                 )}
-                                <div className="grid gap-2 sm:grid-cols-2">
-                                  {(Array.isArray(ex.options)
-                                    ? ex.options
-                                    : []
-                                  ).map((opt) => (
-                                    <button
-                                      key={opt}
-                                      type="button"
-                                      onClick={() => {
+                                {ex.type === "FILL_BLANK" ? (
+                                  <div className="space-y-2">
+                                    <JapaneseInput
+                                      value={selectedAnswers[ex.id] ?? ""}
+                                      onChange={(val) =>
                                         setSelectedAnswers((prev) => ({
                                           ...prev,
-                                          [ex.id]: opt,
-                                        }));
+                                          [ex.id]: val,
+                                        }))
+                                      }
+                                      placeholder="Gõ đáp án bằng Romaji hoặc Hiragana..."
+                                    />
+                                    <Button
+                                      size="sm"
+                                      disabled={
+                                        !(selectedAnswers[ex.id] ?? "").trim() ||
+                                        checkMutation.isPending
+                                      }
+                                      onClick={() =>
                                         checkMutation.mutate({
                                           exerciseId: ex.id,
-                                          answer: opt,
-                                        });
-                                      }}
-                                      className={cn(
-                                        "rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition cursor-pointer",
-                                        res && opt === res.correctAnswer
-                                          ? "border-[#2b5d44] bg-[#e9f0e7] font-bold text-[#2b5d44]"
-                                          : selectedAnswers[ex.id] === opt &&
-                                              res &&
-                                              !res.isCorrect
-                                            ? "border-red-400 bg-red-50 text-red-700"
-                                            : "border-[#e6e4db] bg-white hover:border-[#2b5d44]",
-                                      )}
+                                          answer: selectedAnswers[ex.id] ?? "",
+                                        })
+                                      }
                                     >
-                                      {opt}
-                                    </button>
-                                  ))}
-                                </div>
+                                      Kiểm tra đáp án
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <div className="grid gap-2 sm:grid-cols-2">
+                                    {(Array.isArray(ex.options)
+                                      ? ex.options
+                                      : []
+                                    ).map((opt) => (
+                                      <button
+                                        key={opt}
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedAnswers((prev) => ({
+                                            ...prev,
+                                            [ex.id]: opt,
+                                          }));
+                                          checkMutation.mutate({
+                                            exerciseId: ex.id,
+                                            answer: opt,
+                                          });
+                                        }}
+                                        className={cn(
+                                          "rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition cursor-pointer",
+                                          res && opt === res.correctAnswer
+                                            ? "border-[#2b5d44] bg-[#e9f0e7] font-bold text-[#2b5d44]"
+                                            : selectedAnswers[ex.id] === opt &&
+                                                res &&
+                                                !res.isCorrect
+                                              ? "border-red-400 bg-red-50 text-red-700"
+                                              : "border-[#e6e4db] bg-white hover:border-[#2b5d44]",
+                                        )}
+                                      >
+                                        {opt}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
 
                                 {res && (
                                   <div

@@ -1239,7 +1239,7 @@ export default function ListeningAndSrsPage() {
                         className="min-h-[300px] cursor-pointer border-2 border-[#e6e4db] bg-white transition hover:border-[#2b5d44]/40"
                         onClick={() => setFlipped(!isFlipped)}
                       >
-                        <CardContent className="flex min-h-[300px] flex-col items-center justify-between p-8 text-center">
+                        <CardContent className="flex min-h-[265px] flex-col items-center justify-between p-5 text-center sm:min-h-[300px] sm:p-8">
                           <div className="flex w-full items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <Badge variant="primary">
@@ -1262,7 +1262,7 @@ export default function ListeningAndSrsPage() {
 
                           {!isFlipped ? (
                             <div className="my-auto space-y-3">
-                              <div className="text-5xl font-bold tracking-wide text-[#1c241e] sm:text-6xl">
+                              <div className="text-4xl font-bold tracking-wide break-words text-[#1c241e] sm:text-6xl">
                                 {currentCard.vocabulary.word}
                               </div>
                               {showFurigana && (
@@ -1326,7 +1326,7 @@ export default function ListeningAndSrsPage() {
                   </AnimatePresence>
 
                   {isFlipped && (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
                       {RATINGS.map((r) => {
                         const nextDays = previewFsrsIntervalDays(
                           currentCard,
@@ -1338,7 +1338,7 @@ export default function ListeningAndSrsPage() {
                             type="button"
                             disabled={reviewMutation.isPending}
                             onClick={() => handleRate(r.quality)}
-                            className={`flex flex-col items-center rounded-xl border p-3 transition cursor-pointer ${r.color}`}
+                            className={`flex min-h-12 flex-col items-center justify-center rounded-xl border p-3 transition cursor-pointer ${r.color}`}
                           >
                             <span className="text-sm font-bold">
                               {r.label} ({r.keyHint})

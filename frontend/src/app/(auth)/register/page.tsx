@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiPost } from "@/lib/api-client";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -80,6 +81,17 @@ export default function RegisterPage() {
               {error}
             </div>
           )}
+
+          <GoogleAuthButton
+            callbackUrl="/dashboard"
+            onUnavailable={(msg) => setError(msg)}
+          />
+
+          <div className="relative flex items-center py-0.5 text-xs text-[#7a827b]">
+            <span className="h-px flex-1 bg-[#e6dfd5]" />
+            <span className="px-3 font-medium">Hoặc đăng ký bằng Email</span>
+            <span className="h-px flex-1 bg-[#e6dfd5]" />
+          </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
             <div>

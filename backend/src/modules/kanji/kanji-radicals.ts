@@ -536,8 +536,77 @@ const DEFINITION_MAP = new Map<string, RadicalDefinition>(
   RADICAL_DEFINITIONS.map((def) => [def.id, def]),
 );
 
+const RADICAL_EXTRA_CHARS: Record<string, string> = {
+  akubi: '死氏毒武欧既欲殖欺殊款',
+  ame: '雲雰韓需雷零霧霜韻',
+  ana: '競章童穴竜窒窃窟窯',
+  bun: '施旗斎斗斬斜旋斤斥斑',
+  chikara: '労励勧勘劾勅',
+  dai: '央奇奈奏奪蛍奨奮尚奉奔',
+  gon: '詩詞訴訟訪請詳諸諾託謙誰謎詐誓謀訂諮諭謡謹謁詣詔詮諦謄訃諧',
+  hashiru: '跳跡超距践赴蹴踪',
+  hi: '烈灰蒸炎熊爆炭畑焦炉黙炊灯煮燥煎',
+  hoko: '戸放殺攻房敏敷殿扇扉殴戴敢戯殻戚弐毀',
+  ichi: '了丸久京与丼亀互丘井丈亭丹且乙享亜串乞丙',
+  ishi: '磁砲碁砕碑硫礁硝',
+  ito: '級紀幻絞織幼索系幾純縦縄繰緒緩繁紛糾綱縁綿紫緯繊紋累縫縛紳紺絹紡繕綻繭緻',
+  jin: '他以仲位令仏典側兵僧個企俳供児僚倉似偵傷伸債償伴併仙俊儀仁侵偽克侍俺俵佐俗仰伯偶伏佳傍伐俸傑侮倹僅侯儒但倣侶',
+  ju: '干占巨厄巧卑升厘弄',
+  kai: '費購貨貴賄賂贈賭賢貞賠賓賊赦賜賦貪',
+  kane: '鑑銭銅鈴銃鋼鋭鉱鐘鈍鍛錬鉢鎖錦鎌鎮錠鋳釜錮',
+  katana: '刀初副創劇刑削刊剤刃刈剛剰剖剥',
+  kemono: '獣豚猛豪獄狙獲狩狂猿猟貌',
+  ki: '札松梅株板枕染枝杉核棋枠柱樹棄析枢桃朱梨棟架柳桑枯栽欄朴栃槽朽椎桟某柿棺桁梗柵楼楷',
+  ko: '孝孔孤',
+  kokoro: '怒懐患懇懲忍恨憎憶慈恒怠惰惨愚悠憂恭悦慨忌憤憧慶慕怨慌恣惧慄憬',
+  kome: '米羊黄臭精翌粉興聖聴群翼粒粘粧糧粗臼艶翁羨羞',
+  koromo: '裁衣裂裸覆衰襟褐裾袖衷',
+  kozato: '陽阪隠郎隊陸陣邦阜隆陰阻隙陶隔陛郊邸郡陥随郭陵陪附',
+  kuchi:
+    '谷商器司喜各含吐豆唱喪吉叫呪唇唯唐后喚噴啓哺呉鼓喝嘱唄咽嚇嗣唾吏喩嗅嘲',
+  kunigamae: '囚',
+  kuruma: '農軍載軸辱輝軌軒轄',
+  kusa: '芸藤菓華著芋薦茂芝荒芽菌菊芯蓄苗茨芳荘茎藩屯藍藻萎苛蓋葛薫薪蔽',
+  madare: '庭府廊序廃床庶庸廉',
+  me: '県看督眺瞳瞭盲睦罷罵眉',
+  mizu: '氷洋汽河汗清浜江添浮漏永液漠沿源汁湖沖漁湾瀬潜潟沈沼泰滋湿溝滝泡溶浸淡潤漫漂洞涯渦浦没浄洪漬濁淑漆浪汰沙渓湧泌漸淫潰溺氾汎沃濫',
+  mon: '閥雄闘雇雅闇隻閲雌閑',
+  mushi: '舌航融蜂蜜艦舟虹蚊蛇艇舶蛮舷蚕',
+  nichi: '昔是昆暴昇旧昭旬暫旨暦晶旦暁曹旺曽昧曖',
+  nisui: '又区冒冊巻再凍却双凶准冠卸叙凝凡匠凸凹叔匿勾凄匂冥冶',
+  nogihen: '秒私秀移積稲稼穏租穂穫耕秩稿穀耗',
+  ogai: '順顧頻頃須顕顎頒頰',
+  onna: '妹妨妻委姿婦妙奴姓妊娠娯姫嬢嫁婆妃媛媒姻婿妄嫉嫡妬妖',
+  sake: '里酒酢酎鬱釈酬酷酵酌酪醜采醒',
+  shimesu: '福禅祖祉禍',
+  shinnyu: '辺述逮造迷迫適遣還透迅遂廷遇遭逸遍遮迭遷逝遵遡逐逓',
+  shiro: '血監皇盛盟矯',
+  shoku: '飢餓飽餌餅',
+  sun: '州希岩専履尻岡崎属居尋巣射己寿巡岳寸嵐帝尺崖幣尽巾尼峰帥尿尉峡帆峠崇岬',
+  ta: '皮略異甲畳畜甚畔畏畿畝',
+  take: '笛管筋簿篤箇箋籠',
+  tama: '琴班珠瑠璃玩璽',
+  te: '才技撃操揮摘抗抵掲扱択描控排措拳掘揚摩擦撲挿掌抽拓拘搬挟擁披据搭拐抹拍摂搾扶擬拷抄捉捗捻拉摯',
+  tsuchi:
+    '坂圧坊型墓垂執塁埋埼堀至堅垣塔塊墨塀墜培塗壇堤墳壮塚坪堕堪坑壱墾塞塑堆塡',
+  tsuki:
+    '骨胸脳肩腕腰肥胃脈肺臓肝朗肌脚胴脅脇肯脂膚肪膨胞髄脊腸膜胎肖胆臆股肢腫腎腺膳朕膝肘',
+  ukanmuri: '容審宮寄宗宴宝宣宜寮寛宰寡宛宵',
+  uma: '毛鼻虚鬼鮮驚鹿牙虎魂騎麻駒鶴騰虐鯨虜鶏虞麺麓',
+  ushi: '父版爪犠牧爽牲爵',
+  yamaidare: '癖疫疾痴癒痢痕痘瘍',
+  yumi: '弓往従街径衛隷彫彼衝弧彩征彰弥循弦弔衡彙',
+};
+
 const CHAR_TO_RADICAL_ID = new Map<string, string>();
 for (const [radicalId, chars] of Object.entries(RADICAL_CHAR_GROUPS)) {
+  for (const ch of chars) {
+    if (!CHAR_TO_RADICAL_ID.has(ch)) {
+      CHAR_TO_RADICAL_ID.set(ch, radicalId);
+    }
+  }
+}
+for (const [radicalId, chars] of Object.entries(RADICAL_EXTRA_CHARS)) {
   for (const ch of chars) {
     if (!CHAR_TO_RADICAL_ID.has(ch)) {
       CHAR_TO_RADICAL_ID.set(ch, radicalId);
@@ -559,6 +628,8 @@ export function getRadicalForKanji(char: string): KanjiRadicalInfo {
 }
 
 export function getCharsForRadical(radicalId: string): string[] {
-  const chars = RADICAL_CHAR_GROUPS[radicalId];
-  return chars ? Array.from(new Set(chars.split(''))) : [];
+  const base = RADICAL_CHAR_GROUPS[radicalId] ?? '';
+  const extra = RADICAL_EXTRA_CHARS[radicalId] ?? '';
+  const combined = base + extra;
+  return combined ? Array.from(new Set(combined.split(''))) : [];
 }

@@ -129,6 +129,18 @@ export function VoiceRoleplayPanel({
   const { data: session, status } = useSession();
   const isPro =
     session?.user?.plan === "PRO" || session?.user?.role === "ADMIN";
+  const { data: quotaRes } = useQuery({
+    queryKey: ["ai-quota", session?.accessToken],
+    queryFn: () =>
+      apiGet<{ proBillingEnabled?: boolean }>(
+        "/ai/quota",
+        session?.accessToken,
+      ),
+    enabled: status === "authenticated",
+    staleTime: 60_000,
+  });
+  const canUseVoicePro =
+    isPro || quotaRes?.data?.proBillingEnabled === false;
 
   const [callActive, setCallActive] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -335,17 +347,19 @@ export function VoiceRoleplayPanel({
   const submitVoiceClip = useCallback(
     async (audioBase64: string, audioMimeType: string) => {
       if (!session?.accessToken) return;
+      if (audioBase64.length > 2_621_440) {
+        setErrorMsg(
+          "Đoạn ghi âm quá dài (vượt quá 2.5 MB). Vui lòng nói câu ngắn gọn dưới ~45 giây để hệ thống xử lý mượt mà nhé!",
+        );
+        return;
+      }
       isBusyRef.current = true;
       stopActiveRecorder(true);
       setLoading(true);
       setErrorMsg(null);
       setServerProBlocked(false);
 
-      const allTurns = turnsRef.current;
-      const selectedHistory =
-        allTurns.length > 16
-          ? [allTurns[0], ...allTurns.slice(-15)]
-          : allTurns;
+      const selectedHistory = turnsRef.current.slice(-8);
       const speechHint = liveCaptionRef.current.trim();
       liveCaptionRef.current = "";
 
@@ -952,7 +966,7 @@ export function VoiceRoleplayPanel({
     );
   }
 
-  if (!isPro || serverProBlocked) {
+  if (!canUseVoicePro || serverProBlocked) {
     return (
       <div className={compact ? "p-3" : ""}>
         <ProPaywallCard
@@ -1405,7 +1419,7 @@ export function VoiceRoleplayPanel({
                 setTeacherMicLang((prev) => (prev === "vi-VN" ? "ja-JP" : "vi-VN"))
               }
               title="Chuyển ngôn ngữ nhận diện phụ đề Micro (Việt / Nhật)"
-              className="h-8.5 shrink-0 rounded-xl border border-[#e0dacc] bg-[#fbfaf7] px-2 text-[10px] font-bold text-[#26563e] transition hover:bg-[#eef5ec] cursor-pointer"
+              className="h-10 shrink-0 rounded-xl border border-[#e0dacc] bg-[#fbfaf7] px-2.5 text-xs font-bold text-[#26563e] transition hover:bg-[#eef5ec] sm:h-8.5 sm:px-2 sm:text-[10px] cursor-pointer"
             >
               {teacherMicLang === "ja-JP" ? "JP" : "VN"}
             </button>
@@ -1418,13 +1432,13 @@ export function VoiceRoleplayPanel({
                 ? "Nói chuyện tự nhiên hoặc trả lời Sensei..."
                 : "日本語で話しかけるか、入力してください..."
             }
-            className="h-8.5 min-w-0 flex-1 rounded-xl border border-[#e0dacc] bg-[#fbfaf7] px-3 text-xs text-[#1a231c] placeholder:text-[#8c948c] focus:border-[#26563e] focus:bg-white focus:outline-none"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-[#e0dacc] bg-[#fbfaf7] px-3 text-base text-[#1a231c] placeholder:text-xs placeholder:text-[#8c948c] focus:border-[#26563e] focus:bg-white focus:outline-none sm:h-8.5 sm:text-xs"
           />
           <Button
             type="submit"
             size="sm"
             disabled={loading || !textInput.trim()}
-            className="h-8.5 shrink-0 rounded-xl px-2.5"
+            className="h-10 shrink-0 rounded-xl px-3 sm:h-8.5 sm:px-2.5"
           >
             <Send className="h-3.5 w-3.5" />
           </Button>
@@ -1470,7 +1484,7 @@ export function VoiceRoleplayPanel({
             )}
           </div>
 
-          <div className="relative my-3 flex flex-col items-center justify-center">
+          <div className="relative my-3 flex flex-col items-center justify-center overflow-hidden rounded-2xl py-2">
             {callActive && (
               <div
                 aria-hidden="true"
@@ -1554,9 +1568,14 @@ export function VoiceRoleplayPanel({
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               placeholder="日本語で話しかけるか、入力してください..."
-              className="h-9 flex-1 rounded-xl border border-[#dcd6c8] bg-white px-3 text-xs text-[#1a231c] focus:border-[#26563e] focus:outline-none"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-[#dcd6c8] bg-white px-3 text-base text-[#1a231c] placeholder:text-xs focus:border-[#26563e] focus:outline-none sm:h-9 sm:text-xs"
             />
-            <Button type="submit" size="sm" disabled={loading || !textInput.trim()}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={loading || !textInput.trim()}
+              className="h-10 shrink-0 px-3 sm:h-9"
+            >
               <Send className="h-3.5 w-3.5" />
             </Button>
           </form>

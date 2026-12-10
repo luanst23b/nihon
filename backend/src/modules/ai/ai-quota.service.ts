@@ -5,7 +5,13 @@ import {
   Optional,
 } from '@nestjs/common';
 import { RedisService } from '../../common/redis/redis.service';
-import { hasProAccess, type AccessActor } from '../../common/utils/access';
+import {
+  hasProAccess,
+  isProBillingEnabled,
+  resolveAccessTier,
+  type AccessActor,
+  type AccessTier,
+} from '../../common/utils/access';
 
 const UTC_PLUS_7_MS = 7 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,6 +20,15 @@ const MAX_MEMORY_COUNTERS = 10_000;
 interface MemoryCounter {
   count: number;
   expiresAt: number;
+}
+
+export interface AiQuotaStatus {
+  used: number;
+  limit: number;
+  remaining: number;
+  plan: AccessTier;
+  resetAfterSeconds: number;
+  proBillingEnabled: boolean;
 }
 
 export function getVietnamDateWindow(nowMs = Date.now()): {
@@ -48,6 +63,47 @@ export class AiQuotaService {
 
   constructor(@Optional() private readonly redis?: RedisService) {}
 
+  private resolveLimits() {
+    return {
+      freeLimit: parsePositiveInt(process.env.AI_DAILY_LIMIT_FREE, 30),
+      proLimit: parsePositiveInt(process.env.AI_DAILY_LIMIT_PRO, 300),
+      globalLimit: parsePositiveInt(process.env.AI_GLOBAL_DAILY_LIMIT, 5000),
+    };
+  }
+
+  private buildUserQuotaKey(
+    dateKey: string,
+    user?: (AccessActor & { id?: string }) | null,
+    guestIp?: string,
+  ): string {
+    const actorKey = user?.id
+      ? `user:${user.id}`
+      : `guest:${guestIp?.trim() || 'unknown'}`;
+    return `ai:quota:user:${dateKey}:${actorKey}`;
+  }
+
+  async getStatus(
+    user?: (AccessActor & { id?: string }) | null,
+    guestIp?: string,
+  ): Promise<AiQuotaStatus> {
+    const nowMs = Date.now();
+    const { dateKey, secondsUntilMidnight } = getVietnamDateWindow(nowMs);
+    const { freeLimit, proLimit } = this.resolveLimits();
+    const isPro = hasProAccess(user);
+    const limit = isPro ? proLimit : freeLimit;
+    const key = this.buildUserQuotaKey(dateKey, user, guestIp);
+    const used = Math.min(limit, await this.readCounter(key, nowMs));
+
+    return {
+      used,
+      limit,
+      remaining: Math.max(0, limit - used),
+      plan: resolveAccessTier(user),
+      resetAfterSeconds: secondsUntilMidnight,
+      proBillingEnabled: isProBillingEnabled(),
+    };
+  }
+
   async consumeOrThrow(
     user?: (AccessActor & { id?: string }) | null,
     guestIp?: string,
@@ -56,23 +112,15 @@ export class AiQuotaService {
     userLimit: number;
     globalUsed: number;
     globalLimit: number;
+    quota: AiQuotaStatus;
   }> {
     const nowMs = Date.now();
     const { dateKey, secondsUntilMidnight } = getVietnamDateWindow(nowMs);
-    const freeLimit = parsePositiveInt(process.env.AI_DAILY_LIMIT_FREE, 30);
-    const proLimit = parsePositiveInt(process.env.AI_DAILY_LIMIT_PRO, 300);
-    const globalLimit = parsePositiveInt(
-      process.env.AI_GLOBAL_DAILY_LIMIT,
-      5000,
-    );
+    const { freeLimit, proLimit, globalLimit } = this.resolveLimits();
 
     const isPro = hasProAccess(user);
     const userLimit = isPro ? proLimit : freeLimit;
-    const actorKey = user?.id
-      ? `user:${user.id}`
-      : `guest:${guestIp?.trim() || 'unknown'}`;
-
-    const userRedisKey = `ai:quota:user:${dateKey}:${actorKey}`;
+    const userRedisKey = this.buildUserQuotaKey(dateKey, user, guestIp);
     const userUsed = await this.incrementCounter(
       userRedisKey,
       secondsUntilMidnight,
@@ -89,6 +137,14 @@ export class AiQuotaService {
           code: 'AI_DAILY_QUOTA_EXCEEDED',
           message,
           retryAfterSeconds: secondsUntilMidnight,
+          quota: {
+            used: userLimit,
+            limit: userLimit,
+            remaining: 0,
+            plan: resolveAccessTier(user),
+            resetAfterSeconds: secondsUntilMidnight,
+            proBillingEnabled: isProBillingEnabled(),
+          } satisfies AiQuotaStatus,
         },
         HttpStatus.TOO_MANY_REQUESTS,
       );
@@ -117,7 +173,31 @@ export class AiQuotaService {
       userLimit,
       globalUsed,
       globalLimit,
+      quota: {
+        used: userUsed,
+        limit: userLimit,
+        remaining: Math.max(0, userLimit - userUsed),
+        plan: resolveAccessTier(user),
+        resetAfterSeconds: secondsUntilMidnight,
+        proBillingEnabled: isProBillingEnabled(),
+      },
     };
+  }
+
+  private async readCounter(key: string, nowMs: number): Promise<number> {
+    if (this.redis?.isConnected()) {
+      const raw = await this.redis.get(key);
+      if (raw !== null) {
+        const parsed = Number(raw);
+        return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+      }
+    }
+
+    const existing = this.memoryCounters.get(key);
+    if (!existing || existing.expiresAt <= nowMs) {
+      return 0;
+    }
+    return existing.count;
   }
 
   private async incrementCounter(

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 import {
   BookOpen,
@@ -10,8 +11,18 @@ import {
   PenTool,
   Sparkles,
 } from "lucide-react";
-import { KanjiCube3D } from "@/components/japanese/Interactive3D";
 import { KanjiStroke } from "@/components/japanese/KanjiStroke";
+
+const KanjiCube3D = dynamic(
+  () =>
+    import("@/components/japanese/Interactive3D").then((m) => m.KanjiCube3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[140px] w-[140px] animate-pulse rounded-2xl bg-[#f4f1ea]" />
+    ),
+  },
+);
 import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -108,7 +119,7 @@ export function KanjiWritingStudio({
       {/* Left: Active Calligraphy Writing Bench */}
       <div
         className={cn(
-          "rounded-3xl border-2 border-b-[5px] p-5 shadow-[0_22px_52px_-28px_rgba(24,58,41,0.22)] sm:p-7 lg:col-span-7",
+          "rounded-3xl border-2 border-b-[5px] p-4 shadow-[0_22px_52px_-28px_rgba(24,58,41,0.22)] sm:p-7 lg:col-span-7",
           isVermilion
             ? "border-[#f0c7c1] border-b-[#d99d95] bg-gradient-to-br from-[#fffdfd] via-[#fff8f6] to-[#feebe8]"
             : "border-[#dfd8c8] border-b-[#c2b89f] bg-gradient-to-br from-[#ffffff] via-[#fbfaf7] to-[#f4efe2]",
@@ -204,6 +215,40 @@ export function KanjiWritingStudio({
           </div>
         </div>
 
+        {/* Mobile Quick Kanji Selector Strip (effortless switching above canvas on phones) */}
+        {items.length > 1 && (
+          <div className="no-scrollbar mt-3 flex items-center gap-1.5 overflow-x-auto pb-1 lg:hidden">
+            {items.map((k) => {
+              const isSelected = k.char === active.char;
+              const isItemDone = writtenSet.has(k.char);
+              return (
+                <button
+                  key={`strip-${k.id || k.char}`}
+                  type="button"
+                  onClick={() => setSelectedChar(k.char)}
+                  className={cn(
+                    "relative flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-b-[3px] px-2.5 text-lg font-extrabold transition cursor-pointer",
+                    isSelected
+                      ? isVermilion
+                        ? "border-[#991b1b] border-b-[#7f1d1d] bg-gradient-to-br from-[#ef4444] to-[#b91c1c] text-white shadow-xs"
+                        : "border-[#26563e] border-b-[#1a3e2c] bg-[#26563e] text-white shadow-xs"
+                      : isVermilion
+                        ? "border-[#f0c7c1] border-b-[#dba39a] bg-white text-[#1a231c]"
+                        : "border-[#e4dfd1] border-b-[#cec6b4] bg-white text-[#1a231c]",
+                  )}
+                >
+                  {k.char}
+                  {isItemDone && (
+                    <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 text-[8px] font-bold text-white shadow-2xs">
+                      ✓
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Canvas or 3D Cube */}
         <div className="my-5 flex flex-col items-center">
           {panelView === "write" ? (
@@ -232,19 +277,19 @@ export function KanjiWritingStudio({
         </div>
 
         {/* Navigation Between Characters */}
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#e4dfd1] bg-white px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-1.5 rounded-2xl border border-[#e4dfd1] bg-white px-2.5 py-2 sm:gap-2 sm:px-3.5 sm:py-2.5">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={goPrev}
             disabled={items.length <= 1}
-            className="rounded-xl"
+            className="rounded-xl px-2.5 whitespace-nowrap sm:px-3"
           >
             <ChevronLeft className="h-4 w-4" />
             Chữ trước
           </Button>
-          <span className="text-xs font-semibold text-[#626b63]">
+          <span className="text-xs font-semibold whitespace-nowrap text-[#626b63]">
             Chữ <strong className="text-[#1a231c]">{activeIndex + 1}</strong> /{" "}
             {items.length}
           </span>
@@ -254,7 +299,7 @@ export function KanjiWritingStudio({
             onClick={goNext}
             disabled={items.length <= 1}
             className={cn(
-              "rounded-xl border-b-[3px] text-white active:translate-y-[1px]",
+              "rounded-xl border-b-[3px] px-2.5 whitespace-nowrap text-white active:translate-y-[1px] sm:px-3",
               isVermilion
                 ? "border-[#7f1d1d] bg-gradient-to-b from-[#ef4444] to-[#b91c1c] hover:from-[#dc2626] hover:to-[#991b1b]"
                 : "border-[#163826] bg-[#26563e] hover:bg-[#1d4430]",

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -18,12 +19,34 @@ import {
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { HARU_STATS } from "@/lib/curriculum-meta";
-import { KanjiCube3D } from "@/components/japanese/Interactive3D";
 import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
 import { KanjiCard } from "@/components/japanese/KanjiCard";
 import { KanjiStroke } from "@/components/japanese/KanjiStroke";
-import { KanjiWritingStudio } from "@/components/japanese/KanjiWritingStudio";
 import { LessonDeck3DGrid } from "@/components/japanese/LessonSelector3D";
+
+const KanjiCube3D = dynamic(
+  () =>
+    import("@/components/japanese/Interactive3D").then((m) => m.KanjiCube3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[140px] w-[140px] animate-pulse rounded-2xl bg-[#f4f1ea]" />
+    ),
+  },
+);
+
+const KanjiWritingStudio = dynamic(
+  () =>
+    import("@/components/japanese/KanjiWritingStudio").then(
+      (m) => m.KanjiWritingStudio,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[420px] animate-pulse rounded-3xl border border-[#e4dfd1] bg-[#fbfaf7]" />
+    ),
+  },
+);
 import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -155,6 +178,7 @@ function KanjiPageInner() {
   const [radicalFilterQ, setRadicalFilterQ] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
+  const [lessonPage, setLessonPage] = useState(1);
   const [selected, setSelected] = useState<Kanji | null>(null);
   const [viewMode, setViewMode] = useState<"stroke" | "cube3d">("stroke");
 
@@ -191,11 +215,16 @@ function KanjiPageInner() {
     tab === "radical" ? (activeRadical?.id ?? "") : "";
 
   const queryStr = new URLSearchParams({
-    ...(level !== "ALL" && tab !== "lesson" ? { level } : {}),
+    ...(level !== "ALL" ? { level } : {}),
     ...(effectiveLessonId ? { lessonId: effectiveLessonId } : {}),
     ...(effectiveRadicalId ? { radical: effectiveRadicalId } : {}),
     ...(!isWritingStudioTab && q.trim() ? { q: q.trim() } : {}),
-    page: isWritingStudioTab ? "1" : String(page),
+    page:
+      tab === "lesson"
+        ? String(lessonPage)
+        : tab === "radical"
+          ? "1"
+          : String(page),
     limit: isWritingStudioTab ? "100" : String(PAGE_SIZE),
   }).toString();
 
@@ -207,7 +236,7 @@ function KanjiPageInner() {
       effectiveLessonId,
       effectiveRadicalId,
       isWritingStudioTab ? "" : q,
-      isWritingStudioTab ? 1 : page,
+      tab === "lesson" ? lessonPage : tab === "radical" ? 1 : page,
     ],
     queryFn: () => apiGet<Kanji[]>(`/kanji?${queryStr}`),
     enabled:
@@ -237,6 +266,7 @@ function KanjiPageInner() {
   const handleLevelChange = (next: JlptLevel | "ALL") => {
     setLevel(next);
     setPage(1);
+    setLessonPage(1);
     setQuizIdx(0);
     setQuizPick(null);
   };
@@ -412,7 +442,7 @@ function KanjiPageInner() {
             pigment="vermilion"
             icon={<PenTool className="h-4.5 w-4.5" />}
             title={`Chọn bài học để luyện viết (${lessons.length} bài)`}
-            subtitle="10 bài đầu học thuần Hiragana & Katakana — từ Bài 11 bắt đầu mở khóa chữ Hán 1–4 nét và nâng độ khó dần lên."
+            subtitle="10 bài đầu học thuần Hiragana & Katakana — từ Bài 11 đến Bài 80 phân bổ đúng chữ Hán chuẩn từng cấp độ N5 → N1, tăng dần theo số nét."
             colsClass="sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6"
             rightBadge={
               activeLesson ? (
@@ -428,9 +458,36 @@ function KanjiPageInner() {
               countText: l.level,
               title: `${l.kanjiCount} chữ Kanji`,
               selected: activeLesson?.id === l.id,
-              onClick: () => setSelectedLessonId(l.id),
+              onClick: () => {
+                setSelectedLessonId(l.id);
+                setLessonPage(1);
+              },
             }))}
           />
+
+          {tab === "lesson" && totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#f2c6c0] bg-[#fffaf9] px-4 py-2.5 text-xs">
+              <span className="font-semibold text-[#7a3c35]">
+                Bài này có {totalCount} chữ Kanji (đang xem phần {lessonPage}/
+                {totalPages}):
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                  (pNum) => (
+                    <Button
+                      key={pNum}
+                      size="sm"
+                      variant={lessonPage === pNum ? "default" : "outline"}
+                      onClick={() => setLessonPage(pNum)}
+                      className="h-7 rounded-lg px-3 text-xs"
+                    >
+                      Phần {pNum}
+                    </Button>
+                  ),
+                )}
+              </div>
+            </div>
+          )}
 
           {isLoading ? (
             <div className="rounded-3xl border border-[#e4dfd1] bg-white p-10 text-center text-sm text-[#626b63]">
@@ -827,6 +884,13 @@ function KanjiPageInner() {
                 </div>
               </div>
             </div>
+
+            {selected.mnemonicVi && (
+              <div className="rounded-xl border border-[#e2dac8] bg-[#fbf8ee] px-3.5 py-2.5 text-xs leading-relaxed text-[#6c5522]">
+                <span className="font-bold">Ghi nhớ &amp; Bộ thủ: </span>
+                {selected.mnemonicVi.replace(/\s*Từ ghép:.*$/, "")}
+              </div>
+            )}
 
             {selected.vocabulary && selected.vocabulary.length > 0 && (
               <div className="space-y-2">

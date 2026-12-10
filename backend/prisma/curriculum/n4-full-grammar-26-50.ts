@@ -452,11 +452,11 @@ export const EXTRA_FULL_N4_GRAMMAR: Record<number, GrammarSeedItem[]> = {
   ],
   34: [
     {
-      pattern: 'V1ないで、V2 / V1て、V2 (Không làm V1 mà làm V2)',
-      meaningVi: 'Làm hành động chính V2 trong trạng thái không có V1',
-      structure: '[V1ない] + で、[V2] (Ví dụ: 辞書を引かないで、読みます)',
+      pattern: 'Phân biệt V1ないで vs V1なくて (Trạng thái vs Nguyên nhân)',
+      meaningVi: 'Làm V2 trong trạng thái không V1 vs Vì không V1 nên V2',
+      structure: 'V1ないで、V2 (Hành động chọn lựa)  vs  V1なくて、V2 (Nguyên nhân tâm trạng/khó khăn)',
       explanation:
-        'Lưu ý phân biệt ～ないで với ～なくて: ～ないで biểu thị trạng thái đi kèm hoặc lựa chọn hành động thay thế ("không mang ô mà đi ra ngoài", "không dùng từ điển mà đọc"). Còn ～なくて là nguyên nhân.',
+        '～ないで dùng khi nói "không làm V1 mà làm V2" (một lựa chọn/trạng thái kèm theo như không cho đường mà uống cà phê, không mang ô mà ra ngoài). Còn ～なくて là nguyên nhân không ý chí (học ở Bài 39 như không hiểu nên bối rối).',
       examples: [
         { jp: '砂糖を入れないで、コーヒーを飲みます。', vi: 'Tôi uống cà phê không cho đường.' },
         { jp: '昨日はどこへも行かないで、うちで休みました。', vi: 'Hôm qua tôi không đi đâu cả mà nghỉ ở nhà.' },
@@ -479,14 +479,14 @@ export const EXTRA_FULL_N4_GRAMMAR: Record<number, GrammarSeedItem[]> = {
       ],
     },
     {
-      pattern: '[Vた / N の] とおりに (Làm y hệt theo mẫu / chỉ dẫn)',
-      meaningVi: 'Làm đúng theo như điều đã thấy / đã nghe / bản hướng dẫn',
-      structure: '[Vた (quá khứ đã làm mẫu)] + とおりに  |  [N] + の + とおりに',
+      pattern: 'Phân biệt Vた あとで (Bài 34) vs Vて から (Bài 16)',
+      meaningVi: 'Trình tự thời gian cách quãng hay nối tiếp liên hoàn',
+      structure: '[Vた / N の] + あとで、V2  vs  V1て + から、V2',
       explanation:
-        'Động từ trước とおりに nếu nói về điều người khác vừa làm mẫu/vừa giải thích thì chia Vた (わたしがやったとおりに). Nếu là danh từ (sách hướng dẫn, mũi tên, bản vẽ) thì nối bằng のとおりに.',
+        'Vて から (Bài 16) nhấn mạnh hai hành động nối liền mạch ngay sau khi V1 xong mới được làm V2; còn Vた あとで (Bài 34) linh hoạt hơn, chỉ đơn thuần sự việc V2 diễn ra sau mốc V1/danh từ N (có thể cách xa về thời gian).',
       examples: [
         { jp: 'わたしが言ったとおりに、書いてください。', vi: 'Hãy viết đúng theo như những gì tôi đã nói.' },
-        { jp: '説明書のとおりに、組み立てました。', vi: 'Tôi đã lắp ráp đúng theo sách hướng dẫn.' },
+        { jp: '説明書を読んだあとで、組み立てました。', vi: 'Sau khi đọc sách hướng dẫn, tôi đã lắp ráp.' },
       ],
       exercises: [
         {

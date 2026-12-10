@@ -63,7 +63,7 @@ export function RoleplayScenarioPicker({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm tình huống (bệnh viện, IT...)"
-            className="h-8 w-full rounded-xl border border-[#e0dacc] bg-white pr-2.5 pl-8 text-xs text-[#1a231c] placeholder:text-[#8c948c] focus:border-[#26563e] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[#e0dacc] bg-white pr-2.5 pl-8 text-base text-[#1a231c] placeholder:text-xs placeholder:text-[#8c948c] focus:border-[#26563e] focus:outline-none sm:h-8.5 sm:text-xs"
           />
         </div>
       </div>
@@ -82,7 +82,7 @@ export function RoleplayScenarioPicker({
               type="button"
               onClick={() => setCategory(t.id)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer",
+                "inline-flex min-h-8.5 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer",
                 active
                   ? "border-[#26563e] bg-[#26563e] text-white"
                   : "border-[#e2ddd0] bg-white text-[#4f5851] hover:bg-[#f2efe6]",
@@ -94,14 +94,14 @@ export function RoleplayScenarioPicker({
           );
         })}
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="flex w-full flex-wrap items-center gap-1 pt-0.5 sm:ml-auto sm:w-auto sm:pt-0">
           {["ALL", "N5", "N4", "N3", "N2", "N1"].map((lv) => (
             <button
               key={lv}
               type="button"
               onClick={() => setLevelFilter(lv)}
               className={cn(
-                "rounded-lg px-2 py-1 text-[11px] font-bold transition cursor-pointer",
+                "rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer sm:px-2 sm:py-1",
                 levelFilter === lv
                   ? "bg-[#e7efe5] text-[#24533c]"
                   : "text-[#6c756d] hover:bg-[#f0ede3]",

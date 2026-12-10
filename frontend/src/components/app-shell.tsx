@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
@@ -28,9 +29,24 @@ import {
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { getQueuedSrsReviews } from "@/lib/offline-sync";
-import { HaruAiChatbox } from "@/components/japanese/HaruAiChatbox";
 import type { ProgressSummary } from "@/types";
 import { cn } from "@/lib/utils";
+
+const DynamicHaruAiChatbox = dynamic(
+  () =>
+    import("@/components/japanese/HaruAiChatbox").then(
+      (m) => m.HaruAiChatbox,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2 rounded-2xl border border-[#cfe0cb] bg-white px-3.5 py-2.5 text-xs font-bold text-[#2b5d44] shadow-xl lg:right-5 lg:bottom-5">
+        <Sparkles className="h-4 w-4 animate-pulse text-[#2b5d44]" />
+        Đang mở Haru AI Sensei...
+      </div>
+    ),
+  },
+);
 
 const SIDEBAR_ITEMS = [
   {
@@ -143,7 +159,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchValue, setSearchValue] = useState("");
   const [isOffline, setIsOffline] = useState(false);
   const [queuedCount, setQueuedCount] = useState(0);
+  const [chatMounted, setChatMounted] = useState(false);
+  const [pendingChatPrompt, setPendingChatPrompt] = useState<string | undefined>(
+    undefined,
+  );
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onOpenSenseiPrompt = (ev: Event) => {
+      const prompt = (ev as CustomEvent<string>).detail;
+      if (typeof prompt === "string" && prompt.trim()) {
+        setPendingChatPrompt(prompt.trim());
+      }
+      setChatMounted(true);
+    };
+    window.addEventListener("haru-open-sensei-prompt", onOpenSenseiPrompt);
+    return () =>
+      window.removeEventListener("haru-open-sensei-prompt", onOpenSenseiPrompt);
+  }, []);
 
   useEffect(() => {
     const syncNetworkState = () => {
@@ -513,7 +546,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileMenu(true)}
               aria-label="Mở menu"
-              className="shrink-0 rounded-xl p-2 text-[#1a231c] transition hover:bg-[#ebe7db] lg:hidden cursor-pointer"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#1a231c] transition hover:bg-[#ebe7db] lg:hidden cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -528,7 +561,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder="Tìm từ vựng, ngữ pháp, kanji..."
-                className="h-9.5 w-full rounded-2xl border border-[#e2ddd0] bg-white/95 pr-3 pl-9.5 text-xs text-[#1a231c] shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] transition placeholder:text-[#858d85] focus:border-[#26563e] focus:bg-white focus:shadow-[0_0_0_3px_rgba(38,86,62,0.12)] focus:outline-none sm:h-10 sm:pr-12 sm:text-sm"
+                className="h-10 w-full rounded-2xl border border-[#e2ddd0] bg-white/95 pr-3 pl-9.5 text-base text-[#1a231c] shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] transition placeholder:text-xs placeholder:text-[#858d85] focus:border-[#26563e] focus:bg-white focus:shadow-[0_0_0_3px_rgba(38,86,62,0.12)] focus:outline-none sm:pr-12 sm:text-sm sm:placeholder:text-sm"
               />
               <span className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-[#e4dfd1] bg-[#f6f4ed] px-1.5 py-0.5 text-[10px] font-semibold text-[#7b837b] sm:inline-block">
                 ⌘K
@@ -559,7 +592,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/flashcard"
               title="Thẻ Flashcard & Luyện nghe"
-              className="hidden h-9 w-9 items-center justify-center rounded-full border border-transparent text-[#545d55] transition hover:border-[#e2ddd0] hover:bg-white sm:inline-flex"
+              aria-label="Thẻ Flashcard và Luyện nghe"
+              className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-full border border-transparent text-[#545d55] transition hover:border-[#e2ddd0] hover:bg-white"
             >
               <Bell className="h-4.5 w-4.5" />
             </Link>
@@ -657,7 +691,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="relative z-10 mx-auto w-full max-w-[1720px] flex-1 px-3.5 pt-5 pb-24 sm:px-6 sm:py-7 lg:px-8 xl:px-10 lg:pb-10">
+        <main className="relative z-10 mx-auto w-full max-w-[1720px] flex-1 px-3.5 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-7 lg:px-8 xl:px-10 lg:pb-10">
           <div key={pathname} className="animate-page-enter">
             {children}
           </div>
@@ -707,7 +741,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
-      <HaruAiChatbox />
+      {chatMounted ? (
+        <DynamicHaruAiChatbox
+          defaultOpen
+          initialPrompt={pendingChatPrompt}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setChatMounted(true)}
+          title="Mở trợ lý Haru Sensei AI"
+          aria-label="Mở hộp thoại Haru AI Sensei"
+          className="group fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-12.5 w-12.5 items-center justify-center rounded-full border border-emerald-200/60 bg-gradient-to-br from-[#23533b] via-[#2b5d44] to-[#1a3f2d] text-white shadow-[0_10px_24px_rgba(24,58,41,0.34)] transition duration-200 hover:-translate-y-0.5 hover:scale-108 hover:shadow-[0_14px_30px_rgba(24,58,41,0.45)] active:scale-95 sm:h-13 sm:w-13 lg:right-5 lg:bottom-5 cursor-pointer"
+        >
+          <span className="text-base font-extrabold tracking-tight text-emerald-50">
+            春
+          </span>
+          <Sparkles className="ml-0.5 h-3.5 w-3.5 text-emerald-200" />
+          <span className="absolute top-0.5 right-0.5 flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-[#1d4431] bg-emerald-400" />
+          </span>
+        </button>
+      )}
     </div>
   );
 }

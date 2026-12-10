@@ -16,7 +16,7 @@ import {
   Volume2,
   XCircle,
 } from "lucide-react";
-import { ApiError, apiPost } from "@/lib/api-client";
+import { ApiError, apiGet, apiPost } from "@/lib/api-client";
 import {
   speakJapanese,
   stopJapaneseAudio,
@@ -32,6 +32,13 @@ import type { AiListeningExercise, JlptLevel } from "@/types";
 
 const LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
 const TOPIC_PRESETS = [
+  "コンビニで おべんとうを あたためる・ふくろの やりとり (N5 · Ít Kanji)",
+  "えきで でんしゃの ばんせんと チャージを きく (N5 · Ít Kanji)",
+  "スーパーで たまごと はんがくの おべんとうを さがす (N5 · Ít Kanji)",
+  "カフェで アイスコーヒーを もちかえりで たのむ (N5 · Ít Kanji)",
+  "バイトの めんせつ・シフトを かわって もらう (N4 · Đời sống)",
+  "びょういんで かぜの しょうじょうと くすりを きく (N4 · Đời sống)",
+  "ゆうびんきょくで さいはいたつの じかんを そうだんする (N4 · Đời sống)",
   "コンビニでの買い物",
   "駅・電車の乗り換え",
   "会社での報告・連絡・相談",
@@ -44,6 +51,26 @@ export function AiListeningStudio() {
   const { data: session, status } = useSession();
   const isPro =
     session?.user?.plan === "PRO" || session?.user?.role === "ADMIN";
+  const [proBillingEnabled, setProBillingEnabled] = useState(true);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let cancelled = false;
+    void apiGet<{ proBillingEnabled?: boolean }>(
+      "/ai/quota",
+      session?.accessToken,
+    )
+      .then((res) => {
+        if (!cancelled && typeof res?.data?.proBillingEnabled === "boolean") {
+          setProBillingEnabled(res.data.proBillingEnabled);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.accessToken, status]);
+  const canUseListeningPro = isPro || !proBillingEnabled;
   const [level, setLevel] = useState<JlptLevel>("N5");
   const [topic, setTopic] = useState("日常生活・職場での会話");
   const [includeWeakWords, setIncludeWeakWords] = useState(true);
@@ -175,7 +202,7 @@ export function AiListeningStudio() {
     );
   }
 
-  if (!isPro || serverProBlocked) {
+  if (!canUseListeningPro || serverProBlocked) {
     return (
       <ProPaywallCard
         title="AI Sinh Bài Nghe 100% Tiếng Nhật chỉ dành cho Haru Pro"
@@ -221,7 +248,7 @@ export function AiListeningStudio() {
             ))}
 
             {session?.accessToken && (
-              <label className="ml-auto flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#26563e]">
+              <label className="ml-auto flex cursor-pointer items-center gap-2 py-1 text-xs font-semibold text-[#26563e]">
                 <input
                   type="checkbox"
                   checked={includeWeakWords}
@@ -251,18 +278,18 @@ export function AiListeningStudio() {
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder="テーマを入力してください（例：有給休暇の申請、部屋探し、病院...）"
-              className="h-10 min-w-[220px] flex-1 rounded-xl border border-[#e0dacc] bg-white px-3.5 text-sm text-[#1a231c] focus:border-[#26563e] focus:outline-none"
+              className="h-10.5 w-full min-w-0 flex-1 rounded-xl border border-[#e0dacc] bg-white px-3.5 text-base text-[#1a231c] placeholder:text-xs focus:border-[#26563e] focus:outline-none sm:h-10 sm:text-sm sm:placeholder:text-sm"
             />
             <Button
               type="button"
               onClick={() => void handleGenerate()}
               disabled={loading}
-              className="h-10 px-5"
+              className="h-10.5 w-full px-5 sm:h-10 sm:w-auto"
             >
               {loading ? (
                 <>

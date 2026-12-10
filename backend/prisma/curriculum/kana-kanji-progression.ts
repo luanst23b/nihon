@@ -549,6 +549,64 @@ const SORTED_EARLY_KANA_PHRASES = [...EARLY_KANA_PHRASES].sort(
   (a, b) => b[0].length - a[0].length,
 );
 
+const KATAKANA_SPAN_RE = /[\u30A0-\u30FFー]+/g;
+const HAS_KATAKANA_RE = /[\u30A0-\u30FF]/;
+
+function katakanaToHiragana(text: string): string {
+  let out = '';
+  for (const ch of text) {
+    const code = ch.charCodeAt(0);
+    if (code >= 0x30a1 && code <= 0x30f6) {
+      out += String.fromCharCode(code - 0x60);
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+/**
+ * Converts a word containing Kanji to kana using its dictionary `reading` while
+ * preserving every Katakana span from the original `rawWord` (e.g.
+ * `消しゴム` + `けしごむ` -> `けしゴム`, `ローマ字` + `ろーまじ` -> `ローマじ`,
+ * `シャワーを浴びます` + `しゃわーをあびます` -> `シャワーをあびます`). Words
+ * without Kanji (`わたし`, `ベトナム`, `ノート`, ...) are returned untouched.
+ */
+export function toKanaPreservingKatakana(
+  rawWord: string,
+  reading: string,
+): string {
+  if (!rawWord) return reading;
+  if (!KANJI_CHAR_RE.test(rawWord)) return rawWord;
+  if (!HAS_KATAKANA_RE.test(rawWord)) return reading;
+
+  const kataSpans = rawWord.match(KATAKANA_SPAN_RE);
+  if (kataSpans && reading) {
+    let cursor = 0;
+    let built = '';
+    let matchedAll = true;
+    for (const span of kataSpans) {
+      const hiraSpan = katakanaToHiragana(span);
+      const idx = reading.indexOf(hiraSpan, cursor);
+      if (idx === -1) {
+        matchedAll = false;
+        break;
+      }
+      built += reading.slice(cursor, idx) + span;
+      cursor = idx + hiraSpan.length;
+    }
+    if (matchedAll) {
+      return built + reading.slice(cursor);
+    }
+  }
+
+  const phraseConverted = toPureKanaForEarlyLesson(rawWord);
+  if (!KANJI_CHAR_RE.test(phraseConverted)) {
+    return phraseConverted;
+  }
+  return reading;
+}
+
 /**
  * Strips ALL Kanji from Japanese text in Lessons 1–10 and outputs clean Hiragana & Katakana.
  */
@@ -582,9 +640,12 @@ export function cleanEarlyDialogueLines(
 ): DialogueLineItem[] {
   return lines.map((line) => {
     const mergedText = line.segments
-      .map((seg) =>
-        seg.reading ? seg.reading : toPureKanaForEarlyLesson(seg.text),
-      )
+      .map((seg) => {
+        if (!KANJI_CHAR_RE.test(seg.text)) return seg.text;
+        return seg.reading
+          ? toKanaPreservingKatakana(seg.text, seg.reading)
+          : toPureKanaForEarlyLesson(seg.text);
+      })
       .join('');
     return {
       ...line,
@@ -672,7 +733,7 @@ export function stripEarlyLessonToKana(
     vocabulary: lesson.vocabulary.map((v) => ({
       ...v,
       pitchLookupWord: v.word,
-      word: v.reading,
+      word: toKanaPreservingKatakana(v.word, v.reading),
       sinoVi: '',
       exampleJp: toPureKanaForEarlyLesson(v.exampleJp),
     })),
@@ -735,7 +796,7 @@ export function applyProgressiveCurriculum(
         return {
           ...v,
           pitchLookupWord: v.word,
-          word: v.reading,
+          word: toKanaPreservingKatakana(v.word, v.reading),
           sinoVi: '',
         };
       });

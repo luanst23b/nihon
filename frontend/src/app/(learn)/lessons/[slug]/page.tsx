@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useState } from "react";
@@ -30,8 +31,20 @@ import {
   SakuraDriftLayer,
 } from "@/components/japanese/HaruCraftMotifs";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
-import { KanjiWritingStudio } from "@/components/japanese/KanjiWritingStudio";
 import { LessonAudioStudio } from "@/components/japanese/LessonAudioStudio";
+
+const KanjiWritingStudio = dynamic(
+  () =>
+    import("@/components/japanese/KanjiWritingStudio").then(
+      (m) => m.KanjiWritingStudio,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[380px] animate-pulse rounded-3xl border border-[#e4dfd1] bg-[#fbfaf7]" />
+    ),
+  },
+);
 import { PitchAccentBadge } from "@/components/japanese/PitchAccentBadge";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { VocabFlashcards } from "@/components/vocabulary/VocabFlashcards";
@@ -82,6 +95,24 @@ export default function LessonDetailPage() {
   });
 
   const lesson = data?.data;
+
+  const { data: allocatedLessonKanji } = useQuery({
+    queryKey: ["lesson-kanji", lesson?.id],
+    queryFn: async () => {
+      const firstPage = await apiGet<Kanji[]>(
+        `/kanji?lessonId=${lesson!.id}&page=1&limit=100`,
+      );
+      const totalPages = firstPage.meta?.totalPages ?? 1;
+      if (totalPages <= 1) {
+        return firstPage.data;
+      }
+      const nextPage = await apiGet<Kanji[]>(
+        `/kanji?lessonId=${lesson!.id}&page=2&limit=100`,
+      );
+      return [...firstPage.data, ...nextPage.data];
+    },
+    enabled: Boolean(lesson?.id && lesson.order >= 11),
+  });
 
   const completeMutation = useMutation({
     mutationFn: () =>
@@ -204,6 +235,9 @@ export default function LessonDetailPage() {
   const isCompleted = lesson.userProgress?.status === "COMPLETED";
 
   const lessonKanji: Kanji[] = (() => {
+    if (allocatedLessonKanji && allocatedLessonKanji.length > 0) {
+      return allocatedLessonKanji;
+    }
     const map = new Map<string, Kanji>();
     for (const v of lesson.vocabulary) {
       for (const k of v.kanji ?? []) {
@@ -348,7 +382,7 @@ export default function LessonDetailPage() {
       </div>
 
       {/* 4-Part Japanese Notebook Index Switcher */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#ddd5c2] bg-[#efebe0]/90 p-1.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)]">
+      <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#ddd5c2] bg-[#efebe0]/90 p-1.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] sm:flex-wrap sm:gap-2">
         {(
           [
             {
@@ -381,7 +415,7 @@ export default function LessonDetailPage() {
             type="button"
             onClick={() => switchTab(t.key)}
             className={cn(
-              "inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition cursor-pointer active:scale-[0.98]",
+              "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer active:scale-[0.98] sm:gap-2 sm:px-4 sm:text-sm",
               activeTab === t.key
                 ? "bg-[#1f4d36] text-[#fffcf2] shadow-[0_6px_16px_-6px_rgba(20,51,36,0.55)]"
                 : "text-[#4e594f] hover:bg-white/80 hover:text-[#18211a]",

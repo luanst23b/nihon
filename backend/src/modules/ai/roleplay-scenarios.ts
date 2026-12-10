@@ -1,6 +1,19 @@
-export type RoleplayCategory = 'free' | 'life' | 'office' | 'interview';
+import {
+  EXTRA_ROLEPLAY_SCENARIOS,
+  EXTRA_ROLEPLAY_SCENARIO_IDS,
+} from './roleplay-scenarios-extra';
+import type {
+  RoleplayScenarioDefinition as GenericScenarioDef,
+  RoleplayScenarioPublic as GenericScenarioPublic,
+} from './roleplay-scenarios.types';
 
-export const ROLEPLAY_SCENARIO_IDS = [
+export type {
+  RoleplayCategory,
+  RoleplaySuggestedReply,
+  RoleplayTurnScript,
+} from './roleplay-scenarios.types';
+
+const BASE_ROLEPLAY_SCENARIO_IDS = [
   'free',
   'daily',
   'hobby_travel',
@@ -33,7 +46,7 @@ export const ROLEPLAY_SCENARIO_IDS = [
   'senmon_admission',
   'immigration',
   'apartment_neighbor',
-  // 21 additional N5 -> N1 real-world immersion scenarios (53 total / 52 Studio)
+  // 21 additional N5 -> N1 real-world immersion scenarios (53 base)
   'anime_manga_talk',
   'culture_etiquette',
   'tech_society_future',
@@ -57,61 +70,28 @@ export const ROLEPLAY_SCENARIO_IDS = [
   'executive_final_round',
 ] as const;
 
+export type BaseRoleplayScenario = (typeof BASE_ROLEPLAY_SCENARIO_IDS)[number];
+
+export const ROLEPLAY_SCENARIO_IDS = [
+  ...BASE_ROLEPLAY_SCENARIO_IDS,
+  ...EXTRA_ROLEPLAY_SCENARIO_IDS,
+] as const;
+
 export type RoleplayScenario = (typeof ROLEPLAY_SCENARIO_IDS)[number];
 
-export interface RoleplaySuggestedReply {
-  jp: string;
-  romaji: string;
-  vi: string;
-}
+export type RoleplayScenarioDefinition = GenericScenarioDef<RoleplayScenario>;
 
-export interface RoleplayTurnScript {
-  match?: RegExp;
-  jpReply: string;
-  romaji: string;
-  viMeaning: string;
-  coachingTip: string;
-  suggestedReplies: RoleplaySuggestedReply[];
-}
-
-export interface RoleplayScenarioDefinition {
-  id: RoleplayScenario;
-  category: RoleplayCategory;
-  categoryLabel: string;
-  level: 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
-  title: string;
-  setting: string;
-  roleAi: string;
-  roleUser: string;
-  missionVi: string;
-  keyVocab: string[];
-  opener: RoleplayTurnScript;
-  turns: RoleplayTurnScript[];
-}
-
-export interface RoleplayScenarioPublic {
-  id: RoleplayScenario;
-  category: RoleplayCategory;
-  categoryLabel: string;
-  level: 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
-  title: string;
-  setting: string;
-  roleAi: string;
-  roleUser: string;
-  missionVi: string;
-  keyVocab: string[];
-  opener: RoleplayTurnScript;
-}
+export type RoleplayScenarioPublic = GenericScenarioPublic<RoleplayScenario>;
 
 function makeScenario(
-  def: RoleplayScenarioDefinition,
-): RoleplayScenarioDefinition {
+  def: GenericScenarioDef<BaseRoleplayScenario>,
+): GenericScenarioDef<BaseRoleplayScenario> {
   return def;
 }
 
-export const ROLEPLAY_SCENARIOS: Record<
-  RoleplayScenario,
-  RoleplayScenarioDefinition
+const BASE_ROLEPLAY_SCENARIOS: Record<
+  BaseRoleplayScenario,
+  GenericScenarioDef<BaseRoleplayScenario>
 > = {
   free: makeScenario({
     id: 'free',
@@ -3075,6 +3055,14 @@ export const ROLEPLAY_SCENARIOS: Record<
       },
     ],
   }),
+};
+
+export const ROLEPLAY_SCENARIOS: Record<
+  RoleplayScenario,
+  RoleplayScenarioDefinition
+> = {
+  ...BASE_ROLEPLAY_SCENARIOS,
+  ...EXTRA_ROLEPLAY_SCENARIOS,
 };
 
 export function listPublicRoleplayScenarios(): RoleplayScenarioPublic[] {

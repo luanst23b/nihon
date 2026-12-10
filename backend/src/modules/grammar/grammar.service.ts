@@ -99,13 +99,18 @@ export class GrammarService {
     return this.cache.getOrSet(
       cacheKey,
       async () => {
-        const lessonOrderNum = query.lessonOrder
-          ? Number(query.lessonOrder)
-          : null;
+        const isStandaloneFilter = query.lessonOrder === 'STANDALONE';
+        const lessonOrderNum =
+          !isStandaloneFilter && query.lessonOrder
+            ? Number(query.lessonOrder)
+            : null;
         const where: Prisma.GrammarWhereInput = {
           ...(query.level ? { level: query.level } : {}),
           ...(query.lessonId ? { lessonId: query.lessonId } : {}),
-          ...(lessonOrderNum ? { lesson: { order: lessonOrderNum } } : {}),
+          ...(isStandaloneFilter ? { lessonId: null } : {}),
+          ...(lessonOrderNum && !Number.isNaN(lessonOrderNum)
+            ? { lesson: { order: lessonOrderNum } }
+            : {}),
           ...(query.q
             ? {
                 OR: [
@@ -224,28 +229,59 @@ export class GrammarService {
           },
         };
 
-        const exercises = await this.prisma.grammarExercise.findMany({
-          where,
-          orderBy: [{ grammar: { level: 'asc' } }, { order: 'asc' }],
-          take: 30,
-          select: {
-            id: true,
-            type: true,
-            prompt: true,
-            hint: true,
-            options: true,
-            order: true,
-            grammar: {
-              select: {
-                id: true,
-                pattern: true,
-                meaningVi: true,
-                level: true,
-                isPro: true,
-              },
+        const baseSelect = {
+          id: true,
+          type: true,
+          prompt: true,
+          hint: true,
+          options: true,
+          order: true,
+          grammar: {
+            select: {
+              id: true,
+              pattern: true,
+              meaningVi: true,
+              level: true,
+              isPro: true,
             },
           },
-        });
+        } as const;
+
+        const [lessonDrills, standaloneDrills] = await Promise.all([
+          this.prisma.grammarExercise.findMany({
+            where: {
+              ...where,
+              grammar: {
+                ...(level ? { level } : {}),
+                ...(effectivePlan !== 'PRO' ? { isPro: false } : {}),
+                lessonId: { not: null },
+              },
+            },
+            orderBy: [{ grammar: { level: 'asc' } }, { order: 'asc' }],
+            take: 15,
+            select: baseSelect,
+          }),
+          this.prisma.grammarExercise.findMany({
+            where: {
+              ...where,
+              grammar: {
+                ...(level ? { level } : {}),
+                ...(effectivePlan !== 'PRO' ? { isPro: false } : {}),
+                lessonId: null,
+              },
+            },
+            orderBy: [{ grammar: { level: 'asc' } }, { order: 'asc' }],
+            take: 15,
+            select: baseSelect,
+          }),
+        ]);
+
+        const exercises: typeof lessonDrills = [];
+        const maxLen = Math.max(lessonDrills.length, standaloneDrills.length);
+        for (let i = 0; i < maxLen; i += 1) {
+          if (lessonDrills[i]) exercises.push(lessonDrills[i]);
+          if (standaloneDrills[i]) exercises.push(standaloneDrills[i]);
+        }
 
         const lockedCount =
           effectivePlan !== 'PRO'

@@ -60,29 +60,29 @@ export const EXTRA_FULL_N5_GRAMMAR: Record<number, GrammarSeedItem[]> = {
   ],
   2: [
     {
-      pattern: 'どれ / どの N (Cái nào?)',
-      meaningVi: 'Hỏi lựa chọn từ 3 vật trở lên',
-      structure: 'どれ + ですか  |  どの + [Danh từ] + ですか',
+      pattern: 'S1ですか、S2ですか (Câu hỏi lựa chọn A hay B) & そうですか',
+      meaningVi: 'Là S1 hay là S2? / Ồ, thế à!',
+      structure: '[N1] ですか、[N2] ですか  |  そうですか。',
       explanation:
-        'Trong hệ thống これ・それ・あれ, từ để hỏi tương ứng là どれ (đứng một mình). Trong hệ thống この・その・あの + N, từ để hỏi tương ứng là どの + N (luôn có danh từ đi sau).',
+        'Theo chuẩn Minna no Nihongo Bài 2: khi muốn hỏi đồ vật trước mặt là thứ A hay thứ B, ghép hai vế câu hỏi bằng dấu phẩy và trả lời thẳng danh từ đáp án (không dùng はい/いいえ). Còn そうですか (xuống giọng) mang nghĩa "Ồ, thế à!" khi tiếp nhận thông tin mới.',
       examples: [
-        { jp: 'あなたの傘はどれですか。— あれです。', vi: 'Cái ô của bạn là cái nào? — Là cái kia.' },
-        { jp: '田中さんの鞄はどの鞄ですか。', vi: 'Cái cặp của anh Tanaka là cái cặp nào?' },
+        { jp: 'これは「１」ですか、「７」ですか。—「７」です。', vi: 'Đây là số 1 hay số 7 vậy? — Là số 7 ạ.' },
+        { jp: 'それは日本語の辞書ですか、英語の辞書ですか。— 日本語の辞書です。', vi: 'Đó là từ điển tiếng Nhật hay tiếng Anh? — Là từ điển tiếng Nhật.' },
       ],
       exercises: [
         {
           type: ExerciseType.CHOICE,
-          prompt: 'Chọn từ hỏi đúng trước danh từ 本: あなたのは（　）本ですか。',
-          options: ['どの', 'どれ', 'これ', 'この'],
-          correctAnswer: 'どの',
-          explanation: 'Trước danh từ phải dùng どの + N; nếu không có danh từ sau thì mới dùng どれ.',
+          prompt: 'Trả lời đúng cho câu hỏi lựa chọn "これはボールペンですか、シャープペンシルですか":',
+          options: ['ボールペンです。', 'はい、そうです。', 'いいえ、ボールペンです。', 'ちがいます。'],
+          correctAnswer: 'ボールペンです。',
+          explanation: 'Câu hỏi lựa chọn N1ですか、N2ですか trả lời thẳng đáp án được chọn, không mở đầu bằng はい hay いいえ.',
         },
         {
           type: ExerciseType.CHOICE,
-          prompt: 'Chọn từ hỏi đứng độc lập: 先生の時計は（　）ですか。',
-          options: ['どれ', 'どの', 'その', 'だれ'],
-          correctAnswer: 'どれ',
-          explanation: 'Đứng độc lập trước ですか dùng どれ.',
+          prompt: 'Phản hồi tự nhiên khi mới biết bạn mình là sinh viên: あ、そうです（　）。',
+          options: ['か', 'よ', 'ね', 'は'],
+          correctAnswer: 'か',
+          explanation: 'そうですか (xuống giọng) mang nghĩa "Ồ, vậy à".',
         },
       ],
     },
@@ -311,11 +311,11 @@ export const EXTRA_FULL_N5_GRAMMAR: Record<number, GrammarSeedItem[]> = {
       ],
     },
     {
-      pattern: 'なんですか vs なん (Từ ngữ nghi vấn trong tình huống)',
-      meaningVi: 'Đặt câu hỏi với なん và đáp lại lời mời',
-      structure: 'Vませんか。— ええ、いいですね / すみません、ちょっと…',
+      pattern: '何（なに） vs 何（なん） & Đáp lại lời mời (ええ / すみません、ちょっと…)',
+      meaningVi: 'Phân biệt cách đọc なに・なん và cách nhận/từ chối lời rủ rê',
+      structure: '何を Vますか  |  何ですか  |  Vませんか。— ええ、いいですね / すみません、ちょっと…',
       explanation:
-        'Khi đáp lại lời mời Vませんか: đồng ý nhiệt tình nói 「ええ、いいですね。Vましょう。」; từ chối lịch sự nói 「すみません、ちょっと…」 (tránh nói thẳng いいえ để giữ phép lịch sự Nhật Bản).',
+        'Cùng viết là 何 nhưng trước trợ từ を đọc là なに (何を 飲みますか), còn trước で・と・の・ですか・bộ đếm đọc là なん (何ですか・何時). Khi đáp lại lời mời Vませんか: đồng ý nhiệt tình nói 「ええ、いいですね。Vましょう。」; từ chối lịch sự nói 「すみません、ちょっと…」.',
       examples: [
         { jp: 'いっしょにお茶を飲みませんか。— ええ、いいですね。', vi: 'Cùng đi uống trà không? — Ừ, hay quá.' },
         { jp: '明日映画を見ませんか。— すみません、明日はちょっと…。', vi: 'Mai đi xem phim nhé? — Xin lỗi, ngày mai tôi hơi bận chút...' },
@@ -647,11 +647,11 @@ export const EXTRA_FULL_N5_GRAMMAR: Record<number, GrammarSeedItem[]> = {
       ],
     },
     {
-      pattern: 'どれ / だれ / どこ / いつ が 一番 Aですか',
-      meaningVi: 'Trong nhóm, cái nào / ai / đâu / khi nào là nhất?',
-      structure: '[Phạm vi] の中で + [Từ để hỏi] + が 一番 + Aですか',
+      pattern: '何 / だれ / どこ / いつ が 一番 Aですか',
+      meaningVi: 'Trong nhóm, thứ gì / ai / đâu / khi nào là nhất?',
+      structure: '[Phạm vi] の中で + [何・だれ・どこ・いつ] + が 一番 + Aですか',
       explanation:
-        'Chọn từ để hỏi phù hợp với danh mục so sánh: vật (どれ/なに), người (だれ), nơi chốn (どこ), thời gian (いつ). Trong câu trả lời giữ trợ từ が trước 一番.',
+        'Chọn từ để hỏi phù hợp với phạm vi so sánh từ 3 đối tượng trở lên trong Minna Bài 12: đồ vật/món ăn (何 - なに), người (だれ), nơi chốn (どこ), thời gian (いつ). Trong câu trả lời giữ trợ từ が trước 一番.',
       examples: [
         { jp: '一年でいつが一番寒いですか。— 1月が一番寒いです。', vi: 'Trong 1 năm khi nào lạnh nhất? — Tháng 1 lạnh nhất.' },
         { jp: 'スポーツの中で何がいちばん面白いですか。', vi: 'Trong các môn thể thao môn nào thú vị nhất?' },
@@ -660,9 +660,9 @@ export const EXTRA_FULL_N5_GRAMMAR: Record<number, GrammarSeedItem[]> = {
         {
           type: ExerciseType.CHOICE,
           prompt: 'Hỏi món nào ngon nhất trong món Nhật: 日本料理の中で（　）が一番おいしいですか。',
-          options: ['どれ（何）', 'どこ', 'だれ', 'いつ'],
-          correctAnswer: 'どれ（何）',
-          explanation: 'Đồ ăn/vật dùng どれ hoặc 何.',
+          options: ['何（なに）', 'どこ', 'だれ', 'いつ'],
+          correctAnswer: '何（なに）',
+          explanation: 'Trong một tập hợp đồ ăn/thể thao/âm nhạc (Minna Bài 12), từ hỏi chuẩn là 何（なに）.',
         },
         {
           type: ExerciseType.CHOICE,
@@ -759,22 +759,22 @@ export const EXTRA_FULL_N5_GRAMMAR: Record<number, GrammarSeedItem[]> = {
       ],
     },
     {
-      pattern: 'すみませんが、Vて ください (Nhờ vả lịch sự hơn)',
-      meaningVi: 'Xin lỗi, vui lòng làm ~ giúp tôi',
-      structure: 'すみませんが、+ [Vて] + ください',
+      pattern: 'N が V (Hiện tượng tự nhiên) & すみませんが (Mở đầu lịch sự)',
+      meaningVi: 'Mô tả hiện tượng trực tiếp trước mắt / Mở đầu lời nhờ vả',
+      structure: '[Hiện tượng: 雨・雪・タクシー] + が + Vています / Vました  |  すみませんが、...',
       explanation:
-        'Vて ください nếu dùng cộc lốc với người lạ hoặc cấp trên có thể hơi mang tính mệnh lệnh, vì vậy người Nhật thường thêm lời mở đầu 「すみませんが、…」 hoặc dùng 「ちょっと…」 để câu nhờ vả nhẹ nhàng, lịch sự.',
+        'Theo chuẩn Minna no Nihongo Bài 14: khi miêu tả hiện tượng tự nhiên hoặc cảnh tượng vừa đập vào mắt (trời đang mưa, xe đến rồi), chủ ngữ đi với trợ từ が. Đồng thời trước lời nhờ Vて ください luôn thêm 「すみませんが…」 để giữ lịch sự.',
       examples: [
+        { jp: 'あ、雨が降っていますよ。', vi: 'Ôi, trời đang mưa kìa.' },
         { jp: 'すみませんが、もう少しゆっくり話してください。', vi: 'Xin lỗi, vui lòng nói chậm hơn một chút ạ.' },
-        { jp: 'ちょっと待ってください。', vi: 'Xin vui lòng đợi một chút.' },
       ],
       exercises: [
         {
           type: ExerciseType.CHOICE,
-          prompt: 'Thể て của 待ちます (chờ) và 持ちます (cầm) là:',
-          options: ['待って・持って', '待いて・持いて', '待んで・持んで', '待て・持て'],
-          correctAnswer: '待って・持って',
-          explanation: 'Động từ nhóm 1 kết thúc bằng ち chuyển thành って.',
+          prompt: 'Điền trợ từ đúng mô tả thời tiết trước mắt: 外で雨（　）降っています。',
+          options: ['が', 'を', 'へ', 'で'],
+          correctAnswer: 'が',
+          explanation: 'Miêu tả hiện tượng tự nhiên trước mắt dùng trợ từ が (雨が降っています).',
         },
         {
           type: ExerciseType.CHOICE,
@@ -815,22 +815,22 @@ export const EXTRA_FULL_N5_GRAMMAR: Record<number, GrammarSeedItem[]> = {
       ],
     },
     {
-      pattern: 'Vて は いけません (Cấm đoán) & Trả lời phủ định lịch sự',
-      meaningVi: 'Không được phép làm V / Cách từ chối khi ai đó xin phép',
-      structure: 'Vて も いいですか。— いいえ、いけません / すみません、ちょっと…',
+      pattern: 'Vて います (Nghề nghiệp, nơi sống & Kết quả kéo dài) vs Vます',
+      meaningVi: 'Phân biệt trạng thái công việc/cư trú đang kéo dài và thói quen thông thường',
+      structure: '家族と住んでいます  |  ITの会社で働いています  |  結婚しています',
       explanation:
-        'Khi biển báo hoặc quy định nghiêm cấm: dùng Vて は いけません. Nhưng trong giao tiếp hàng ngày khi ai đó xin phép Vても いいですか mà mình phải từ chối, nên nói すみません、ちょっと… thay vì thẳng thừng いけません.',
+        'Trong Minna Bài 15, Vて います không còn là "đang làm ngay lúc này" (Bài 14) mà diễn tả nghề nghiệp, nơi cư trú, trạng thái sở hữu hoặc kết quả hành động duy trì dài hạn (持っている, 売っている, 住んでいる).',
       examples: [
-        { jp: 'ここでタバコを吸ってはいけません。', vi: 'Không được phép hút thuốc ở đây.' },
-        { jp: 'このカタログをもらってもいいですか。— ええ、どうぞ。', vi: 'Tôi lấy cuốn catalogue này được không? — Vâng, xin mời.' },
+        { jp: '家族はハノイに住んでいます。', vi: 'Gia đình tôi đang sống ở Hà Nội.' },
+        { jp: 'このスーパーで日本の食品を売っています。', vi: 'Siêu thị này có bán thực phẩm Nhật Bản.' },
       ],
       exercises: [
         {
           type: ExerciseType.CHOICE,
-          prompt: 'Hoàn thành biển báo "Cấm chụp ảnh trong bảo tàng": 美術館で写真を（　）。',
-          options: ['撮ってはいけません', '撮ってもいいです', '撮ってください', '撮らなければなりません'],
-          correctAnswer: '撮ってはいけません',
-          explanation: 'Quy định cấm đoán dùng Vて は いけません.',
+          prompt: 'Nói "Bố tôi đang làm việc ở công ty Nhật": 父は日本の会社で（　）。',
+          options: ['働いています', '働きません', '働いてください', '働きましょう'],
+          correctAnswer: '働いています',
+          explanation: 'Nghề nghiệp cố định / nơi làm việc hiện tại dùng Vて います.',
         },
         {
           type: ExerciseType.CHOICE,
@@ -871,29 +871,29 @@ export const EXTRA_FULL_N5_GRAMMAR: Record<number, GrammarSeedItem[]> = {
       ],
     },
     {
-      pattern: 'どれ / どの N / どんな N (Nối các tính từ trong miêu tả)',
-      meaningVi: 'Vừa A1 vừa A2 (Lưu ý tránh dùng と để nối tính từ)',
-      structure: 'A-い bỏ い + くて、...  |  A-な + で、...  |  [Danh từ] + で、...',
+      pattern: 'どれ / どの N (Chỉ định lựa chọn trong từ 3 vật trở lên)',
+      meaningVi: 'Cái nào / N nào (Chuẩn Minna Bài 16)',
+      structure: 'どれ + ですか  |  どの + [Danh từ] + ですか',
       explanation:
-        'Không được dùng trợ từ と để nối hai tính từ hoặc hai mệnh đề! Tính từ い nối bằng ～くて (いい -> よくて), tính từ な và danh từ nối bằng ～で.',
+        'Theo đúng tiến trình Minna no Nihongo Bài 16: sau khi đã biết miêu tả đặc điểm tính từ (Bài 8 + nối tính từ Bài 16), ta học cách hỏi nhận diện giữa từ 3 vật/người trở lên bằng どれ (đứng một mình) và どの + Danh từ (kèm danh từ), trả lời bằng câu mô tả đặc điểm vừa học.',
       examples: [
-        { jp: 'ミラーさんは若くて、ハンサムで、親切な人です。', vi: 'Anh Miller vừa trẻ, đẹp trai lại tốt bụng.' },
-        { jp: 'マリアさんは背が高くて、髪が長いです。', vi: 'Chị Maria dáng cao và tóc dài.' },
+        { jp: 'ミンさんの傘はどれですか。— あの青い傘です。', vi: 'Chiếc ô của Minh là cái nào? — Là chiếc ô màu xanh kia.' },
+        { jp: '佐藤さんはどの人ですか。— あの背が高くて、親切そうな人です。', vi: 'Chị Sato là người nào vậy? — Là người dáng cao và trông thân thiện kia.' },
       ],
       exercises: [
         {
           type: ExerciseType.CHOICE,
-          prompt: 'Nối tính từ いい (tốt) với tính từ tiếp theo: このパソコンは（　）、安いです。',
-          options: ['よくて', 'いくて', 'いいで', 'よくで'],
-          correctAnswer: 'よくて',
-          explanation: 'いい khi chia sang て luôn đổi thành よくて.',
+          prompt: 'Chọn từ hỏi đúng trước danh từ 本: あなたの辞書は（　）辞書ですか。',
+          options: ['どの', 'どれ', 'なに', 'どう'],
+          correctAnswer: 'どの',
+          explanation: 'Trước danh từ phải dùng どの + N; nếu không có danh từ sau thì mới dùng どれ.',
         },
         {
           type: ExerciseType.CHOICE,
-          prompt: 'Nối danh từ 日本人: サントスさんは（　）、優しいです。',
-          options: ['ブラジル人で', 'ブラジル人くて', 'ブラジル人と', 'ブラジル人に'],
-          correctAnswer: 'ブラジル人で',
-          explanation: 'Danh từ nối mệnh đề dùng で.',
+          prompt: 'Nối tính từ いい (tốt) với tính từ tiếp theo: このパソコンは（　）、軽いです。',
+          options: ['よくて', 'いくて', 'いいで', 'よくで'],
+          correctAnswer: 'よくて',
+          explanation: 'いい khi chia sang て luôn đổi thành よくて.',
         },
       ],
     },
@@ -927,14 +927,14 @@ export const EXTRA_FULL_N5_GRAMMAR: Record<number, GrammarSeedItem[]> = {
       ],
     },
     {
-      pattern: 'Vない で ください (Xin đừng làm V) - Nhấn mạnh ngoại lệ',
-      meaningVi: 'Xin đừng... (bao gồm động từ bất quy tắc Nhóm 3)',
-      structure: '来ます -> こないでください  |  します -> しないでください',
+      pattern: 'Vなければなりません vs Vなくてもいいです (Nghĩa vụ vs Miễn trừ)',
+      meaningVi: 'Phân biệt bắt buộc phải làm và không cần làm cũng được',
+      structure: '～なければなりませんか。— はい、しなければなりません / いいえ、しなくてもいいです',
       explanation:
-        'Chú ý chia thể ない của động từ nhóm 1 kết thúc bằng い (買います -> 買わない, 会います -> 会わない, 吸います -> 吸わない) và động từ nhóm 3 来ます -> こない.',
+        'Chú ý cách trả lời câu hỏi nghĩa vụ "~なければなりませんか" (Có phải làm không?): Nếu không cần thì TUYỆT ĐỐI không dùng Vない でください ("xin đừng làm"), mà phải dùng Vなくてもいいです ("không làm cũng được").',
       examples: [
-        { jp: '危ないですから、機械に触らないでください。', vi: 'Vì nguy hiểm nên đừng chạm vào máy móc.' },
-        { jp: '明日は来なくてもいいですよ。', vi: 'Ngày mai không cần đến cũng được nhé.' },
+        { jp: '土曜日に出勤しなければなりませんか。— いいえ、来なくてもいいですよ。', vi: 'Thứ Bảy có phải đi làm không? — Không, không cần đến cũng được.' },
+        { jp: 'パスポートを見せなければなりません。', vi: 'Phải xuất trình hộ chiếu.' },
       ],
       exercises: [
         {
@@ -1039,11 +1039,11 @@ export const EXTRA_FULL_N5_GRAMMAR: Record<number, GrammarSeedItem[]> = {
       ],
     },
     {
-      pattern: 'そうだ / そうだね (Ồ vậy à) & そうですね (Đúng thế nhỉ)',
-      meaningVi: 'Phân biệt trạng thái なる (trở nên) và trạng thái quá khứ',
+      pattern: 'だんだん A-く / A-に なります (Biến đổi theo thời gian)',
+      meaningVi: 'Dần dần trở nên / trở thành (Chuẩn Minna Bài 19)',
       structure: 'だんだん + A-く / A-に + なります',
       explanation:
-        'Động từ なります (trở nên/thành) thường đi với phó từ だんだん (dần dần) để diễn tả sự biến đổi tự nhiên theo thời gian (ấm dần lên, giỏi dần lên). Không nhầm với します (tác động làm biến đổi).',
+        'Động từ なります (trở nên/thành) thường đi với phó từ だんだん (dần dần) để diễn tả sự biến đổi tự nhiên theo thời gian (ấm dần lên, giỏi dần lên). Khác với thì quá khứ Vました ở chỗ Vた ことがあります chỉ nói trải nghiệm sống.',
       examples: [
         { jp: '毎日練習して、日本語がだんだん上手になりました。', vi: 'Luyện tập mỗi ngày nên tiếng Nhật tôi giỏi dần lên.' },
         { jp: 'もうすぐ春になりますね。', vi: 'Sắp sang mùa xuân rồi nhỉ.' },
@@ -1375,11 +1375,11 @@ export const EXTRA_FULL_N5_GRAMMAR: Record<number, GrammarSeedItem[]> = {
       ],
     },
     {
-      pattern: 'Vたら (Điều kiện tương lai chắc chắn xảy ra) & いいですが',
-      meaningVi: 'Khi nào xong V1 thì làm V2 (dù V1 chắc chắn sẽ đến)',
-      structure: '[Vた] + ら、[Hành động tiếp theo (có thể là lời khuyên/rủ rê/mệnh lệnh)]',
+      pattern: 'Tổng hợp phân biệt ～と (Bài 23) vs ～たら (Bài 25)',
+      meaningVi: 'Điều kiện tự nhiên tất yếu vs Điều kiện giả định & Ý chí',
+      structure: 'Vる と (Kết quả tự động, KHÔNG dùng ý chí)  vs  Vたら (Mọi tình huống, CÓ dùng ý chí/nhờ vả)',
       explanation:
-        'Khác với と, vế sau Vたら hoàn toàn có thể là Vたい, Vましょう, Vてください. Còn dùng cho mốc thời gian tương lai (10時になったら, 夏休みになったら).',
+        'Tổng kết hai mẫu điều kiện quan trọng nhất N5: ～と (Bài 23) chỉ kết quả tất yếu như quy luật tự nhiên hoặc máy móc, không đi với ください/ましょう; còn ～たら (Bài 25) linh hoạt dùng cho cả giả thuyết tưởng tượng, mốc tương lai và hoàn toàn đi được với lời khuyên, rủ rê, mệnh lệnh.',
       examples: [
         { jp: '12時になったら、昼ご飯を食べに行きましょう。', vi: 'Khi nào tới 12 giờ thì chúng ta đi ăn trưa nhé.' },
         { jp: '仕事が終わったら、すぐ帰ります。', vi: 'Xong việc là tôi về ngay.' },

@@ -76,7 +76,9 @@ async function bootstrap() {
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
       'Content-Type',
+      'Accept',
       'Authorization',
+      'Cache-Control',
       'x-webhook-secret',
       'x-oauth-bridge-secret',
     ],

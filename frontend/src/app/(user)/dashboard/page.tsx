@@ -1,17 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import {
   Award,
   BookCheck,
@@ -22,6 +14,19 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
+
+const WeeklyActivityChart = dynamic(
+  () =>
+    import("@/components/dashboard/WeeklyActivityChart").then(
+      (m) => m.WeeklyActivityChart,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-full w-full animate-pulse rounded-2xl bg-[#f4f1ea]" />
+    ),
+  },
+);
 import { apiGet } from "@/lib/api-client";
 import { Tilt3DCard } from "@/components/japanese/Interactive3D";
 import { DailyStudyPlanCard } from "@/components/japanese/DailyStudyPlanCard";
@@ -301,26 +306,7 @@ export default function DashboardPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={summary?.weeklyChart ?? []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e6dfd5" />
-                    <XAxis dataKey="date" fontSize={12} />
-                    <YAxis fontSize={12} />
-                    <Tooltip />
-                    <Bar
-                      dataKey="reviewed"
-                      name="Thẻ đã ôn"
-                      fill="#2b5d44"
-                      radius={[6, 6, 0, 0]}
-                    />
-                    <Bar
-                      dataKey="quizAvg"
-                      name="Điểm Quiz (%)"
-                      fill="#b58939"
-                      radius={[6, 6, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                <WeeklyActivityChart data={summary?.weeklyChart ?? []} />
               </CardContent>
             </Card>
 

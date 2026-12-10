@@ -89,7 +89,7 @@ const DEEP_TOPICS: DeepTopicTemplate[] = [
   // ======================== BÀI 2 ========================
   {
     lessons: [2],
-    match: /これ|それ|あれ|この|その|あの|どれ|どの/,
+    match: /これ|それ|あれ|この|その|あの/,
     essence:
       'Bộ ba chỉ định こ-そ-あ chia theo khoảng cách không gian giữa Người nói và Người nghe: こ (gần người nói), そ (gần người nghe), あ (xa cả hai). Cặp これ/それ/あれ là ĐẠI TỪ (đứng một mình được ngay trước は), còn cặp この/その/あの bắt buộc phải có DANH TỪ đi ngay sau nó.',
     formulaSteps: [
@@ -106,7 +106,7 @@ const DEEP_TOPICS: DeepTopicTemplate[] = [
   },
   {
     lessons: [2],
-    match: /そうです|そうじゃありません|N1 の N2/,
+    match: /そうです|そうじゃありません|N1 の N2|S1ですか/,
     essence:
       'Khi xác nhận lại một câu danh từ ("Đây có phải quyển từ điển không?"), thay vì lặp lại cả danh từ dài, người Nhật dùng đại từ そう (như vậy). Còn mẫu [N1 の N2] ở Bài 2 mở rộng thêm nghĩa "nội dung về N1" (sách về tiếng Nhật) và "quyền sở hữu" (đứng cuối câu được phép lược N2 thành わたしのです — cái của tôi).',
     formulaSteps: [
@@ -198,7 +198,7 @@ const DEEP_TOPICS: DeepTopicTemplate[] = [
   // ======================== BÀI 6 ========================
   {
     lessons: [6],
-    match: /N を Vます|\[Địa điểm\] で Vます|Vませんか|Vましょう|何を|なんですか/,
+    match: /N を Vます|\[Địa điểm\] で Vます|Vませんか|Vましょう|何を|何（なに）/,
     essence:
       'Trợ từ を (đọc là "o") đánh dấu đối tượng chịu tác động trực tiếp của hành động (ăn CƠM, uống NƯỚC). Trợ từ で gắn sau địa điểm để chỉ NƠI DIỄN RA HÀNH ĐỘNG (mua ở siêu thị, học ở thư viện) — đừng nhầm với へ (hướng đi tới) hay に (nơi tồn tại ở Bài 10). Còn Vませんか là lời rủ rê tinh tế tôn trọng ý kiến người nghe, trong khi Vましょう là đề xuất cùng làm.',
     formulaSteps: [
@@ -402,7 +402,7 @@ const DEEP_TOPICS: DeepTopicTemplate[] = [
   // ======================== BÀI 16 ========================
   {
     lessons: [16],
-    match: /V1て、V2|A-い \(くて\)|A-な \(で\)|N1 は N2 が|どうやって|nối các tính từ/,
+    match: /V1て、V2|A-い \(くて\)|A-な \(で\)|N1 は N2 が|どうやって|どれ \/ どの/,
     essence:
       'Chữ て/で không chỉ nối các hành động nối tiếp theo trình tự thời gian (Làm V1 rồi làm V2 rồi V3), mà còn là cầu nối cho Tính từ và Danh từ trong một câu ("vừa trẻ vừa thông minh"). Một điểm mới nữa là mẫu [N1 は N2 が Aです] để tả ĐẶC ĐIỂM BỘ PHẬN (Hà Nội thì đồ ăn ngon, bạn An thì tóc dài).',
     formulaSteps: [
@@ -463,7 +463,7 @@ const DEEP_TOPICS: DeepTopicTemplate[] = [
   // ======================== BÀI 19 ========================
   {
     lessons: [19],
-    match: /た ことがあります|たり、|なります|Thể た|そうだ/,
+    match: /た ことがあります|たり、|なります|Thể た|だんだん/,
     essence:
       'Thể た chia y hệt quy tắc thể て (chỉ đổi て→た, で→だ). Ở Bài 19, Vた mở ra mẫu kinh nghiệm sống "đã từng làm" (Vた ことがあります) và mẫu liệt kê đại diện nhiều hành động không theo thứ tự (V1たり、V2たり します). Còn động từ なります diễn tả sự BIẾN ĐỔI TRẠNG THÁI tự nhiên ("trở nên khỏe hơn", "thành giáo viên").',
     formulaSteps: [

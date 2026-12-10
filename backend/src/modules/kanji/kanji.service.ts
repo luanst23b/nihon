@@ -29,6 +29,47 @@ export const updateKanjiSchema = createKanjiSchema.partial();
 export type CreateKanjiDto = z.infer<typeof createKanjiSchema>;
 export type UpdateKanjiDto = z.infer<typeof updateKanjiSchema>;
 
+const ALLOCATION_LEVELS: JlptLevel[] = [
+  JlptLevel.N5,
+  JlptLevel.N4,
+  JlptLevel.N3,
+  JlptLevel.N2,
+  JlptLevel.N1,
+];
+
+function getMaxN5KanjiStrokesForLesson(lessonOrder: number): number {
+  if (lessonOrder <= 10) return 0;
+  if (lessonOrder <= 12) return 4;
+  if (lessonOrder <= 14) return 5;
+  if (lessonOrder <= 16) return 6;
+  if (lessonOrder === 17) return 7;
+  if (lessonOrder === 18) return 8;
+  if (lessonOrder === 19) return 9;
+  if (lessonOrder === 20) return 10;
+  if (lessonOrder === 21) return 11;
+  if (lessonOrder === 22) return 12;
+  if (lessonOrder === 23) return 14;
+  if (lessonOrder === 24) return 15;
+  return 99;
+}
+
+export interface LessonSummaryMeta {
+  id: string;
+  order: number;
+  title: string;
+  slug: string;
+  level: JlptLevel;
+}
+
+interface KanjiAllocationIndex {
+  lessons: (LessonSummaryMeta & { kanjiCount: number })[];
+  lessonToKanjiIds: Map<string, string[]>;
+  kanjiToLessons: Map<
+    string,
+    { id: string; order: number; title: string; slug: string }[]
+  >;
+}
+
 @Injectable()
 export class KanjiService {
   constructor(
@@ -36,12 +77,24 @@ export class KanjiService {
     @Optional() private readonly cache?: CacheService,
   ) {}
 
-  async getFilterMetadata(level?: JlptLevel) {
-    const cacheKey = `kanji:filters:v1:${level ?? 'ALL'}`;
-    const loader = async () => {
-      const [lessonsRaw, kanjiChars] = await Promise.all([
+  private async getLessonKanjiAllocation(): Promise<KanjiAllocationIndex | null> {
+    if (
+      typeof this.prisma?.lesson?.findMany !== 'function' ||
+      typeof this.prisma?.kanji?.findMany !== 'function'
+    ) {
+      return null;
+    }
+
+    const loader = async (): Promise<{
+      lessons: (LessonSummaryMeta & { kanjiCount: number })[];
+      lessonEntries: [string, string[]][];
+      kanjiEntries: [
+        string,
+        { id: string; order: number; title: string; slug: string }[],
+      ][];
+    }> => {
+      const [lessonsRaw, kanjisRaw] = await Promise.all([
         this.prisma.lesson.findMany({
-          where: level ? { course: { level } } : undefined,
           orderBy: { order: 'asc' },
           select: {
             id: true,
@@ -57,29 +110,145 @@ export class KanjiService {
           },
         }),
         this.prisma.kanji.findMany({
+          orderBy: [{ strokeCount: 'asc' }, { char: 'asc' }],
+          select: {
+            id: true,
+            level: true,
+            strokeCount: true,
+          },
+        }),
+      ]);
+
+      const vocabAffinity = new Map<string, Set<string>>();
+      const lessonMetaList: LessonSummaryMeta[] = lessonsRaw.map((l) => {
+        const kSet = new Set<string>();
+        for (const v of l.vocabulary) {
+          for (const k of v.kanji) {
+            kSet.add(k.id);
+          }
+        }
+        vocabAffinity.set(l.id, kSet);
+        return {
+          id: l.id,
+          order: l.order,
+          title: l.title,
+          slug: l.slug,
+          level: l.course.level,
+        };
+      });
+
+      const lessonMap = new Map<string, string[]>();
+      const kanjiMap = new Map<
+        string,
+        { id: string; order: number; title: string; slug: string }[]
+      >();
+
+      for (const lv of ALLOCATION_LEVELS) {
+        const eligible = lessonMetaList.filter(
+          (l) => l.level === lv && l.order >= 11,
+        );
+        if (eligible.length === 0) continue;
+
+        const levelKanji = kanjisRaw.filter((k) => k.level === lv);
+        const total = levelKanji.length;
+        const m = eligible.length;
+        const base = Math.floor(total / m);
+        const rem = total % m;
+        // Slightly lighter counts in earlier lessons of a level, +1 in trailing lessons
+        const targetSize = (idx: number) => (idx >= m - rem ? base + 1 : base);
+
+        const buckets: (typeof levelKanji)[] = eligible.map(() => []);
+        const placed = new Set<string>();
+
+        // Pass 1: keep matching-level Kanji in the earliest vocabulary-linked lesson
+        for (const k of levelKanji) {
+          for (let idx = 0; idx < m; idx++) {
+            if (buckets[idx].length >= targetSize(idx)) continue;
+            const lessonOrder = eligible[idx].order;
+            if (
+              lv === JlptLevel.N5 &&
+              k.strokeCount > getMaxN5KanjiStrokesForLesson(lessonOrder)
+            ) {
+              continue;
+            }
+            if (vocabAffinity.get(eligible[idx].id)?.has(k.id)) {
+              buckets[idx].push(k);
+              placed.add(k.id);
+              break;
+            }
+          }
+        }
+
+        // Pass 2: distribute remaining same-level Kanji sequentially by ascending stroke count
+        let cursor = 0;
+        for (const k of levelKanji) {
+          if (placed.has(k.id)) continue;
+          while (
+            cursor < m - 1 &&
+            buckets[cursor].length >= targetSize(cursor)
+          ) {
+            cursor += 1;
+          }
+          buckets[cursor].push(k);
+          placed.add(k.id);
+        }
+
+        for (let idx = 0; idx < m; idx++) {
+          const lesson = eligible[idx];
+          const ids = buckets[idx].map((item) => item.id);
+          lessonMap.set(lesson.id, ids);
+          for (const kId of ids) {
+            kanjiMap.set(kId, [
+              {
+                id: lesson.id,
+                order: lesson.order,
+                title: lesson.title,
+                slug: lesson.slug,
+              },
+            ]);
+          }
+        }
+      }
+
+      const lessons = lessonMetaList
+        .map((l) => ({
+          ...l,
+          kanjiCount: lessonMap.get(l.id)?.length ?? 0,
+        }))
+        .filter((l) => l.kanjiCount > 0);
+
+      return {
+        lessons,
+        lessonEntries: Array.from(lessonMap.entries()),
+        kanjiEntries: Array.from(kanjiMap.entries()),
+      };
+    };
+
+    const cached = this.cache
+      ? await this.cache.getOrSet('kanji:allocation:v2', loader, 3_600_000)
+      : await loader();
+
+    return {
+      lessons: cached.lessons,
+      lessonToKanjiIds: new Map(cached.lessonEntries),
+      kanjiToLessons: new Map(cached.kanjiEntries),
+    };
+  }
+
+  async getFilterMetadata(level?: JlptLevel) {
+    const cacheKey = `kanji:filters:v2:${level ?? 'ALL'}`;
+    const loader = async () => {
+      const [allocation, kanjiChars] = await Promise.all([
+        this.getLessonKanjiAllocation(),
+        this.prisma.kanji.findMany({
           where: level ? { level } : undefined,
           select: { char: true },
         }),
       ]);
 
-      const lessons = lessonsRaw
-        .map((lesson) => {
-          const kanjiIds = new Set<string>();
-          for (const vocab of lesson.vocabulary) {
-            for (const k of vocab.kanji) {
-              kanjiIds.add(k.id);
-            }
-          }
-          return {
-            id: lesson.id,
-            order: lesson.order,
-            title: lesson.title,
-            slug: lesson.slug,
-            level: lesson.course.level,
-            kanjiCount: kanjiIds.size,
-          };
-        })
-        .filter((l) => l.kanjiCount > 0);
+      const lessons = (allocation?.lessons ?? []).filter((l) =>
+        level ? l.level === level : true,
+      );
 
       const radicalCounts = new Map<string, number>();
       for (const k of kanjiChars) {
@@ -127,12 +296,32 @@ export class KanjiService {
       };
     }
 
-    const cacheKey = `kanji:list:v2:${query.level ?? 'ALL'}:${lessonId || 'ALL'}:${radicalId || 'ALL'}:${page}:${limit}:${trimmedQ}`;
+    const cacheKey = `kanji:list:v3:${query.level ?? 'ALL'}:${lessonId || 'ALL'}:${radicalId || 'ALL'}:${page}:${limit}:${trimmedQ}`;
 
     const loader = async () => {
+      const allocation = await this.getLessonKanjiAllocation();
+      const allocatedLessonIds = lessonId
+        ? allocation?.lessonToKanjiIds.get(lessonId)
+        : undefined;
+
+      if (
+        lessonId &&
+        allocation &&
+        (!allocatedLessonIds || allocatedLessonIds.length === 0)
+      ) {
+        return {
+          data: [],
+          meta: buildPaginationMeta(page, limit, 0),
+        };
+      }
+
       const where: Prisma.KanjiWhereInput = {
         ...(query.level ? { level: query.level } : {}),
-        ...(lessonId ? { vocabulary: { some: { lessonId } } } : {}),
+        ...(lessonId
+          ? allocatedLessonIds
+            ? { id: { in: allocatedLessonIds } }
+            : { vocabulary: { some: { lessonId } } }
+          : {}),
         ...(radicalChars.length > 0 ? { char: { in: radicalChars } } : {}),
         ...(trimmedQ
           ? {
@@ -147,12 +336,16 @@ export class KanjiService {
           : {}),
       };
 
+      const orderBy: Prisma.KanjiOrderByWithRelationInput[] = lessonId
+        ? [{ strokeCount: 'asc' }, { char: 'asc' }]
+        : [{ level: 'asc' }, { strokeCount: 'asc' }, { char: 'asc' }];
+
       const [items, total] = await Promise.all([
         this.prisma.kanji.findMany({
           where,
           skip,
           take: limit,
-          orderBy: [{ level: 'asc' }, { strokeCount: 'asc' }, { char: 'asc' }],
+          orderBy,
           include: {
             vocabulary: {
               take: 8,
@@ -176,23 +369,63 @@ export class KanjiService {
           string,
           { id: string; order: number; title: string; slug: string }
         >();
+        for (const allocatedLesson of allocation?.kanjiToLessons.get(item.id) ??
+          []) {
+          lessonMap.set(allocatedLesson.id, allocatedLesson);
+        }
         for (const v of item.vocabulary) {
           if (v.lesson && !lessonMap.has(v.lesson.id)) {
             lessonMap.set(v.lesson.id, v.lesson);
           }
         }
+        const parsedFallbackVocab =
+          item.vocabulary.length === 0 && item.mnemonicVi
+            ? (() => {
+                const idx = item.mnemonicVi.indexOf('Từ ghép:');
+                if (idx === -1) return [];
+                const rawList = item.mnemonicVi.slice(idx + 'Từ ghép:'.length);
+                return rawList
+                  .split(' | ')
+                  .map((seg, i) => {
+                    const m = seg
+                      .trim()
+                      .match(/^([^\s(]+)\s*\(([^()—]+)\s+—\s+(.+)\)$/);
+                    if (!m) return null;
+                    return {
+                      id: `ex-${item.id}-${i}`,
+                      word: m[1].trim(),
+                      reading: m[2].trim(),
+                      meaningVi: m[3].trim(),
+                    };
+                  })
+                  .filter(
+                    (
+                      v,
+                    ): v is {
+                      id: string;
+                      word: string;
+                      reading: string;
+                      meaningVi: string;
+                    } => v !== null,
+                  );
+              })()
+            : [];
+
         return {
           ...item,
           radical: getRadicalForKanji(item.char),
           lessons: Array.from(lessonMap.values()).sort(
             (a, b) => a.order - b.order,
           ),
-          vocabulary: item.vocabulary.slice(0, 5).map((v) => ({
-            id: v.id,
-            word: v.word,
-            reading: v.reading,
-            meaningVi: v.meaningVi,
-          })),
+          vocabulary:
+            item.vocabulary.length > 0
+              ? item.vocabulary.slice(0, 5).map((v) => ({
+                  id: v.id,
+                  word: v.word,
+                  reading: v.reading,
+                  meaningVi: v.meaningVi,
+                }))
+              : parsedFallbackVocab,
         };
       });
 

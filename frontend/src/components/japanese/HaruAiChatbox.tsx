@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import React, { useEffect, useRef, useState } from "react";
@@ -23,7 +24,13 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api-client";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getApiBaseUrlForPath,
+} from "@/lib/api-client";
 import {
   AI_MEMORY_EVENT,
   loadLocalAiMemory,
@@ -42,8 +49,22 @@ import {
   HaruRobotFull3D,
 } from "@/components/japanese/HaruAiAvatar3D";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
-import { VoiceRoleplayPanel } from "@/components/japanese/VoiceRoleplayPanel";
 import { cn } from "@/lib/utils";
+
+const DynamicVoiceRoleplayPanel = dynamic(
+  () =>
+    import("@/components/japanese/VoiceRoleplayPanel").then(
+      (m) => m.VoiceRoleplayPanel,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full items-center justify-center p-6 text-xs text-[#586059]">
+        Đang tải phòng đối thoại AI trực tiếp...
+      </div>
+    ),
+  },
+);
 
 interface AiLink {
   label: string;
@@ -55,6 +76,27 @@ interface AiSpeakSample {
   meaning?: string;
 }
 
+interface AiQuotaStatus {
+  used: number;
+  limit: number;
+  remaining: number;
+  plan: "GUEST" | "FREE" | "PRO" | "ADMIN";
+  resetAfterSeconds: number;
+  proBillingEnabled?: boolean;
+}
+
+interface AiChatReplyPayload {
+  reply: string;
+  mode: string;
+  links: AiLink[];
+  speakSamples: AiSpeakSample[];
+  userMemory?: AiUserMemory;
+  memoryUpdated?: boolean;
+  quota?: AiQuotaStatus;
+}
+
+const MAX_CHAT_HISTORY_FOR_LLM = 8;
+
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
@@ -63,6 +105,7 @@ interface ChatMessage {
   speakSamples?: AiSpeakSample[];
   mode?: string;
   memoryUpdated?: boolean;
+  streaming?: boolean;
 }
 
 const STARTER_PROMPTS = [
@@ -176,14 +219,21 @@ function stripMarkdownForSpeech(raw: string): string {
     .trim();
 }
 
-export function HaruAiChatbox() {
+export function HaruAiChatbox({
+  defaultOpen = false,
+  initialPrompt,
+}: {
+  defaultOpen?: boolean;
+  initialPrompt?: string;
+} = {}) {
   const pathname = usePathname();
   const { data: session } = useSession();
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [expanded, setExpanded] = useState(false);
   const [chatTab, setChatTab] = useState<"chat" | "voice-pro">("chat");
-  const [input, setInput] = useState("");
+  const [voiceMounted, setVoiceMounted] = useState(false);
+  const [input, setInput] = useState(() => initialPrompt?.trim() || "");
   const [sending, setSending] = useState(false);
   const [readingReply, setReadingReply] = useState(false);
   const [autoReadRobot, setAutoReadRobot] = useState(true);
@@ -198,11 +248,13 @@ export function HaruAiChatbox() {
   const [draftLocation, setDraftLocation] = useState("");
   const [draftHometown, setDraftHometown] = useState("");
   const [draftNote, setDraftNote] = useState("");
+  const [quotaStatus, setQuotaStatus] = useState<AiQuotaStatus | null>(null);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const msgSeqRef = useRef(0);
   const speakGenRef = useRef(0);
   const autoReadRef = useRef(true);
+  const streamAbortRef = useRef<AbortController | null>(null);
   const nextMsgId = (prefix: string) => `${prefix}-${++msgSeqRef.current}`;
 
   const syncDraftFields = (mem: AiUserMemory) => {
@@ -269,9 +321,23 @@ export function HaruAiChatbox() {
 
   useEffect(() => {
     if (!open) {
+      streamAbortRef.current?.abort();
+      streamAbortRef.current = null;
       stopJapaneseAudio();
+      return;
     }
-  }, [open]);
+    let cancelled = false;
+    void apiGet<AiQuotaStatus>("/ai/quota", session?.accessToken)
+      .then((res) => {
+        if (!cancelled && res?.data) {
+          setQuotaStatus(res.data);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, session?.accessToken]);
 
   const latestAssistantMsg = [...messages]
     .reverse()
@@ -344,72 +410,221 @@ export function HaruAiChatbox() {
     setSending(true);
 
     try {
-      // Keep Turn 1 anchor + latest turns so long conversations stay connected end-to-end
+      // Keep only the latest turns (6-8) for fast, low-token LLM responses
       const allNonWelcome = messages.filter(
-        (m) => m.id !== "welcome" && m.id !== userMsg.id,
+        (m) => m.id !== "welcome" && m.id !== userMsg.id && !m.streaming,
       );
-      const selectedHistory =
-        allNonWelcome.length > 16
-          ? [allNonWelcome[0], ...allNonWelcome.slice(-15)]
-          : allNonWelcome;
+      const selectedHistory = allNonWelcome.slice(-MAX_CHAT_HISTORY_FOR_LLM);
       const historyPayload = selectedHistory.map((m) => ({
         role: m.role,
-        content: m.content.slice(0, 1200),
+        content: m.content.slice(0, 800),
       }));
 
-      const res = await apiPost<{
-        reply: string;
-        mode: string;
-        links: AiLink[];
-        speakSamples: AiSpeakSample[];
-        userMemory?: AiUserMemory;
-        memoryUpdated?: boolean;
-      }>(
-        "/ai/chat",
-        {
-          message: text,
-          lessonSlug: currentLessonSlug,
-          userProfile: sanitizeMemoryPayload(userMemory),
-          history: historyPayload,
-        },
-        session?.accessToken,
-      );
+      const requestBody = {
+        message: text,
+        lessonSlug: currentLessonSlug,
+        userProfile: sanitizeMemoryPayload(userMemory),
+        history: historyPayload,
+      };
 
-      if (res.data.userMemory) {
-        const saved = saveLocalAiMemory(
-          mergeClientAiMemory(userMemory, res.data.userMemory),
-        );
-        setUserMemory(saved);
-        syncDraftFields(saved);
+      const applyFinalPayload = (payload: AiChatReplyPayload, targetId: string) => {
+        if (payload.userMemory) {
+          const saved = saveLocalAiMemory(
+            mergeClientAiMemory(userMemory, payload.userMemory),
+          );
+          setUserMemory(saved);
+          syncDraftFields(saved);
+        }
+        if (payload.quota) {
+          setQuotaStatus(payload.quota);
+        }
+        setMessages((prev) => {
+          const exists = prev.some((m) => m.id === targetId);
+          const nextMsg: ChatMessage = {
+            id: targetId,
+            role: "assistant",
+            content: payload.reply,
+            mode: payload.mode,
+            links: payload.links,
+            speakSamples: payload.speakSamples,
+            memoryUpdated: payload.memoryUpdated,
+            streaming: false,
+          };
+          if (exists) {
+            return prev.map((m) => (m.id === targetId ? nextMsg : m));
+          }
+          return [...prev, nextMsg];
+        });
+        if (autoReadRef.current && payload.reply) {
+          void speakAnswerWithRobot(payload.reply);
+        }
+      };
+
+      const assistantMsgId = nextMsgId("a");
+      let streamedDone = false;
+      let streamedAnyText = false;
+
+      try {
+        streamAbortRef.current?.abort();
+        const abortCtrl = new AbortController();
+        streamAbortRef.current = abortCtrl;
+        const base = getApiBaseUrlForPath("/ai/chat/stream");
+        const streamRes = await fetch(`${base}/ai/chat/stream`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "text/event-stream",
+            ...(session?.accessToken
+              ? { Authorization: `Bearer ${session.accessToken}` }
+              : {}),
+          },
+          body: JSON.stringify(requestBody),
+          signal: abortCtrl.signal,
+        });
+
+        if (streamRes.status === 429) {
+          const errJson = (await streamRes.json().catch(() => null)) as {
+            message?: string;
+            quota?: AiQuotaStatus;
+          } | null;
+          if (errJson?.quota) {
+            setQuotaStatus(errJson.quota);
+          } else {
+            setQuotaStatus((prev) => (prev ? { ...prev, remaining: 0 } : prev));
+          }
+          const rateErr = new Error(
+            errJson?.message ||
+              "Bạn đã chạm giới hạn lượt hỏi AI hôm nay. Vui lòng thử lại vào ngày mai hoặc nâng cấp Haru Pro nhé!",
+          ) as Error & { isRateLimit?: boolean };
+          rateErr.isRateLimit = true;
+          throw rateErr;
+        }
+
+        const ctype = streamRes.headers.get("content-type") || "";
+        if (streamRes.ok && streamRes.body && ctype.includes("text/event-stream")) {
+          const reader = streamRes.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let currentEvent = "message";
+
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: assistantMsgId,
+              role: "assistant",
+              content: "",
+              streaming: true,
+            },
+          ]);
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() ?? "";
+
+            for (const rawLine of lines) {
+              const line = rawLine.trimEnd();
+              if (!line) {
+                currentEvent = "message";
+                continue;
+              }
+              if (line.startsWith("event:")) {
+                currentEvent = line.slice(6).trim();
+                continue;
+              }
+              if (line.startsWith("data:")) {
+                const jsonStr = line.slice(5).trim();
+                if (!jsonStr) continue;
+                const parsed = JSON.parse(jsonStr) as Record<string, unknown>;
+                if (currentEvent === "delta" && typeof parsed.text === "string") {
+                  streamedAnyText = true;
+                  const deltaChunk = parsed.text;
+                  setMessages((prev) =>
+                    prev.map((m) =>
+                      m.id === assistantMsgId
+                        ? {
+                            ...m,
+                            content: `${m.content}${deltaChunk}`,
+                            streaming: true,
+                          }
+                        : m,
+                    ),
+                  );
+                } else if (currentEvent === "done") {
+                  streamedDone = true;
+                  applyFinalPayload(
+                    parsed as unknown as AiChatReplyPayload,
+                    assistantMsgId,
+                  );
+                } else if (currentEvent === "error") {
+                  throw new Error(
+                    typeof parsed.message === "string"
+                      ? parsed.message
+                      : "Lỗi stream Haru AI",
+                  );
+                }
+              }
+            }
+          }
+        }
+      } catch (streamErr) {
+        if (
+          streamErr instanceof Error &&
+          (streamErr.name === "AbortError" ||
+            (streamErr as Error & { isRateLimit?: boolean }).isRateLimit)
+        ) {
+          setMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
+          throw streamErr;
+        }
+        // Proxy/network buffered or interrupted before finishing -> fall back cleanly to /ai/chat
+        if (!streamedDone && !streamedAnyText) {
+          setMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
+        }
+      } finally {
+        streamAbortRef.current = null;
       }
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: nextMsgId("a"),
-          role: "assistant",
-          content: res.data.reply,
-          mode: res.data.mode,
-          links: res.data.links,
-          speakSamples: res.data.speakSamples,
-          memoryUpdated: res.data.memoryUpdated,
-        },
-      ]);
-
-      if (autoReadRef.current && res.data.reply) {
-        void speakAnswerWithRobot(res.data.reply);
+      if (!streamedDone) {
+        if (streamedAnyText) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId ? { ...m, streaming: false } : m,
+            ),
+          );
+          return;
+        }
+        const res = await apiPost<AiChatReplyPayload>(
+          "/ai/chat",
+          requestBody,
+          session?.accessToken,
+        );
+        applyFinalPayload(res.data, assistantMsgId);
       }
     } catch (err) {
       const errMsg =
         err instanceof Error && err.message
           ? err.message
           : "Không thể kết nối tới máy chủ Haru AI.";
+      const isQuotaErr = Boolean(
+        (err as { isRateLimit?: boolean; statusCode?: number } | null)
+          ?.isRateLimit ||
+          (err as { statusCode?: number } | null)?.statusCode === 429 ||
+          errMsg.includes("lượt") ||
+          errMsg.includes("giới hạn"),
+      );
+      if (isQuotaErr) {
+        setQuotaStatus((prev) => (prev ? { ...prev, remaining: 0 } : prev));
+      }
       setMessages((prev) => [
         ...prev,
         {
           id: nextMsgId("err"),
           role: "assistant",
-          content: `Rất tiếc, đã xảy ra lỗi nhỏ (${errMsg}). Bạn thử gửi lại câu hỏi nhé!`,
+          content: isQuotaErr
+            ? errMsg
+            : `Rất tiếc, đã xảy ra lỗi nhỏ (${errMsg}). Bạn thử gửi lại câu hỏi nhé!`,
         },
       ]);
     } finally {
@@ -493,7 +708,7 @@ export function HaruAiChatbox() {
         }}
         title="Mở trợ lý Haru Sensei AI"
         aria-label="Mở hộp thoại Haru AI Sensei"
-        className="group fixed right-3.5 bottom-18 z-40 flex h-12.5 w-12.5 items-center justify-center rounded-full border border-emerald-200/60 bg-gradient-to-br from-[#23533b] via-[#2b5d44] to-[#1a3f2d] text-white shadow-[0_10px_24px_rgba(24,58,41,0.34)] transition duration-200 hover:scale-108 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(24,58,41,0.45)] active:scale-95 sm:h-13 sm:w-13 lg:right-5 lg:bottom-5 cursor-pointer"
+        className="group fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-12.5 w-12.5 items-center justify-center rounded-full border border-emerald-200/60 bg-gradient-to-br from-[#23533b] via-[#2b5d44] to-[#1a3f2d] text-white shadow-[0_10px_24px_rgba(24,58,41,0.34)] transition duration-200 hover:scale-108 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(24,58,41,0.45)] active:scale-95 sm:h-13 sm:w-13 lg:right-5 lg:bottom-5 cursor-pointer"
       >
         <HaruAiAvatar3D size="launcher" mood="idle" interactive={false} />
         <span className="absolute top-0.5 right-0.5 flex h-2.5 w-2.5">
@@ -511,8 +726,8 @@ export function HaruAiChatbox() {
       className={cn(
         "fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-[#cfe0cb]/90 bg-gradient-to-b from-[#fbfaf7] to-[#f4f1ea] shadow-[0_24px_64px_rgba(20,45,32,0.28)] backdrop-blur-md transition-all duration-200 sm:rounded-3xl",
         expanded
-          ? "inset-x-1.5 bottom-1.5 h-[calc(100dvh-0.75rem)] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:h-[min(710px,calc(100dvh-2.5rem))] sm:w-[min(700px,calc(100vw-2.5rem))]"
-          : "inset-x-1.5 bottom-1.5 h-[calc(100dvh-0.75rem)] max-h-[680px] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:h-[min(600px,calc(100dvh-2.5rem))] sm:w-[430px]",
+          ? "inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:top-auto sm:left-auto sm:right-5 sm:bottom-5 sm:h-[min(710px,calc(100dvh-2.5rem))] sm:w-[min(700px,calc(100vw-2.5rem))]"
+          : "inset-x-2 top-[max(0.75rem,env(safe-area-inset-top))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:top-auto sm:left-auto sm:right-5 sm:bottom-5 sm:h-[min(600px,calc(100dvh-2.5rem))] sm:w-[430px]",
       )}
     >
       {/* 3D Glass Header */}
@@ -635,12 +850,12 @@ export function HaruAiChatbox() {
             </Link>
             .
           </p>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2">
             <input
               value={draftName}
               onChange={(e) => setDraftName(e.target.value)}
               placeholder="Tên gọi (vd: Luân)"
-              className="rounded-lg border border-[#d6e0d2] bg-white px-2.5 py-1.5 text-xs focus:border-[#2b5d44] focus:outline-none"
+              className="rounded-lg border border-[#d6e0d2] bg-white px-2.5 py-1.5 text-base placeholder:text-xs focus:border-[#2b5d44] focus:outline-none sm:text-xs"
             />
             <input
               type="number"
@@ -649,19 +864,19 @@ export function HaruAiChatbox() {
               value={draftAge}
               onChange={(e) => setDraftAge(e.target.value)}
               placeholder="Tuổi (vd: 22)"
-              className="rounded-lg border border-[#d6e0d2] bg-white px-2.5 py-1.5 text-xs focus:border-[#2b5d44] focus:outline-none"
+              className="rounded-lg border border-[#d6e0d2] bg-white px-2.5 py-1.5 text-base placeholder:text-xs focus:border-[#2b5d44] focus:outline-none sm:text-xs"
             />
             <input
               value={draftLocation}
               onChange={(e) => setDraftLocation(e.target.value)}
               placeholder="Nơi ở (vd: Tokyo / HN)"
-              className="rounded-lg border border-[#d6e0d2] bg-white px-2.5 py-1.5 text-xs focus:border-[#2b5d44] focus:outline-none"
+              className="rounded-lg border border-[#d6e0d2] bg-white px-2.5 py-1.5 text-base placeholder:text-xs focus:border-[#2b5d44] focus:outline-none sm:text-xs"
             />
             <input
               value={draftHometown}
               onChange={(e) => setDraftHometown(e.target.value)}
               placeholder="Quê quán (vd: Nghệ An)"
-              className="rounded-lg border border-[#d6e0d2] bg-white px-2.5 py-1.5 text-xs focus:border-[#2b5d44] focus:outline-none"
+              className="rounded-lg border border-[#d6e0d2] bg-white px-2.5 py-1.5 text-base placeholder:text-xs focus:border-[#2b5d44] focus:outline-none sm:text-xs"
             />
           </div>
           <div className="flex items-center gap-1.5">
@@ -669,12 +884,12 @@ export function HaruAiChatbox() {
               value={draftNote}
               onChange={(e) => setDraftNote(e.target.value)}
               placeholder="Ghi chú thêm cho AI (sở thích, mục tiêu N4...)"
-              className="min-w-0 flex-1 rounded-lg border border-[#d6e0d2] bg-white px-2.5 py-1.5 text-xs focus:border-[#2b5d44] focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-[#d6e0d2] bg-white px-2.5 py-1.5 text-base placeholder:text-xs focus:border-[#2b5d44] focus:outline-none sm:text-xs"
             />
             <button
               type="submit"
               disabled={savingMemory}
-              className="shrink-0 rounded-lg bg-[#2b5d44] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#224b37] cursor-pointer"
+              className="min-h-9 shrink-0 rounded-lg bg-[#2b5d44] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#224b37] cursor-pointer"
             >
               {savingMemory ? "Lưu..." : "Lưu"}
             </button>
@@ -699,7 +914,10 @@ export function HaruAiChatbox() {
         </button>
         <button
           type="button"
-          onClick={() => setChatTab("voice-pro")}
+          onClick={() => {
+            setChatTab("voice-pro");
+            setVoiceMounted(true);
+          }}
           className={cn(
             "flex-1 rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer",
             chatTab === "voice-pro"
@@ -713,19 +931,21 @@ export function HaruAiChatbox() {
         </button>
       </div>
 
-      {/* Preserve VoiceRoleplayPanel state across tab switches; mute cleanly when inactive */}
-      <div
-        className={cn(
-          "flex-1 overflow-hidden",
-          chatTab !== "voice-pro" && "hidden",
-        )}
-      >
-        <VoiceRoleplayPanel
-          key={voiceResetSeq}
-          compact
-          active={open && chatTab === "voice-pro"}
-        />
-      </div>
+      {/* Lazy-load VoiceRoleplayPanel only after tab activation; preserve state across tab switches */}
+      {voiceMounted && (
+        <div
+          className={cn(
+            "flex-1 overflow-hidden",
+            chatTab !== "voice-pro" && "hidden",
+          )}
+        >
+          <DynamicVoiceRoleplayPanel
+            key={voiceResetSeq}
+            compact
+            active={open && chatTab === "voice-pro"}
+          />
+        </div>
+      )}
 
       {chatTab === "chat" && (
         <>
@@ -754,14 +974,22 @@ export function HaruAiChatbox() {
                 <div className="whitespace-pre-line">{m.content}</div>
               ) : (
                 <>
-                  <div className="pr-5">{renderSafeRichText(m.content)}</div>
+                  <div className="pr-5">
+                    {renderSafeRichText(m.content)}
+                    {m.streaming && (
+                      <span
+                        aria-hidden="true"
+                        className="ml-1 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[#2b5d44]/75 align-middle"
+                      />
+                    )}
+                  </div>
                   {m.id !== "welcome" && (
                     <button
                       type="button"
                       onClick={() => handleCopy(m.id, m.content)}
                       title="Sao chép câu trả lời"
                       aria-label="Sao chép câu trả lời"
-                      className="absolute top-2 right-2 rounded p-1 text-[#8c938c] opacity-0 transition group-hover:opacity-100 hover:bg-[#f3f1ea] hover:text-[#1c241e] cursor-pointer"
+                      className="absolute top-2 right-2 rounded p-1 text-[#8c938c] opacity-75 transition hover:bg-[#f3f1ea] hover:text-[#1c241e] sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
                     >
                       {copiedId === m.id ? (
                         <Check className="h-3.5 w-3.5 text-[#2b5d44]" />
@@ -817,7 +1045,7 @@ export function HaruAiChatbox() {
           </div>
         ))}
 
-        {sending && (
+        {sending && !messages.some((m) => m.streaming && m.content.length > 0) && (
           <div className="flex items-start">
             <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-[#e6e4db] bg-white px-3.5 py-2.5 text-xs text-[#526053]">
               <Sparkles className="h-3.5 w-3.5 animate-pulse text-[#2b5d44]" />
@@ -853,8 +1081,36 @@ export function HaruAiChatbox() {
           e.preventDefault();
           sendMessage();
         }}
-        className="border-t border-[#e8ebe3] bg-gradient-to-b from-[#f6f9f4] to-white px-3 pt-2 pb-2.5"
+        className="border-t border-[#e8ebe3] bg-gradient-to-b from-[#f6f9f4] to-white px-3 pt-1.5 pb-2.5"
       >
+        {quotaStatus && (
+          <div className="mb-1.5 flex items-center justify-between gap-2 px-1 text-[10.5px]">
+            <span
+              className={cn(
+                "font-medium",
+                quotaStatus.remaining <= 5
+                  ? "font-semibold text-[#b45309]"
+                  : "text-[#5a665b]",
+              )}
+            >
+              Còn <strong>{quotaStatus.remaining}</strong>/{quotaStatus.limit}{" "}
+              lượt AI hôm nay
+            </span>
+            {(quotaStatus.plan === "FREE" || quotaStatus.plan === "GUEST") &&
+              quotaStatus.remaining <= 5 && (
+                <Link
+                  href="/pricing"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#edd08a] bg-[#fef3c7] px-2 py-0.5 text-[10px] font-bold text-[#92400e] transition hover:bg-[#fde68a]"
+                >
+                  <Crown className="h-2.5 w-2.5" />
+                  {quotaStatus.remaining === 0
+                    ? "Hết lượt · Nâng cấp Pro"
+                    : "Sắp hết lượt · Nâng cấp Pro"}
+                </Link>
+              )}
+          </div>
+        )}
         <div className="flex items-end gap-2">
           {/* Standing 3D Robot — auto-reads every answer; tap to stop or replay */}
           <button
@@ -879,7 +1135,7 @@ export function HaruAiChatbox() {
                     : "Đang tắt tự đọc — Bấm để bật"
             }
             aria-label="Haru Sensei tự đọc câu trả lời"
-            className="group relative -mt-2 shrink-0 rounded-2xl p-0.5 transition hover:scale-105 active:scale-95 cursor-pointer"
+            className="group relative -mt-2 shrink-0 origin-bottom scale-90 rounded-2xl p-0.5 transition hover:scale-105 active:scale-95 sm:scale-100 cursor-pointer"
           >
             <HaruRobotFull3D
               mood={sending ? "thinking" : readingReply ? "speaking" : "idle"}
@@ -912,7 +1168,7 @@ export function HaruAiChatbox() {
               }}
               placeholder="Hỏi bất kỳ điều gì..."
               maxLength={1200}
-              className="max-h-24 min-h-9 flex-1 resize-none bg-transparent px-2.5 py-2 text-xs text-[#1c241e] placeholder:text-[#848d85] focus:outline-none sm:text-sm"
+              className="max-h-24 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-base text-[#1c241e] placeholder:text-xs placeholder:text-[#848d85] focus:outline-none sm:px-2.5 sm:py-2 sm:text-sm sm:placeholder:text-sm"
             />
             <button
               type="button"

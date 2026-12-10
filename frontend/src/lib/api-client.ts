@@ -9,12 +9,16 @@ const DIRECT_API_BASE_URL =
   process.env.NEXT_PUBLIC_DIRECT_API_URL?.replace(/\/+$/, "") || "";
 
 export function isDirectBypassPath(path: string): boolean {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  let normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  if (normalizedPath.startsWith("/api/")) {
+    normalizedPath = normalizedPath.slice(4);
+  }
   return (
     normalizedPath.startsWith("/ai/") ||
     normalizedPath === "/ai" ||
     normalizedPath.startsWith("/audio/") ||
-    normalizedPath === "/audio"
+    normalizedPath === "/audio" ||
+    normalizedPath === "/ping"
   );
 }
 

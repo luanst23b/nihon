@@ -43,14 +43,14 @@ export const N5_LESSONS_14_25: CurriculumLessonSeed[] = [
     ],
     grammar: [
       {
-        pattern: 'Quy tắc chia thể て & Vて ください',
-        meaningVi: 'Xin hãy làm V',
-        structure: '[Động từ thể て] + ください',
+        pattern: 'Quy tắc chia Thể て (Nhóm 1, 2, 3)',
+        meaningVi: 'Cách chuyển động từ 3 nhóm sang thể て',
+        structure: 'Nhóm 1: い・ち・り→って | み・び・に→んで | き→いて (行き→行って) | ぎ→いで | し→して',
         explanation:
-          'Nhóm 1: い・ち・り → って | み・び・に → んで | き → いて (ngoại lệ 行きます → 行って) | ぎ → いで | し → して. Nhóm 2: bỏ ます + て. Nhóm 3: します → して, 来ます → 来て.',
+          'Thể て là cấu trúc bản lề quan trọng nhất N5. Nhóm 2 chỉ việc bỏ ます + て (食べます→食べて, 見ます→見て); Nhóm 3: します→して, 来ます→来て. Riêng động từ ngoại lệ Nhóm 1 là 行きます → 行って (không chia 行いて).',
         examples: [
-          { jp: 'ここに名前を書いてください。', vi: 'Xin hãy viết tên vào đây.' },
-          { jp: 'ちょっと待ってください。', vi: 'Vui lòng đợi một chút.' },
+          { jp: '急いで駅へ行きます。', vi: 'Tôi vội vã đi ra nhà ga.' },
+          { jp: '電車に乗って、大学へ行きます。', vi: 'Tôi lên tàu điện đi tới trường đại học.' },
         ],
         exercises: [
           {
@@ -66,6 +66,26 @@ export const N5_LESSONS_14_25: CurriculumLessonSeed[] = [
             options: ['待って', '待いて', '待んで', '待して'],
             correctAnswer: '待って',
             explanation: 'Nhóm 1 kết thúc bằng ちます chuyển thành って.',
+          },
+        ],
+      },
+      {
+        pattern: 'Vて ください (Yêu cầu, nhờ vả lịch sự)',
+        meaningVi: 'Xin hãy / Vui lòng làm V',
+        structure: '[Động từ thể て] + ください',
+        explanation:
+          'Dùng để nhờ vả, yêu cầu hoặc hướng dẫn người nghe thực hiện hành động một cách lịch sự. Có thể dùng để mời mọc nhẹ nhàng ("Xin mời ăn/ngồi").',
+        examples: [
+          { jp: 'ここに名前を書いてください。', vi: 'Xin hãy viết tên vào đây.' },
+          { jp: 'ちょっと待ってください。', vi: 'Vui lòng đợi một chút.' },
+        ],
+        exercises: [
+          {
+            type: ExerciseType.CHOICE,
+            prompt: 'Hoàn thành lời nhờ: ここに名前を（　）ください。',
+            options: ['書いて', '書きて', '書って', '書いで'],
+            correctAnswer: '書いて',
+            explanation: '書きます chia thể て là 書いて.',
           },
         ],
       },
@@ -86,25 +106,6 @@ export const N5_LESSONS_14_25: CurriculumLessonSeed[] = [
             options: ['読んでいます', '読みてください', '読みます', '読いました'],
             correctAnswer: '読んでいます',
             explanation: '読みます -> 読んで + います.',
-          },
-        ],
-      },
-      {
-        pattern: 'Vましょうか',
-        meaningVi: 'Để tôi làm V giúp bạn nhé?',
-        structure: '[Động từ bỏ ます] + ましょうか',
-        explanation:
-          'Người nói chủ động đề nghị giúp đỡ đối phương làm việc gì đó. Đáp đồng ý: すみません、お願いします (Làm ơn giúp tôi). Từ chối khéo: いいえ、けっこうです.',
-        examples: [
-          { jp: '傘を貸しましょうか。', vi: 'Để tôi cho bạn mượn ô nhé?' },
-        ],
-        exercises: [
-          {
-            type: ExerciseType.CHOICE,
-            prompt: 'Đề nghị giúp mang đồ: 荷物を（　）。',
-            options: ['持ちましょうか', '持ってください', '持っています', '持ちました'],
-            correctAnswer: '持ちましょうか',
-            explanation: 'Vましょうか là lời đề nghị giúp đỡ.',
           },
         ],
       },
@@ -373,22 +374,22 @@ export const N5_LESSONS_14_25: CurriculumLessonSeed[] = [
         ],
       },
       {
-        pattern: 'Vなければなりません / Vなくてもいいです',
-        meaningVi: 'Phải làm V / Không cần làm V cũng được',
-        structure: '[Vない bỏ い] + ければなりません  |  [Vない bỏ い] + くてもいいです',
+        pattern: 'Vなければなりません (Nghĩa vụ bắt buộc)',
+        meaningVi: 'Phải làm V',
+        structure: '[Vない bỏ い] + ければなりません',
         explanation:
-          'Vなければなりません diễn tả nghĩa vụ bắt buộc phải làm. Ngược lại, nếu được hỏi "~なければなりませんか" (Có phải làm không?) mà muốn trả lời "Không cần đâu", dùng いいえ、Vなくてもいいです.',
+          'Diễn tả nghĩa vụ bắt buộc phải làm theo quy định hoặc hoàn cảnh ("phải làm gì đó"). Khi muốn hỏi đối phương "Tôi có phải làm không?", nói 「～なければなりませんか」.',
         examples: [
           { jp: '毎日漢字を覚えなければなりません。', vi: 'Mỗi ngày đều phải học thuộc Kanji.' },
-          { jp: '明日は来なくてもいいです。', vi: 'Ngày mai không cần đến cũng được.' },
+          { jp: '今日中にレポートを出さなければなりません。', vi: 'Trong hôm nay phải nộp báo cáo.' },
         ],
         exercises: [
           {
             type: ExerciseType.CHOICE,
-            prompt: 'Trả lời "Không cần cởi giày cũng được": いいえ、靴を（　）。',
-            options: ['脱がなくてもいいです', '脱いでください', '脱がなければなりません', '脱がないでください'],
-            correctAnswer: '脱がなくてもいいです',
-            explanation: 'Không cần làm gì cũng được dùng Vなくてもいいです.',
+            prompt: 'Nói "Phải uống thuốc": 薬を（　）。',
+            options: ['飲まなければなりません', '飲まないでください', '飲まなくてもいいです', '飲んでください'],
+            correctAnswer: '飲まなければなりません',
+            explanation: 'Bắt buộc làm gì dùng Vなければなりません (飲みます -> 飲まない -> 飲まなければなりません).',
           },
         ],
       },

@@ -147,7 +147,7 @@ export function KanjiCube3D({
   return (
     <div className={cn("flex flex-col items-center gap-3 select-none", className)}>
       <div
-        className="relative flex cursor-grab items-center justify-center active:cursor-grabbing"
+        className="relative flex touch-none cursor-grab items-center justify-center active:cursor-grabbing"
         style={{
           width: size + 36,
           height: size + 24,

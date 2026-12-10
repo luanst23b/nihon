@@ -19,6 +19,10 @@ coverage/
 # Runtime uploads, logs & database backups
 backend/uploads/*
 !backend/uploads/.gitkeep
+backend/prisma/.kanjivg-cache/
+backend/prisma/.vocab-cache/
+.vocab-cache/
+backend/.tmp-survey/
 backups/
 *.log
 npm-debug.log*

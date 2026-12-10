@@ -127,22 +127,22 @@ export const EXTRA_FULL_N2_VOCAB: Record<number, VocabSeedItem[]> = {
 export const EXTRA_FULL_N2_GRAMMAR: Record<number, GrammarSeedItem[]> = {
   61: [
     {
-      pattern: '〜際（に） / 〜にあたって',
-      meaningVi: 'Vào dịp / Nhân khi làm V (văn phong trang trọng, thông báo)',
-      structure: 'Vる・Vた / Nの + 際（に）',
+      pattern: '〜たびに / 〜て以来（ていらい）',
+      meaningVi: 'Mỗi lần V lại... / Kể từ sau khi V đến nay (chuỗi thời gian N2)',
+      structure: 'Vる・Nの + たびに  |  Vて + 以来',
       explanation:
-        'Dùng trong hướng dẫn công cộng, văn bản hành chính hoặc thông báo lịch sự để chỉ thời điểm "khi / nhân dịp...". Không dùng cho những việc lặp lại tầm thường hằng ngày.',
+        'Thuộc nhóm cấu trúc thời gian N2 (tách bạch với 〜に際して ở Bài 70): 〜たびに diễn tả sự việc lặp lại cứ mỗi lần V1/N lại kéo theo V2; còn 〜て以来 nhấn mạnh một trạng thái kéo dài liên tục kể từ bước ngoặt Vて trong quá khứ đến hiện tại.',
       examples: [
-        { jp: 'お帰りの際は、お忘れ物のないようご注意ください。', vi: 'Khi ra về, xin quý khách lưu ý không để quên đồ.' },
-        { jp: '非常時に際して冷静に行動してください。', vi: 'Khi có tình huống khẩn cấp xin hãy hành động bình tĩnh.' },
+        { jp: 'この曲を聞くたびに、日本へ留学した頃を思い出す。', vi: 'Mỗi lần nghe bản nhạc này, tôi lại nhớ về hồi du học ở Nhật.' },
+        { jp: '先月引っ越して以来、通勤がとても楽になった。', vi: 'Kể từ sau khi chuyển nhà tháng trước đến nay, việc đi làm trở nên nhẹ nhàng hẳn.' },
       ],
       exercises: [
         {
           type: ExerciseType.CHOICE,
-          prompt: '海外へ旅行する（　）は、パスポートの有効期限を確認しておきましょう。',
-          options: ['際', 'とたん', '最中', 'うち'],
-          correctAnswer: '際',
-          explanation: '〜際は dùng trang trọng để chỉ "vào dịp / khi chuẩn bị thực hiện hành động".',
+          prompt: 'この写真を見る（　）、みんなで旅行した楽しい思い出がよみがえる。',
+          options: ['たびに', 'とたんに', '最中に', 'うちに'],
+          correctAnswer: 'たびに',
+          explanation: '〜たびに diễn tả "hễ mỗi lần làm V1 lại nhớ/xảy ra V2".',
         },
       ],
     },

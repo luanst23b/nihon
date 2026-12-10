@@ -31,11 +31,24 @@ body {
       transparent 1px,
       transparent 28px
     );
-  background-attachment: fixed;
+  background-attachment: scroll;
   color: var(--foreground);
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
   font-family: var(--font-be-vietnam), var(--font-noto-sans-jp), system-ui, -apple-system, sans-serif;
+}
+
+@media (min-width: 1024px) {
+  html,
+  body {
+    background-attachment: fixed;
+  }
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 /* Subtle refined scrollbars */

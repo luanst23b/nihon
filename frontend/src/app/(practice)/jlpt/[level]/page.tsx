@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, Crown, FileCheck2, Gauge, Search, Shuffle, Sparkles } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
+import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import {
   HankoSeal,
   SakuraDriftLayer,
@@ -239,7 +240,8 @@ export default function JlptLevelPage() {
       {isLoading ? (
         <Card>
           <CardContent className="p-8 text-center text-sm text-[#666e67]">
-            Đang tải danh sách đề kiểm tra...
+            <div>Đang tải danh sách đề kiểm tra...</div>
+            <ColdStartNotice active={isLoading} />
           </CardContent>
         </Card>
       ) : (
