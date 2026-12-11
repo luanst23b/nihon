@@ -8,8 +8,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { PlanTier } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { RedisService } from '../../common/redis/redis.service';
+import { normalizeUserPlan } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto, OAuthSyncDto, RegisterDto } from './auth.schemas';
 
@@ -56,7 +58,7 @@ export class AuthService {
 
     return {
       accessToken: this.signUser(user.id, user.email, user.role),
-      user,
+      user: this.formatSafeUser(user),
     };
   }
 
@@ -83,7 +85,7 @@ export class AuthService {
 
     await this.clearFailedLogin(email);
 
-    const safeUser = {
+    const safeUser = this.formatSafeUser({
       id: user.id,
       email: user.email,
       name: user.name,
@@ -94,7 +96,7 @@ export class AuthService {
       jlptLevel: user.jlptLevel,
       streakDays: user.streakDays,
       createdAt: user.createdAt,
-    };
+    });
 
     return {
       accessToken: this.signUser(user.id, user.email, user.role),
@@ -120,7 +122,7 @@ export class AuthService {
 
     return {
       accessToken: this.signUser(user.id, user.email, user.role),
-      user,
+      user: this.formatSafeUser(user),
     };
   }
 
@@ -132,7 +134,16 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException('Không tìm thấy tài khoản');
     }
-    return user;
+    return this.formatSafeUser(user);
+  }
+
+  private formatSafeUser<
+    T extends { plan: PlanTier; proExpiresAt: Date | null },
+  >(user: T): T {
+    return {
+      ...user,
+      plan: normalizeUserPlan(user.plan, user.proExpiresAt) as PlanTier,
+    };
   }
 
   private failKey(email: string): string {

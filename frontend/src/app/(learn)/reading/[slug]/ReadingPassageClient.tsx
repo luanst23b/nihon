@@ -79,7 +79,9 @@ export function ReadingPassageClient({
         `/reading/passages/${encodeURIComponent(slug)}`,
         session?.accessToken,
       ),
-    initialData: initialEnvelope ?? undefined,
+    initialData: !session?.accessToken
+      ? (initialEnvelope ?? undefined)
+      : undefined,
     placeholderData: (prev) => prev ?? (initialEnvelope ?? undefined),
     enabled: Boolean(slug),
   });

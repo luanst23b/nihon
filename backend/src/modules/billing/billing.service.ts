@@ -11,13 +11,14 @@ import { PlanTier, SubscriptionStatus } from '@prisma/client';
 import { z } from 'zod';
 import { CacheService } from '../../common/cache/cache.service';
 import { timingSafeCompare } from '../../common/security/security.util';
+import { normalizeUserPlan } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface ProPlanOption {
-  code: 'PRO_MONTHLY' | 'PRO_YEARLY' | 'PRO_LIFETIME';
+  code: 'PRO_MONTHLY' | 'PRO_YEARLY';
   name: string;
   priceVnd: number;
-  durationDays: number | null;
+  durationDays: number;
   badge?: string;
   features: string[];
 }
@@ -29,9 +30,9 @@ export const PRO_PLANS: ProPlanOption[] = [
     priceVnd: 99000,
     durationDays: 30,
     features: [
-      'Mở khóa toàn bộ 80 bài học N5 → N1 (7.460+ từ vựng & 755 mẫu ngữ pháp)',
-      'Mở khóa 2.305+ bài tập tương tác & giải thích chi tiết',
-      'Làm không giới hạn 95 bộ đề kiểm tra & thi thử JLPT N5–N1',
+      'Mở khóa toàn bộ 80 bài học N5 → N1 (7.460+ từ vựng & 876 mẫu ngữ pháp)',
+      'Mở khóa 50 bài Đọc hiểu & 350 câu Luyện dịch Việt → Nhật',
+      'Mở khóa 2.305+ bài tập tương tác & 95 bộ đề thi JLPT N5–N1',
       'Ôn tập SRS & đối thoại giọng nói Haru AI không giới hạn',
     ],
   },
@@ -43,26 +44,15 @@ export const PRO_PLANS: ProPlanOption[] = [
     badge: 'Tiết kiệm 33%',
     features: [
       'Toàn bộ quyền lợi gói Pro trong 365 ngày (trọn bộ N5 → N1)',
+      'Trọn bộ 50 bài Đọc hiểu Trường văn & 350 câu Luyện dịch + AI Sensei',
       'Không giới hạn luyện viết 2.161 Kanji theo Bài & Bộ thủ',
       'Ưu tiên hỗ trợ giải đáp ngữ pháp & luyện nói AI 1–1',
-    ],
-  },
-  {
-    code: 'PRO_LIFETIME',
-    name: 'Pro Trọn Đời',
-    priceVnd: 1490000,
-    durationDays: null,
-    badge: 'Giá trị nhất',
-    features: [
-      'Thanh toán 1 lần, sử dụng vĩnh viễn không gia hạn',
-      'Sở hữu trọn đời toàn bộ lộ trình 80 bài JLPT N5 → N1 & cập nhật mới',
-      'Huy hiệu thành viên trọn đời trên hồ sơ',
     ],
   },
 ];
 
 export const checkoutSchema = z.object({
-  planCode: z.enum(['PRO_MONTHLY', 'PRO_YEARLY', 'PRO_LIFETIME']),
+  planCode: z.string().trim().min(1, 'Vui lòng chọn gói nâng cấp'),
   paymentMethod: z.enum(['VIETQR', 'MOMO', 'CARD']).default('VIETQR'),
   acceptedTerms: z.boolean().optional(),
   termsVersion: z.string().max(40).optional(),
@@ -153,16 +143,39 @@ export class BillingService {
     ]);
 
     return {
-      plan: user?.plan ?? PlanTier.FREE,
+      plan: normalizeUserPlan(user?.plan ?? PlanTier.FREE, user?.proExpiresAt),
       proExpiresAt: user?.proExpiresAt ?? null,
       orders,
     };
   }
 
+  private resolveDurationDays(planCode: string): number | null {
+    if (planCode === 'PRO_YEARLY') return 365;
+    if (planCode === 'PRO_MONTHLY') return 30;
+    const plan = PRO_PLANS.find((p) => p.code === planCode);
+    if (plan) return plan.durationDays;
+    if (planCode === 'PRO_LIFETIME' || planCode === 'LIFETIME') return null;
+    return 30;
+  }
+
   async createCheckoutOrder(userId: string, dto: CheckoutDto) {
-    const plan = PRO_PLANS.find((p) => p.code === dto.planCode);
+    const normalizedPlanCode = dto.planCode.trim().toUpperCase();
+    if (
+      normalizedPlanCode === 'LIFETIME' ||
+      normalizedPlanCode === 'PRO_LIFETIME'
+    ) {
+      throw new BadRequestException({
+        message: 'Gói Pro Trọn Đời đã ngừng cung cấp',
+        code: 'LIFETIME_PLAN_DISCONTINUED',
+      });
+    }
+
+    const plan = PRO_PLANS.find((p) => p.code === normalizedPlanCode);
     if (!plan) {
-      throw new BadRequestException('Gói nâng cấp không hợp lệ');
+      throw new BadRequestException({
+        message: 'Gói nâng cấp không hợp lệ',
+        code: 'INVALID_PLAN_CODE',
+      });
     }
 
     if (dto.acceptedTerms === false) {
@@ -453,7 +466,6 @@ export class BillingService {
       };
     }
 
-    const plan = PRO_PLANS.find((p) => p.code === order.planCode);
     const txResult = await this.prisma.$transaction(async (tx) => {
       const txExisting = await tx.subscriptionOrder.findUnique({
         where: { sepayTransactionId },
@@ -497,7 +509,7 @@ export class BillingService {
       });
       const nextExpiry = this.calculateNextExpiry(
         currentUser?.proExpiresAt ?? null,
-        plan?.durationDays ?? 30,
+        this.resolveDurationDays(freshOrder.planCode),
       );
 
       const updatedUser = await tx.user.update({
@@ -568,7 +580,6 @@ export class BillingService {
       return { order, user };
     }
 
-    const plan = PRO_PLANS.find((p) => p.code === order.planCode);
     const user = await this.prisma.user.findUnique({
       where: { id: order.userId },
       select: { proExpiresAt: true },
@@ -576,7 +587,7 @@ export class BillingService {
 
     const nextExpiry = this.calculateNextExpiry(
       user?.proExpiresAt ?? null,
-      plan?.durationDays ?? 30,
+      this.resolveDurationDays(order.planCode),
     );
 
     const [updatedOrder, updatedUser] = await this.prisma.$transaction([

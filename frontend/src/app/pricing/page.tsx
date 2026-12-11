@@ -10,7 +10,6 @@ import {
   Clock,
   Copy,
   Crown,
-  FileCheck2,
   QrCode,
   Scale,
   ShieldCheck,
@@ -41,35 +40,10 @@ interface CheckoutResult {
   };
 }
 
-const PLAN_SUMMARY: Record<
-  ProPlanOption["code"],
-  { title: string; durationLabel: string; fallbackPrice: number }
-> = {
-  PRO_MONTHLY: {
-    title: "Haru Pro 1 Tháng",
-    durationLabel: "30 ngày kể từ lúc kích hoạt",
-    fallbackPrice: 99000,
-  },
-  PRO_YEARLY: {
-    title: "Haru Pro 1 Năm",
-    durationLabel: "365 ngày kể từ lúc kích hoạt",
-    fallbackPrice: 799000,
-  },
-  PRO_LIFETIME: {
-    title: "Haru Pro Trọn Đời",
-    durationLabel: "Sử dụng vĩnh viễn không giới hạn thời gian",
-    fallbackPrice: 1490000,
-  },
-};
-
 export default function PricingPage() {
   const { data: session, update } = useSession();
   const queryClient = useQueryClient();
 
-  const [pendingPlanConfirm, setPendingPlanConfirm] = useState<
-    ProPlanOption["code"] | null
-  >(null);
-  const [termsAccepted, setTermsAccepted] = useState(false);
   const [checkoutData, setCheckoutData] = useState<CheckoutResult | null>(null);
   const [senderNote, setSenderNote] = useState("");
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -86,7 +60,7 @@ export default function PricingPage() {
       ),
   });
   const proPaymentsEnabled =
-    billingConfigRes?.data?.proPaymentsEnabled ?? false;
+    billingConfigRes?.data?.proPaymentsEnabled ?? true;
 
   const { data: plansRes } = useQuery({
     queryKey: ["billing-plans"],
@@ -159,8 +133,6 @@ export default function PricingPage() {
       ),
     onSuccess: (res) => {
       setErrorMsg(null);
-      setPendingPlanConfirm(null);
-      setTermsAccepted(false);
       setSenderNote("");
       checkoutOrderIdRef.current = res.data.order.id;
       activePendingOrderIdsRef.current.add(res.data.order.id);
@@ -215,7 +187,6 @@ export default function PricingPage() {
   const plans = plansRes?.data ?? [];
   const monthlyPlan = plans.find((p) => p.code === "PRO_MONTHLY");
   const yearlyPlan = plans.find((p) => p.code === "PRO_YEARLY");
-  const lifetimePlan = plans.find((p) => p.code === "PRO_LIFETIME");
 
   const billingStatus = statusRes?.data;
   const isPro =
@@ -224,16 +195,10 @@ export default function PricingPage() {
   const formatVnd = (amount: number) =>
     new Intl.NumberFormat("vi-VN").format(amount) + "đ";
 
-  const getPlanPrice = (code: ProPlanOption["code"]) => {
-    const found = plans.find((p) => p.code === code);
-    return found?.priceVnd ?? PLAN_SUMMARY[code].fallbackPrice;
-  };
-
-  const openConfirmStep = (planCode: ProPlanOption["code"]) => {
+  const openDirectSePayCheckout = (planCode: ProPlanOption["code"]) => {
     if (!proPaymentsEnabled) return;
     setErrorMsg(null);
-    setTermsAccepted(false);
-    setPendingPlanConfirm(planCode);
+    checkoutMutation.mutate(planCode);
   };
 
   const displayInfoMsg =
@@ -311,25 +276,24 @@ export default function PricingPage() {
       />
 
       {!proPaymentsEnabled && (
-        <div className="rounded-2xl border-[1.5px] border-[#cbb78c] bg-gradient-to-r from-[#e6efe5] via-[#fdf9ee] to-[#f4e8cd] p-5 shadow-2xs">
+        <div className="rounded-2xl border-[1.5px] border-[#cbb78c] bg-gradient-to-r from-[#f7ecd0] via-[#fdf9ee] to-[#f4e8cd] p-5 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#2a543d] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#fff9eb] uppercase">
-                Đang mở miễn phí toàn bộ N5 → N1
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#8c6534] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#fff9eb] uppercase">
+                Thông báo bảo trì cổng thanh toán
               </div>
               <h2 className="text-base font-bold text-[#1a0f08]">
-                Cổng thanh toán Haru Pro đang tạm hoãn
+                Cổng thanh toán Haru Pro đang bảo trì tạm thời
               </h2>
               <p className="max-w-2xl text-xs leading-relaxed text-[#6b4f39]">
-                Việc thu phí Haru Pro sẽ chỉ mở sau khi hoàn tất rà soát nghĩa vụ
-                kinh doanh, thuế và thủ tục thương mại điện tử theo quy định. Hiện
-                tại, mọi tài khoản đăng ký miễn phí đều được{" "}
-                <strong>học trọn bộ 80 bài N5 → N1, làm bài tập và luyện Kanji miễn phí</strong>!
+                Hệ thống đang bảo trì kết nối thanh toán SePay / VietQR. Bạn
+                vẫn có thể tiếp tục học 3 bài N5 miễn phí và luyện tập kho từ
+                vựng, ngữ pháp, đọc hiểu trong lúc chờ hoàn tất.
               </p>
             </div>
             <Link href="/courses">
-              <Button>
-                Vào học N5–N1 miễn phí <ArrowRight className="h-4 w-4" />
+              <Button variant="outline">
+                Vào lộ trình học <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
           </div>
@@ -361,7 +325,7 @@ export default function PricingPage() {
               <div className="text-xs text-[#6b4f39]">
                 {billingStatus?.proExpiresAt
                   ? `Thời hạn hiệu lực đến: ${new Date(billingStatus.proExpiresAt).toLocaleDateString("vi-VN")}`
-                  : "Gói Trọn Đời — Sử dụng vĩnh viễn"}
+                  : "Thành viên Haru Pro đang hoạt động"}
               </div>
             </div>
           </div>
@@ -371,7 +335,7 @@ export default function PricingPage() {
         </div>
       )}
 
-      {/* 4 Pricing Plans Grid */}
+      {/* 3 Pricing Plans Grid */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -380,7 +344,7 @@ export default function PricingPage() {
             </h2>
             <p className="text-xs text-[#6b4f39]">
               Giá đã bao gồm đầy đủ quyền truy cập, niêm yết bằng VNĐ — thanh
-              toán chuyển khoản VietQR an toàn.
+              toán chuyển khoản VietQR / SePay tự động trong vài giây.
             </p>
           </div>
           <span className="bamboo-slat rounded-full px-3 py-1 text-[11px] font-semibold text-[#2b1d14]">
@@ -388,7 +352,7 @@ export default function PricingPage() {
           </span>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {/* Free */}
           <Card className="flex flex-col justify-between border-[1.5px] border-b-[4px] border-[#cbb78c] border-b-[#9a783d] bg-[#fdf9ee]">
             <CardContent className="flex h-full flex-col justify-between space-y-5 p-6">
@@ -466,10 +430,10 @@ export default function PricingPage() {
                 <ul className="space-y-2 text-xs text-[#2b1d14] sm:text-sm">
                   {(
                     monthlyPlan?.features ?? [
-                      `Mở khóa toàn bộ ${HARU_STATS.lessons} bài N5 → N1`,
-                      `${HARU_STATS.exercisesFormatted}+ bài tập kèm giải thích chi tiết`,
-                      "Đối thoại giọng nói trực tiếp Haru Sensei AI",
-                      `Ôn SRS & Luyện ${HARU_STATS.tests} đề JLPT không giới hạn`,
+                      `Mở khóa toàn bộ ${HARU_STATS.lessons} bài học N5 → N1 (${HARU_STATS.vocabularyFormatted}+ từ vựng & ${HARU_STATS.grammarFormatted} mẫu ngữ pháp)`,
+                      `Mở khóa ${HARU_STATS.readingPassages} bài Đọc hiểu & ${HARU_STATS.translationItems} câu Luyện dịch Việt → Nhật`,
+                      `Mở khóa ${HARU_STATS.exercisesFormatted}+ bài tập tương tác & ${HARU_STATS.tests} bộ đề thi JLPT`,
+                      "Ôn tập SRS & đối thoại giọng nói Haru AI không giới hạn",
                     ]
                   ).map((f, i) => (
                     <li key={i} className="flex items-start gap-2">
@@ -481,24 +445,25 @@ export default function PricingPage() {
               </div>
               <div className="space-y-1.5">
                 {!proPaymentsEnabled ? (
-                  <Link href="/courses" className="block">
-                    <Button variant="secondary" size="sm" className="h-10 w-full text-xs">
-                      Mở N5–N1 miễn phí →
-                    </Button>
-                  </Link>
+                  <Button variant="secondary" className="w-full" disabled>
+                    Đang bảo trì thanh toán
+                  </Button>
                 ) : session?.accessToken ? (
                   <Button
                     variant="default"
                     className="w-full"
                     disabled={checkoutMutation.isPending}
-                    onClick={() => openConfirmStep("PRO_MONTHLY")}
+                    onClick={() => openDirectSePayCheckout("PRO_MONTHLY")}
                   >
-                    Chọn Pro 1 Tháng
+                    {checkoutMutation.isPending &&
+                    checkoutMutation.variables === "PRO_MONTHLY"
+                      ? "Đang tạo mã QR SePay..."
+                      : "Nâng cấp Pro 1 Tháng →"}
                   </Button>
                 ) : (
-                  <Link href="/login" className="block">
+                  <Link href="/login?callbackUrl=/pricing" className="block">
                     <Button variant="default" className="w-full">
-                      Đăng nhập để mua
+                      Nâng cấp Pro 1 Tháng →
                     </Button>
                   </Link>
                 )}
@@ -546,11 +511,17 @@ export default function PricingPage() {
                     </li>
                     <li className="flex items-start gap-2">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#b33022]" />
-                      <span>Đối thoại giọng nói AI 3D mỗi ngày</span>
+                      <span>
+                        Trọn bộ {HARU_STATS.readingPassages} bài Đọc hiểu &amp;{" "}
+                        {HARU_STATS.translationItems} câu Luyện dịch
+                      </span>
                     </li>
                     <li className="flex items-start gap-2">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#b33022]" />
-                      <span>Trọn bộ học liệu &amp; đề thi JLPT N5 → N1</span>
+                      <span>
+                        Đối thoại giọng nói AI 3D &amp; trọn {HARU_STATS.tests}{" "}
+                        đề JLPT N5–N1
+                      </span>
                     </li>
                     <li className="flex items-start gap-2">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#b33022]" />
@@ -560,24 +531,25 @@ export default function PricingPage() {
                 </div>
                 <div className="space-y-1.5">
                   {!proPaymentsEnabled ? (
-                    <Link href="/courses" className="block">
-                      <Button variant="vermilion" size="sm" className="h-10 w-full text-xs">
-                        Học N5–N1 miễn phí →
-                      </Button>
-                    </Link>
+                    <Button variant="vermilion" className="w-full" disabled>
+                      Đang bảo trì thanh toán
+                    </Button>
                   ) : session?.accessToken ? (
                     <Button
                       variant="vermilion"
                       className="w-full"
                       disabled={checkoutMutation.isPending}
-                      onClick={() => openConfirmStep("PRO_YEARLY")}
+                      onClick={() => openDirectSePayCheckout("PRO_YEARLY")}
                     >
-                      Chọn Pro 1 Năm <ArrowRight className="h-4 w-4" />
+                      {checkoutMutation.isPending &&
+                      checkoutMutation.variables === "PRO_YEARLY"
+                        ? "Đang tạo mã QR SePay..."
+                        : "Nâng cấp Pro 1 Năm →"}
                     </Button>
                   ) : (
-                    <Link href="/login" className="block">
+                    <Link href="/login?callbackUrl=/pricing" className="block">
                       <Button variant="vermilion" className="w-full">
-                        Đăng nhập để nâng cấp <ArrowRight className="h-4 w-4" />
+                        Nâng cấp Pro 1 Năm →
                       </Button>
                     </Link>
                   )}
@@ -588,76 +560,6 @@ export default function PricingPage() {
               </CardContent>
             </Card>
           </Tilt3DCard>
-
-          {/* Pro Lifetime - Gold */}
-          <Card className="flex flex-col justify-between border-2 border-b-[5px] border-[#8c6534] border-b-[#5d3d1b] bg-gradient-to-b from-[#faf0d2] via-[#f5e3b0] to-[#ebd08a]">
-            <CardContent className="flex h-full flex-col justify-between space-y-5 p-6">
-              <div className="space-y-3.5">
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#b99b63] bg-[#fdf9ee] px-2.5 py-0.5 text-[10px] font-bold text-[#7e541c] uppercase">
-                  <Crown className="h-3 w-3 text-[#b33022]" />
-                  Giá trị nhất · Vĩnh viễn
-                </span>
-                <div>
-                  <h3 className="text-xl font-extrabold text-[#1a0f08]">
-                    Pro Trọn Đời
-                  </h3>
-                  <p className="text-xs text-[#6b4f39]">
-                    Mua 1 lần duy nhất, dùng mãi mãi
-                  </p>
-                </div>
-                <div>
-                  <span className="text-3xl font-extrabold text-[#1a0f08]">
-                    {formatVnd(lifetimePlan?.priceVnd ?? 1490000)}
-                  </span>
-                  <span className="ml-1.5 text-xs text-[#6b4f39]">
-                    / trọn đời
-                  </span>
-                </div>
-                <ul className="space-y-2 text-xs text-[#2b1d14] sm:text-sm">
-                  {(
-                    lifetimePlan?.features ?? [
-                      "Thanh toán 1 lần, sử dụng vĩnh viễn",
-                      "Mở khóa trọn bộ 80 bài JLPT N5 → N1 & cập nhật mới",
-                      "Huy hiệu thành viên Pro Trọn Đời",
-                      "Ưu tiên hỗ trợ & cập nhật tính năng AI mới",
-                    ]
-                  ).map((f, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7e541c]" />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="space-y-1.5">
-                {!proPaymentsEnabled ? (
-                  <Link href="/courses" className="block">
-                    <Button variant="secondary" size="sm" className="h-10 w-full text-xs">
-                      Đang mở miễn phí →
-                    </Button>
-                  </Link>
-                ) : session?.accessToken ? (
-                  <Button
-                    variant="secondary"
-                    className="w-full"
-                    disabled={checkoutMutation.isPending}
-                    onClick={() => openConfirmStep("PRO_LIFETIME")}
-                  >
-                    Chọn Pro Trọn Đời →
-                  </Button>
-                ) : (
-                  <Link href="/login" className="block">
-                    <Button variant="secondary" className="w-full">
-                      Đăng nhập để mua
-                    </Button>
-                  </Link>
-                )}
-                <p className="text-center text-[11px] font-semibold text-[#6b4f39]">
-                  Không bao giờ phải gia hạn lại
-                </p>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
 
@@ -716,14 +618,15 @@ export default function PricingPage() {
               </thead>
               <tbody className="divide-y divide-[#e4d5b1]">
                 {[
-                  ["Lộ trình Sơ cấp N5 & N4", "Đang mở miễn phí giai đoạn đầu", "Trọn bộ 50 bài N5–N4"],
-                  ["Trung & Cao cấp N3 → N1", "Đang mở miễn phí giai đoạn đầu", "Trọn bộ 30 bài N3–N1"],
-                  ["Từ vựng & Ngữ pháp", "Trong bài & N5–N4 cơ bản", `${HARU_STATS.vocabularyFormatted}+ từ & ${HARU_STATS.grammarFormatted} mẫu câu`],
+                  ["Lộ trình Sơ cấp N5 & N4", "Học thử 3 bài N5 đầu (Bài 01–03)", "Trọn bộ 50 bài N5–N4"],
+                  ["Trung & Cao cấp N3 → N1", "Khóa Pro (xem trước 2 từ mẫu)", "Trọn bộ 30 bài N3–N1"],
+                  ["Từ vựng & Ngữ pháp", "Bài 01–03 & kho N5–N4 cơ bản", `${HARU_STATS.vocabularyFormatted}+ từ & ${HARU_STATS.grammarFormatted} mẫu câu`],
+                  ["Đọc hiểu & Luyện dịch", "Luyện tập cơ bản & chấm Lớp 1", `${HARU_STATS.readingPassages} bài Trường văn & ${HARU_STATS.translationItems} câu dịch + AI`],
                   ["Kanji 3D & Bộ thủ", "Chuẩn KanjiVG", `${HARU_STATS.kanjiFormatted} chữ Kanji & ${HARU_STATS.radicals} bộ thủ`],
-                  ["Bài tập & giải thích", "Cơ bản", `${HARU_STATS.exercisesFormatted}+ bài giải thích 4 tầng`],
-                  ["Luyện nghe & Flashcard SRS", "Giới hạn cơ bản", "Đa cảnh hội thoại & không giới hạn"],
-                  ["Đối thoại Robot AI 3D (Voice)", "Theo hạn mức", "Ưu tiên & mở rộng mỗi ngày"],
-                  ["Luyện đề JLPT N5–N1", "Đề mẫu trải nghiệm", `Mở khóa toàn bộ ${HARU_STATS.tests} đề thi`],
+                  ["Bài tập & giải thích", "Bài 01–03 & bài mẫu cơ bản", `${HARU_STATS.exercisesFormatted}+ bài giải thích 4 tầng`],
+                  ["Luyện nghe & Flashcard SRS", "Giới hạn theo bài mở đầu", "Đa cảnh hội thoại & không giới hạn"],
+                  ["Đối thoại Robot AI 3D (Voice)", "Theo hạn mức Free (30 lượt/ngày)", "Mở khóa Voice Roleplay & 300 lượt/ngày"],
+                  ["Luyện đề JLPT N5–N1", "Đề mẫu & kiểm tra Bài 01–03", `Mở khóa toàn bộ ${HARU_STATS.tests} đề thi`],
                 ].map(([label, freeCol, proCol]) => (
                   <tr key={label} className="hover:bg-[#f7ecd0]/45">
                     <td className="px-5 py-3.5 font-semibold text-[#1a0f08] sm:px-6">
@@ -889,99 +792,14 @@ export default function PricingPage() {
         </Card>
       )}
 
-      {/* Step 1 Dialog: Review Order Details & Legal Consent (NĐ 52/2013/NĐ-CP) */}
-      <Dialog
-        open={Boolean(pendingPlanConfirm)}
-        onClose={() => {
-          setPendingPlanConfirm(null);
-          setTermsAccepted(false);
-        }}
-        title="Xác nhận thông tin đơn hàng & Điều khoản"
-      >
-        {pendingPlanConfirm && (
-          <div className="space-y-4 text-sm">
-            <div className="rounded-2xl border border-[#e4dfd1] bg-[#faf8f2] p-4 text-xs space-y-2">
-              <div className="flex justify-between gap-2">
-                <span className="text-[#626b63]">Gói nâng cấp:</span>
-                <span className="font-bold text-[#1a231c]">
-                  {PLAN_SUMMARY[pendingPlanConfirm].title}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-[#626b63]">Thời hạn sử dụng:</span>
-                <span className="font-semibold text-[#1a231c]">
-                  {PLAN_SUMMARY[pendingPlanConfirm].durationLabel}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-[#626b63]">Hình thức thanh toán:</span>
-                <span className="font-semibold text-[#26563e]">
-                  VietQR 1 lần (Không tự gia hạn)
-                </span>
-              </div>
-              <div className="flex justify-between gap-2 border-t border-[#e4dfd1] pt-2 text-sm">
-                <span className="font-bold text-[#1a231c]">
-                  Tổng thanh toán (VNĐ):
-                </span>
-                <span className="font-bold text-[#26563e]">
-                  {formatVnd(getPlanPrice(pendingPlanConfirm))}
-                </span>
-              </div>
-            </div>
-
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[#d6e2d3] bg-[#f4f8f2] p-3.5 text-xs leading-relaxed text-[#313b33]">
-              <input
-                type="checkbox"
-                checked={termsAccepted}
-                onChange={(e) => setTermsAccepted(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[#26563e] cursor-pointer"
-              />
-              <span>
-                Tôi đã đọc, rà soát thông tin đơn hàng và đồng ý với{" "}
-                <Link
-                  href="/terms"
-                  target="_blank"
-                  className="font-bold text-[#26563e] underline"
-                >
-                  Điều khoản sử dụng, Chính sách thanh toán – hoàn tiền &amp; Bảo
-                  vệ dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP)
-                </Link>{" "}
-                theo pháp luật Việt Nam.
-              </span>
-            </label>
-
-            <div className="flex items-center justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setPendingPlanConfirm(null);
-                  setTermsAccepted(false);
-                }}
-              >
-                Đóng
-              </Button>
-              <Button
-                disabled={!termsAccepted || checkoutMutation.isPending}
-                onClick={() => checkoutMutation.mutate(pendingPlanConfirm)}
-              >
-                <FileCheck2 className="h-4 w-4" />
-                {checkoutMutation.isPending
-                  ? "Đang tạo mã QR..."
-                  : "Đồng ý & Tạo mã VietQR"}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Dialog>
-
-      {/* Step 2 Dialog: VietQR Checkout */}
+      {/* VietQR / SePay Checkout Dialog */}
       <Dialog
         open={Boolean(checkoutData)}
         onClose={() => {
           checkoutOrderIdRef.current = null;
           setCheckoutData(null);
         }}
-        title="Thanh toán nâng cấp Haru Pro"
+        title="Thanh toán nâng cấp Haru Pro (SePay / VietQR)"
       >
         {checkoutData && (
           <div className="space-y-4 text-sm">

@@ -1,4 +1,8 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { BillingService } from './billing.service';
 
@@ -120,6 +124,99 @@ describe('BillingService & Verification Security', () => {
 
     const cancelled = await svc.cancelPendingOrder('user-1', 'ord-2');
     expect(cancelled.order.status).toBe('CANCELLED');
+  });
+
+  it('lists only PRO_MONTHLY and PRO_YEARLY plans and rejects LIFETIME / PRO_LIFETIME checkout', async () => {
+    const plans = service.getPlans();
+    expect(plans.map((p) => p.code)).toEqual(['PRO_MONTHLY', 'PRO_YEARLY']);
+    expect(plans).toHaveLength(2);
+
+    await expect(
+      service.createCheckoutOrder('user-1', {
+        planCode: 'PRO_LIFETIME',
+        paymentMethod: 'VIETQR',
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      service.createCheckoutOrder('user-1', {
+        planCode: 'LIFETIME',
+        paymentMethod: 'VIETQR',
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        message: 'Gói Pro Trọn Đời đã ngừng cung cấp',
+        code: 'LIFETIME_PLAN_DISCONTINUED',
+      },
+    });
+  });
+
+  it('adds 365 days on PRO_YEARLY SePay activation and stacks onto unexpired proExpiresAt', async () => {
+    process.env.SEPAY_WEBHOOK_SECRET = 'sepay-real-secret';
+    const baseFuture = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    const order = {
+      id: 'ord-year-1',
+      userId: 'user-yr-1',
+      planCode: 'PRO_YEARLY',
+      amountVnd: 799000,
+      status: 'PENDING',
+      transferCode: 'NIHON-YR365A',
+      sepayTransactionId: null as string | null,
+    };
+    let savedNextExpiry: Date | null = null;
+    const txClient = {
+      subscriptionOrder: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(order),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ proExpiresAt: baseFuture }),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }: { data: { proExpiresAt: Date } }) => {
+            savedNextExpiry = data.proExpiresAt;
+            return Promise.resolve({
+              id: 'user-yr-1',
+              email: 'yr@haru.jp',
+              name: 'Yearly User',
+              role: 'STUDENT',
+              plan: 'PRO',
+              proExpiresAt: data.proExpiresAt,
+            });
+          }),
+      },
+    };
+    const mockPrisma = {
+      subscriptionOrder: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(order),
+      },
+      $transaction: jest
+        .fn()
+        .mockImplementation((cb: (tx: typeof txClient) => unknown) =>
+          cb(txClient),
+        ),
+    };
+    const svc = new BillingService(mockPrisma as unknown as PrismaService);
+    await svc.handleSepayWebhook('Apikey sepay-real-secret', {
+      id: '99881122',
+      accountNumber: '0000000000',
+      content: 'NIHON-YR365A',
+      transferType: 'in',
+      transferAmount: 799000,
+    });
+    expect(savedNextExpiry).not.toBeNull();
+    const diffDays = Math.round(
+      (savedNextExpiry!.getTime() - baseFuture.getTime()) /
+        (24 * 60 * 60 * 1000),
+    );
+    expect(diffDays).toBe(365);
+    delete process.env.SEPAY_WEBHOOK_SECRET;
   });
 
   describe('SePay Webhook Reconciliation', () => {

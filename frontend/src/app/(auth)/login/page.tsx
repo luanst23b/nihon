@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
@@ -21,8 +21,16 @@ const loginSchema = z.object({
 
 type LoginForm = z.infer<typeof loginSchema>;
 
-export default function LoginPage() {
+function sanitizeCallbackUrl(raw: string | null): string {
+  if (!raw) return "/dashboard";
+  if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
+  return "/dashboard";
+}
+
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = sanitizeCallbackUrl(searchParams.get("callbackUrl"));
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -47,7 +55,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/dashboard");
+    router.push(callbackUrl);
     router.refresh();
   };
 
@@ -116,7 +124,7 @@ export default function LoginPage() {
           )}
 
           <GoogleAuthButton
-            callbackUrl="/dashboard"
+            callbackUrl={callbackUrl}
             onUnavailable={(msg) => setError(msg)}
           />
 
@@ -199,7 +207,11 @@ export default function LoginPage() {
             <p>
               Chưa có tài khoản?{" "}
               <Link
-                href="/register"
+                href={
+                  callbackUrl !== "/dashboard"
+                    ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}`
+                    : "/register"
+                }
                 className="font-extrabold text-[#b33022] underline-offset-4 hover:underline"
               >
                 Đăng ký miễn phí
@@ -216,5 +228,13 @@ export default function LoginPage() {
       </Card>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[calc(100vh-10rem)]" />}>
+      <LoginPageContent />
+    </Suspense>
   );
 }

@@ -31,6 +31,7 @@ import { GrammarDeepBreakdown } from "@/components/japanese/GrammarDeepBreakdown
 import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { LessonAudioStudio } from "@/components/japanese/LessonAudioStudio";
+import { ProPaywallCard } from "@/components/pro-paywall";
 
 const KanjiWritingStudio = dynamic(
   () =>
@@ -96,7 +97,9 @@ export function LessonDetailClient({
     queryKey: ["lesson", slug, session?.accessToken],
     queryFn: () =>
       apiGet<LessonDetail>(`/lessons/${slug}`, session?.accessToken),
-    initialData: initialEnvelope ?? undefined,
+    initialData: !session?.accessToken
+      ? (initialEnvelope ?? undefined)
+      : undefined,
     placeholderData: (prev) => prev ?? (initialEnvelope ?? undefined),
     enabled: Boolean(slug),
   });
@@ -320,8 +323,12 @@ export function LessonDetailClient({
         badges={
           lesson.locked || lesson.isPro ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-[#d1b479] bg-[#f6ebd0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#7e541c]">
-              <Crown className="h-3 w-3" />
-              {lesson.locked ? "XEM TRƯỚC · PRO" : "HARU PRO"}
+              {lesson.locked ? (
+                <Lock className="h-3 w-3 text-[#b33022]" />
+              ) : (
+                <Crown className="h-3 w-3" />
+              )}
+              {lesson.locked ? "KHÓA PRO · XEM TRƯỚC" : "HARU PRO"}
             </span>
           ) : (
             <span className="rounded-full border border-[#a8c0a8] bg-[#e6efe5] px-2.5 py-0.5 text-[11px] font-extrabold text-[#2a543d]">
@@ -609,6 +616,13 @@ export function LessonDetailClient({
                 <VocabFlashcards items={lesson.vocabulary} />
               ) : (
                 <VocabGames items={lesson.vocabulary} />
+              )}
+
+              {lesson.locked && (
+                <ProPaywallCard
+                  title={`Bài ${String(lesson.order).padStart(2, "0")} thuộc gói Haru Pro`}
+                  description={`Tài khoản miễn phí chỉ truy cập đầy đủ 3 bài N5 đầu tiên (Bài 01–03). Bạn đang xem trước 2/${totalVocab} từ — nâng cấp Haru Pro để mở trọn ${totalVocab} từ vựng, ${totalGrammar} mẫu ngữ pháp và ${totalExercises} bài tập của bài này.`}
+                />
               )}
             </section>
           )}
@@ -1035,6 +1049,11 @@ export function LessonDetailClient({
                     </div>
                   </CardContent>
                 </Card>
+              ) : lesson.locked ? (
+                <ProPaywallCard
+                  title={`Luyện viết Kanji Bài ${String(lesson.order).padStart(2, "0")} thuộc gói Haru Pro`}
+                  description={`Nâng cấp Haru Pro để mở khóa bảng tập viết từng nét chuẩn KanjiVG và mô hình Kanji 3D cho Bài ${String(lesson.order).padStart(2, "0")}.`}
+                />
               ) : (
                 <KanjiWritingStudio
                   items={lessonKanji}

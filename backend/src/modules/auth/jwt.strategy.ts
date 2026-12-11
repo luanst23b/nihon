@@ -69,7 +69,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const isExpired =
       user.plan === PlanTier.PRO &&
       user.proExpiresAtMs !== null &&
-      user.proExpiresAtMs < Date.now();
+      user.proExpiresAtMs <= Date.now();
 
     return {
       id: user.id,

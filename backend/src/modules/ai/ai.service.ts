@@ -349,8 +349,8 @@ const STOP_WORDS = new Set([
 ]);
 
 const HARU_PLATFORM_OVERVIEW = [
-  'Nền tảng **Haru Japanese (JLPT N5 → N1)**: lộ trình 80 bài (N5: 01–25 · N4: 26–50 · N3: 51–60 · N2: 61–70 · N1: 71–80), kho 7.460 từ vựng, 755 mẫu ngữ pháp (2.305 bài tập), 2.161 Kanji chuẩn nét KanjiVG & 3D, Flashcard FSRS và kho đề thi JLPT.',
-  'Gói miễn phí học đầy đủ bài mở đầu, từ vựng & ngữ pháp mở rộng N5–N4, Kanji và Haru AI hằng ngày; Haru Pro mở khóa toàn bộ 80 bài, kho nâng cao N3–N1, Đối thoại AI trực tiếp và AI Sinh Bài Nghe.',
+  'Nền tảng **Haru Japanese (JLPT N5 → N1)**: lộ trình 80 bài (N5: 01–25 · N4: 26–50 · N3: 51–60 · N2: 61–70 · N1: 71–80), kho 7.460 từ vựng, 876 mẫu ngữ pháp (2.305 bài tập), 2.161 Kanji chuẩn nét KanjiVG & 3D, 50 bài Đọc hiểu Trường văn, 350 câu Luyện dịch Việt → Nhật, Flashcard FSRS và 95 bộ đề thi JLPT.',
+  'Gói miễn phí học đầy đủ 3 bài N5 đầu tiên (Bài 01–03), từ vựng & ngữ pháp mở rộng N5–N4, Kanji và Haru AI hằng ngày; Haru Pro (1 Tháng 99.000đ / 1 Năm 799.000đ) mở khóa toàn bộ 80 bài, kho nâng cao N3–N1, Đối thoại AI trực tiếp và AI Sinh Bài Nghe.',
 ].join('\n');
 
 /**

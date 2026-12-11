@@ -242,8 +242,7 @@ export default function TermsPage() {
             • <strong>Thời hạn gói &amp; Kích hoạt tự động:</strong> Khi cổng
             thanh toán mở (<Link href="/pricing" className="font-semibold text-[#26563e] underline">Bảng giá Pro</Link>),
             hệ thống niêm yết trọn gói bằng VNĐ (Pro 1 Tháng: 30 ngày; Pro 1
-            Năm: 365 ngày; Pro Trọn Đời: sử dụng vĩnh viễn theo vòng đời sản
-            phẩm) và không tự động gia hạn ngầm. Giao dịch chuyển khoản VietQR
+            Năm: 365 ngày) và không tự động gia hạn ngầm. Giao dịch chuyển khoản VietQR
             đúng mã nội dung <code className="font-mono">NIHON-XXXXXX</code> và
             đủ số tiền sẽ được Webhook SePay kích hoạt tự động trong vài giây.
           </p>

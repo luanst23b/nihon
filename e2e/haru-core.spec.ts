@@ -262,3 +262,111 @@ test.describe("SEO Routes & Structured Data", () => {
   });
 });
 
+test.describe("Pro Sales & Lesson Gating E2E", () => {
+  test("9. /pricing hiển thị 3 gói (không còn Pro Trọn Đời), mở khung thanh toán SePay/VietQR khi đã đăng nhập", async ({
+    page,
+  }) => {
+    const { pageErrors, serverErrors } = trackHealthErrors(page);
+
+    // 9a. Guest view /pricing: đúng 3 gói, không có Pro Trọn Đời, điều hướng /login?callbackUrl=/pricing
+    await page.goto("/pricing", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Haru Free" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pro 1 Tháng" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pro 1 Năm" })).toBeVisible();
+    await expect(page.getByText(/Pro Trọn Đời/i)).toHaveCount(0);
+    await expect(page.getByText(/1\.490\.000/)).toHaveCount(0);
+    await expect(
+      page.locator('a[href="/login?callbackUrl=/pricing"]').first(),
+    ).toBeVisible();
+
+    // 9b. Đăng ký STUDENT tạm và quay lại /pricing -> bấm nâng cấp mở modal SePay VietQR
+    const ts = Date.now();
+    const email = `e2e-test-pricing-${ts}@test.local`;
+    await page.goto("/register?callbackUrl=%2Fpricing", {
+      waitUntil: "domcontentloaded",
+    });
+    await page.getByPlaceholder("Minh Anh").fill("E2E Pricing User");
+    await page.getByPlaceholder("email@example.com").fill(email);
+    await page
+      .getByPlaceholder("Ít nhất 8 ký tự (gồm chữ cái và số)")
+      .fill("E2ePricing123!");
+    await page.locator('input[type="checkbox"]').check();
+    await page.getByRole("button", { name: /Đăng ký miễn phí/i }).click();
+
+    await expect(page).toHaveURL(/\/pricing/, { timeout: 20_000 });
+    await page.getByRole("button", { name: /Nâng cấp Pro 1 Tháng/i }).click();
+
+    await expect(
+      page.getByText(/Quét mã VietQR để chuyển khoản/i),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('img[alt="VietQR Payment"]')).toBeVisible();
+    await expect(page.getByText(/NIHON-[A-Z0-9]+/).first()).toBeVisible();
+
+    // 9c. Kiểm tra API từ chối PRO_LIFETIME với HTTP 400
+    const lifetimeRejection = await page.evaluate(async () => {
+      const s = await fetch("/api/auth/session").then((r) => r.json());
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${s?.accessToken || ""}`,
+        },
+        body: JSON.stringify({ planCode: "PRO_LIFETIME", paymentMethod: "VIETQR" }),
+      });
+      return { status: res.status, body: await res.json() };
+    });
+    expect(lifetimeRejection.status).toBe(400);
+    expect(JSON.stringify(lifetimeRejection.body)).toContain(
+      "Gói Pro Trọn Đời đã ngừng cung cấp",
+    );
+
+    expect(pageErrors).toEqual([]);
+    expect(serverErrors).toEqual([]);
+  });
+
+  test("10. Tài khoản Free học được Bài 01 N5 và thấy màn hình khóa yêu cầu Pro ở Bài 04 N5", async ({
+    page,
+  }) => {
+    const { pageErrors, serverErrors } = trackHealthErrors(page);
+    const ts = Date.now();
+    const email = `e2e-test-gate-${ts}@test.local`;
+
+    await page.goto("/register", { waitUntil: "domcontentloaded" });
+    await page.getByPlaceholder("Minh Anh").fill("E2E Free Gate");
+    await page.getByPlaceholder("email@example.com").fill(email);
+    await page
+      .getByPlaceholder("Ít nhất 8 ký tự (gồm chữ cái và số)")
+      .fill("E2eGatePass123!");
+    await page.locator('input[type="checkbox"]').check();
+    await page.getByRole("button", { name: /Đăng ký miễn phí/i }).click();
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+
+    // /courses hiển thị banner nâng cấp Pro
+    await page.goto("/courses", { waitUntil: "networkidle" });
+    await expect(
+      page.getByText(/Miễn phí 3 bài N5 đầu tiên/i),
+    ).toBeVisible();
+
+    // Bài 01 mở khóa đầy đủ
+    await page.goto("/lessons/n5-bai-01", { waitUntil: "networkidle" });
+    await expect(page.getByText("MIỄN PHÍ").first()).toBeVisible();
+    await page.getByRole("button", { name: /〇二\s*Ngữ pháp/i }).click();
+    await expect(page.getByText(/です/).first()).toBeVisible();
+
+    // Bài 04 bị khóa Pro cho tài khoản Free
+    await page.goto("/lessons/n5-bai-04", { waitUntil: "networkidle" });
+    await expect(page.getByText(/KHÓA PRO · XEM TRƯỚC/i)).toBeVisible();
+    await expect(page.getByText(/Bài 04 thuộc gói Haru Pro/i)).toBeVisible();
+    await page.getByRole("button", { name: /〇二\s*Ngữ pháp/i }).click();
+    await expect(
+      page.getByText(/Bạn đã sẵn sàng học sâu hơn/i),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Nâng cấp Haru Pro/i }).first(),
+    ).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+    expect(serverErrors).toEqual([]);
+  });
+});
+

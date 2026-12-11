@@ -103,6 +103,11 @@ export default function SettingsPage() {
     },
   });
 
+  const isPro = session?.user?.plan === "PRO" || session?.user?.role === "ADMIN";
+  const proExpiresLabel = session?.user?.proExpiresAt
+    ? new Date(session.user.proExpiresAt).toLocaleDateString("vi-VN")
+    : null;
+
   return (
     <div className="mx-auto max-w-2xl space-y-5 px-4 py-8 sm:px-6">
       <ScholarHeroScroll
@@ -111,6 +116,30 @@ export default function SettingsPage() {
         title="Cài đặt tài khoản"
         description="Haru AI sẽ ghi nhớ các thông tin này để cá nhân hóa ví dụ tiếng Nhật và trò chuyện tự nhiên hơn với bạn."
       />
+      <Card className="border-[#cbb78c] bg-[#fdf9ee]">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+          <div>
+            <div className="text-[11px] font-bold tracking-wider text-[#8c6534] uppercase">
+              Gói học tập hiện tại
+            </div>
+            <div className="mt-0.5 text-base font-extrabold text-[#1a0f08]">
+              {isPro ? "Haru Pro (Đang hoạt động)" : "Haru Free (Cơ bản)"}
+            </div>
+            <p className="text-xs text-[#6b4f39]">
+              {isPro
+                ? proExpiresLabel
+                  ? `Hiệu lực đến hết ngày ${proExpiresLabel} · Gia hạn linh hoạt theo gói 1 Tháng / 1 Năm.`
+                  : "Đang mở trọn bộ lộ trình N5 → N1."
+                : "Đang mở miễn phí 3 bài N5 đầu tiên (Bài 01–03). Nâng cấp Pro 1 Tháng hoặc 1 Năm để mở khóa trọn 80 bài."}
+            </p>
+          </div>
+          <Link href="/pricing">
+            <Button variant={isPro ? "outline" : "vermilion"} size="sm">
+              {isPro ? "Gia hạn Haru Pro →" : "Nâng cấp Haru Pro →"}
+            </Button>
+          </Link>
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Thông tin học viên &amp; Mục tiêu JLPT</CardTitle>
