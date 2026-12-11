@@ -185,6 +185,8 @@ model Grammar {
   examples    Json
   level       JlptLevel         @default(N5)
   isPro       Boolean           @default(false)
+  orderIndex  Int               @default(1)
+  difficulty  Int               @default(1) // 1 = Cơ bản, 2 = Ứng dụng, 3 = Nâng cao
   lessonId    String?
   lesson      Lesson?           @relation(fields: [lessonId], references: [id], onDelete: SetNull)
   exercises   GrammarExercise[]
@@ -193,6 +195,8 @@ model Grammar {
 
   @@index([level])
   @@index([pattern])
+  @@index([lessonId, orderIndex])
+  @@index([level, difficulty, orderIndex])
 }
 
 model GrammarExercise {

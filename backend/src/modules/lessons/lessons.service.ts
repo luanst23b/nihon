@@ -51,7 +51,7 @@ export class LessonsService {
     userPlan: 'FREE' | 'PRO' = 'FREE',
   ) {
     const base = await this.cache.getOrSet(
-      `lesson:v2:${slug}:${userPlan}`,
+      `lesson:v3:${slug}:${userPlan}`,
       async () => {
         const lesson = await this.prisma.lesson.findUnique({
           where: { slug },
@@ -76,7 +76,7 @@ export class LessonsService {
                   },
                 },
               },
-              orderBy: { createdAt: 'asc' },
+              orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
             },
             tests: {
               take: 1,
@@ -214,7 +214,7 @@ export class LessonsService {
         user: { select: { id: true, name: true, avatarUrl: true } },
       },
     });
-    await this.cache.invalidatePrefixAsync(`lesson:v2:${slug}:`);
+    await this.cache.invalidatePrefixAsync(`lesson:v3:${slug}:`);
     return created;
   }
 

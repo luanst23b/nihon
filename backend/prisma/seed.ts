@@ -415,6 +415,8 @@ async function main() {
           examples: g.examples,
           level: l.level,
           isPro: l.isPro,
+          orderIndex: g.orderIndex ?? 1,
+          difficulty: g.difficulty ?? 1,
           lessonId: lesson.id,
           exercises: {
             create: g.exercises.map((ex, idx) => ({

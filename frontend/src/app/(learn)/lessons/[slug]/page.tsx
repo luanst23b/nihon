@@ -26,6 +26,7 @@ import {
 import { apiGet, apiPost } from "@/lib/api-client";
 import { celebrateBambooSakura } from "@/lib/celebrate-motion";
 import { JLPT_LEVEL_INFO } from "@/lib/curriculum-meta";
+import { getGrammarTierMeta } from "@/lib/grammar-tier";
 import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { GrammarDeepBreakdown } from "@/components/japanese/GrammarDeepBreakdown";
 import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
@@ -595,13 +596,13 @@ export default function LessonDetailPage() {
           {/* PART 2: NGỮ PHÁP */}
           {activeTab === "grammar" && (
             <section className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-bold text-[#1c241e]">
                   <span className="mr-2 font-semibold text-[#666e67]">02</span>
                   Ngữ pháp chi tiết
                 </h2>
                 <span className="text-xs text-[#7a827b]">
-                  {totalGrammar} mẫu ngữ pháp trọng tâm
+                  {totalGrammar} mẫu · Cơ bản → Ứng dụng → Nâng cao
                 </span>
               </div>
 
@@ -641,17 +642,34 @@ export default function LessonDetailPage() {
               ) : (
                 <>
                   <div className="space-y-4">
-                    {lesson.grammar.map((g, idx) => (
-                      <Card key={g.id} className="overflow-hidden border-[#cbb78c] bg-[#fdf9ee]">
-                        <CardContent className="space-y-3.5 p-6">
-                          <div className="flex items-center gap-3">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#d1b479] bg-[#f6ebd0] text-xs font-extrabold text-[#7e541c]">
-                              {String(idx + 1).padStart(2, "0")}
-                            </span>
-                            <h3 className="text-lg font-extrabold text-[#1a0f08]">
-                              {g.pattern}
-                            </h3>
-                          </div>
+                    {lesson.grammar.map((g, idx) => {
+                      const tierMeta = getGrammarTierMeta(g.difficulty);
+                      const stepNumber = String(g.orderIndex ?? idx + 1).padStart(
+                        2,
+                        "0",
+                      );
+                      return (
+                        <Card
+                          key={g.id}
+                          className="overflow-hidden border-[#cbb78c] bg-[#fdf9ee]"
+                        >
+                          <CardContent className="space-y-3.5 p-5 sm:p-6">
+                            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                              <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg border border-[#d1b479] bg-[#f6ebd0] px-1.5 text-xs font-extrabold text-[#7e541c]">
+                                {stepNumber}
+                              </span>
+                              <span
+                                className={cn(
+                                  "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-extrabold",
+                                  tierMeta.badgeClassName,
+                                )}
+                              >
+                                {tierMeta.label}
+                              </span>
+                              <h3 className="min-w-0 text-base font-extrabold text-[#1a0f08] sm:text-lg">
+                                {g.pattern}
+                              </h3>
+                            </div>
 
                           <div className="text-sm font-bold text-[#2b1d14]">
                             Ý nghĩa: {g.meaningVi}
@@ -689,9 +707,10 @@ export default function LessonDetailPage() {
                                 ))}
                               </div>
                             )}
-                        </CardContent>
-                      </Card>
-                    ))}
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
                   </div>
 
                   {/* Hội thoại mẫu theo chủ đề (会話 - Kaiwa) */}

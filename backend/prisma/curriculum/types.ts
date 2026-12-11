@@ -26,6 +26,8 @@ export interface GrammarSeedItem {
   explanation: string;
   examples: { jp: string; vi: string }[];
   exercises: GrammarExerciseSeedItem[];
+  orderIndex?: number;
+  difficulty?: number;
 }
 
 export interface DialogueLineItem {

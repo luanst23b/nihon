@@ -668,7 +668,7 @@ export async function gatherListeningSourceMaterial(
     ? await prisma.grammar.findMany({
         where: { level },
         take: 3,
-        orderBy: { createdAt: 'asc' },
+        orderBy: [{ difficulty: 'asc' }, { orderIndex: 'asc' }, { id: 'asc' }],
         select: { pattern: true, meaningVi: true },
       })
     : [];

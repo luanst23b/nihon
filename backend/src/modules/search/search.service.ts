@@ -57,6 +57,12 @@ export class SearchService {
                   { meaningVi: { contains: q, mode: 'insensitive' } },
                 ],
               },
+              orderBy: [
+                { level: 'asc' },
+                { difficulty: 'asc' },
+                { orderIndex: 'asc' },
+                { id: 'asc' },
+              ],
               take: 15,
             })
           : Promise.resolve([]),
@@ -79,7 +85,7 @@ export class SearchService {
 
     if (this.cache) {
       return this.cache.getOrSet(
-        `search:${type}:${q.toLowerCase()}`,
+        `search:v2:${type}:${q.toLowerCase()}`,
         loader,
         300_000,
       );

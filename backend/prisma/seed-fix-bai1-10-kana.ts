@@ -7,6 +7,10 @@ import { N3_LESSONS_51_60 } from './curriculum/n3-lessons-51-60';
 import { N2_LESSONS_61_70 } from './curriculum/n2-lessons-61-70';
 import { N1_LESSONS_71_80 } from './curriculum/n1-lessons-71-80';
 import { enrichLesson } from './curriculum/grammar-drill-builder';
+import {
+  normalizeGrammarExactKey,
+  normalizeGrammarKey,
+} from './curriculum/grammar-progression-order';
 import { applyProgressiveCurriculum } from './curriculum/kana-kanji-progression';
 import {
   buildMixedComprehensiveTest,
@@ -186,18 +190,33 @@ async function main() {
     }
 
     if (seedLesson.order <= 10) {
-      for (
-        let gi = 0;
-        gi < seedLesson.grammar.length && gi < dbLesson.grammar.length;
-        gi++
-      ) {
+      const matchedGrammarIds = new Set<string>();
+      for (let gi = 0; gi < seedLesson.grammar.length; gi++) {
         const sg = seedLesson.grammar[gi];
-        const dg = dbLesson.grammar[gi];
+        const exactKey = normalizeGrammarExactKey(sg.pattern);
+        const looseKey = normalizeGrammarKey(sg.pattern);
+        const dg =
+          dbLesson.grammar.find(
+            (g) => !matchedGrammarIds.has(g.id) && normalizeGrammarExactKey(g.pattern) === exactKey,
+          ) ??
+          dbLesson.grammar.find(
+            (g) => !matchedGrammarIds.has(g.id) && normalizeGrammarKey(g.pattern) === looseKey,
+          ) ??
+          (dbLesson.grammar[gi] && !matchedGrammarIds.has(dbLesson.grammar[gi].id)
+            ? dbLesson.grammar[gi]
+            : undefined);
+        if (!dg) continue;
+        matchedGrammarIds.add(dg.id);
+
+        const targetOrderIndex = sg.orderIndex ?? gi + 1;
+        const targetDifficulty = sg.difficulty ?? 1;
         if (
           dg.pattern !== sg.pattern ||
           dg.structure !== sg.structure ||
           dg.meaningVi !== sg.meaningVi ||
           dg.explanation !== sg.explanation ||
+          dg.orderIndex !== targetOrderIndex ||
+          dg.difficulty !== targetDifficulty ||
           !sameJson(dg.examples, sg.examples)
         ) {
           await prisma.grammar.update({
@@ -207,6 +226,8 @@ async function main() {
               structure: sg.structure,
               meaningVi: sg.meaningVi,
               explanation: sg.explanation,
+              orderIndex: targetOrderIndex,
+              difficulty: targetDifficulty,
               examples: sg.examples as unknown as Prisma.InputJsonValue,
             },
           });

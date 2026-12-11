@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { HARU_STATS } from "@/lib/curriculum-meta";
+import { getGrammarTierMeta } from "@/lib/grammar-tier";
 import {
   BambooCordPins,
   ScholarHeroScroll,
@@ -448,6 +449,10 @@ function GrammarContent() {
             const isOpen = openDrillIds.has(g.id);
             const isCollapsed = collapsedBodyIds.has(g.id);
             const isN4 = g.level === "N4";
+            const tierMeta = getGrammarTierMeta(g.difficulty);
+            const perPage =
+              lessonOrder === "ALL" || lessonOrder === "STANDALONE" ? 20 : 50;
+            const displayOrder = g.orderIndex ?? (page - 1) * perPage + gIdx + 1;
             const solvedCount = exercises.filter(
               (ex) => checkResults[ex.id]?.isCorrect,
             ).length;
@@ -478,11 +483,19 @@ function GrammarContent() {
                         >
                           {g.level}
                         </Badge>
-                        {lessonOrder !== "ALL" && (
-                          <span className="rounded-md border border-[#cbb78c] bg-[#fdf9ee] px-2.5 py-0.5 text-[11px] font-extrabold text-[#7e541c]">
-                            Mẫu {String(gIdx + 1).padStart(2, "0")}
-                          </span>
-                        )}
+                        <span className="rounded-md border border-[#cbb78c] bg-[#fdf9ee] px-2.5 py-0.5 text-[11px] font-extrabold text-[#7e541c]">
+                          {lessonOrder === "ALL"
+                            ? `#${String(displayOrder).padStart(2, "0")}`
+                            : `Mẫu ${String(displayOrder).padStart(2, "0")}`}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-md border px-2 py-0.5 text-[11px] font-extrabold",
+                            tierMeta.badgeClassName,
+                          )}
+                        >
+                          {tierMeta.label}
+                        </span>
                         {g.lesson?.order ? (
                           <Link
                             href={`/lessons/${g.lesson.slug}`}
