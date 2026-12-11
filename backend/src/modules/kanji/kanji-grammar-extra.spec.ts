@@ -10,6 +10,7 @@ interface CapturedFindManyArgs {
     level?: JlptLevel;
     lessonId?: string | null;
   };
+  orderBy?: unknown;
 }
 
 describe('Đợt 1B Grammar & Kanji extensions', () => {
@@ -41,6 +42,23 @@ describe('Đợt 1B Grammar & Kanji extensions', () => {
 
     expect(capturedGrammarArgs?.where?.level).toBe(JlptLevel.N2);
     expect(capturedGrammarArgs?.where?.lessonId).toBeNull();
+    expect(capturedGrammarArgs?.orderBy).toEqual([
+      { level: 'asc' },
+      { difficulty: 'asc' },
+      { orderIndex: 'asc' },
+      { id: 'asc' },
+    ]);
+
+    await svc.findAll({
+      level: JlptLevel.N5,
+      lessonOrder: '1',
+      hasPro: true,
+    });
+    expect(capturedGrammarArgs?.orderBy).toEqual([
+      { orderIndex: 'asc' },
+      { difficulty: 'asc' },
+      { id: 'asc' },
+    ]);
 
     const drills = await svc.getPracticeDrills(JlptLevel.N2, 'PRO');
     expect(drills.exercises.map((item) => item.id)).toEqual([

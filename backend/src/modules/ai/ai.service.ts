@@ -1417,6 +1417,7 @@ export class AiService {
               },
               grammar: {
                 take: 6,
+                orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
                 select: { pattern: true, meaningVi: true, structure: true },
               },
             },
@@ -1443,6 +1444,7 @@ export class AiService {
                 },
                 grammar: {
                   take: 5,
+                  orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
                   select: { pattern: true, meaningVi: true, structure: true },
                 },
               },
@@ -1489,7 +1491,12 @@ export class AiService {
         /ngữ pháp/i.test(lower))
         ? this.prisma.grammar.findMany({
             where: grammarWhere,
-            orderBy: [{ level: 'asc' }, { lesson: { order: 'asc' } }],
+            orderBy: [
+              { level: 'asc' },
+              { lesson: { order: 'asc' } },
+              { orderIndex: 'asc' },
+              { id: 'asc' },
+            ],
             take: wantLevelOverview || /ngữ pháp/i.test(lower) ? 6 : 4,
             include: {
               lesson: { select: { order: true, slug: true, title: true } },
@@ -3175,6 +3182,12 @@ export class AiService {
             ]),
           },
           take: 3,
+          orderBy: [
+            { level: 'asc' },
+            { difficulty: 'asc' },
+            { orderIndex: 'asc' },
+            { id: 'asc' },
+          ],
           select: {
             pattern: true,
             level: true,

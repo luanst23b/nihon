@@ -45,6 +45,8 @@ export interface StandaloneGrammarSeed {
   explanation: string;
   examples: StandaloneGrammarExample[];
   exercises: StandaloneGrammarExerciseSpec[];
+  orderIndex?: number;
+  difficulty?: number;
 }
 
 export function buildStandaloneGrammar(

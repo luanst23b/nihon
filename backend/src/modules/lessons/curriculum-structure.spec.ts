@@ -28,6 +28,14 @@ describe('Minna no Nihongo grammar allocation & natural listening dialogues (80 
       expect(lesson.grammar).toHaveLength(5);
       const patterns = lesson.grammar.map((g) => g.pattern);
       expect(new Set(patterns).size).toBe(5);
+      expect(lesson.grammar.map((g) => g.orderIndex)).toEqual([1, 2, 3, 4, 5]);
+      const difficulties = lesson.grammar.map((g) => g.difficulty ?? 0);
+      for (let i = 0; i < difficulties.length; i += 1) {
+        expect([1, 2, 3]).toContain(difficulties[i]);
+        if (i > 0) {
+          expect(difficulties[i]).toBeGreaterThanOrEqual(difficulties[i - 1]);
+        }
+      }
     }
 
     const byOrder = new Map(allLessons.map((l) => [l.order, l]));

@@ -21,6 +21,8 @@ export const createGrammarSchema = z.object({
   examples: z.array(z.object({ jp: z.string(), vi: z.string() })).default([]),
   level: z.nativeEnum(JlptLevel).default(JlptLevel.N5),
   isPro: z.boolean().optional().default(false),
+  orderIndex: z.number().int().min(1).optional(),
+  difficulty: z.number().int().min(1).max(3).optional(),
   lessonId: z.string().optional(),
 });
 
@@ -45,7 +47,7 @@ export class GrammarService {
   async getLessonFilters(level?: JlptLevel, hasPro = false) {
     const proBilling = isProBillingEnabled();
     const effectiveHasPro = Boolean(hasPro) || !proBilling;
-    const cacheKey = `grammar:filters:v2:${level ?? 'ALL'}:${effectiveHasPro}`;
+    const cacheKey = `grammar:filters:v3:${level ?? 'ALL'}:${effectiveHasPro}`;
 
     return this.cache.getOrSet(
       cacheKey,
@@ -94,7 +96,7 @@ export class GrammarService {
   }) {
     const { page, limit, skip } = parsePagination(query.page, query.limit, 100);
     const hasPro = Boolean(query.hasPro) || !isProBillingEnabled();
-    const cacheKey = `grammar:list:v2:${query.level ?? ''}:${query.lessonId ?? ''}:${query.lessonOrder ?? ''}:${query.q ?? ''}:${page}:${limit}:${hasPro}`;
+    const cacheKey = `grammar:list:v3:${query.level ?? ''}:${query.lessonId ?? ''}:${query.lessonOrder ?? ''}:${query.q ?? ''}:${page}:${limit}:${hasPro}`;
 
     return this.cache.getOrSet(
       cacheKey,
@@ -122,16 +124,29 @@ export class GrammarService {
             : {}),
         };
 
+        const orderBy: Prisma.GrammarOrderByWithRelationInput[] =
+          query.lessonId || (lessonOrderNum && !Number.isNaN(lessonOrderNum))
+            ? [{ orderIndex: 'asc' }, { difficulty: 'asc' }, { id: 'asc' }]
+            : isStandaloneFilter
+              ? [
+                  { level: 'asc' },
+                  { difficulty: 'asc' },
+                  { orderIndex: 'asc' },
+                  { id: 'asc' },
+                ]
+              : [
+                  { level: 'asc' },
+                  { lesson: { order: 'asc' } },
+                  { orderIndex: 'asc' },
+                  { id: 'asc' },
+                ];
+
         const [items, total] = await Promise.all([
           this.prisma.grammar.findMany({
             where,
             skip,
             take: limit,
-            orderBy: [
-              { level: 'asc' },
-              { lesson: { order: 'asc' } },
-              { createdAt: 'asc' },
-            ],
+            orderBy,
             include: {
               lesson: {
                 select: {
@@ -220,7 +235,7 @@ export class GrammarService {
       ? userPlan
       : 'PRO';
     return this.cache.getOrSet(
-      `grammar:practice:v2:${level ?? 'ALL'}:${effectivePlan}`,
+      `grammar:practice:v3:${level ?? 'ALL'}:${effectivePlan}`,
       async () => {
         const where: Prisma.GrammarExerciseWhereInput = {
           grammar: {
@@ -243,6 +258,8 @@ export class GrammarService {
               meaningVi: true,
               level: true,
               isPro: true,
+              orderIndex: true,
+              difficulty: true,
             },
           },
         } as const;
@@ -257,7 +274,12 @@ export class GrammarService {
                 lessonId: { not: null },
               },
             },
-            orderBy: [{ grammar: { level: 'asc' } }, { order: 'asc' }],
+            orderBy: [
+              { grammar: { level: 'asc' } },
+              { grammar: { difficulty: 'asc' } },
+              { grammar: { orderIndex: 'asc' } },
+              { order: 'asc' },
+            ],
             take: 15,
             select: baseSelect,
           }),
@@ -270,7 +292,12 @@ export class GrammarService {
                 lessonId: null,
               },
             },
-            orderBy: [{ grammar: { level: 'asc' } }, { order: 'asc' }],
+            orderBy: [
+              { grammar: { level: 'asc' } },
+              { grammar: { difficulty: 'asc' } },
+              { grammar: { orderIndex: 'asc' } },
+              { order: 'asc' },
+            ],
             take: 15,
             select: baseSelect,
           }),

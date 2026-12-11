@@ -197,6 +197,8 @@ export interface Grammar {
   examples: { jp: string; furigana?: string; vi: string }[];
   level: JlptLevel;
   isPro: boolean;
+  orderIndex?: number;
+  difficulty?: 1 | 2 | 3 | number;
   lessonId: string | null;
   lesson?: {
     id: string;

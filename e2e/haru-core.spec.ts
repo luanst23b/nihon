@@ -122,8 +122,10 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     await page.getByRole("button", { name: "N4", exact: true }).click();
     await expect(page.getByText(/Đang hiển thị/i)).toBeVisible();
 
-    // 4b. /grammar + Kho mở rộng JLPT + lọc N4
+    // 4b. /grammar + Kho mở rộng JLPT + lọc N4 + nhãn phân tầng Dễ -> Khó
     await page.goto("/grammar", { waitUntil: "networkidle" });
+    await expect(page.getByText(/Mẫu 01/).first()).toBeVisible();
+    await expect(page.getByText("Cơ bản").first()).toBeVisible();
     await page.getByRole("button", { name: "Kho mở rộng JLPT" }).click();
     await page.getByRole("button", { name: "N4", exact: true }).click();
     await expect(page.getByText(/mẫu ngữ pháp|Đang hiển thị/i).first()).toBeVisible();
@@ -153,6 +155,9 @@ test.describe("Haru Japanese Core E2E Suite", () => {
 
     await page.getByRole("button", { name: /〇二\s*Ngữ pháp/i }).click();
     await expect(page.getByText(/です/).first()).toBeVisible();
+    await expect(page.getByText("Cơ bản").first()).toBeVisible();
+    await expect(page.getByText("Ứng dụng").first()).toBeVisible();
+    await expect(page.getByText("Nâng cao").first()).toBeVisible();
 
     expect(pageErrors).toEqual([]);
     expect(serverErrors).toEqual([]);
@@ -162,12 +167,12 @@ test.describe("Haru Japanese Core E2E Suite", () => {
 test.describe("Mobile Viewport Layout Check (390x844)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("6. Trang chủ và Từ vựng không tràn khung ngang trên màn hình điện thoại", async ({
+  test("6. Trang chủ, Từ vựng, Ngữ pháp và Bài học không tràn khung ngang trên màn hình điện thoại", async ({
     page,
   }) => {
     const { pageErrors, serverErrors } = trackHealthErrors(page);
 
-    for (const route of ["/", "/vocabulary"]) {
+    for (const route of ["/", "/vocabulary", "/grammar", "/lessons/n5-bai-01"]) {
       await page.goto(route, { waitUntil: "networkidle" });
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,

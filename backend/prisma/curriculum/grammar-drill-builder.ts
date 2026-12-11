@@ -19,6 +19,7 @@ import {
   EXTRA_FULL_N1_VOCAB,
 } from './n1-full-extra-71-80';
 import { buildDeepGrammarExplanation } from './grammar-deep-guide';
+import { resolveLessonGrammarOrder } from './grammar-progression-order';
 import { buildExpandedDialogues } from './lesson-media-pack';
 
 const JAPANESE_PARTICLES = ['は', 'を', 'が', 'に', 'で', 'へ', 'と', 'の', 'から', 'まで'];
@@ -168,14 +169,21 @@ export function enrichLesson(lesson: CurriculumLessonSeed): CurriculumLessonSeed
       detail?.extraExplanation,
       combinedExamples,
     );
+    const progression = resolveLessonGrammarOrder(lesson.order, g.pattern, gIdx);
 
     return {
       ...g,
       explanation: combinedExplanation,
       examples: combinedExamples,
       exercises: [...g.exercises, ...extraExs],
+      orderIndex: progression.orderIndex,
+      difficulty: progression.difficulty,
     };
   });
+
+  enrichedGrammar.sort(
+    (a, b) => (a.orderIndex ?? 999) - (b.orderIndex ?? 999),
+  );
 
   const enrichedLessonBase: CurriculumLessonSeed = {
     ...lesson,

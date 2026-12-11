@@ -3,6 +3,7 @@ import { GRAMMAR_EXTRA_N1 } from './curriculum/grammar-extra-n1';
 import { GRAMMAR_EXTRA_N2 } from './curriculum/grammar-extra-n2';
 import { GRAMMAR_EXTRA_N3 } from './curriculum/grammar-extra-n3';
 import { GRAMMAR_EXTRA_N5_N4 } from './curriculum/grammar-extra-n5-n4';
+import { rankStandaloneGrammar } from './curriculum/grammar-progression-order';
 import type { StandaloneGrammarSeed } from './curriculum/grammar-extra-types';
 
 const prisma = new PrismaClient();
@@ -66,12 +67,12 @@ async function seedGrammarBank() {
     LEVELS.map((lvl) => `${lvl}: ${before[lvl]}`).join(' | '),
   );
 
-  const allSeeds: StandaloneGrammarSeed[] = [
+  const allSeeds = rankStandaloneGrammar<StandaloneGrammarSeed>([
     ...GRAMMAR_EXTRA_N5_N4,
     ...GRAMMAR_EXTRA_N3,
     ...GRAMMAR_EXTRA_N2,
     ...GRAMMAR_EXTRA_N1,
-  ];
+  ]);
 
   const existingAll = await prisma.grammar.findMany({
     select: {
@@ -144,6 +145,8 @@ async function seedGrammarBank() {
           explanation: item.explanation,
           examples: item.examples as unknown as Prisma.InputJsonValue,
           isPro: item.isPro,
+          orderIndex: item.orderIndex,
+          difficulty: item.difficulty,
         },
         select: { id: true },
       });
@@ -163,6 +166,8 @@ async function seedGrammarBank() {
           explanation: item.explanation,
           examples: item.examples as unknown as Prisma.InputJsonValue,
           isPro: item.isPro,
+          orderIndex: item.orderIndex,
+          difficulty: item.difficulty,
         },
       });
       updatedGrammar += 1;
