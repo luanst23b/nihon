@@ -5,14 +5,17 @@ export const HARU_STATS = {
   lessons: 80,
   vocabulary: 7460,
   vocabularyFormatted: "7.460",
-  grammar: 755,
-  grammarFormatted: "755",
+  grammar: 876,
+  grammarFormatted: "876",
   exercises: 2305,
   exercisesFormatted: "2.305",
   kanji: 2161,
   kanjiFormatted: "2.161",
   radicals: 58,
   tests: 95,
+  readingPassages: 50,
+  translationSets: 50,
+  translationItems: 350,
 } as const;
 
 export const ALL_JLPT_LEVELS: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];

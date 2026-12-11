@@ -82,6 +82,30 @@ describe('createRateLimitMiddleware', () => {
     );
   });
 
+  it('caps public curriculum endpoints (/api/vocabulary, /api/reading) at 300 req/min/IP', () => {
+    const middleware = createRateLimitMiddleware();
+    for (let i = 1; i <= 300; i += 1) {
+      const next = jest.fn() as unknown as NextFunction;
+      const mockRes = createMockRes();
+      middleware(
+        createMockReq('/api/reading/passages?level=N5', '198.51.100.7'),
+        mockRes.res,
+        next,
+      );
+      expect(next).toHaveBeenCalledTimes(1);
+    }
+
+    const blockedNext = jest.fn() as unknown as NextFunction;
+    const blockedRes = createMockRes();
+    middleware(
+      createMockReq('/api/reading/passages?level=N5', '198.51.100.7'),
+      blockedRes.res,
+      blockedNext,
+    );
+    expect(blockedNext).not.toHaveBeenCalled();
+    expect(blockedRes.getStatus()).toBe(429);
+  });
+
   it('skips rate limit for /api/health', () => {
     const middleware = createRateLimitMiddleware();
     const next = jest.fn() as unknown as NextFunction;

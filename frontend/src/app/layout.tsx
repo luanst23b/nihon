@@ -50,9 +50,9 @@ export const metadata: Metadata = {
     description: DEFAULT_DESCRIPTION,
     images: [
       {
-        url: "/icons/haru-icon.svg",
-        width: 512,
-        height: 512,
+        url: "/images/og-cover.png",
+        width: 1200,
+        height: 630,
         alt: `${SITE_NAME} — Tự học tiếng Nhật JLPT N5 đến N1`,
       },
     ],
@@ -61,7 +61,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${SITE_NAME} — Mỗi ngày một chút Nhật (JLPT N5 → N1)`,
     description: DEFAULT_DESCRIPTION,
-    images: ["/icons/haru-icon.svg"],
+    images: ["/images/og-cover.png"],
   },
   manifest: "/manifest.json",
   appleWebApp: {
@@ -70,8 +70,11 @@ export const metadata: Metadata = {
     title: "Haru Nhật Ngữ",
   },
   icons: {
-    icon: "/icons/haru-icon.svg",
-    apple: "/icons/haru-icon.svg",
+    icon: [
+      { url: "/images/haru-logo.png", sizes: "512x512", type: "image/png" },
+      { url: "/icons/haru-icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/images/haru-logo.png",
   },
 };
 

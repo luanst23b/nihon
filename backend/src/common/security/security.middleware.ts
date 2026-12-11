@@ -21,6 +21,10 @@ const RATE_RULES: RateLimitRule[] = [
   { prefix: '/api/ai/voice-roleplay', limit: 25, windowMs: 60_000 },
   { prefix: '/api/ai/', limit: 45, windowMs: 60_000 },
   { prefix: '/api/audio/', limit: 300, windowMs: 60_000 },
+  { prefix: '/api/vocabulary', limit: 300, windowMs: 60_000 },
+  { prefix: '/api/grammar', limit: 300, windowMs: 60_000 },
+  { prefix: '/api/kanji', limit: 300, windowMs: 60_000 },
+  { prefix: '/api/reading', limit: 300, windowMs: 60_000 },
   { prefix: '/api/', limit: 6000, windowMs: 60_000 },
 ];
 

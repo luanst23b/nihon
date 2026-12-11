@@ -166,6 +166,7 @@ export default function TermsPage() {
             • Người học có thể tự xóa hồ sơ ghi nhớ AI hoặc thực hiện{" "}
             <Link
               href="/settings"
+              prefetch={false}
               className="font-semibold text-[#26563e] underline"
             >
               Xóa tài khoản vĩnh viễn
@@ -189,9 +190,12 @@ export default function TermsPage() {
             • Toàn bộ lộ trình {HARU_STATS.lessons} bài học N5 → N1,{" "}
             {HARU_STATS.vocabularyFormatted}+ từ vựng,{" "}
             {HARU_STATS.grammarFormatted} mẫu ngữ pháp,{" "}
-            {HARU_STATS.exercisesFormatted}+ bài tập và {HARU_STATS.tests} bộ
-            đề kiểm tra do Haru biên soạn, hệ thống hóa phục vụ học tập — không
-            sao chép bản thu âm hay sách in độc quyền thương mại.
+            {HARU_STATS.exercisesFormatted}+ bài tập,{" "}
+            {HARU_STATS.readingPassages} bài Đọc hiểu Trường văn,{" "}
+            {HARU_STATS.translationItems} câu Luyện dịch Việt → Nhật và{" "}
+            {HARU_STATS.tests} bộ đề kiểm tra do Haru biên soạn, hệ thống hóa
+            phục vụ học tập — không sao chép bản thu âm hay sách in độc quyền
+            thương mại.
           </p>
           <p>
             • Tọa độ thứ tự nét chữ Hán trên{" "}

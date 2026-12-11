@@ -280,19 +280,21 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* Greeting + Level Toggle */}
+      {/* Hero Header + Level Toggle */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-[#cbb78c] bg-[#fdf9ee] px-2.5 py-0.5 text-[11px] font-bold text-[#2a543d] shadow-2xs">
             <span className="h-1.5 w-1.5 rounded-full bg-[#b33022]" />
-            {greeting.jp}
+            <span>
+              {greeting.jp} · {greeting.vi}, {displayName}
+            </span>
           </div>
-          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-extrabold tracking-tight text-[#1a0f08] sm:text-[28px]">
-            {greeting.vi}, {displayName}
+          <h1 className="flex flex-wrap items-center gap-2 text-xl font-extrabold tracking-tight text-[#1a0f08] sm:text-[26px]">
+            Haru Japanese — Nền tảng tự học tiếng Nhật bài bản JLPT N5 → N1
             <Sun className="h-5 w-5 text-[#b33022]" />
           </h1>
           <p className="text-xs text-[#6b4f39] sm:text-sm">
-            Mỗi ngày một bước nhỏ, tiếng Nhật gần hơn một chút.
+            80 bài học, 7.460+ từ vựng, 876 ngữ pháp, 50 bài Đọc hiểu Trường văn &amp; 350 câu Luyện dịch Việt → Nhật.
           </p>
         </div>
 
@@ -378,6 +380,9 @@ export default function HomePage() {
                 </span>
                 <span className="rounded-lg border border-[#cbb78c] bg-[#f6ebd0]/90 px-3 py-1">
                   {HARU_STATS.grammarFormatted} ngữ pháp · {HARU_STATS.kanjiFormatted} KanjiVG
+                </span>
+                <span className="rounded-lg border border-[#cbb78c] bg-[#f6ebd0]/90 px-3 py-1">
+                  {HARU_STATS.readingPassages} đọc hiểu · {HARU_STATS.translationItems} câu dịch
                 </span>
               </div>
             </div>

@@ -10,4 +10,3 @@ import { ReadingService } from './reading.service';
   exports: [ReadingService],
 })
 export class ReadingModule {}
-

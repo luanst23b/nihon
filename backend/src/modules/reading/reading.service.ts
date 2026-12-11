@@ -13,14 +13,8 @@ import {
   parsePagination,
 } from '../../common/utils/pagination';
 import { PrismaService } from '../../prisma/prisma.service';
-import {
-  AiService,
-  type AiTranslationReviewResult,
-} from '../ai/ai.service';
-import {
-  type CheckTranslationDto,
-  type SubmitReadingDto,
-} from './reading.dto';
+import { AiService, type AiTranslationReviewResult } from '../ai/ai.service';
+import { type CheckTranslationDto, type SubmitReadingDto } from './reading.dto';
 import {
   gradeTranslationLayer1,
   type TranslationGradeStatus,
@@ -45,7 +39,11 @@ export class ReadingService {
     limit?: string | number;
     userId?: string;
   }) {
-    const { page, limit, skip } = parsePagination(params.page, params.limit, 100);
+    const { page, limit, skip } = parsePagination(
+      params.page,
+      params.limit,
+      100,
+    );
     const normalizedTopic = params.topic?.trim() || '';
     const cacheKey = `reading:passages:list:${params.level ?? 'ALL'}:${normalizedTopic}:${page}:${limit}`;
 
@@ -301,7 +299,9 @@ export class ReadingService {
 
     const totalQuestions = passage.questions.length;
     const score =
-      totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+      totalQuestions > 0
+        ? Math.round((correctCount / totalQuestions) * 100)
+        : 0;
     const passed = score >= 60;
 
     if (userId) {
@@ -497,7 +497,9 @@ export class ReadingService {
     );
 
     if (!cached) {
-      throw new NotFoundException(`Không tìm thấy bộ bài luyện dịch "${slug}".`);
+      throw new NotFoundException(
+        `Không tìm thấy bộ bài luyện dịch "${slug}".`,
+      );
     }
 
     const attemptByItemId = new Map<
@@ -543,7 +545,9 @@ export class ReadingService {
       };
     });
 
-    const passedItemsCount = items.filter((it) => it.userProgress?.passed).length;
+    const passedItemsCount = items.filter(
+      (it) => it.userProgress?.passed,
+    ).length;
 
     return {
       id: cached.id,
@@ -680,7 +684,9 @@ export class ReadingService {
 
       const metaJson = {
         layer1Score: layer1.matchScore,
-        aiUsed: Boolean(dto.useAiReview && aiFeedback && !aiFeedback.fallbackUsed),
+        aiUsed: Boolean(
+          dto.useAiReview && aiFeedback && !aiFeedback.fallbackUsed,
+        ),
         matchedTokens: layer1.matchedTokens,
         status: finalStatus,
       } as unknown as Prisma.InputJsonValue;
@@ -722,13 +728,14 @@ export class ReadingService {
       const setCompleted = passedCount >= Math.min(5, totalItems);
       const setScore = Math.round((passedCount / totalItems) * 100);
 
-      const existingSetAttempt = await this.prisma.userPracticeAttempt.findFirst({
-        where: {
-          userId: user.id,
-          type: 'TRANSLATION_SET',
-          targetId: item.set.id,
-        },
-      });
+      const existingSetAttempt =
+        await this.prisma.userPracticeAttempt.findFirst({
+          where: {
+            userId: user.id,
+            type: 'TRANSLATION_SET',
+            targetId: item.set.id,
+          },
+        });
 
       if (existingSetAttempt) {
         await this.prisma.userPracticeAttempt.update({
@@ -736,7 +743,7 @@ export class ReadingService {
           data: {
             score: Math.max(existingSetAttempt.score, setScore),
             passed: existingSetAttempt.passed || setCompleted,
-            meta: { passedCount, totalItems } as unknown as Prisma.InputJsonValue,
+            meta: { passedCount, totalItems },
           },
         });
       } else if (setCompleted || passedCount > 0) {
@@ -747,7 +754,7 @@ export class ReadingService {
             targetId: item.set.id,
             score: setScore,
             passed: setCompleted,
-            meta: { passedCount, totalItems } as unknown as Prisma.InputJsonValue,
+            meta: { passedCount, totalItems },
           },
         });
       }
@@ -777,4 +784,3 @@ export class ReadingService {
     };
   }
 }
-

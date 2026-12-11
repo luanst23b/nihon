@@ -26,7 +26,7 @@ test.describe("Haru Japanese Core E2E Suite", () => {
 
     await expect(page.getByText("80 bài N5 → N1")).toBeVisible();
     await expect(page.getByText("7.460 từ vựng + phát âm")).toBeVisible();
-    await expect(page.getByText(/755\s*ngữ pháp/).first()).toBeVisible();
+    await expect(page.getByText(/876\s*ngữ pháp/).first()).toBeVisible();
     await expect(page.getByText(/2\.161\s*KanjiVG/).first()).toBeVisible();
     await expect(page.getByText("Lộ trình của bạn")).toBeVisible();
 

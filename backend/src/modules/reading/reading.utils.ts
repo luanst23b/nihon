@@ -1,8 +1,5 @@
 export type TranslationGradeStatus =
-  | 'EXACT'
-  | 'GOOD'
-  | 'PARTIAL'
-  | 'NEEDS_WORK';
+  'EXACT' | 'GOOD' | 'PARTIAL' | 'NEEDS_WORK';
 
 export interface TranslationSampleAnswer {
   ja: string;
@@ -269,4 +266,3 @@ export function gradeTranslationLayer1(params: {
     matchedSampleIndex: bestSampleIndex,
   };
 }
-

@@ -157,6 +157,7 @@ export default function ContactPage() {
               Người học có thể tự xóa tài khoản trực tiếp tại{" "}
               <Link
                 href="/settings"
+                prefetch={false}
                 className="font-semibold text-[#26563e] underline"
               >
                 Cài đặt tài khoản

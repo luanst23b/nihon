@@ -11,8 +11,8 @@ interface CourseSitemapEntry {
 async function fetchPublicLessonSlugs(): Promise<string[]> {
   try {
     const res = await fetch(`${getBackendApiBaseUrl()}/courses`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(3000),
+      next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return [];
     const payload = (await res.json()) as
@@ -45,12 +45,12 @@ async function fetchPublicReadingSlugs(): Promise<{
     const base = getBackendApiBaseUrl();
     const [passagesRes, setsRes] = await Promise.all([
       fetch(`${base}/reading/passages?limit=60`, {
-        next: { revalidate: 3600 },
-        signal: AbortSignal.timeout(3000),
+        next: { revalidate: 86400 },
+        signal: AbortSignal.timeout(8000),
       }),
       fetch(`${base}/reading/translation-sets`, {
-        next: { revalidate: 3600 },
-        signal: AbortSignal.timeout(3000),
+        next: { revalidate: 86400 },
+        signal: AbortSignal.timeout(8000),
       }),
     ]);
 

@@ -39,7 +39,7 @@ const PILLARS = [
     icon: Brain,
     title: "Flashcard SRS thông minh & Luyện nghe",
     description:
-      "Thuật toán FSRS tự động lên lịch ôn đúng thời điểm sắp quên cho hơn 7.460 từ vựng, kết hợp nghe phản xạ theo bài học và luyện nói nhập vai thực tế.",
+      `Thuật toán FSRS tự động lên lịch ôn đúng thời điểm sắp quên cho hơn ${HARU_STATS.vocabularyFormatted} từ vựng, kết hợp ${HARU_STATS.readingPassages} bài Đọc hiểu Trường văn (kèm dịch đối chiếu từng đoạn) và ${HARU_STATS.translationItems} câu Luyện dịch Việt → Nhật phân tích từng cụm từ.`,
   },
   {
     icon: Sparkles,
@@ -91,7 +91,7 @@ export default function AboutPage() {
       />
 
       {/* Key Metrics */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
           { label: "Bài học lộ trình", value: `${HARU_STATS.lessons} bài` },
           {
@@ -100,7 +100,14 @@ export default function AboutPage() {
           },
           { label: "Mẫu ngữ pháp", value: HARU_STATS.grammarFormatted },
           { label: "Chữ Hán KanjiVG", value: HARU_STATS.kanjiFormatted },
-          { label: "Bộ đề JLPT", value: `${HARU_STATS.tests} đề` },
+          {
+            label: "Đọc hiểu Trường văn",
+            value: `${HARU_STATS.readingPassages} bài`,
+          },
+          {
+            label: "Luyện dịch Việt → Nhật",
+            value: `${HARU_STATS.translationItems} câu`,
+          },
         ].map((metric) => (
           <div
             key={metric.label}

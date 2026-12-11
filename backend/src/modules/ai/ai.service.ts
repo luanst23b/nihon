@@ -4505,8 +4505,13 @@ export class AiService {
         score,
         accuracyVi: accuracyVi || 'Đã truyền đạt được ý chính của câu gốc.',
         grammarVi: grammarVi || 'Cần chú ý lại trợ từ và cấu trúc trọng tâm.',
-        naturalnessVi: naturalnessVi || 'Có thể điều chỉnh nhẹ để tự nhiên hơn theo văn phong Nhật.',
-        correctedJa: parsed.correctedJa?.trim() || input.sampleAnswers[0]?.ja || safeAnswer,
+        naturalnessVi:
+          naturalnessVi ||
+          'Có thể điều chỉnh nhẹ để tự nhiên hơn theo văn phong Nhật.',
+        correctedJa:
+          parsed.correctedJa?.trim() ||
+          input.sampleAnswers[0]?.ja ||
+          safeAnswer,
         correctedRuby: parsed.correctedRuby?.trim() || '',
         overallCommentVi:
           parsed.overallCommentVi?.trim() ||
