@@ -140,7 +140,10 @@ export function GrammarClient({
         `/grammar/filters${filtersQueryStr ? `?${filtersQueryStr}` : ""}`,
         session?.accessToken,
       ),
-    initialData: isDefaultFilters ? initialFilters ?? undefined : undefined,
+    initialData:
+      !session?.accessToken && isDefaultFilters
+        ? (initialFilters ?? undefined)
+        : undefined,
     placeholderData: (prev) =>
       prev ?? (isDefaultFilters ? initialFilters ?? undefined : undefined),
   });
@@ -179,7 +182,10 @@ export function GrammarClient({
     ],
     queryFn: () =>
       apiGet<Grammar[]>(`/grammar?${queryStr}`, session?.accessToken),
-    initialData: isDefaultGrammarQuery ? initialGrammar ?? undefined : undefined,
+    initialData:
+      !session?.accessToken && isDefaultGrammarQuery
+        ? (initialGrammar ?? undefined)
+        : undefined,
     placeholderData: (prev) =>
       prev ?? (isDefaultGrammarQuery ? initialGrammar ?? undefined : undefined),
   });

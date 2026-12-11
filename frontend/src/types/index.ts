@@ -229,6 +229,7 @@ export interface LessonDetail {
   audioUrl: string | null;
   isPro: boolean;
   locked?: boolean;
+  isLocked?: boolean;
   order: number;
   totalVocabularyCount?: number;
   totalGrammarCount?: number;
@@ -375,10 +376,10 @@ export interface ProgressSummary {
 }
 
 export interface ProPlanOption {
-  code: 'PRO_MONTHLY' | 'PRO_YEARLY' | 'PRO_LIFETIME';
+  code: 'PRO_MONTHLY' | 'PRO_YEARLY';
   name: string;
   priceVnd: number;
-  durationDays: number | null;
+  durationDays: number;
   badge?: string;
   features: string[];
 }

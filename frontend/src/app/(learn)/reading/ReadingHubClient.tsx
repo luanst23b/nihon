@@ -139,7 +139,10 @@ export function ReadingHubClient({
     queryKey: ["reading-passages", passagesQueryUrl, session?.accessToken],
     queryFn: () =>
       apiGet<ReadingPassagesPayload>(passagesQueryUrl, session?.accessToken),
-    initialData: isDefaultPassageFilter ? initialPassages ?? undefined : undefined,
+    initialData:
+      !session?.accessToken && isDefaultPassageFilter
+        ? (initialPassages ?? undefined)
+        : undefined,
     placeholderData: (prev) =>
       prev ?? (isDefaultPassageFilter ? initialPassages ?? undefined : undefined),
   });
@@ -148,7 +151,10 @@ export function ReadingHubClient({
     queryKey: ["translation-sets", setsQueryUrl, session?.accessToken],
     queryFn: () =>
       apiGet<TranslationSetsPayload>(setsQueryUrl, session?.accessToken),
-    initialData: isDefaultSetFilter ? initialSets ?? undefined : undefined,
+    initialData:
+      !session?.accessToken && isDefaultSetFilter
+        ? (initialSets ?? undefined)
+        : undefined,
     placeholderData: (prev) =>
       prev ?? (isDefaultSetFilter ? initialSets ?? undefined : undefined),
   });

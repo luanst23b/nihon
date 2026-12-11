@@ -61,8 +61,7 @@ export class BillingController {
   ) {
     if (!isProBillingEnabled()) {
       throw new ForbiddenException({
-        message:
-          'Thanh toán Haru Pro hiện tạm đóng để hoàn tất rà soát nghĩa vụ kinh doanh, thuế & TMĐT. Toàn bộ lộ trình N5–N4 hiện đang mở miễn phí cho tài khoản đã đăng ký!',
+        message: 'Cổng thanh toán Haru Pro hiện đang bảo trì tạm thời.',
         code: 'BILLING_PAUSED',
       });
     }

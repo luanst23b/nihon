@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -32,8 +32,16 @@ const registerSchema = z.object({
 
 type RegisterForm = z.infer<typeof registerSchema>;
 
-export default function RegisterPage() {
+function sanitizeCallbackUrl(raw: string | null): string {
+  if (!raw) return "/dashboard";
+  if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
+  return "/dashboard";
+}
+
+function RegisterPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = sanitizeCallbackUrl(searchParams.get("callbackUrl"));
   const [error, setError] = useState<string | null>(null);
 
   const {
@@ -55,10 +63,14 @@ export default function RegisterPage() {
         redirect: false,
       });
       if (loginRes?.error) {
-        router.push("/login");
+        router.push(
+          callbackUrl !== "/dashboard"
+            ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+            : "/login",
+        );
         return;
       }
-      router.push("/dashboard");
+      router.push(callbackUrl);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đăng ký thất bại");
@@ -90,7 +102,7 @@ export default function RegisterPage() {
           )}
 
           <GoogleAuthButton
-            callbackUrl="/dashboard"
+            callbackUrl={callbackUrl}
             onUnavailable={(msg) => setError(msg)}
           />
 
@@ -190,7 +202,11 @@ export default function RegisterPage() {
           <p className="text-center text-sm text-[#6b645c]">
             Đã có tài khoản?{" "}
             <Link
-              href="/login"
+              href={
+                callbackUrl !== "/dashboard"
+                  ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+                  : "/login"
+              }
               className="font-semibold text-[#c83e37] hover:underline"
             >
               Đăng nhập
@@ -199,6 +215,14 @@ export default function RegisterPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[calc(100vh-10rem)]" />}>
+      <RegisterPageContent />
+    </Suspense>
   );
 }
 

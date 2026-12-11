@@ -188,7 +188,10 @@ export function VocabularyClient({
         `/vocabulary/filters${filtersQueryStr ? `?${filtersQueryStr}` : ""}`,
         session?.accessToken,
       ),
-    initialData: isDefaultFilters ? initialFilters ?? undefined : undefined,
+    initialData:
+      !session?.accessToken && isDefaultFilters
+        ? (initialFilters ?? undefined)
+        : undefined,
     placeholderData: (prev) =>
       prev ?? (isDefaultFilters ? initialFilters ?? undefined : undefined),
   });
@@ -239,9 +242,10 @@ export function VocabularyClient({
     ],
     queryFn: () =>
       apiGet<Vocabulary[]>(`/vocabulary?${queryStr}`, session?.accessToken),
-    initialData: isDefaultVocabQuery
-      ? initialVocabulary ?? undefined
-      : undefined,
+    initialData:
+      !session?.accessToken && isDefaultVocabQuery
+        ? (initialVocabulary ?? undefined)
+        : undefined,
     placeholderData: (prev) =>
       prev ?? (isDefaultVocabQuery ? initialVocabulary ?? undefined : undefined),
   });

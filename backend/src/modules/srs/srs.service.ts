@@ -61,7 +61,7 @@ export class SrsService {
     if (!lesson) {
       throw new NotFoundException('Không tìm thấy bài học');
     }
-    if (lesson.isPro && !hasPro) {
+    if (isProBillingEnabled() && lesson.isPro && !hasPro) {
       throw new ForbiddenException({
         message: 'Nạp từ vựng bài Pro vào SRS yêu cầu gói Haru Pro',
         code: 'PRO_REQUIRED',

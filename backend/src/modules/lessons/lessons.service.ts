@@ -128,7 +128,9 @@ export class LessonsService {
         });
 
         const locked =
-          isProBillingEnabled() && lesson.isPro && userPlan !== 'PRO';
+          isProBillingEnabled() &&
+          (lesson.isPro || lesson.order > 3) &&
+          userPlan !== 'PRO';
         const lessonTest = lesson.tests[0] ?? null;
 
         const enrichedVocabulary = lesson.vocabulary.map((v) => ({
@@ -147,6 +149,7 @@ export class LessonsService {
           return {
             ...lesson,
             locked: true,
+            isLocked: true,
             lessonTest,
             totalVocabularyCount: lesson.vocabulary.length,
             totalGrammarCount: lesson.grammar.length,
@@ -170,6 +173,7 @@ export class LessonsService {
           ...lesson,
           vocabulary: enrichedVocabulary,
           locked: false,
+          isLocked: false,
           lessonTest,
           totalVocabularyCount: lesson.vocabulary.length,
           totalGrammarCount: lesson.grammar.length,

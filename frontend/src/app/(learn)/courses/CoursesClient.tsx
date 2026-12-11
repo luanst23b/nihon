@@ -14,6 +14,7 @@ import {
   FileCheck2,
   Flame,
   Headphones,
+  Lock,
   Search,
   Volume2,
   X,
@@ -421,6 +422,8 @@ export function CoursesClient({
     [data?.data, isDefaultFilter, initialEnvelope?.data],
   );
   const showLoading = isLoading && courses.length === 0;
+  const isProUser =
+    session?.user?.plan === "PRO" || session?.user?.role === "ADMIN";
 
   const visibleChapters = useMemo(
     () =>
@@ -504,7 +507,7 @@ export function CoursesClient({
             {[
               { label: "Bài học N5 → N1", value: "80 bài", sub: "50 N5–N4 + 30 N3–N1" },
               { label: "Chặng & Mốc ôn tập", value: "14 chặng", sub: "復習 A → N" },
-              { label: "Từ vựng & Ngữ pháp", value: "7.460+", sub: "755 mẫu · 2.161 Kanji" },
+              { label: "Từ vựng & Ngữ pháp", value: "7.460+", sub: "876 mẫu · 2.161 Kanji" },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -593,6 +596,29 @@ export function CoursesClient({
           ))}
         </div>
       </div>
+
+      {!isProUser && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[#b99b63] bg-gradient-to-r from-[#f7ecd0] via-[#fdf9ee] to-[#f4e8cd] px-4 py-3.5 shadow-2xs sm:px-5">
+          <div className="flex items-start gap-2.5 sm:items-center">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#b33022]/30 bg-[#fae8e3] text-[#b33022] sm:mt-0">
+              <Lock className="h-4 w-4" />
+            </span>
+            <div className="text-xs leading-relaxed text-[#2b1d14] sm:text-sm">
+              <strong>Miễn phí 3 bài N5 đầu tiên (Bài 01–03).</strong> Các bài
+              từ <strong>Bài 04 trở đi</strong> thuộc quyền lợi{" "}
+              <span className="font-bold text-[#b33022]">Haru Pro</span> (chỉ từ
+              99.000đ/tháng).
+            </div>
+          </div>
+          <Link
+            href="/pricing"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#7b1f15] bg-[#b33022] px-4 py-2 text-xs font-extrabold text-[#fff9eb] shadow-xs transition hover:bg-[#99261a]"
+          >
+            <Crown className="h-3.5 w-3.5 text-[#f4cf88]" />
+            Nâng cấp Haru Pro →
+          </Link>
+        </div>
+      )}
 
       {/* Bài 00: Phần Mở đầu Nhập môn trước Bài 01 */}
       {(level === "ALL" || level === "N5") && !normalizedQuery && (
@@ -870,7 +896,12 @@ export function CoursesClient({
                         {!isCollapsed && (
                           <CardContent className="space-y-4 p-4 sm:p-5">
                             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                              {chapterLessons.map((lesson) => (
+                              {chapterLessons.map((lesson) => {
+                                const isLessonPro =
+                                  lesson.isPro || lesson.order > 3;
+                                const isLessonLocked =
+                                  !isProUser && isLessonPro;
+                                return (
                                 <Link
                                   key={lesson.id}
                                   href={`/lessons/${lesson.slug}`}
@@ -887,7 +918,7 @@ export function CoursesClient({
                                         <span
                                           className={cn(
                                             "flex h-8 w-8 items-center justify-center rounded-xl border border-[#f5d7a3]/45 text-xs font-black text-[#fff9eb] shadow-[0_4px_10px_-3px_rgba(43,29,20,0.3)] transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2",
-                                            lesson.isPro
+                                            isLessonPro
                                               ? levelMeta.lessonNumberClass
                                               : "bg-gradient-to-b from-[#3d6e50] to-[#234833]",
                                           )}
@@ -900,17 +931,25 @@ export function CoursesClient({
                                         </span>
                                       </div>
 
-                                      {lesson.isPro ? (
+                                      {!isLessonPro ? (
+                                        <Badge variant="primary" className="shadow-2xs">
+                                          MIỄN PHÍ
+                                        </Badge>
+                                      ) : isLessonLocked ? (
                                         <Badge
                                           variant="warning"
                                           className="gap-1 shadow-2xs"
                                         >
-                                          <Crown className="h-3 w-3" />
+                                          <Lock className="h-3 w-3" />
                                           PRO
                                         </Badge>
                                       ) : (
-                                        <Badge variant="primary" className="shadow-2xs">
-                                          MIỄN PHÍ
+                                        <Badge
+                                          variant="primary"
+                                          className="gap-1 shadow-2xs"
+                                        >
+                                          <Crown className="h-3 w-3" />
+                                          ĐÃ MỞ PRO
                                         </Badge>
                                       )}
                                     </div>
@@ -936,13 +975,30 @@ export function CoursesClient({
                                           {lesson._count?.grammar ?? 0} mẫu
                                         </span>
                                       </div>
-                                      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#cbb78c] bg-[#fdf9ee] text-[#2a543d] shadow-2xs transition group-hover:translate-x-0.5 group-hover:border-[#1d3a29] group-hover:bg-[#2a543d] group-hover:text-[#fff9eb]">
-                                        <ArrowRight className="h-3.5 w-3.5" />
+                                      <span
+                                        title={
+                                          isLessonLocked
+                                            ? "Bài học Haru Pro — Bấm để xem trước & nâng cấp"
+                                            : "Vào học bài"
+                                        }
+                                        className={cn(
+                                          "flex h-6 w-6 items-center justify-center rounded-full border shadow-2xs transition",
+                                          isLessonLocked
+                                            ? "border-[#d1b479] bg-[#f6ebd0] text-[#8c6534] group-hover:border-[#b33022] group-hover:bg-[#b33022] group-hover:text-[#fff9eb]"
+                                            : "border-[#cbb78c] bg-[#fdf9ee] text-[#2a543d] group-hover:translate-x-0.5 group-hover:border-[#1d3a29] group-hover:bg-[#2a543d] group-hover:text-[#fff9eb]",
+                                        )}
+                                      >
+                                        {isLessonLocked ? (
+                                          <Lock className="h-3 w-3" />
+                                        ) : (
+                                          <ArrowRight className="h-3.5 w-3.5" />
+                                        )}
                                       </span>
                                     </div>
                                   </div>
                                 </Link>
-                              ))}
+                                );
+                              })}
                             </div>
 
                             {/* Checkpoint Review Banner */}
