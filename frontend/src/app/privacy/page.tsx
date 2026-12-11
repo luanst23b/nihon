@@ -175,6 +175,7 @@ export default function PrivacyPage() {
             • Bạn có quyền xóa vĩnh viễn tài khoản ngay lập tức tại trang{" "}
             <Link
               href="/settings"
+              prefetch={false}
               className="font-semibold text-[#26563e] underline"
             >
               Cài đặt tài khoản → Xóa tài khoản vĩnh viễn

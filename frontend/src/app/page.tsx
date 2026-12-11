@@ -45,7 +45,8 @@ export default function HomePageWrapper() {
         url: SITE_URL,
         email: CONTACT_EMAIL,
         description: DEFAULT_DESCRIPTION,
-        logo: `${SITE_URL}/icons/haru-icon.svg`,
+        logo: `${SITE_URL}/images/haru-logo.png`,
+        image: `${SITE_URL}/images/og-cover.png`,
       },
     ],
   };

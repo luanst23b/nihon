@@ -1,9 +1,7 @@
 import { z } from 'zod';
 
 export const submitReadingSchema = z.object({
-  answers: z
-    .record(z.string(), z.number().int().min(0).max(10))
-    .default({}),
+  answers: z.record(z.string(), z.number().int().min(0).max(10)).default({}),
 });
 
 export type SubmitReadingDto = z.infer<typeof submitReadingSchema>;
@@ -18,4 +16,3 @@ export const checkTranslationSchema = z.object({
 });
 
 export type CheckTranslationDto = z.infer<typeof checkTranslationSchema>;
-

@@ -31,11 +31,19 @@ export async function generateMetadata({
         "data" in json && json.data ? json.data : (json as LessonMetaPayload);
       if (lesson?.title) {
         const levelTag = lesson.course?.level ? ` (JLPT ${lesson.course.level})` : "";
+        const rawSummary = lesson.summary?.trim() || "";
+        const fallbackTail =
+          `Học ${lesson.title}${levelTag} với từ vựng Pitch Accent, ngữ pháp giải thích 4 tầng, hội thoại tự nhiên và kiểm tra cuối bài trên Haru Japanese.`;
+        const enrichedDescription =
+          rawSummary.length >= 110
+            ? rawSummary
+            : rawSummary
+              ? `${rawSummary.replace(/[.。]+$/, "")} — ${fallbackTail}`.slice(0, 160)
+              : fallbackTail.slice(0, 160);
+
         return buildPublicMetadata({
           title: `${lesson.title}${levelTag}`,
-          description:
-            lesson.summary ||
-            `Học ${lesson.title}${levelTag} với từ vựng, ngữ pháp, hội thoại tự nhiên, bài đọc và kiểm tra cuối bài trên Haru Japanese.`,
+          description: enrichedDescription,
           path: `/lessons/${slug}`,
         });
       }

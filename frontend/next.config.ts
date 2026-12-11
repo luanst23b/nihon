@@ -15,14 +15,22 @@ const allowedConnectOrigins = Array.from(
   ),
 ).join(" ");
 
+const adSenseOrigins = [
+  "https://pagead2.googlesyndication.com",
+  "https://googleads.g.doubleclick.net",
+  "https://*.adtrafficquality.google",
+  "https://fundingchoicesmessages.google.com",
+].join(" ");
+
 const cspHeader = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${adSenseOrigins}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://img.vietqr.io ${allowedConnectOrigins} https:`,
+  `img-src 'self' data: blob: https://img.vietqr.io ${allowedConnectOrigins} ${adSenseOrigins} https:`,
   `media-src 'self' data: blob: ${allowedConnectOrigins}`,
   "font-src 'self' data: https:",
-  `connect-src 'self' ${allowedConnectOrigins} https://accounts.google.com https://oauth2.googleapis.com`,
+  `connect-src 'self' ${allowedConnectOrigins} https://accounts.google.com https://oauth2.googleapis.com ${adSenseOrigins}`,
+  `frame-src 'self' ${adSenseOrigins}`,
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",
