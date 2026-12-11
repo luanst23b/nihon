@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   BookOpen,
+  BookText,
   Bot,
   ChevronRight,
   ClipboardCheck,
@@ -108,6 +109,14 @@ const UPPER_BAMBOO_ITEMS: BambooNavItem[] = [
     kanji: "漢",
     icon: PenTool,
     prefixes: ["/kanji"],
+  },
+  {
+    href: "/reading",
+    label: "Đọc & Dịch",
+    mobileLabel: "Đọc hiểu",
+    kanji: "読",
+    icon: BookText,
+    prefixes: ["/reading"],
   },
   {
     href: "/jlpt/N5",

@@ -11,6 +11,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { GrammarModule } from './modules/grammar/grammar.module';
 import { KanjiModule } from './modules/kanji/kanji.module';
+import { ReadingModule } from './modules/reading/reading.module';
 import { LessonsModule } from './modules/lessons/lessons.module';
 import { ProgressModule } from './modules/progress/progress.module';
 import { SearchModule } from './modules/search/search.module';
@@ -33,6 +34,7 @@ import { PrismaModule } from './prisma/prisma.module';
     VocabularyModule,
     KanjiModule,
     GrammarModule,
+    ReadingModule,
     SearchModule,
     SrsModule,
     TestsModule,

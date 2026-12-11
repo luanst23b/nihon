@@ -37,6 +37,53 @@ async function fetchPublicLessonSlugs(): Promise<string[]> {
   }
 }
 
+async function fetchPublicReadingSlugs(): Promise<{
+  passageSlugs: string[];
+  setSlugs: string[];
+}> {
+  try {
+    const base = getBackendApiBaseUrl();
+    const [passagesRes, setsRes] = await Promise.all([
+      fetch(`${base}/reading/passages?limit=60`, {
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(3000),
+      }),
+      fetch(`${base}/reading/translation-sets`, {
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(3000),
+      }),
+    ]);
+
+    const extractItems = async (res: Response): Promise<{ slug?: string }[]> => {
+      if (!res.ok) return [];
+      const payload = (await res.json()) as
+        | { items?: { slug?: string }[] }
+        | { data?: { items?: { slug?: string }[] } };
+      if (payload && typeof payload === "object") {
+        if ("data" in payload && Array.isArray(payload.data?.items)) {
+          return payload.data.items;
+        }
+        if ("items" in payload && Array.isArray(payload.items)) {
+          return payload.items;
+        }
+      }
+      return [];
+    };
+
+    const [pItems, sItems] = await Promise.all([
+      extractItems(passagesRes),
+      extractItems(setsRes),
+    ]);
+
+    return {
+      passageSlugs: pItems.map((x) => x.slug).filter((x): x is string => Boolean(x)),
+      setSlugs: sItems.map((x) => x.slug).filter((x): x is string => Boolean(x)),
+    };
+  } catch {
+    return { passageSlugs: [], setSlugs: [] };
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
@@ -51,6 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/grammar", changeFrequency: "weekly", priority: 0.9 },
     { path: "/grammar/practice", changeFrequency: "weekly", priority: 0.8 },
     { path: "/kanji", changeFrequency: "weekly", priority: 0.9 },
+    { path: "/reading", changeFrequency: "weekly", priority: 0.9 },
     { path: "/flashcard", changeFrequency: "weekly", priority: 0.8 },
     { path: "/search", changeFrequency: "weekly", priority: 0.7 },
     { path: "/pricing", changeFrequency: "weekly", priority: 0.7 },
@@ -83,6 +131,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.75,
+    });
+  }
+
+  const { passageSlugs, setSlugs } = await fetchPublicReadingSlugs();
+  for (const slug of passageSlugs) {
+    entries.push({
+      url: `${SITE_URL}/reading/${encodeURIComponent(slug)}`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    });
+  }
+  for (const slug of setSlugs) {
+    entries.push({
+      url: `${SITE_URL}/reading/translate/${encodeURIComponent(slug)}`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
     });
   }
 

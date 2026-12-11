@@ -629,3 +629,205 @@ export interface PersonalizedDailyPlan {
   yesterdayRecap: YesterdayRecap;
   todayTasks: DailyPlanTask[];
 }
+
+export interface ReadingVocabNote {
+  word: string;
+  reading: string;
+  meaning: string;
+  jlpt?: string;
+}
+
+export interface ReadingGrammarNote {
+  pattern: string;
+  meaning: string;
+  nuance: string;
+}
+
+export interface ReadingLevelProgress {
+  level: JlptLevel;
+  total: number;
+  completed: number;
+}
+
+export interface ReadingPassageSummary {
+  id: string;
+  slug: string;
+  level: JlptLevel;
+  orderIndex: number;
+  lengthType: 'MEDIUM' | 'LONG' | string;
+  title: string;
+  titleVi: string;
+  topic: string;
+  estimatedMinutes: number;
+  charCount: number;
+  questionCount: number;
+  userProgress: {
+    completed: boolean;
+    bestScore: number;
+    lastAttemptAt: string;
+  } | null;
+}
+
+export interface ReadingQuestionPublic {
+  id: string;
+  orderIndex: number;
+  questionJa: string;
+  questionVi: string;
+  options: string[];
+}
+
+export interface ReadingPassageDetail {
+  id: string;
+  slug: string;
+  level: JlptLevel;
+  orderIndex: number;
+  lengthType: 'MEDIUM' | 'LONG' | string;
+  title: string;
+  titleVi: string;
+  topic: string;
+  estimatedMinutes: number;
+  charCount: number;
+  contentRuby: string;
+  paragraphsRuby: string[];
+  paragraphsVi: string[];
+  vocabNotes: ReadingVocabNote[];
+  grammarNotes: ReadingGrammarNote[];
+  questions: ReadingQuestionPublic[];
+  userProgress: {
+    completed: boolean;
+    bestScore: number;
+    lastAttemptAt: string;
+  } | null;
+}
+
+export interface ReadingQuestionGraded {
+  questionId: string;
+  orderIndex: number;
+  selectedIndex: number | null;
+  correctIndex: number;
+  isCorrect: boolean;
+  explanationVi: string;
+  evidenceQuote: string;
+}
+
+export interface ReadingSubmitResult {
+  slug: string;
+  correctCount: number;
+  totalQuestions: number;
+  score: number;
+  passed: boolean;
+  paragraphsVi: string[];
+  results: ReadingQuestionGraded[];
+}
+
+export interface TranslationTargetGrammar {
+  pattern: string;
+  meaning: string;
+  usageNote: string;
+}
+
+export interface TranslationCoreVocab {
+  word: string;
+  reading: string;
+  meaning: string;
+}
+
+export interface TranslationSetSummary {
+  id: string;
+  slug: string;
+  level: JlptLevel;
+  orderIndex: number;
+  difficulty: number;
+  title: string;
+  topic: string;
+  description: string;
+  targetGrammar: TranslationTargetGrammar[];
+  totalItems: number;
+  completedItems: number;
+  setCompleted: boolean;
+}
+
+export interface TranslationHintVocab {
+  vi: string;
+  ja: string;
+  reading: string;
+}
+
+export interface TranslationItemPublic {
+  id: string;
+  orderIndex: number;
+  difficulty: number;
+  vietnamesePrompt: string;
+  contextNote: string;
+  focusGrammar: string;
+  hintVocab: TranslationHintVocab[];
+  userProgress: {
+    score: number;
+    passed: boolean;
+    userAnswer: string | null;
+  } | null;
+}
+
+export interface TranslationSetDetail {
+  id: string;
+  slug: string;
+  level: JlptLevel;
+  orderIndex: number;
+  difficulty: number;
+  title: string;
+  topic: string;
+  description: string;
+  targetGrammar: TranslationTargetGrammar[];
+  coreVocab: TranslationCoreVocab[];
+  totalItems: number;
+  passedItemsCount: number;
+  setCompleted: boolean;
+  items: TranslationItemPublic[];
+}
+
+export interface TranslationSampleAnswer {
+  ja: string;
+  ruby: string;
+  note?: string;
+}
+
+export interface TranslationBreakdownChunk {
+  chunk: string;
+  reading: string;
+  role: string;
+  explanationVi: string;
+}
+
+export interface TranslationAiFeedback {
+  fallbackUsed: boolean;
+  noticeVi?: string;
+  score?: number;
+  accuracyVi?: string;
+  grammarVi?: string;
+  naturalnessVi?: string;
+  correctedJa?: string;
+  correctedRuby?: string;
+  overallCommentVi?: string;
+  provider?: string;
+}
+
+export interface TranslationCheckResult {
+  itemId: string;
+  orderIndex: number;
+  matchScore: number;
+  layer1Score: number;
+  status: 'EXACT' | 'GOOD' | 'PARTIAL' | 'NEEDS_WORK';
+  passed: boolean;
+  matchedTokens: string[];
+  missingHints: string[];
+  matchedSampleIndex: number;
+  sampleAnswers: TranslationSampleAnswer[];
+  breakdown: TranslationBreakdownChunk[];
+  explanationVi: string;
+  aiFeedback: TranslationAiFeedback | null;
+  setProgress: {
+    passedItemsCount: number;
+    totalItems: number;
+    setCompleted: boolean;
+  } | null;
+}

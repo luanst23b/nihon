@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   Optional,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { JlptLevel, type Prisma } from '@prisma/client';
@@ -20,6 +21,17 @@ import {
 } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiQuotaService, type AiQuotaStatus } from './ai-quota.service';
+
+export interface AiTranslationReviewResult {
+  score: number;
+  accuracyVi: string;
+  grammarVi: string;
+  naturalnessVi: string;
+  correctedJa: string;
+  correctedRuby: string;
+  overallCommentVi: string;
+  provider: string;
+}
 
 export const AI_CHAT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 export const MAX_LLM_HISTORY_MESSAGES = 8;
@@ -4389,5 +4401,120 @@ export class AiService {
       usedVocab,
       dbGrammar,
     );
+  }
+
+  /**
+   * Chấm sâu bài dịch Việt -> Nhật theo 3 tiêu chí (Nghĩa, Ngữ pháp/Trợ từ, Tự nhiên bản xứ).
+   * - Yêu cầu đăng nhập & tiêu thụ quota AI giống AI Tutor (ném 401/429 khi không hợp lệ).
+   * - Nếu thiếu key hoặc LLM lỗi/timeout, trả về null để tầng ReadingService fallback mượt về Lớp 1.
+   */
+  async reviewTranslationWithSensei(input: {
+    user?: (AccessActor & { id?: string }) | null;
+    guestIp?: string;
+    level: string;
+    vietnamesePrompt: string;
+    contextNote: string;
+    focusGrammar: string;
+    userAnswer: string;
+    sampleAnswers: { ja: string; ruby?: string; note?: string }[];
+  }): Promise<AiTranslationReviewResult | null> {
+    if (!input.user?.id) {
+      throw new UnauthorizedException(
+        'Vui lòng đăng nhập để dùng tính năng Chấm sâu cùng AI Sensei.',
+      );
+    }
+
+    await this.aiQuota?.consumeOrThrow(
+      {
+        id: input.user.id,
+        role: input.user.role ?? 'STUDENT',
+        plan: input.user.plan ?? 'FREE',
+      },
+      input.guestIp,
+    );
+
+    const safePrompt = sanitizePlainText(input.vietnamesePrompt).slice(0, 600);
+    const safeAnswer = sanitizePlainText(input.userAnswer).slice(0, 600);
+    const samplesText = input.sampleAnswers
+      .slice(0, 3)
+      .map((s, idx) => `Mẫu ${idx + 1}: ${s.ja}`)
+      .join('\n');
+
+    try {
+      const llm = await this.callLlmChain({
+        systemPrompt: [
+          `Bạn là Haru Sensei — gia sư tiếng Nhật chuyên chấm bài dịch Việt → Nhật cấp độ JLPT ${input.level}.`,
+          'Nhiệm vụ: Chấm câu dịch tiếng Nhật của học viên (chấp nhận cả Hiragana lẫn Kanji nếu đúng nghĩa và ngữ cảnh) theo đúng 3 tiêu chí:',
+          '1. `accuracyVi`: Đúng nghĩa so với câu tiếng Việt gốc & sắc thái ngữ cảnh (`contextNote`).',
+          '2. `grammarVi`: Chính xác ngữ pháp trọng tâm, chia thể & trợ từ (は/が/を/に/で/へ). Chỉ rõ lỗi sai cụ thể nếu có.',
+          '3. `naturalnessVi`: Độ tự nhiên theo văn phong người Nhật thực tế (lịch sự/thân mật/văn viết phù hợp).',
+          'Chỉ trả về DUY NHẤT JSON hợp lệ (không markdown codeblock):',
+          '{"score":85,"accuracyVi":"...","grammarVi":"...","naturalnessVi":"...","correctedJa":"...","correctedRuby":"...","overallCommentVi":"..."}',
+          'Quy ước `score` (0-100): >=85 gần như chuẩn bản xứ, 70-84 đúng ý & dùng tốt dù có sạn nhỏ, 40-69 sai trợ từ/ngữ pháp cần sửa, <40 lệch nghĩa hoặc thiếu vế.',
+        ].join('\n'),
+        history: [],
+        userText: [
+          `Cấp độ: JLPT ${input.level}`,
+          `Câu tiếng Việt gốc: ${safePrompt}`,
+          `Ngữ cảnh yêu cầu: ${input.contextNote}`,
+          `Ngữ pháp trọng tâm: ${input.focusGrammar}`,
+          samplesText ? `Đáp án tham khảo:\n${samplesText}` : '',
+          `Bài dịch của học viên: ${safeAnswer}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        temperature: 0.35,
+        maxTokens: 700,
+        jsonMode: true,
+        skipPollinations: false,
+        pollinationsPurpose: 'chat',
+      });
+
+      if (!llm?.text) {
+        return null;
+      }
+
+      const cleaned = llm.text
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(match ? match[0] : cleaned) as {
+        score?: number;
+        accuracyVi?: string;
+        grammarVi?: string;
+        naturalnessVi?: string;
+        correctedJa?: string;
+        correctedRuby?: string;
+        overallCommentVi?: string;
+      };
+
+      const scoreRaw = Number(parsed.score);
+      const score = Number.isFinite(scoreRaw)
+        ? Math.max(0, Math.min(100, Math.round(scoreRaw)))
+        : 75;
+
+      const accuracyVi = parsed.accuracyVi?.trim();
+      const grammarVi = parsed.grammarVi?.trim();
+      const naturalnessVi = parsed.naturalnessVi?.trim();
+      if (!accuracyVi && !grammarVi && !naturalnessVi) {
+        return null;
+      }
+
+      return {
+        score,
+        accuracyVi: accuracyVi || 'Đã truyền đạt được ý chính của câu gốc.',
+        grammarVi: grammarVi || 'Cần chú ý lại trợ từ và cấu trúc trọng tâm.',
+        naturalnessVi: naturalnessVi || 'Có thể điều chỉnh nhẹ để tự nhiên hơn theo văn phong Nhật.',
+        correctedJa: parsed.correctedJa?.trim() || input.sampleAnswers[0]?.ja || safeAnswer,
+        correctedRuby: parsed.correctedRuby?.trim() || '',
+        overallCommentVi:
+          parsed.overallCommentVi?.trim() ||
+          'Đã hoàn tất nhận xét chi tiết từ Haru Sensei.',
+        provider: llm.provider,
+      };
+    } catch {
+      return null;
+    }
   }
 }
