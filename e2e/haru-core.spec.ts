@@ -37,7 +37,7 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     ).toEqual([]);
   });
 
-  test("2. Đăng nhập sai báo lỗi & Đăng ký/Đăng nhập STUDENT chuyển vào /dashboard", async ({
+  test("2. Đăng nhập sai báo lỗi & Đăng ký/Đăng nhập STUDENT chuyển vào /courses", async ({
     page,
   }) => {
     const { pageErrors, serverErrors } = trackHealthErrors(page);
@@ -64,8 +64,8 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     await page.locator('input[type="checkbox"]').check();
     await page.getByRole("button", { name: /Đăng ký miễn phí/i }).click();
 
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
-    await expect(page.getByText(/E2E Hoc Vien|Kế hoạch hôm nay/i).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/courses/, { timeout: 20_000 });
+    await expect(page.getByText(/Lộ trình chinh phục tiếng Nhật/i).first()).toBeVisible();
 
     expect(pageErrors).toEqual([]);
     expect(serverErrors).toEqual([]);
@@ -87,7 +87,7 @@ test.describe("Haru Japanese Core E2E Suite", () => {
       .fill(password);
     await page.locator('input[type="checkbox"]').check();
     await page.getByRole("button", { name: /Đăng ký miễn phí/i }).click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+    await expect(page).toHaveURL(/\/courses/, { timeout: 20_000 });
 
     // Middleware chuyển hướng STUDENT từ /admin/* về /dashboard
     await page.goto("/admin/users", { waitUntil: "domcontentloaded" });
@@ -339,7 +339,7 @@ test.describe("Pro Sales & Lesson Gating E2E", () => {
       .fill("E2eGatePass123!");
     await page.locator('input[type="checkbox"]').check();
     await page.getByRole("button", { name: /Đăng ký miễn phí/i }).click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+    await expect(page).toHaveURL(/\/courses/, { timeout: 20_000 });
 
     // /courses hiển thị banner nâng cấp Pro
     await page.goto("/courses", { waitUntil: "networkidle" });

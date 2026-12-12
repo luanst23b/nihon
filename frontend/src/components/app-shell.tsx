@@ -3,27 +3,15 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight,
-  BookOpen,
-  BookText,
-  Bot,
   ChevronRight,
-  ClipboardCheck,
-  Crown,
   Flame,
-  GraduationCap,
-  HelpCircle,
-  Home,
   LogOut,
   Menu,
-  PenLine,
-  PenTool,
   Search,
-  Settings,
   Shield,
   Sparkles,
   WifiOff,
@@ -31,14 +19,17 @@ import {
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { getQueuedSrsReviews } from "@/lib/offline-sync";
+import { useAuthBookTransition } from "@/components/auth/AuthBookTransitionContext";
+import {
+  BambooSidebarContent,
+  isBambooNavItemActive,
+  UPPER_BAMBOO_ITEMS,
+} from "@/components/bamboo-sidebar";
 import {
   BronzeBellIcon,
-  CarvedSealStamp,
-  HempCordTie,
   ScholarChibiAvatar,
   ScholarStudyInkWashBackdrop,
 } from "@/components/japanese/BambooMotifs";
-import { BambooSlipSpring } from "@/components/japanese/ReactBitsMotion";
 import type { ProgressSummary } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -58,114 +49,11 @@ const DynamicHaruAiChatbox = dynamic(
   },
 );
 
-interface BambooNavItem {
-  href: string;
-  label: string;
-  mobileLabel?: string;
-  kanji: string;
-  icon: typeof Home;
-  matchExact?: boolean;
-  prefixes?: string[];
-  prefetch?: boolean;
-}
-
-const UPPER_BAMBOO_ITEMS: BambooNavItem[] = [
-  {
-    href: "/",
-    label: "Trang chủ",
-    mobileLabel: "Trang chủ",
-    kanji: "春",
-    icon: Home,
-    matchExact: true,
-  },
-  {
-    href: "/courses",
-    label: "Học tập",
-    mobileLabel: "Học tập",
-    kanji: "学",
-    icon: GraduationCap,
-    prefixes: ["/courses", "/lessons", "/dashboard"],
-  },
-  {
-    href: "/vocabulary",
-    label: "Từ vựng",
-    mobileLabel: "Từ vựng",
-    kanji: "字",
-    icon: BookOpen,
-    prefixes: ["/vocabulary"],
-  },
-  {
-    href: "/grammar",
-    label: "Ngữ pháp",
-    mobileLabel: "Ngữ pháp",
-    kanji: "文",
-    icon: PenLine,
-    prefixes: ["/grammar"],
-  },
-  {
-    href: "/kanji",
-    label: "Kanji",
-    mobileLabel: "Kanji",
-    kanji: "漢",
-    icon: PenTool,
-    prefixes: ["/kanji"],
-  },
-  {
-    href: "/reading",
-    label: "Đọc & Dịch",
-    mobileLabel: "Đọc hiểu",
-    kanji: "読",
-    icon: BookText,
-    prefixes: ["/reading"],
-  },
-  {
-    href: "/jlpt/N5",
-    label: "Đề thi",
-    mobileLabel: "Đề thi",
-    kanji: "試",
-    icon: ClipboardCheck,
-    prefixes: ["/jlpt", "/quiz"],
-  },
-  {
-    href: "/flashcard",
-    label: "AI Tutor",
-    mobileLabel: "AI Tutor",
-    kanji: "師",
-    icon: Bot,
-    prefixes: ["/flashcard"],
-  },
-  {
-    href: "/pricing",
-    label: "Haru Pro",
-    mobileLabel: "Gói Pro",
-    kanji: "王",
-    icon: Crown,
-    prefixes: ["/pricing"],
-  },
-];
-
-const LOWER_BAMBOO_ITEMS: BambooNavItem[] = [
-  {
-    href: "/settings",
-    label: "Cài đặt",
-    kanji: "設",
-    icon: Settings,
-    prefixes: ["/settings"],
-    prefetch: false,
-  },
-  {
-    href: "/contact",
-    label: "Trợ giúp",
-    kanji: "助",
-    icon: HelpCircle,
-    prefixes: ["/contact", "/about", "/privacy", "/terms"],
-  },
-];
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
+  const { justEnteredFromBook, startLogoutToBook } = useAuthBookTransition();
   const [mobileMenu, setMobileMenu] = useState(false);
   const [accountMenu, setAccountMenu] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -208,17 +96,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isAdmin = session?.user?.role === "ADMIN";
   const isPro = session?.user?.plan === "PRO" || isAdmin;
+  const isAuthRoute = pathname === "/login" || pathname === "/register";
 
   const { data: progressRes } = useQuery({
     queryKey: ["shell-progress", session?.accessToken],
     queryFn: () =>
       apiGet<ProgressSummary>("/progress/summary", session?.accessToken),
-    enabled: Boolean(session?.accessToken),
+    enabled: Boolean(session?.accessToken) && !isAuthRoute,
   });
 
   const streakDays = progressRes?.data?.streakDays ?? (session?.user ? 0 : 0);
 
   useEffect(() => {
+    if (isAuthRoute) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -227,7 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [isAuthRoute]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -238,183 +128,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.push(`/search?q=${encodeURIComponent(searchValue.trim())}`);
   };
 
-  const isActive = (item: BambooNavItem) => {
-    if (item.matchExact) return pathname === item.href;
-    return item.prefixes?.some((p) => pathname.startsWith(p)) ?? false;
-  };
-
-  const renderBambooSlip = (item: BambooNavItem) => {
-    const active = isActive(item);
-    const isProSlip = item.href === "/pricing";
-    return (
-      <BambooSlipSpring key={item.href} active={active} slideX={6}>
-        <Link
-          href={item.href}
-          prefetch={item.prefetch}
-          onClick={() => setMobileMenu(false)}
-          className={cn(
-            "group relative flex items-center justify-between gap-1.5 rounded-[11px] px-1.5 py-1.5 text-[13px] transition-[border-color,box-shadow] duration-150",
-            active
-              ? "bamboo-slat-active z-10 font-extrabold text-[#1a0f08]"
-              : isProSlip
-                ? "bamboo-slat border-[#b99b63] bg-gradient-to-b from-[#faeec9] via-[#f2db9b] to-[#e4c170] font-extrabold text-[#5d330e] hover:border-[#b33022] hover:shadow-[0_5px_12px_-3px_rgba(179,48,34,0.28)]"
-                : "bamboo-slat font-bold text-[#2b1d14] hover:border-[#8c6534] hover:shadow-[0_5px_12px_-3px_rgba(43,29,20,0.28)]",
-          )}
-        >
-          <div className="flex min-w-0 items-center gap-1.5">
-            <HempCordTie active={active} />
-            <item.icon
-              className={cn(
-                "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105",
-                active || isProSlip ? "text-[#b33022]" : "text-[#4e3622]",
-              )}
-              strokeWidth={2.2}
-            />
-            <span className="truncate tracking-tight">{item.label}</span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1">
-            {active ? (
-              <CarvedSealStamp kanji={item.kanji} tone="vermilion" size="xs" />
-            ) : isProSlip ? (
-              <span className="rounded border border-[#7b1f15] bg-[#b33022] px-1.5 py-0.5 text-[9px] leading-none font-black tracking-wider text-[#fff9eb] shadow-2xs">
-                PRO
-              </span>
-            ) : null}
-            <HempCordTie active={active} />
-          </div>
-        </Link>
-      </BambooSlipSpring>
-    );
-  };
-
-  const renderBambooSidebar = () => (
-    <div className="bamboo-column-mat relative flex h-full flex-col justify-between px-3 py-3">
-      {/* Continuous background vertical hemp ropes linking the bamboo slips */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-20 left-[23px] w-0 border-l-2 border-dashed border-[#6b4f39]/60"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-20 right-[23px] w-0 border-l-2 border-dashed border-[#6b4f39]/60"
-      />
-
-      <div className="relative z-10 space-y-2.5">
-        {/* Top Carved Wood Plaque with "春" + "春風" Seals */}
-        <Link
-          href="/"
-          onClick={() => setMobileMenu(false)}
-          title="Haru Japanese — Trúc giản thư phòng"
-          className="wood-plaque-frame group relative mx-auto flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2 transition-transform duration-150 hover:scale-[1.02]"
-        >
-          {/* Decorative wooden corner pins */}
-          <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
-          <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
-          <span className="absolute bottom-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
-          <span className="absolute right-1.5 bottom-1.5 h-1.5 w-1.5 rounded-full bg-[#6b4922]/70" />
-
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-[#7b1f15] bg-gradient-to-br from-[#c93d2d] via-[#b33022] to-[#8f2116] text-xl font-extrabold text-[#fff4db] shadow-[inset_0_1px_0_rgba(255,235,205,0.45),0_3px_6px_rgba(43,29,20,0.3)] transition-transform duration-200 group-hover:-rotate-3">
-            春
-          </span>
-          <span className="inline-flex items-center justify-center rounded border-[1.5px] border-[#b33022] bg-[#f7ebd1]/90 px-1 py-1 text-[11px] leading-none font-extrabold text-[#b33022] shadow-2xs [writing-mode:vertical-rl]">
-            春風
-          </span>
-        </Link>
-
-        {/* Hanging Cord Divider */}
-        <div className="mx-auto flex w-4/5 items-center justify-between px-2">
-          <span className="h-2.5 w-0 border-l-2 border-dashed border-[#6b4f39]" />
-          <span className="text-[9px] font-bold tracking-[0.2em] text-[#5e4124]/80 uppercase">
-            Trúc Giản
-          </span>
-          <span className="h-2.5 w-0 border-l-2 border-dashed border-[#6b4f39]" />
-        </div>
-
-        {/* Main Navigation Bamboo Slips */}
-        <nav aria-label="Điều hướng chính" className="space-y-1.5">
-          {UPPER_BAMBOO_ITEMS.map(renderBambooSlip)}
-
-          {isAdmin &&
-            renderBambooSlip({
-              href: "/admin/users",
-              label: "Quản trị",
-              kanji: "管",
-              icon: Shield,
-              prefixes: ["/admin"],
-            })}
-        </nav>
-      </div>
-
-      {/* Scholar Pro Scroll Banner + Bottom Bamboo Slips */}
-      <div className="relative z-10 mt-3 space-y-2.5">
-        {isPro ? (
-          <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#b33022]/65 bg-gradient-to-br from-[#fdf5dc] via-[#f4e0a8] to-[#e4c375] p-2.5 text-[#1a0f08] shadow-[inset_0_1px_0_rgba(255,253,246,0.8),0_6px_14px_-6px_rgba(43,29,20,0.3)]">
-            <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#8c6534]/70" />
-            <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#8c6534]/70" />
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider text-[#b33022] uppercase">
-                <Crown className="h-3 w-3" /> Haru Pro
-              </span>
-              <CarvedSealStamp kanji="王" tone="vermilion" size="xs" />
-            </div>
-            <div className="mt-0.5 text-xs font-extrabold leading-snug text-[#1a0f08]">
-              Đặc quyền Pro đang bật
-            </div>
-            <p className="mt-0.5 text-[10px] leading-snug text-[#5d3d1b]">
-              Đã mở khóa lộ trình N5 → N1, 2.161 Kanji &amp; Haru AI 3D.
-            </p>
-            <Link
-              href="/pricing"
-              onClick={() => setMobileMenu(false)}
-              className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-[#8c6534] bg-[#fdf9ee] py-1.5 text-[11px] font-extrabold text-[#2b1d14] shadow-2xs transition hover:bg-[#f2e2b8]"
-            >
-              Xem gói &amp; Gia hạn <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-        ) : (
-          <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#342216] via-[#26180f] to-[#1a0f08] p-2.5 text-[#fff9eb] shadow-[inset_0_1px_0_rgba(255,235,190,0.22),0_8px_18px_-6px_rgba(26,15,8,0.45)]">
-            <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#d4b776]/75" />
-            <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#d4b776]/75" />
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider text-[#f4cf88] uppercase">
-                <Crown className="h-3 w-3" /> Đặc quyền Pro
-              </span>
-              <span className="rounded border border-[#f5d7a3]/40 bg-[#b33022] px-1.5 py-0.5 text-[9px] leading-none font-black text-[#fff9eb]">
-                VIP
-              </span>
-            </div>
-            <div className="mt-0.5 text-xs font-extrabold leading-snug text-[#fff9eb]">
-              Nâng cấp Haru Pro
-            </div>
-            <p className="mt-0.5 text-[10px] leading-snug text-[#e6d6b0]/85">
-              Mở trọn lộ trình N5 → N1, Voice AI &amp; 95 đề JLPT.
-            </p>
-            <Link
-              href="/pricing"
-              onClick={() => setMobileMenu(false)}
-              className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-[#7b1f15] bg-gradient-to-b from-[#eed08c] to-[#d6ae5c] py-1.5 text-[11px] font-black text-[#1a0f08] shadow-xs transition hover:brightness-105"
-            >
-              Nâng cấp ngay <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-        )}
-
-        <div className="space-y-1.5 border-t border-[#9d773e]/45 pt-2.5">
-          {LOWER_BAMBOO_ITEMS.map(renderBambooSlip)}
-        </div>
-      </div>
-    </div>
-  );
-
   const userInitial = (session?.user?.name || "H").trim().charAt(0).toUpperCase();
+
+  if (isAuthRoute) {
+    return (
+      <div className="relative min-h-dvh w-full text-[#2b1d14]">
+        <ScholarStudyInkWashBackdrop />
+        <main className="relative z-10 min-h-dvh w-full">{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen text-[#2b1d14]">
       {/* Desktop Persistent Hanging Bamboo Scroll Sidebar */}
       <aside className="relative z-40 hidden w-[228px] shrink-0 lg:block">
         <div className="fixed top-0 left-0 z-40 h-screen w-[228px] overflow-y-auto border-r-2 border-[#8c6534] shadow-[4px_0_18px_-4px_rgba(43,29,20,0.22)]">
-          {renderBambooSidebar()}
+          <BambooSidebarContent
+            pathname={pathname}
+            isAdmin={isAdmin}
+            isPro={isPro}
+          />
         </div>
       </aside>
 
@@ -434,13 +168,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <X className="h-4.5 w-4.5" />
             </button>
-            {renderBambooSidebar()}
+            <BambooSidebarContent
+              pathname={pathname}
+              isAdmin={isAdmin}
+              isPro={isPro}
+              onNavigate={() => setMobileMenu(false)}
+            />
           </div>
         </div>
       )}
 
       {/* Main Scholar Study Room Content Column */}
-      <div className="relative flex min-w-0 flex-1 flex-col overflow-x-clip">
+      <div
+        className={cn(
+          "relative flex min-w-0 flex-1 flex-col overflow-x-clip",
+          justEnteredFromBook && "animate-book-content-enter",
+        )}
+      >
         <ScholarStudyInkWashBackdrop />
 
         {/* Antique Top Bar */}
@@ -594,7 +338,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       )}
                       <button
                         type="button"
-                        onClick={() => signOut({ callbackUrl: "/" })}
+                        onClick={() => {
+                          setAccountMenu(false);
+                          startLogoutToBook({ pathname, isAdmin, isPro });
+                        }}
                         className="mt-1 flex w-full items-center gap-1.5 rounded-xl border-t border-[#dfd3b8] px-3 py-2 text-left text-xs font-semibold text-[#b33022] hover:bg-[#fae8e3] cursor-pointer"
                       >
                         <LogOut className="h-3.5 w-3.5" />
@@ -655,7 +402,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t-2 border-[#a88548] bg-gradient-to-b from-[#f3e7c7] to-[#e4cd93] px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_-6px_rgba(43,29,20,0.22)] lg:hidden"
       >
         {UPPER_BAMBOO_ITEMS.slice(0, 5).map((item) => {
-          const active = isActive(item);
+          const active = isBambooNavItemActive(item, pathname);
           return (
             <Link
               key={item.href}

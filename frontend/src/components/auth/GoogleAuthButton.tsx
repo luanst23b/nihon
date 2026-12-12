@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function GoogleAuthButton({
-  callbackUrl = "/dashboard",
+  callbackUrl = "/courses",
   onUnavailable,
 }: {
   callbackUrl?: string;
@@ -26,7 +26,8 @@ export function GoogleAuthButton({
         );
         return;
       }
-      await signIn("google", { callbackUrl });
+      const returnWithBookAnim = `/login?oauth_done=1&next=${encodeURIComponent(callbackUrl)}`;
+      await signIn("google", { callbackUrl: returnWithBookAnim });
     } catch {
       setLoading(false);
       onUnavailable?.("Không thể kết nối Google OAuth lúc này. Bạn thử lại nhé!");

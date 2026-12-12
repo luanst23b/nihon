@@ -5,6 +5,7 @@ import { SessionProvider, useSession } from "next-auth/react";
 import { Suspense, useEffect, useState } from "react";
 import { getApiBaseUrlForPath } from "@/lib/api-client";
 import { flushOfflineSrsQueue } from "@/lib/offline-sync";
+import { AuthBookTransitionProvider } from "./auth/AuthBookTransitionContext";
 import { AppShell } from "./app-shell";
 import { NavigationProgress } from "./navigation-progress";
 
@@ -67,11 +68,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider refetchOnWindowFocus={false}>
       <QueryClientProvider client={queryClient}>
-        <OfflinePwaBootstrap />
-        <Suspense fallback={null}>
-          <NavigationProgress />
-        </Suspense>
-        <AppShell>{children}</AppShell>
+        <AuthBookTransitionProvider>
+          <OfflinePwaBootstrap />
+          <Suspense fallback={null}>
+            <NavigationProgress />
+          </Suspense>
+          <AppShell>{children}</AppShell>
+        </AuthBookTransitionProvider>
       </QueryClientProvider>
     </SessionProvider>
   );
