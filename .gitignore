@@ -12,9 +12,12 @@ dist/
 .next/
 out/
 coverage/
+
+# OS & editor junk
 .vs/
-**/bin/
-**/obj/
+.DS_Store
+Thumbs.db
+desktop.ini
 
 # Runtime uploads, logs & database backups
 backend/uploads/*
@@ -32,5 +35,6 @@ playwright-report/
 test-results/
 blob-report/
 playwright/.cache/
+playwright/.auth/
 
 

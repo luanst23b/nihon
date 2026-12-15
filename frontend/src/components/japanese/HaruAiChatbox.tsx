@@ -51,7 +51,7 @@ import {
 import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { cn } from "@/lib/utils";
 
-const DynamicVoiceRoleplayPanel = dynamic(
+const DynamicAdaptiveVoiceTutor = dynamic(
   () =>
     import("@/components/japanese/AdaptiveVoiceTutor").then(
       (m) => m.AdaptiveVoiceTutor,
@@ -931,7 +931,7 @@ export function HaruAiChatbox({
         </button>
       </div>
 
-      {/* Lazy-load VoiceRoleplayPanel only after tab activation; preserve state across tab switches */}
+      {/* Lazy-load AdaptiveVoiceTutor only after tab activation; preserve state across tab switches */}
       {voiceMounted && (
         <div
           className={cn(
@@ -939,7 +939,7 @@ export function HaruAiChatbox({
             chatTab !== "voice-pro" && "hidden",
           )}
         >
-          <DynamicVoiceRoleplayPanel
+          <DynamicAdaptiveVoiceTutor
             key={voiceResetSeq}
             compact
             active={open && chatTab === "voice-pro"}
