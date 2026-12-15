@@ -99,6 +99,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/grammar/practice", changeFrequency: "weekly", priority: 0.8 },
     { path: "/kanji", changeFrequency: "weekly", priority: 0.9 },
     { path: "/reading", changeFrequency: "weekly", priority: 0.9 },
+    { path: "/ai-tutor", changeFrequency: "weekly", priority: 0.85 },
     { path: "/flashcard", changeFrequency: "weekly", priority: 0.8 },
     { path: "/search", changeFrequency: "weekly", priority: 0.7 },
     { path: "/pricing", changeFrequency: "weekly", priority: 0.7 },

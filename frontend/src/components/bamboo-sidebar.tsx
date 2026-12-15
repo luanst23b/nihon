@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   Crown,
   GraduationCap,
+  Headphones,
   HelpCircle,
   Home,
   PenLine,
@@ -89,11 +90,19 @@ export const UPPER_BAMBOO_ITEMS: BambooNavItem[] = [
     prefixes: ["/jlpt", "/quiz"],
   },
   {
-    href: "/flashcard",
+    href: "/ai-tutor",
     label: "AI Tutor",
     mobileLabel: "AI Tutor",
     kanji: "師",
     icon: Bot,
+    prefixes: ["/ai-tutor"],
+  },
+  {
+    href: "/flashcard",
+    label: "Flashcard & Nghe",
+    mobileLabel: "Flashcard",
+    kanji: "復",
+    icon: Headphones,
     prefixes: ["/flashcard"],
   },
   {

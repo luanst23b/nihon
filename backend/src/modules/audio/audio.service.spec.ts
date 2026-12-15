@@ -1,3 +1,9 @@
+jest.mock('../../common/guards/jwt-auth.guard', () => ({
+  JwtAuthGuard: class {},
+  OptionalJwtAuthGuard: class {},
+}));
+
+import { HttpException, UnauthorizedException } from '@nestjs/common';
 import type { Response } from 'express';
 import { AudioController } from './audio.controller';
 import { AudioService, TTS_REDIS_TTL_MS } from './audio.service';
@@ -112,5 +118,49 @@ describe('AudioService & AudioController cache policy', () => {
     expect(hit?.contentType).toBe('audio/mpeg');
     expect(hit?.buffer.toString()).toBe('mp3bytes');
     expect(get).toHaveBeenCalledWith(expectedRedisKey);
+  });
+
+  it('requires login for sensei/vi TTS and enforces guest uncached daily quota', async () => {
+    process.env.TTS_GUEST_DAILY_LIMIT = '1';
+    const controller = new AudioController(new AudioService());
+    const res = {
+      setHeader: jest.fn(),
+      send: jest.fn(),
+    } as unknown as Response;
+
+    await expect(
+      controller.tts('Xin chào', 'vi', 'male', 'sensei', res, null),
+    ).rejects.toThrow(UnauthorizedException);
+
+    process.env.AUDIO_CACHE_MAX_ENTRIES = '10';
+    const svc = new AudioService();
+    const internal = svc as unknown as {
+      tryEdgeNeuralTts: () => Promise<{
+        buffer: Buffer;
+        contentType: 'audio/mpeg';
+      }>;
+    };
+    const synthMock = jest.fn(() =>
+      Promise.resolve({
+        buffer: Buffer.alloc(300, 1),
+        contentType: 'audio/mpeg' as const,
+      }),
+    );
+    internal.tryEdgeNeuralTts = synthMock;
+
+    await svc.synthesizeSpeech('みず', 'ja', 'female', 'neutral', {
+      guestIp: '1.2.3.4',
+    });
+    // Cached text does not hit daily quota limit or synthesize again
+    await svc.synthesizeSpeech('みず', 'ja', 'female', 'neutral', {
+      guestIp: '1.2.3.4',
+    });
+    expect(synthMock).toHaveBeenCalledTimes(1);
+    // Second uncached distinct text exceeds limit=1
+    await expect(
+      svc.synthesizeSpeech('おちゃ', 'ja', 'female', 'neutral', {
+        guestIp: '1.2.3.4',
+      }),
+    ).rejects.toThrow(HttpException);
   });
 });

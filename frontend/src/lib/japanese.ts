@@ -28,7 +28,12 @@ let activePlaybackResolver: (() => void) | null = null;
 let persistentAudio: HTMLAudioElement | null = null;
 let audioUnlocked = false;
 let playbackGeneration = 0;
+let speechAuthToken: string | null = null;
 const audioBlobUrlCache = new Map<string, string>();
+
+export function setClientSpeechToken(token?: string | null): void {
+  speechAuthToken = token?.trim() || null;
+}
 
 const SILENT_WAV_DATA_URI =
   "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
@@ -298,6 +303,9 @@ async function fetchTtsBlobUrl(
   try {
     const res = await fetch(
       `${getApiBaseUrlForPath("/audio/tts")}/audio/tts?text=${encodeURIComponent(chunk)}&lang=${lang}&gender=${gender}&style=${style}&v=5`,
+      speechAuthToken
+        ? { headers: { Authorization: `Bearer ${speechAuthToken}` } }
+        : undefined,
     );
     if (!res.ok) return null;
     const blob = await res.blob();

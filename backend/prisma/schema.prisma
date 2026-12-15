@@ -322,6 +322,7 @@ model ReadingPassage {
   slug             String            @unique
   level            JlptLevel
   orderIndex       Int               @default(1)
+  isPro            Boolean           @default(false)
   lengthType       String            @default("MEDIUM") // MEDIUM | LONG
   title            String
   titleVi          String
@@ -359,6 +360,7 @@ model TranslationSet {
   slug          String            @unique
   level         JlptLevel
   orderIndex    Int               @default(1)
+  isPro         Boolean           @default(false)
   difficulty    Int               @default(1) // 1 = Cơ bản, 2 = Ứng dụng, 3 = Nâng cao
   title         String
   topic         String

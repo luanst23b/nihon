@@ -1,6 +1,12 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { JlptLevel, ProgressStatus } from '@prisma/client';
 import { CacheService } from '../../common/cache/cache.service';
+import { hasProAccess, isProBillingEnabled } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface DailyPlanHighlight {
@@ -437,10 +443,27 @@ export class ProgressService {
   ) {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id: lessonId },
-      select: { id: true },
+      select: { id: true, isPro: true, order: true },
     });
     if (!lesson) {
       throw new NotFoundException('Không tìm thấy bài học');
+    }
+
+    const requiresPro =
+      isProBillingEnabled() &&
+      (Boolean(lesson.isPro) ||
+        (typeof lesson.order === 'number' && lesson.order > 3));
+    if (requiresPro) {
+      const actor = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true, plan: true, proExpiresAt: true },
+      });
+      if (!hasProAccess(actor)) {
+        throw new ForbiddenException({
+          message: 'Bài học này yêu cầu gói Haru Pro để ghi nhận hoàn thành',
+          code: 'PRO_REQUIRED',
+        });
+      }
     }
 
     const progress = await this.prisma.userProgress.upsert({

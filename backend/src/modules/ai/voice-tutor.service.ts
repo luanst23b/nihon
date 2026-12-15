@@ -1,5 +1,8 @@
 import {
   BadRequestException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   Optional,
@@ -7,7 +10,11 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { sanitizePlainText } from '../../common/security/security.util';
-import type { AccessActor } from '../../common/utils/access';
+import {
+  type AccessActor,
+  hasProAccess,
+  isProBillingEnabled,
+} from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiQuotaService, type VoiceQuotaStatus } from './ai-quota.service';
 import {
@@ -397,6 +404,7 @@ export function buildVoiceTurnContext(
 @Injectable()
 export class VoiceTutorService {
   private readonly logger = new Logger(VoiceTutorService.name);
+  private readonly activeTurns = new Set<string>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -431,7 +439,7 @@ export class VoiceTutorService {
       throw new ServiceUnavailableException('Hệ thống hạn mức chưa sẵn sàng');
     }
 
-    const lessonCtx = await this.loadLessonContext(dto.lessonId, user.id);
+    const lessonCtx = await this.loadLessonContext(dto.lessonId, user.id, user);
     const existing = dto.startNew
       ? null
       : await this.sessions.load(user.id, dto.sessionId);
@@ -469,136 +477,158 @@ export class VoiceTutorService {
       };
     }
 
-    // 1) Kiểm tra (chưa trừ) lượt nói + hạn mức AI chung trước khi tốn Gemini.
-    await this.quota.assertVoiceAvailable(user);
-    const aiStatus = await this.quota.getStatus(user);
-    if (aiStatus.remaining <= 0) {
-      await this.quota.consumeOrThrow(user);
-    }
-
-    // 2) Gọi Gemini Multimodal với responseSchema.
-    const raw = await this.callGemini(dto, lessonCtx, session);
-    if (!raw) {
-      throw new ServiceUnavailableException({
-        code: 'VOICE_TUTOR_UNAVAILABLE',
-        message:
-          'Haru Sensei đang hơi quá tải, bạn thử lại sau ít giây hoặc chuyển sang nhập văn bản nhé. Lượt nói của bạn chưa bị trừ.',
-      });
-    }
-
-    const transcript =
-      typeof raw.transcript === 'string' ? raw.transcript.trim() : '';
-    if (dto.audioBase64 && !dto.userSpeech && !transcript) {
-      throw new BadRequestException({
-        code: 'VOICE_NOT_UNDERSTOOD',
-        message:
-          'Chưa nghe rõ giọng bạn, hãy nhấn giữ và nói gần mic hơn nhé. Lượt nói của bạn chưa bị trừ.',
-      });
-    }
-
-    // 3) Chuẩn hóa kết quả + cập nhật trạng thái phiên.
-    const previousLevel = session.detectedLevel;
-    const proposedLevel = normalizeVoiceLevel(raw.detectedLevel, previousLevel);
-    const nextLevel = clampLevelStep(previousLevel, proposedLevel);
-    const nextScore = smoothProficiencyScore(
-      session.proficiencyScore,
-      raw.proficiencyScore,
-    );
-
-    const rawCorrection = (raw.correction ?? {}) as Partial<VoiceCorrection>;
-    const hasError = Boolean(rawCorrection.hasError);
-    const correction: VoiceCorrection | null = hasError
-      ? {
-          hasError: true,
-          wrongSegment: String(rawCorrection.wrongSegment ?? '').slice(0, 200),
-          correctedSegment: String(rawCorrection.correctedSegment ?? '').slice(
-            0,
-            200,
-          ),
-          explanationVi: String(rawCorrection.explanationVi ?? '').slice(
-            0,
-            500,
-          ),
-          nativeAlternative: String(
-            rawCorrection.nativeAlternative ?? '',
-          ).slice(0, 300),
-        }
-      : null;
-
-    const replyJa =
-      cleanReplyJa(asText(raw.replyJa)) ||
-      'もう一度、ゆっくり いってみましょう。';
-    const replyVi =
-      asText(raw.replyVi).trim().slice(0, 400) ||
-      'Mình cùng thử lại một lần nữa nhé.';
-
-    const rawSuggested = (raw.suggestedReply ??
-      {}) as Partial<VoiceSuggestedReply>;
-    const suggestedReply: VoiceSuggestedReply = {
-      ja: String(rawSuggested.ja ?? '').slice(0, 160),
-      reading: String(rawSuggested.reading ?? '').slice(0, 200),
-      vi: String(rawSuggested.vi ?? '').slice(0, 200),
-    };
-
-    const vocabHints: VoiceVocabHint[] = Array.isArray(raw.vocabHints)
-      ? (raw.vocabHints as Partial<VoiceVocabHint>[])
-          .filter((v) => v && v.word && v.meaningVi)
-          .slice(0, 3)
-          .map((v) => ({
-            word: String(v.word).slice(0, 40),
-            reading: String(v.reading ?? '').slice(0, 60),
-            meaningVi: String(v.meaningVi).slice(0, 120),
-          }))
-      : [];
-
-    const userText = (dto.userSpeech?.trim() || transcript).slice(0, 300);
-    session.detectedLevel = nextLevel;
-    session.proficiencyScore = nextScore;
-    session.consecutiveErrors = hasError ? session.consecutiveErrors + 1 : 0;
-    if (hasError && correction) {
-      session.recurringErrors = pushRecurringError(
-        session.recurringErrors,
-        correction.explanationVi
-          ? `${correction.wrongSegment} → ${correction.correctedSegment} (${correction.explanationVi})`
-          : `${correction.wrongSegment} → ${correction.correctedSegment}`,
+    if (this.activeTurns.has(user.id)) {
+      throw new HttpException(
+        {
+          code: 'VOICE_TURN_IN_PROGRESS',
+          message:
+            'Haru Sensei đang lắng nghe lượt nói trước của bạn, vui lòng đợi phản hồi hoàn tất nhé.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
-    session.missions = mergeMissions(session.missions, raw.missions);
-    session.turns = trimVoiceTurns([
-      ...session.turns,
-      { userText, replyJa, hadError: hasError },
-    ]);
-    await this.sessions.save(user.id, session);
 
-    // 4) Lượt nói thành công → trừ hạn mức AI chung và lượt nói riêng.
-    await this.quota.consumeOrThrow(user);
-    const voiceQuota = await this.quota.commitVoiceUse(user);
+    this.activeTurns.add(user.id);
+    try {
+      // 1) Kiểm tra (chưa trừ) lượt nói + hạn mức AI chung trước khi tốn Gemini.
+      await this.quota.assertVoiceAvailable(user);
+      const aiStatus = await this.quota.getStatus(user);
+      if (aiStatus.remaining <= 0) {
+        await this.quota.consumeOrThrow(user);
+      }
 
-    const prevIdx = VOICE_LEVELS.indexOf(previousLevel);
-    const nextIdx = VOICE_LEVELS.indexOf(nextLevel);
-    return {
-      sessionId: session.sessionId,
-      isOpening: false,
-      transcript: userText,
-      detectedLevel: nextLevel,
-      proficiencyScore: nextScore,
-      levelChange:
-        nextIdx > prevIdx ? 'up' : nextIdx < prevIdx ? 'down' : 'same',
-      replyJa,
-      replyVi,
-      correction,
-      suggestedReply,
-      vocabHints,
-      missions: session.missions,
-      voiceQuota,
-      provider: 'gemini',
-    };
+      // 2) Gọi Gemini Multimodal với responseSchema.
+      const raw = await this.callGemini(dto, lessonCtx, session);
+      if (!raw) {
+        throw new ServiceUnavailableException({
+          code: 'VOICE_TUTOR_UNAVAILABLE',
+          message:
+            'Haru Sensei đang hơi quá tải, bạn thử lại sau ít giây hoặc chuyển sang nhập văn bản nhé. Lượt nói của bạn chưa bị trừ.',
+        });
+      }
+
+      const transcript =
+        typeof raw.transcript === 'string' ? raw.transcript.trim() : '';
+      if (dto.audioBase64 && !dto.userSpeech && !transcript) {
+        throw new BadRequestException({
+          code: 'VOICE_NOT_UNDERSTOOD',
+          message:
+            'Chưa nghe rõ giọng bạn, hãy nhấn giữ và nói gần mic hơn nhé. Lượt nói của bạn chưa bị trừ.',
+        });
+      }
+
+      // 3) Chuẩn hóa kết quả + cập nhật trạng thái phiên.
+      const previousLevel = session.detectedLevel;
+      const proposedLevel = normalizeVoiceLevel(
+        raw.detectedLevel,
+        previousLevel,
+      );
+      const nextLevel = clampLevelStep(previousLevel, proposedLevel);
+      const nextScore = smoothProficiencyScore(
+        session.proficiencyScore,
+        raw.proficiencyScore,
+      );
+
+      const rawCorrection = (raw.correction ?? {}) as Partial<VoiceCorrection>;
+      const hasError = Boolean(rawCorrection.hasError);
+      const correction: VoiceCorrection | null = hasError
+        ? {
+            hasError: true,
+            wrongSegment: String(rawCorrection.wrongSegment ?? '').slice(
+              0,
+              200,
+            ),
+            correctedSegment: String(
+              rawCorrection.correctedSegment ?? '',
+            ).slice(0, 200),
+            explanationVi: String(rawCorrection.explanationVi ?? '').slice(
+              0,
+              500,
+            ),
+            nativeAlternative: String(
+              rawCorrection.nativeAlternative ?? '',
+            ).slice(0, 300),
+          }
+        : null;
+
+      const replyJa =
+        cleanReplyJa(asText(raw.replyJa)) ||
+        'もう一度、ゆっくり いってみましょう。';
+      const replyVi =
+        asText(raw.replyVi).trim().slice(0, 400) ||
+        'Mình cùng thử lại một lần nữa nhé.';
+
+      const rawSuggested = (raw.suggestedReply ??
+        {}) as Partial<VoiceSuggestedReply>;
+      const suggestedReply: VoiceSuggestedReply = {
+        ja: String(rawSuggested.ja ?? '').slice(0, 160),
+        reading: String(rawSuggested.reading ?? '').slice(0, 200),
+        vi: String(rawSuggested.vi ?? '').slice(0, 200),
+      };
+
+      const vocabHints: VoiceVocabHint[] = Array.isArray(raw.vocabHints)
+        ? (raw.vocabHints as Partial<VoiceVocabHint>[])
+            .filter((v) => v && v.word && v.meaningVi)
+            .slice(0, 3)
+            .map((v) => ({
+              word: String(v.word).slice(0, 40),
+              reading: String(v.reading ?? '').slice(0, 60),
+              meaningVi: String(v.meaningVi).slice(0, 120),
+            }))
+        : [];
+
+      const userText = (dto.userSpeech?.trim() || transcript).slice(0, 300);
+      session.detectedLevel = nextLevel;
+      session.proficiencyScore = nextScore;
+      session.consecutiveErrors = hasError ? session.consecutiveErrors + 1 : 0;
+      if (hasError && correction) {
+        session.recurringErrors = pushRecurringError(
+          session.recurringErrors,
+          correction.explanationVi
+            ? `${correction.wrongSegment} → ${correction.correctedSegment} (${correction.explanationVi})`
+            : `${correction.wrongSegment} → ${correction.correctedSegment}`,
+        );
+      }
+      session.missions = mergeMissions(session.missions, raw.missions);
+      session.turns = trimVoiceTurns([
+        ...session.turns,
+        { userText, replyJa, hadError: hasError },
+      ]);
+      await this.sessions.save(user.id, session);
+
+      // 4) Lượt nói thành công → trừ hạn mức AI chung và lượt nói riêng.
+      await this.quota.consumeOrThrow(user);
+      const voiceQuota = await this.quota.commitVoiceUse(user);
+
+      const prevIdx = VOICE_LEVELS.indexOf(previousLevel);
+      const nextIdx = VOICE_LEVELS.indexOf(nextLevel);
+      return {
+        sessionId: session.sessionId,
+        isOpening: false,
+        transcript: userText,
+        detectedLevel: nextLevel,
+        proficiencyScore: nextScore,
+        levelChange:
+          nextIdx > prevIdx ? 'up' : nextIdx < prevIdx ? 'down' : 'same',
+        replyJa,
+        replyVi,
+        correction,
+        suggestedReply,
+        vocabHints,
+        missions: session.missions,
+        voiceQuota,
+        provider: 'gemini',
+      };
+    } finally {
+      this.activeTurns.delete(user.id);
+    }
   }
 
   /** Tổng hợp bài học + ngữ pháp + từ đến hạn FSRS từ PostgreSQL. */
   async loadLessonContext(
     lessonRef: string | undefined,
     userId: string,
+    actor?: AccessActor | null,
   ): Promise<LessonContext> {
     const ctx: LessonContext = {
       lessonTitle: null,
@@ -609,16 +639,43 @@ export class VoiceTutorService {
     };
 
     if (lessonRef && this.prisma?.lesson?.findFirst) {
+      let lesson: {
+        id: string;
+        title: string;
+        isPro?: boolean;
+        order?: number;
+        course?: { level: string } | null;
+      } | null = null;
       try {
-        const lesson = await this.prisma.lesson.findFirst({
+        lesson = await this.prisma.lesson.findFirst({
           where: { OR: [{ id: lessonRef }, { slug: lessonRef }] },
           select: {
             id: true,
             title: true,
+            isPro: true,
+            order: true,
             course: { select: { level: true } },
           },
         });
-        if (lesson) {
+      } catch (err) {
+        this.logger.warn(`Voice lesson context failed: ${String(err)}`);
+      }
+
+      if (
+        lesson &&
+        isProBillingEnabled() &&
+        (Boolean(lesson.isPro) ||
+          (typeof lesson.order === 'number' && lesson.order > 3)) &&
+        !hasProAccess(actor)
+      ) {
+        throw new ForbiddenException({
+          message: 'Luyện nói theo bài học Pro yêu cầu tài khoản Haru Pro.',
+          code: 'PRO_REQUIRED',
+        });
+      }
+
+      if (lesson) {
+        try {
           ctx.lessonTitle = lesson.title;
           ctx.courseLevel = normalizeVoiceLevel(lesson.course?.level, 'N5');
           const [vocab, grammar] = await Promise.all([
@@ -637,9 +694,11 @@ export class VoiceTutorService {
           ]);
           ctx.vocab = vocab;
           ctx.grammar = grammar;
+        } catch (err) {
+          this.logger.warn(
+            `Voice lesson detail context failed: ${String(err)}`,
+          );
         }
-      } catch (err) {
-        this.logger.warn(`Voice lesson context failed: ${String(err)}`);
       }
     }
 

@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { JlptLevel, ProgressStatus } from '@prisma/client';
 import { CacheService } from '../../common/cache/cache.service';
 import type { PrismaService } from '../../prisma/prisma.service';
@@ -239,5 +240,29 @@ describe('ProgressService Personalized Daily Study Plan', () => {
 
     await svc.getDailyPlan('user-cache');
     expect(userFindUnique).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects FREE user attempting to complete a locked Pro lesson', async () => {
+    const mockPrisma = {
+      lesson: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'l-4',
+          isPro: true,
+          order: 4,
+        }),
+      },
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          role: 'STUDENT',
+          plan: 'FREE',
+          proExpiresAt: null,
+        }),
+      },
+    } as unknown as PrismaService;
+
+    const svc = new ProgressService(mockPrisma, new CacheService());
+    await expect(
+      svc.markLessonStatus('u-free', 'l-4', ProgressStatus.COMPLETED),
+    ).rejects.toThrow(ForbiddenException);
   });
 });

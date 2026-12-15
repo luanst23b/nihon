@@ -656,6 +656,8 @@ export interface ReadingPassageSummary {
   slug: string;
   level: JlptLevel;
   orderIndex: number;
+  isPro?: boolean;
+  locked?: boolean;
   lengthType: 'MEDIUM' | 'LONG' | string;
   title: string;
   titleVi: string;
@@ -683,6 +685,8 @@ export interface ReadingPassageDetail {
   slug: string;
   level: JlptLevel;
   orderIndex: number;
+  isPro?: boolean;
+  locked?: boolean;
   lengthType: 'MEDIUM' | 'LONG' | string;
   title: string;
   titleVi: string;
@@ -739,6 +743,8 @@ export interface TranslationSetSummary {
   slug: string;
   level: JlptLevel;
   orderIndex: number;
+  isPro?: boolean;
+  locked?: boolean;
   difficulty: number;
   title: string;
   topic: string;
@@ -775,6 +781,8 @@ export interface TranslationSetDetail {
   slug: string;
   level: JlptLevel;
   orderIndex: number;
+  isPro?: boolean;
+  locked?: boolean;
   difficulty: number;
   title: string;
   topic: string;

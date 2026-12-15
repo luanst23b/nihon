@@ -72,22 +72,19 @@ export class SrsService {
       select: { id: true },
     });
     const now = new Date();
-    await this.prisma.$transaction(
-      vocabs.map((v) =>
-        this.prisma.srsCard.upsert({
-          where: { userId_vocabId: { userId, vocabId: v.id } },
-          update: {},
-          create: {
-            userId,
-            vocabId: v.id,
-            ease: 2.5,
-            interval: 1,
-            repetitions: 0,
-            dueDate: now,
-          },
-        }),
-      ),
-    );
+    if (vocabs.length > 0) {
+      await this.prisma.srsCard.createMany({
+        data: vocabs.map((v) => ({
+          userId,
+          vocabId: v.id,
+          ease: 2.5,
+          interval: 1,
+          repetitions: 0,
+          dueDate: now,
+        })),
+        skipDuplicates: true,
+      });
+    }
     await this.cache?.invalidatePrefixAsync(`progress:summary:${userId}`);
     return { enrolled: vocabs.length };
   }

@@ -12,9 +12,11 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Crown,
   Eye,
   EyeOff,
   Lightbulb,
+  Lock,
   Send,
   Sparkles,
   Tag,
@@ -24,6 +26,7 @@ import { convertToHiragana } from "@/lib/japanese";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { RubyText } from "@/components/japanese/RubyText";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
+import { ProPaywallCard } from "@/components/pro-paywall";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -268,6 +271,19 @@ export function TranslationSetClient({
           <Badge className="bg-[#2a543d] text-[#fff9eb]">
             {setDetail.level} · Bộ {String(setDetail.orderIndex).padStart(2, "0")}
           </Badge>
+          {setDetail.locked ? (
+            <Badge className="gap-1 border-[#d1b479] bg-[#f6ebd0] text-[#7e541c]">
+              <Lock className="h-3 w-3 text-[#b33022]" /> KHÓA PRO · XEM TRƯỚC CÂU 01
+            </Badge>
+          ) : setDetail.isPro ? (
+            <Badge className="gap-1 border-[#d1b479] bg-[#f6ebd0] text-[#7e541c]">
+              <Crown className="h-3 w-3" /> HARU PRO
+            </Badge>
+          ) : (
+            <Badge className="border-[#a8c0a8] bg-[#e6efe5] text-[#2a543d]">
+              MIỄN PHÍ
+            </Badge>
+          )}
           <span className="rounded-md border border-[#d6c298] bg-[#f7f2e5] px-2 py-0.5 text-xs font-bold text-[#5e4124]">
             {setDetail.topic}
           </span>
@@ -281,7 +297,31 @@ export function TranslationSetClient({
         </p>
       </div>
 
-      {/* Collapsible Pre-Study Grammar + Core Vocab Box */}
+      {setDetail.locked ? (
+        <div className="space-y-4">
+          {currentItem && (
+            <Card className="border-[1.5px] border-[#b99b63] bg-[#fdf9ee] shadow-xs">
+              <CardContent className="space-y-3 p-4 sm:p-5">
+                <div className="text-[11px] font-black tracking-wider text-[#8c6534] uppercase">
+                  Xem trước Câu 01 / {setDetail.totalItems} · {currentItem.contextNote}
+                </div>
+                <p className="text-base leading-relaxed font-extrabold text-[#1a0f08]">
+                  {currentItem.vietnamesePrompt}
+                </p>
+                <div className="text-xs font-semibold text-[#5e4124]">
+                  Ngữ pháp trọng tâm: {currentItem.focusGrammar}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          <ProPaywallCard
+            title="Mở khóa trọn bộ 50 bộ (350 câu) Luyện dịch Việt → Nhật"
+            description="N5 Bộ 01–05 đang mở miễn phí cho mọi học viên. Bạn đang xem trước câu mở đầu — nâng cấp Haru Pro để luyện dịch toàn bộ 7 câu mỗi bộ từ N5 đến N1 kèm chấm sâu 2 lớp cùng AI Sensei."
+          />
+        </div>
+      ) : (
+        <>
+          {/* Collapsible Pre-Study Grammar + Core Vocab Box */}
       <Card className="border-[1.5px] border-[#b99b63] bg-[#fffdf6] shadow-xs">
         <button
           type="button"
@@ -828,6 +868,8 @@ export function TranslationSetClient({
           </Link>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

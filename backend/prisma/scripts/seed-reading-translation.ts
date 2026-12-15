@@ -99,6 +99,7 @@ async function seedReadingPassages() {
           slug: p.slug,
           level: p.level as JlptLevel,
           orderIndex: p.orderIndex,
+          isPro: !(p.level === 'N5' && p.orderIndex <= 5),
           lengthType: p.lengthType,
           title: p.title,
           titleVi: p.titleVi,
@@ -113,6 +114,7 @@ async function seedReadingPassages() {
         update: {
           level: p.level as JlptLevel,
           orderIndex: p.orderIndex,
+          isPro: !(p.level === 'N5' && p.orderIndex <= 5),
           lengthType: p.lengthType,
           title: p.title,
           titleVi: p.titleVi,
@@ -209,6 +211,7 @@ async function seedTranslationSets() {
           slug: s.slug,
           level: s.level as JlptLevel,
           orderIndex: s.orderIndex,
+          isPro: !(s.level === 'N5' && s.orderIndex <= 5),
           difficulty: s.difficulty,
           title: s.title,
           topic: s.topic,
@@ -219,6 +222,7 @@ async function seedTranslationSets() {
         update: {
           level: s.level as JlptLevel,
           orderIndex: s.orderIndex,
+          isPro: !(s.level === 'N5' && s.orderIndex <= 5),
           difficulty: s.difficulty,
           title: s.title,
           topic: s.topic,

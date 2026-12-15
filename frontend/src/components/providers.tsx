@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SessionProvider, useSession } from "next-auth/react";
 import { Suspense, useEffect, useState } from "react";
 import { getApiBaseUrlForPath } from "@/lib/api-client";
+import { setClientSpeechToken } from "@/lib/japanese";
 import { flushOfflineSrsQueue } from "@/lib/offline-sync";
 import { AuthBookTransitionProvider } from "./auth/AuthBookTransitionContext";
 import { AppShell } from "./app-shell";
@@ -38,6 +39,7 @@ function OfflinePwaBootstrap() {
 
   useEffect(() => {
     const token = session?.accessToken;
+    setClientSpeechToken(token);
     if (!token) return;
     void flushOfflineSrsQueue(token);
     const onOnline = () => {

@@ -73,12 +73,14 @@ describe('LessonsService Free vs Pro Lesson Gating', () => {
     const free4 = await svc.getLessonBySlug('n5-bai-04', undefined, 'FREE');
     expect(free4.locked).toBe(true);
     expect(free4.isLocked).toBe(true);
+    expect((free4.content as { dialogue?: unknown[] }).dialogue).toEqual([]);
     expect(free4.vocabulary).toHaveLength(2);
     expect(free4.grammar).toEqual([]);
 
     const pro4 = await svc.getLessonBySlug('n5-bai-04', 'user-pro', 'PRO');
     expect(pro4.locked).toBe(false);
     expect(pro4.isLocked).toBe(false);
+    expect((pro4.content as { dialogue?: unknown[] }).dialogue).toHaveLength(3);
     expect(pro4.vocabulary).toHaveLength(3);
     expect(pro4.grammar).toHaveLength(1);
   });

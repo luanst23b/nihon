@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { JlptLevel, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { CacheService } from '../../common/cache/cache.service';
@@ -282,11 +282,13 @@ export class KanjiService {
     radical?: string;
     page?: string;
     limit?: string;
+    lite?: string;
   }) {
     const { page, limit, skip } = parsePagination(query.page, query.limit, 100);
     const trimmedQ = query.q?.trim() ?? '';
     const radicalId = query.radical?.trim() ?? '';
     const lessonId = query.lessonId?.trim() ?? '';
+    const isLite = query.lite === '1' || query.lite === 'true';
     const radicalChars = radicalId ? getCharsForRadical(radicalId) : [];
 
     if (radicalId && radicalChars.length === 0) {
@@ -296,7 +298,7 @@ export class KanjiService {
       };
     }
 
-    const cacheKey = `kanji:list:v3:${query.level ?? 'ALL'}:${lessonId || 'ALL'}:${radicalId || 'ALL'}:${page}:${limit}:${trimmedQ}`;
+    const cacheKey = `kanji:list:v4:${query.level ?? 'ALL'}:${lessonId || 'ALL'}:${radicalId || 'ALL'}:${page}:${limit}:${trimmedQ}:${isLite ? 'lite' : 'full'}`;
 
     const loader = async () => {
       const allocation = await this.getLessonKanjiAllocation();
@@ -340,27 +342,84 @@ export class KanjiService {
         ? [{ strokeCount: 'asc' }, { char: 'asc' }]
         : [{ level: 'asc' }, { strokeCount: 'asc' }, { char: 'asc' }];
 
-      const [items, total] = await Promise.all([
-        this.prisma.kanji.findMany({
+      const vocabSelect = {
+        take: isLite ? 3 : 8,
+        select: {
+          id: true,
+          word: true,
+          reading: true,
+          meaningVi: true,
+          lesson: {
+            select: { id: true, order: true, title: true, slug: true },
+          },
+        },
+      } as const;
+
+      type KanjiVocabPreview = {
+        id: string;
+        word: string;
+        reading: string;
+        meaningVi: string;
+        lesson: {
+          id: string;
+          order: number;
+          title: string;
+          slug: string;
+        } | null;
+      };
+      type KanjiListRow = {
+        id: string;
+        char: string;
+        onyomi: string;
+        kunyomi: string;
+        sinoVi: string;
+        meaningVi: string;
+        mnemonicVi: string | null;
+        strokeCount: number;
+        strokesSvg: Prisma.JsonValue | null;
+        level: JlptLevel;
+        createdAt: Date;
+        updatedAt: Date;
+        vocabulary: KanjiVocabPreview[];
+      };
+
+      const fetchRows = async (): Promise<KanjiListRow[]> => {
+        if (isLite) {
+          const rows = await this.prisma.kanji.findMany({
+            where,
+            skip,
+            take: limit,
+            orderBy,
+            select: {
+              id: true,
+              char: true,
+              onyomi: true,
+              kunyomi: true,
+              sinoVi: true,
+              meaningVi: true,
+              mnemonicVi: true,
+              strokeCount: true,
+              level: true,
+              createdAt: true,
+              updatedAt: true,
+              vocabulary: vocabSelect,
+            },
+          });
+          return rows.map((r) => ({ ...r, strokesSvg: null }));
+        }
+        return this.prisma.kanji.findMany({
           where,
           skip,
           take: limit,
           orderBy,
           include: {
-            vocabulary: {
-              take: 8,
-              select: {
-                id: true,
-                word: true,
-                reading: true,
-                meaningVi: true,
-                lesson: {
-                  select: { id: true, order: true, title: true, slug: true },
-                },
-              },
-            },
+            vocabulary: vocabSelect,
           },
-        }),
+        });
+      };
+
+      const [items, total] = await Promise.all([
+        fetchRows(),
         this.prisma.kanji.count({ where }),
       ]);
 
@@ -441,6 +500,41 @@ export class KanjiService {
         loader,
         trimmedQ ? 300_000 : 1_800_000,
       );
+    }
+    return loader();
+  }
+
+  async findOneById(idOrChar: string) {
+    const key = idOrChar.trim();
+    if (!key) {
+      throw new NotFoundException('Không tìm thấy chữ Kanji');
+    }
+    const loader = async () => {
+      const item = await this.prisma.kanji.findFirst({
+        where: { OR: [{ id: key }, { char: key }] },
+        include: {
+          vocabulary: {
+            take: 8,
+            select: {
+              id: true,
+              word: true,
+              reading: true,
+              meaningVi: true,
+            },
+          },
+        },
+      });
+      if (!item) {
+        throw new NotFoundException('Không tìm thấy chữ Kanji');
+      }
+      return {
+        ...item,
+        radical: getRadicalForKanji(item.char),
+      };
+    };
+
+    if (this.cache) {
+      return this.cache.getOrSet(`kanji:detail:v1:${key}`, loader, 3_600_000);
     }
     return loader();
   }

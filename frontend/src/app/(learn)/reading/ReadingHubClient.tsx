@@ -11,8 +11,10 @@ import {
   BookText,
   CheckCircle2,
   Clock,
+  Crown,
   FileText,
   Languages,
+  Lock,
   Sparkles,
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
@@ -439,6 +441,19 @@ export function ReadingHubClient({
                           >
                             {isLong ? "Trường văn" : "Trung văn"}
                           </span>
+                          {passage.locked ? (
+                            <span className="inline-flex items-center gap-0.5 rounded-md border border-[#d1b479] bg-[#f6ebd0] px-1.5 py-0.5 text-[10px] font-black text-[#7e541c]">
+                              <Lock className="h-2.5 w-2.5 text-[#b33022]" /> PRO
+                            </span>
+                          ) : passage.isPro ? (
+                            <span className="inline-flex items-center gap-0.5 rounded-md border border-[#d1b479] bg-[#f6ebd0] px-1.5 py-0.5 text-[10px] font-black text-[#7e541c]">
+                              <Crown className="h-2.5 w-2.5" /> PRO
+                            </span>
+                          ) : (
+                            <span className="rounded-md border border-[#a8c0a8] bg-[#e6efe5] px-1.5 py-0.5 text-[10px] font-extrabold text-[#2a543d]">
+                              Miễn phí
+                            </span>
+                          )}
                         </div>
 
                         {completed && (
@@ -538,6 +553,19 @@ export function ReadingHubClient({
                           >
                             {diffMeta.label}
                           </span>
+                          {set.locked ? (
+                            <span className="inline-flex items-center gap-0.5 rounded-md border border-[#d1b479] bg-[#f6ebd0] px-1.5 py-0.5 text-[10px] font-black text-[#7e541c]">
+                              <Lock className="h-2.5 w-2.5 text-[#b33022]" /> PRO
+                            </span>
+                          ) : set.isPro ? (
+                            <span className="inline-flex items-center gap-0.5 rounded-md border border-[#d1b479] bg-[#f6ebd0] px-1.5 py-0.5 text-[10px] font-black text-[#7e541c]">
+                              <Crown className="h-2.5 w-2.5" /> PRO
+                            </span>
+                          ) : (
+                            <span className="rounded-md border border-[#a8c0a8] bg-[#e6efe5] px-1.5 py-0.5 text-[10px] font-extrabold text-[#2a543d]">
+                              Miễn phí
+                            </span>
+                          )}
                         </div>
 
                         {set.setCompleted ? (

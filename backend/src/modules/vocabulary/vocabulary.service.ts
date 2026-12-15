@@ -87,7 +87,7 @@ export class VocabularyService {
     const { page, limit, skip } = parsePagination(query.page, query.limit, 100);
     const proBilling = isProBillingEnabled();
     const hasPro = Boolean(query.hasPro) || !proBilling;
-    const cacheKey = `vocab:v3:${query.level ?? ''}:${query.lessonId ?? ''}:${query.lessonOrder ?? ''}:${query.q ?? ''}:${page}:${limit}:${hasPro}`;
+    const cacheKey = `vocab:v4:${query.level ?? ''}:${query.lessonId ?? ''}:${query.lessonOrder ?? ''}:${query.q ?? ''}:${page}:${limit}:${hasPro}`;
 
     return this.cache.getOrSet(
       cacheKey,
@@ -158,27 +158,30 @@ export class VocabularyService {
         const allItemsProLocked =
           items.length > 0 &&
           items.every(
-            (v) => Boolean(v.lesson?.isPro) || this.isStandaloneProLocked(v),
+            (v) =>
+              this.isLessonProLocked(v.lesson) || this.isStandaloneProLocked(v),
           );
 
         // Enforce Pro tier preview on locked lessons (Bài 04–80) or Pro standalone JLPT levels (N3–N1)
         const requestedLockedLesson =
           !hasPro &&
           (((hasValidLessonOrderNum || Boolean(query.lessonId)) &&
-            items.some((v) => v.lesson?.isPro)) ||
+            items.some((v) => this.isLessonProLocked(v.lesson))) ||
             (requestedLockedStandaloneLevel &&
               items.some((v) => this.isStandaloneProLocked(v))) ||
-            (isStandaloneFilter && allItemsProLocked));
+            allItemsProLocked);
 
         const visibleItems = requestedLockedLesson ? items.slice(0, 4) : items;
         const scopedItems = visibleItems.map((v) => {
           const isProItem =
-            Boolean(v.lesson?.isPro) || this.isStandaloneProLocked(v);
+            this.isLessonProLocked(v.lesson) || this.isStandaloneProLocked(v);
           const isLocked = isProItem && !hasPro;
           if (!isLocked) return { ...v, locked: false };
           return {
             ...v,
             locked: true,
+            sinoVi: null,
+            meaningVi: 'Từ vựng dành riêng cho thành viên Haru Pro.',
             exampleJp: null,
             exampleVi: null,
           };
@@ -193,6 +196,16 @@ export class VocabularyService {
         };
       },
       1_800_000,
+    );
+  }
+
+  private isLessonProLocked(
+    lesson?: { isPro?: boolean | null; order?: number | null } | null,
+  ): boolean {
+    if (!lesson) return false;
+    return (
+      Boolean(lesson.isPro) ||
+      (typeof lesson.order === 'number' && lesson.order > 3)
     );
   }
 

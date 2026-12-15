@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ChevronRight,
   Flame,
+  Headphones,
   LogOut,
   Menu,
   Search,
@@ -26,7 +27,6 @@ import {
   UPPER_BAMBOO_ITEMS,
 } from "@/components/bamboo-sidebar";
 import {
-  BronzeBellIcon,
   ScholarChibiAvatar,
   ScholarStudyInkWashBackdrop,
 } from "@/components/japanese/BambooMotifs";
@@ -254,14 +254,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="h-3.5 w-[2px] rounded-full bg-[#b33022]/80" />
             </Link>
 
-            {/* Antique Bronze Bell */}
+            {/* Flashcard & Listening Practice Shortcut */}
             <Link
               href="/flashcard"
-              title="Thẻ Flashcard & Luyện nghe"
-              aria-label="Thẻ Flashcard và Luyện nghe"
-              className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#cbb78c] bg-[#f5ebd2]/80 transition hover:border-[#8c6534] hover:bg-[#ebd7a8]"
+              title="Thẻ Flashcard FSRS & Luyện nghe"
+              aria-label="Thẻ Flashcard FSRS và Luyện nghe"
+              className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#cbb78c] bg-[#f5ebd2]/80 text-[#5e4124] transition hover:border-[#8c6534] hover:bg-[#ebd7a8] hover:text-[#b33022]"
             >
-              <BronzeBellIcon className="h-5 w-5" />
+              <Headphones className="h-4.5 w-4.5" />
             </Link>
 
             {/* Scholar Profile Wooden Tag */}

@@ -135,4 +135,73 @@ describe('Curriculum caching & pagination limits', () => {
     });
     expect(delByPrefix).toHaveBeenCalledWith('cache:vocab:');
   });
+
+  it('redacts Pro vocabulary and grammar entries in SearchService for guests/free users', async () => {
+    const cache = new CacheService();
+    const mockPrisma = {
+      vocabulary: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'v-pro',
+            word: '会社',
+            reading: 'かいしゃ',
+            meaningVi: 'Công ty',
+            sinoVi: 'HỘI XÃ',
+            exampleJp: '会社へ行きます。',
+            exampleVi: 'Tôi đi đến công ty.',
+            level: JlptLevel.N5,
+            lessonId: 'l-4',
+            lesson: {
+              id: 'l-4',
+              slug: 'n5-bai-04',
+              title: 'Bài 04',
+              order: 4,
+              isPro: true,
+            },
+          },
+        ]),
+      },
+      kanji: { findMany: jest.fn().mockResolvedValue([]) },
+      grammar: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'g-pro',
+            pattern: '〜へいきます',
+            meaningVi: 'Đi tới đâu',
+            structure: 'Danh từ + へ + いきます',
+            explanation: 'Giải thích đầy đủ bài 05',
+            examples: [{ jp: '日本へ行きます', vi: 'Đi Nhật' }],
+            level: JlptLevel.N5,
+            isPro: true,
+            lesson: {
+              id: 'l-5',
+              slug: 'n5-bai-05',
+              title: 'Bài 05',
+              order: 5,
+              isPro: true,
+            },
+          },
+        ]),
+      },
+      lesson: { findMany: jest.fn().mockResolvedValue([]) },
+    } as unknown as PrismaService;
+
+    const searchSvc = new SearchService(mockPrisma, cache);
+    const guestRes = await searchSvc.search('会社', 'all', null);
+    expect(guestRes.vocabulary[0].locked).toBe(true);
+    expect(guestRes.vocabulary[0].exampleJp).toBeNull();
+    expect(guestRes.vocabulary[0].meaningVi).toContain('Haru Pro');
+    expect(guestRes.grammar[0].locked).toBe(true);
+    expect(guestRes.grammar[0].structure).toBeNull();
+    expect(guestRes.grammar[0].examples).toEqual([]);
+
+    const proRes = await searchSvc.search('会社', 'all', {
+      role: 'STUDENT',
+      plan: 'PRO',
+    });
+    expect(proRes.vocabulary[0].locked).toBe(false);
+    expect(proRes.vocabulary[0].meaningVi).toBe('Công ty');
+    expect(proRes.grammar[0].locked).toBe(false);
+    expect(proRes.grammar[0].structure).toBe('Danh từ + へ + いきます');
+  });
 });

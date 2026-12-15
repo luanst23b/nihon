@@ -58,6 +58,7 @@ export class ReadingController {
       page,
       limit,
       userId: user?.id,
+      actor: user,
     });
   }
 
@@ -67,7 +68,7 @@ export class ReadingController {
     @Param('slug') slug: string,
     @CurrentUser() user?: AuthUser | null,
   ) {
-    return this.readingService.getPassageBySlug(slug, user?.id);
+    return this.readingService.getPassageBySlug(slug, user);
   }
 
   @UseGuards(OptionalJwtAuthGuard)
@@ -77,7 +78,7 @@ export class ReadingController {
     @Body(new ZodValidationPipe(submitReadingSchema)) dto: SubmitReadingDto,
     @CurrentUser() user?: AuthUser | null,
   ) {
-    return this.readingService.submitPassageAnswers(slug, dto, user?.id);
+    return this.readingService.submitPassageAnswers(slug, dto, user);
   }
 
   @UseGuards(OptionalJwtAuthGuard)
@@ -91,6 +92,7 @@ export class ReadingController {
       level: parseJlptLevel(level),
       difficulty: parseDifficulty(difficulty),
       userId: user?.id,
+      actor: user,
     });
   }
 
@@ -100,7 +102,7 @@ export class ReadingController {
     @Param('slug') slug: string,
     @CurrentUser() user?: AuthUser | null,
   ) {
-    return this.readingService.getTranslationSetBySlug(slug, user?.id);
+    return this.readingService.getTranslationSetBySlug(slug, user);
   }
 
   @UseGuards(OptionalJwtAuthGuard)

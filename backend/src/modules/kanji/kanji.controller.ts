@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { JlptLevel } from '@prisma/client';
 import { KanjiService } from './kanji.service';
 
@@ -19,6 +19,7 @@ export class KanjiController {
     @Query('radical') radical?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('lite') lite?: string,
   ) {
     return this.kanjiService.findAll({
       level,
@@ -27,6 +28,12 @@ export class KanjiController {
       radical,
       page,
       limit,
+      lite,
     });
+  }
+
+  @Get(':id')
+  detail(@Param('id') id: string) {
+    return this.kanjiService.findOneById(id);
   }
 }

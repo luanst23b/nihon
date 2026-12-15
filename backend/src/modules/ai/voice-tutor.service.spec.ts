@@ -1,4 +1,8 @@
-import { BadRequestException, HttpException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+} from '@nestjs/common';
 import { PlanTier, Role } from '@prisma/client';
 import { AiQuotaService } from './ai-quota.service';
 import {
@@ -375,5 +379,34 @@ describe('VoiceTutorService.processTurn', () => {
     });
     expect(sent.generationConfig.temperature).toBe(0.25);
     expect(sent.generationConfig.thinkingConfig?.thinkingLevel).toBe('low');
+  });
+
+  it('rejects FREE user requesting VoiceTutor context for a locked Pro lesson', async () => {
+    const prisma = {
+      lesson: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'l-4',
+          title: 'Bài 04',
+          isPro: true,
+          order: 4,
+          course: { level: 'N5' },
+        }),
+      },
+      vocabulary: { findMany: jest.fn().mockResolvedValue([]) },
+      grammar: { findMany: jest.fn().mockResolvedValue([]) },
+      srsCard: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const svc = new VoiceTutorService(
+      prisma as never,
+      new VoiceSessionService(),
+      new AiQuotaService(),
+    );
+
+    await expect(
+      svc.processTurn(
+        { sessionId: 'abcdefgh1', lessonId: 'n5-bai-04', startNew: true },
+        freeUser,
+      ),
+    ).rejects.toThrow(ForbiddenException);
   });
 });

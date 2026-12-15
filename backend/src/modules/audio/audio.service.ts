@@ -1,10 +1,44 @@
-import { Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  Optional,
+} from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { RedisService } from '../../common/redis/redis.service';
 
 export const TTS_REDIS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const TTS_REDIS_MAX_BYTES = 180 * 1024;
+const TTS_UTC_PLUS_7_MS = 7 * 60 * 60 * 1000;
+const TTS_DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_TTS_QUOTA_MEMORY_KEYS = 8000;
+
+export interface TtsQuotaActor {
+  userId?: string;
+  guestIp?: string;
+  isPro?: boolean;
+}
+
+function parseTtsLimit(raw: string | undefined, fallback: number): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
+
+function getTtsDateWindow(nowMs = Date.now()): {
+  dateKey: string;
+  secondsUntilMidnight: number;
+} {
+  const vnMs = nowMs + TTS_UTC_PLUS_7_MS;
+  const dateKey = new Date(vnMs).toISOString().slice(0, 10);
+  const remainingMs = TTS_DAY_MS - (vnMs % TTS_DAY_MS);
+  return {
+    dateKey,
+    secondsUntilMidnight: Math.max(1, Math.ceil(remainingMs / 1000)),
+  };
+}
 
 export interface SynthesizedAudio {
   buffer: Buffer;
@@ -58,6 +92,10 @@ export class AudioService implements OnModuleDestroy {
   private readonly geminiCooldownByModel = new Map<string, number>();
   private readonly edgeClients = new Map<string, MsEdgeTTS>();
   private readonly edgeQueues = new Map<string, Promise<unknown>>();
+  private readonly ttsQuotaCounters = new Map<
+    string,
+    { count: number; expiresAt: number }
+  >();
 
   constructor(@Optional() private readonly redis?: RedisService) {
     const rawMax = Number(process.env.AUDIO_CACHE_MAX_ENTRIES);
@@ -87,6 +125,7 @@ export class AudioService implements OnModuleDestroy {
     lang: 'ja' | 'vi' = 'ja',
     gender: 'female' | 'male' = 'female',
     style: TtsStyle = 'neutral',
+    actor?: TtsQuotaActor,
   ): Promise<SynthesizedAudio | null> {
     const clean = sanitizeTtsText(rawText);
     if (!clean) return null;
@@ -107,6 +146,10 @@ export class AudioService implements OnModuleDestroy {
 
     const existing = this.inflight.get(cacheKey);
     if (existing) return existing;
+
+    if (actor) {
+      await this.consumeUncachedTtsQuota(actor);
+    }
 
     const promise = this.performSynthesis(
       clean,
@@ -444,5 +487,74 @@ export class AudioService implements OnModuleDestroy {
       this.cache.delete(oldestKey);
     }
     this.cache.set(key, audio);
+  }
+
+  private async consumeUncachedTtsQuota(actor: TtsQuotaActor): Promise<void> {
+    const nowMs = Date.now();
+    const { dateKey, secondsUntilMidnight } = getTtsDateWindow(nowMs);
+    const limit = actor.userId
+      ? actor.isPro
+        ? parseTtsLimit(process.env.TTS_PRO_DAILY_LIMIT, 800)
+        : parseTtsLimit(process.env.TTS_FREE_DAILY_LIMIT, 120)
+      : parseTtsLimit(process.env.TTS_GUEST_DAILY_LIMIT, 40);
+
+    const subject = actor.userId
+      ? `user:${actor.userId}`
+      : `guest:${actor.guestIp?.trim() || 'unknown'}`;
+    const quotaKey = `tts:quota:${dateKey}:${subject}`;
+
+    let used: number | null = null;
+    if (
+      this.redis?.isConnected() &&
+      typeof this.redis.incrWithTtl === 'function'
+    ) {
+      used = await this.redis.incrWithTtl(quotaKey, secondsUntilMidnight);
+    }
+    if (used === null) {
+      used = this.incrementTtsMemoryQuota(
+        quotaKey,
+        secondsUntilMidnight,
+        nowMs,
+      );
+    }
+
+    if (used > limit) {
+      throw new HttpException(
+        {
+          code: 'TTS_DAILY_QUOTA_EXCEEDED',
+          message: actor.userId
+            ? `Bạn đã đạt giới hạn ${limit} lượt phát âm AI mới hôm nay, đang chuyển sang giọng trình duyệt.`
+            : 'Khách vãng lai đã hết lượt phát âm AI miễn phí hôm nay. Đăng nhập để nghe thêm nhé!',
+          retryAfterSeconds: secondsUntilMidnight,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  private incrementTtsMemoryQuota(
+    key: string,
+    ttlSeconds: number,
+    nowMs: number,
+  ): number {
+    if (this.ttsQuotaCounters.size >= MAX_TTS_QUOTA_MEMORY_KEYS) {
+      for (const [k, v] of this.ttsQuotaCounters) {
+        if (v.expiresAt <= nowMs) this.ttsQuotaCounters.delete(k);
+      }
+      if (this.ttsQuotaCounters.size >= MAX_TTS_QUOTA_MEMORY_KEYS) {
+        const firstKey = this.ttsQuotaCounters.keys().next().value as
+          string | undefined;
+        if (firstKey !== undefined) this.ttsQuotaCounters.delete(firstKey);
+      }
+    }
+
+    const existing = this.ttsQuotaCounters.get(key);
+    const expiresAt = nowMs + ttlSeconds * 1000;
+    if (!existing || existing.expiresAt <= nowMs) {
+      this.ttsQuotaCounters.set(key, { count: 1, expiresAt });
+      return 1;
+    }
+    existing.count += 1;
+    return existing.count;
   }
 }

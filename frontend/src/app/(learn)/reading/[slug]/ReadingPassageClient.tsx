@@ -8,12 +8,14 @@ import {
   ArrowLeft,
   BookMarked,
   CheckCircle2,
+  Crown,
   Eye,
   EyeOff,
   FileText,
   Highlighter,
   Languages,
   ListChecks,
+  Lock,
   RotateCcw,
   Sparkles,
   Square,
@@ -30,6 +32,7 @@ import {
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { RubyText, stripRubyTags } from "@/components/japanese/RubyText";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
+import { ProPaywallCard } from "@/components/pro-paywall";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -264,6 +267,19 @@ export function ReadingPassageClient({
               <Badge className="border-[#b33022]/30 bg-[#fbeae7] text-[#9b2519]">
                 {passage.lengthType === "LONG" ? "Trường văn" : "Trung văn"}
               </Badge>
+              {passage.locked ? (
+                <Badge className="gap-1 border-[#d1b479] bg-[#f6ebd0] text-[#7e541c]">
+                  <Lock className="h-3 w-3 text-[#b33022]" /> KHÓA PRO · XEM TRƯỚC
+                </Badge>
+              ) : passage.isPro ? (
+                <Badge className="gap-1 border-[#d1b479] bg-[#f6ebd0] text-[#7e541c]">
+                  <Crown className="h-3 w-3" /> HARU PRO
+                </Badge>
+              ) : (
+                <Badge className="border-[#a8c0a8] bg-[#e6efe5] text-[#2a543d]">
+                  MIỄN PHÍ
+                </Badge>
+              )}
               <span className="text-xs font-bold text-[#6b4f39]">
                 Chủ đề: {passage.topic} · ~{passage.charCount} chữ · ~
                 {passage.estimatedMinutes} phút
@@ -530,6 +546,13 @@ export function ReadingPassageClient({
           aria-label="Câu hỏi đọc hiểu và đáp án"
           className="min-w-0 space-y-4 lg:col-span-5"
         >
+          {passage.locked ? (
+            <ProPaywallCard
+              title="Mở khóa toàn bài đọc & câu hỏi đối chiếu dẫn chứng"
+              description="5 bài Đọc hiểu N5 đầu tiên (Bài 01–05) được mở miễn phí. Bạn đang xem trước đoạn mở đầu — nâng cấp Haru Pro để đọc trọn vẹn 50 bài N5–N1, bật dịch từng đoạn và làm toàn bộ câu hỏi đọc hiểu."
+            />
+          ) : (
+            <>
           {/* Top Progress & Question Pill Navigator */}
           <div className="rounded-2xl border-[1.5px] border-[#b99b63] bg-[#fdf9ee] p-4 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -828,6 +851,8 @@ export function ReadingPassageClient({
               </div>
             )}
           </div>
+            </>
+          )}
         </section>
       </div>
 

@@ -42,7 +42,14 @@ function LoginPageContent() {
   const bookRef = useRef<BookAuthLayoutHandle>(null);
   const oauthStartedRef = useRef(false);
 
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    const urlError = searchParams.get("error");
+    if (!urlError) return null;
+    if (urlError === "OAuthBridgeFailed") {
+      return "Không thể đồng bộ đăng nhập Google với máy chủ Haru. Vui lòng thử lại hoặc đăng nhập bằng Email.";
+    }
+    return "Đăng nhập không thành công, vui lòng thử lại.";
+  });
   const [showPassword, setShowPassword] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
 

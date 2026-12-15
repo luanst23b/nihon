@@ -66,8 +66,14 @@ export const authOptions: NextAuthOptions = {
     signIn: "/login",
   },
   callbacks: {
-    async jwt({ token, user, account, trigger }) {
-      if (account?.provider === "google" && user?.email) {
+    async signIn({ user, account }) {
+      if (account?.provider !== "google") {
+        return true;
+      }
+      if (!user?.email) {
+        return "/login?error=OAuthBridgeFailed";
+      }
+      try {
         const res = await fetch(`${API_URL}/auth/oauth`, {
           method: "POST",
           headers: {
@@ -81,14 +87,57 @@ export const authOptions: NextAuthOptions = {
           }),
         });
         const payload = await res.json().catch(() => null);
-        if (res.ok && payload?.data?.accessToken) {
-          token.id = payload.data.user.id;
-          token.role = payload.data.user.role;
-          token.plan = payload.data.user.plan ?? "FREE";
-          token.proExpiresAt = payload.data.user.proExpiresAt ?? null;
-          token.jlptLevel = payload.data.user.jlptLevel;
-          token.accessToken = payload.data.accessToken;
+        if (!res.ok || !payload?.data?.accessToken) {
+          return "/login?error=OAuthBridgeFailed";
         }
+        (account as Record<string, unknown>).__haruOAuth = payload.data;
+        return true;
+      } catch {
+        return "/login?error=OAuthBridgeFailed";
+      }
+    },
+    async jwt({ token, user, account, trigger }) {
+      if (account?.provider === "google" && user?.email) {
+        const preloaded = (account as Record<string, unknown>).__haruOAuth as
+          | {
+              accessToken?: string;
+              user?: {
+                id: string;
+                role: "STUDENT" | "ADMIN";
+                plan?: "FREE" | "PRO";
+                proExpiresAt?: string | null;
+                jlptLevel?: "N5" | "N4" | "N3" | "N2" | "N1";
+              };
+            }
+          | undefined;
+        let data = preloaded;
+        if (!data?.accessToken) {
+          const res = await fetch(`${API_URL}/auth/oauth`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-oauth-bridge-secret": BRIDGE_SECRET,
+            },
+            body: JSON.stringify({
+              email: user.email,
+              name: user.name ?? undefined,
+              avatarUrl: user.image ?? undefined,
+            }),
+          });
+          const payload = await res.json().catch(() => null);
+          if (res.ok && payload?.data?.accessToken) {
+            data = payload.data;
+          }
+        }
+        if (!data?.accessToken || !data?.user) {
+          throw new Error("OAUTH_BRIDGE_FAILED");
+        }
+        token.id = data.user.id;
+        token.role = data.user.role;
+        token.plan = data.user.plan ?? "FREE";
+        token.proExpiresAt = data.user.proExpiresAt ?? null;
+        token.jlptLevel = data.user.jlptLevel;
+        token.accessToken = data.accessToken;
       } else if (user) {
         token.id = user.id;
         token.role = user.role;

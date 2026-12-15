@@ -31,7 +31,7 @@ export const PRO_PLANS: ProPlanOption[] = [
     durationDays: 30,
     features: [
       'Mở khóa toàn bộ 80 bài học N5 → N1 (8.660+ từ vựng & 956 mẫu ngữ pháp)',
-      'Mở khóa 50 bài Đọc hiểu & 350 câu Luyện dịch Việt → Nhật',
+      'Mở khóa 50 bài Đọc hiểu (mở sẵn 5 bài N5) & 350 câu Luyện dịch Việt → Nhật',
       'Mở khóa 2.630+ bài tập tương tác & 95 bộ đề thi JLPT N5–N1',
       'Ôn tập SRS & đối thoại giọng nói Haru AI không giới hạn',
     ],
@@ -44,7 +44,7 @@ export const PRO_PLANS: ProPlanOption[] = [
     badge: 'Tiết kiệm 33%',
     features: [
       'Toàn bộ quyền lợi gói Pro trong 365 ngày (trọn bộ N5 → N1)',
-      'Trọn bộ 50 bài Đọc hiểu Trường văn & 350 câu Luyện dịch + AI Sensei',
+      'Trọn bộ 50 bài Đọc hiểu Trường văn (mở sẵn 5 bài N5) & 350 câu Luyện dịch + AI Sensei',
       'Không giới hạn luyện viết 2.161 Kanji theo Bài & Bộ thủ',
       'Ưu tiên hỗ trợ giải đáp ngữ pháp & luyện nói AI 1–1',
     ],
@@ -340,8 +340,86 @@ export class BillingService {
       return { matched: false, reason: 'Số tiền chuyển khoản chưa đủ' };
     }
 
-    const activated = await this.activateOrder(order.id);
-    return { matched: true, transferCode, ...activated };
+    if (
+      order.status === SubscriptionStatus.CANCELLED ||
+      order.status === SubscriptionStatus.EXPIRED
+    ) {
+      return {
+        matched: false,
+        reason: 'Đơn hàng đã bị hủy hoặc hết hạn',
+      };
+    }
+
+    if (order.status === SubscriptionStatus.ACTIVE) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: order.userId },
+        select: { id: true, plan: true, proExpiresAt: true },
+      });
+      return { matched: true, duplicate: true, transferCode, order, user };
+    }
+
+    const txResult = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.subscriptionOrder.updateMany({
+        where: {
+          id: order.id,
+          status: SubscriptionStatus.PENDING,
+        },
+        data: {
+          status: SubscriptionStatus.ACTIVE,
+          paidAt: new Date(),
+          gateway: 'BANK_WEBHOOK',
+          referenceCode: dto.referenceCode || null,
+        },
+      });
+
+      if (claimed.count === 0) {
+        const latestOrder = await tx.subscriptionOrder.findUnique({
+          where: { id: order.id },
+        });
+        return { duplicate: true, order: latestOrder, user: null };
+      }
+
+      const currentUser = await tx.user.findUnique({
+        where: { id: order.userId },
+        select: { proExpiresAt: true },
+      });
+      const nextExpiry = this.calculateNextExpiry(
+        currentUser?.proExpiresAt ?? null,
+        this.resolveDurationDays(order.planCode),
+      );
+
+      const updatedUser = await tx.user.update({
+        where: { id: order.userId },
+        data: { plan: PlanTier.PRO, proExpiresAt: nextExpiry },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          plan: true,
+          proExpiresAt: true,
+        },
+      });
+      const updatedOrder = await tx.subscriptionOrder.findUnique({
+        where: { id: order.id },
+      });
+      return { duplicate: false, order: updatedOrder, user: updatedUser };
+    });
+
+    if (!txResult.duplicate) {
+      await this.cache?.invalidatePrefixesAsync(
+        `auth:user:${order.userId}`,
+        `progress:summary:${order.userId}`,
+      );
+    }
+
+    return {
+      matched: true,
+      transferCode,
+      duplicate: txResult.duplicate,
+      order: txResult.order,
+      user: txResult.user,
+    };
   }
 
   async handleSepayWebhook(
@@ -478,13 +556,26 @@ export class BillingService {
         where: { id: order.id },
       });
       if (!freshOrder || freshOrder.status === SubscriptionStatus.ACTIVE) {
-        return { duplicate: true, order: freshOrder, user: null };
+        return {
+          duplicate: true,
+          cancelledOrder: false,
+          order: freshOrder,
+          user: null,
+        };
+      }
+      if (freshOrder.status !== SubscriptionStatus.PENDING) {
+        return {
+          duplicate: false,
+          cancelledOrder: true,
+          order: freshOrder,
+          user: null,
+        };
       }
 
       const claimed = await tx.subscriptionOrder.updateMany({
         where: {
           id: freshOrder.id,
-          status: { not: SubscriptionStatus.ACTIVE },
+          status: SubscriptionStatus.PENDING,
         },
         data: {
           status: SubscriptionStatus.ACTIVE,
@@ -529,8 +620,26 @@ export class BillingService {
         where: { id: freshOrder.id },
       });
 
-      return { duplicate: false, order: updatedOrder, user: updatedUser };
+      return {
+        duplicate: false,
+        cancelledOrder: false,
+        order: updatedOrder,
+        user: updatedUser,
+      };
     });
+
+    if (txResult.cancelledOrder) {
+      this.logger.warn(
+        `SePay webhook skipped non-PENDING order=${order.id} code=${transferCode} status=${txResult.order?.status}`,
+      );
+      return {
+        success: true,
+        matched: false,
+        cancelledOrder: true,
+        transferCode,
+        reason: 'Đơn hàng đã bị hủy hoặc hết hạn',
+      };
+    }
 
     if (!txResult.duplicate) {
       await this.cache?.invalidatePrefixesAsync(

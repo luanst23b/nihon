@@ -10,13 +10,20 @@ import { JapaneseInput } from "@/components/japanese/JapaneseInput";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Lock } from "lucide-react";
 import type { Grammar, Kanji, Vocabulary } from "@/types";
 
 interface SearchResults {
-  vocabulary: Vocabulary[];
+  vocabulary: (Vocabulary & { locked?: boolean })[];
   kanji: Kanji[];
-  grammar: Grammar[];
-  lessons: { id: string; slug: string; title: string; summary: string | null }[];
+  grammar: (Grammar & { locked?: boolean })[];
+  lessons: {
+    id: string;
+    slug: string;
+    title: string;
+    summary: string | null;
+    locked?: boolean;
+  }[];
 }
 
 function SearchInner({ initialQ }: { initialQ: string }) {
@@ -105,11 +112,25 @@ function SearchInner({ initialQ }: { initialQ: string }) {
                           {v.sinoVi}
                         </Badge>
                       )}
+                      {v.locked && (
+                        <Badge variant="warning" className="ml-1 gap-0.5 text-[10px]">
+                          <Lock className="h-2.5 w-2.5" /> PRO
+                        </Badge>
+                      )}
                       <div className="text-sm text-[#586059]">
                         {v.meaningVi}
                       </div>
                     </div>
-                    <SpeakButton text={v.reading || v.word} />
+                    {v.locked ? (
+                      <Link
+                        href="/pricing"
+                        className="shrink-0 rounded-lg border border-[#d1b479] bg-[#f6ebd0] px-2.5 py-1 text-[11px] font-extrabold text-[#7e541c] hover:bg-[#efe0bb]"
+                      >
+                        Mở Pro
+                      </Link>
+                    ) : (
+                      <SpeakButton text={v.reading || v.word} />
+                    )}
                   </div>
                 ))
               )}
@@ -164,18 +185,23 @@ function SearchInner({ initialQ }: { initialQ: string }) {
                 {results.grammar.map((g) => (
                   <Link
                     key={g.id}
-                    href={`/grammar?level=${g.level}`}
+                    href={g.locked ? "/pricing" : `/grammar?level=${g.level}`}
                     className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e4dfd1] bg-[#fbfaf7] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#26563e]/50 hover:bg-white hover:shadow-sm"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Badge variant="primary">{g.level}</Badge>
+                        {g.locked && (
+                          <Badge variant="warning" className="gap-0.5 text-[10px]">
+                            <Lock className="h-2.5 w-2.5" /> PRO
+                          </Badge>
+                        )}
                         <span className="truncate font-bold text-[#1a231c] group-hover:text-[#26563e]">
                           {g.pattern}
                         </span>
                       </div>
                       <div className="mt-1 line-clamp-1 text-xs text-[#626b63]">
-                        {g.meaningVi}
+                        {g.locked ? "Giải thích chi tiết dành cho Haru Pro" : g.meaningVi}
                       </div>
                     </div>
                     <span className="shrink-0 text-sm font-semibold text-[#26563e] transition-transform duration-150 group-hover:translate-x-0.5">
@@ -205,8 +231,15 @@ function SearchInner({ initialQ }: { initialQ: string }) {
                     className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e4dfd1] bg-[#fbfaf7] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#26563e]/50 hover:bg-white hover:shadow-sm"
                   >
                     <div className="min-w-0">
-                      <div className="truncate font-semibold text-[#1a231c] group-hover:text-[#26563e]">
-                        {l.title}
+                      <div className="flex items-center gap-2">
+                        <span className="truncate font-semibold text-[#1a231c] group-hover:text-[#26563e]">
+                          {l.title}
+                        </span>
+                        {l.locked && (
+                          <Badge variant="warning" className="shrink-0 gap-0.5 text-[10px]">
+                            <Lock className="h-2.5 w-2.5" /> PRO
+                          </Badge>
+                        )}
                       </div>
                       {l.summary && (
                         <div className="mt-0.5 line-clamp-1 text-xs text-[#626b63]">

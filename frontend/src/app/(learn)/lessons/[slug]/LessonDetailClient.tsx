@@ -158,7 +158,7 @@ export function LessonDetailClient({
       ),
     onSuccess: (res) => {
       setFeedbackMsg(
-        `Đã nạp ${res.data.enrolled} từ vựng Bài ${String(lesson!.order).padStart(2, "0")} vào lịch ôn SRS SM-2!`,
+        `Đã nạp ${res.data.enrolled} từ vựng Bài ${String(lesson!.order).padStart(2, "0")} vào lịch ôn FSRS!`,
       );
       queryClient.invalidateQueries({ queryKey: ["srs-due"] });
       queryClient.invalidateQueries({ queryKey: ["progress-summary"] });

@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   HttpException,
   Injectable,
   NotFoundException,
@@ -8,6 +9,11 @@ import {
 import { JlptLevel, Prisma } from '@prisma/client';
 import { CacheService } from '../../common/cache/cache.service';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
+import {
+  type AccessActor,
+  hasProAccess,
+  isProBillingEnabled,
+} from '../../common/utils/access';
 import {
   buildPaginationMeta,
   parsePagination,
@@ -24,6 +30,33 @@ import {
 const JLPT_LEVELS: JlptLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];
 const STATIC_READING_CACHE_TTL_MS = 30 * 60 * 1000;
 
+export function isReadingContentPro(item: {
+  isPro?: boolean | null;
+  level?: string | null;
+  orderIndex?: number | null;
+}): boolean {
+  if (item.isPro === true) return true;
+  if (!item.level) return false;
+  if (item.level !== 'N5') return true;
+  return typeof item.orderIndex === 'number' && item.orderIndex > 5;
+}
+
+function resolveReadingActor(
+  actorOrUserId?: string | (AccessActor & { id?: string }) | null,
+): { userId?: string; hasPro: boolean } {
+  const proBilling = isProBillingEnabled();
+  if (!actorOrUserId) {
+    return { userId: undefined, hasPro: !proBilling };
+  }
+  if (typeof actorOrUserId === 'string') {
+    return { userId: actorOrUserId, hasPro: !proBilling };
+  }
+  return {
+    userId: actorOrUserId.id,
+    hasPro: !proBilling || hasProAccess(actorOrUserId),
+  };
+}
+
 @Injectable()
 export class ReadingService {
   constructor(
@@ -38,6 +71,7 @@ export class ReadingService {
     page?: string | number;
     limit?: string | number;
     userId?: string;
+    actor?: AccessActor | null;
   }) {
     const { page, limit, skip } = parsePagination(
       params.page,
@@ -45,7 +79,9 @@ export class ReadingService {
       100,
     );
     const normalizedTopic = params.topic?.trim() || '';
-    const cacheKey = `reading:passages:list:${params.level ?? 'ALL'}:${normalizedTopic}:${page}:${limit}`;
+    const cacheKey = `reading:passages:list:v2:${params.level ?? 'ALL'}:${normalizedTopic}:${page}:${limit}`;
+    const proBilling = isProBillingEnabled();
+    const effectiveHasPro = !proBilling || hasProAccess(params.actor);
 
     const cachedBase = await this.cache.getOrSet(
       cacheKey,
@@ -70,6 +106,7 @@ export class ReadingService {
               slug: true,
               level: true,
               orderIndex: true,
+              isPro: true,
               lengthType: true,
               title: true,
               titleVi: true,
@@ -99,6 +136,7 @@ export class ReadingService {
             slug: row.slug,
             level: row.level,
             orderIndex: row.orderIndex,
+            isPro: row.isPro,
             lengthType: row.lengthType,
             title: row.title,
             titleVi: row.titleVi,
@@ -162,8 +200,11 @@ export class ReadingService {
     return {
       items: cachedBase.items.map((item) => {
         const prog = attemptMap.get(item.id);
+        const itemPro = isReadingContentPro(item);
         return {
           ...item,
+          isPro: proBilling && itemPro,
+          locked: !effectiveHasPro && itemPro,
           userProgress: prog
             ? {
                 completed: prog.passed,
@@ -178,9 +219,15 @@ export class ReadingService {
     };
   }
 
-  async getPassageBySlug(slug: string, userId?: string) {
+  async getPassageBySlug(
+    slug: string,
+    actorOrUserId?: string | (AccessActor & { id?: string }) | null,
+  ) {
+    const { userId, hasPro } = resolveReadingActor(actorOrUserId);
+    const proBilling = isProBillingEnabled();
+
     const cached = await this.cache.getOrSet(
-      `reading:passage:detail:${slug}`,
+      `reading:passage:detail:v2:${slug}`,
       async () => {
         const passage = await this.prisma.readingPassage.findUnique({
           where: { slug },
@@ -207,6 +254,35 @@ export class ReadingService {
 
     if (!cached) {
       throw new NotFoundException(`Không tìm thấy bài đọc hiểu "${slug}".`);
+    }
+
+    const itemPro = isReadingContentPro(cached);
+    const locked = proBilling && itemPro && !hasPro;
+
+    if (locked) {
+      const paragraphs = cached.contentRuby.split(/\n\s*\n/);
+      const previewPara = paragraphs[0] ?? '';
+      return {
+        id: cached.id,
+        slug: cached.slug,
+        level: cached.level,
+        orderIndex: cached.orderIndex,
+        isPro: true,
+        locked: true,
+        lengthType: cached.lengthType,
+        title: cached.title,
+        titleVi: cached.titleVi,
+        topic: cached.topic,
+        estimatedMinutes: cached.estimatedMinutes,
+        charCount: cached.charCount,
+        contentRuby: previewPara,
+        paragraphsRuby: previewPara ? [previewPara] : [],
+        paragraphsVi: [],
+        vocabNotes: [],
+        grammarNotes: [],
+        questions: [],
+        userProgress: null,
+      };
     }
 
     let userProgress: {
@@ -237,6 +313,8 @@ export class ReadingService {
       slug: cached.slug,
       level: cached.level,
       orderIndex: cached.orderIndex,
+      isPro: proBilling && itemPro,
+      locked: false,
       lengthType: cached.lengthType,
       title: cached.title,
       titleVi: cached.titleVi,
@@ -256,8 +334,9 @@ export class ReadingService {
   async submitPassageAnswers(
     slug: string,
     dto: SubmitReadingDto,
-    userId?: string,
+    actorOrUserId?: string | (AccessActor & { id?: string }) | null,
   ) {
+    const { userId, hasPro } = resolveReadingActor(actorOrUserId);
     const passage = await this.prisma.readingPassage.findUnique({
       where: { slug },
       include: {
@@ -269,6 +348,14 @@ export class ReadingService {
 
     if (!passage) {
       throw new NotFoundException(`Không tìm thấy bài đọc hiểu "${slug}".`);
+    }
+
+    if (isProBillingEnabled() && isReadingContentPro(passage) && !hasPro) {
+      throw new ForbiddenException({
+        message:
+          'Bài đọc hiểu này dành riêng cho thành viên Haru Pro (5 bài N5 đầu được mở miễn phí).',
+        code: 'PRO_REQUIRED',
+      });
     }
 
     const answers = dto.answers ?? {};
@@ -359,8 +446,11 @@ export class ReadingService {
     level?: JlptLevel;
     difficulty?: number;
     userId?: string;
+    actor?: AccessActor | null;
   }) {
-    const cacheKey = `reading:translation:sets:${params.level ?? 'ALL'}:${params.difficulty ?? 'ALL'}`;
+    const cacheKey = `reading:translation:sets:v2:${params.level ?? 'ALL'}:${params.difficulty ?? 'ALL'}`;
+    const proBilling = isProBillingEnabled();
+    const effectiveHasPro = !proBilling || hasProAccess(params.actor);
 
     const cachedBase = await this.cache.getOrSet(
       cacheKey,
@@ -378,6 +468,7 @@ export class ReadingService {
               slug: true,
               level: true,
               orderIndex: true,
+              isPro: true,
               difficulty: true,
               title: true,
               topic: true,
@@ -406,6 +497,7 @@ export class ReadingService {
             slug: s.slug,
             level: s.level,
             orderIndex: s.orderIndex,
+            isPro: s.isPro,
             difficulty: s.difficulty,
             title: s.title,
             topic: s.topic,
@@ -461,11 +553,14 @@ export class ReadingService {
           passedSetIds.has(s.id) ||
           (s.totalItems > 0 && completedItems >= Math.min(5, s.totalItems));
 
+        const setPro = isReadingContentPro(s);
         return {
           id: s.id,
           slug: s.slug,
           level: s.level,
           orderIndex: s.orderIndex,
+          isPro: proBilling && setPro,
+          locked: !effectiveHasPro && setPro,
           difficulty: s.difficulty,
           title: s.title,
           topic: s.topic,
@@ -480,9 +575,15 @@ export class ReadingService {
     };
   }
 
-  async getTranslationSetBySlug(slug: string, userId?: string) {
+  async getTranslationSetBySlug(
+    slug: string,
+    actorOrUserId?: string | (AccessActor & { id?: string }) | null,
+  ) {
+    const { userId, hasPro } = resolveReadingActor(actorOrUserId);
+    const proBilling = isProBillingEnabled();
+
     const cached = await this.cache.getOrSet(
-      `reading:translation:set:${slug}`,
+      `reading:translation:set:v2:${slug}`,
       async () => {
         return this.prisma.translationSet.findUnique({
           where: { slug },
@@ -500,6 +601,39 @@ export class ReadingService {
       throw new NotFoundException(
         `Không tìm thấy bộ bài luyện dịch "${slug}".`,
       );
+    }
+
+    const setPro = isReadingContentPro(cached);
+    const locked = proBilling && setPro && !hasPro;
+
+    if (locked) {
+      return {
+        id: cached.id,
+        slug: cached.slug,
+        level: cached.level,
+        orderIndex: cached.orderIndex,
+        isPro: true,
+        locked: true,
+        difficulty: cached.difficulty,
+        title: cached.title,
+        topic: cached.topic,
+        description: cached.description,
+        targetGrammar: cached.targetGrammar,
+        coreVocab: [],
+        totalItems: cached.items.length,
+        passedItemsCount: 0,
+        setCompleted: false,
+        items: cached.items.slice(0, 1).map((item) => ({
+          id: item.id,
+          orderIndex: item.orderIndex,
+          difficulty: item.difficulty,
+          vietnamesePrompt: item.vietnamesePrompt,
+          contextNote: item.contextNote,
+          focusGrammar: item.focusGrammar,
+          hintVocab: item.hintVocab,
+          userProgress: null,
+        })),
+      };
     }
 
     const attemptByItemId = new Map<
@@ -554,6 +688,8 @@ export class ReadingService {
       slug: cached.slug,
       level: cached.level,
       orderIndex: cached.orderIndex,
+      isPro: proBilling && setPro,
+      locked: false,
       difficulty: cached.difficulty,
       title: cached.title,
       topic: cached.topic,
@@ -581,6 +717,8 @@ export class ReadingService {
             id: true,
             slug: true,
             level: true,
+            orderIndex: true,
+            isPro: true,
             items: { select: { id: true } },
           },
         },
@@ -589,6 +727,15 @@ export class ReadingService {
 
     if (!item) {
       throw new NotFoundException(`Không tìm thấy câu luyện dịch "${itemId}".`);
+    }
+
+    const effectiveHasPro = !isProBillingEnabled() || hasProAccess(user);
+    if (isReadingContentPro(item.set) && !effectiveHasPro) {
+      throw new ForbiddenException({
+        message:
+          'Bộ bài luyện dịch này dành riêng cho thành viên Haru Pro (N5 Bộ 01–05 được mở miễn phí).',
+        code: 'PRO_REQUIRED',
+      });
     }
 
     const sampleAnswers = Array.isArray(item.sampleAnswers)

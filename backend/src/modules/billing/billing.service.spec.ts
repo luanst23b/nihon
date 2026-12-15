@@ -468,5 +468,54 @@ describe('BillingService & Verification Security', () => {
       });
       expect(userUpdateMock).toHaveBeenCalledTimes(1);
     });
+
+    it('refuses to reactivate CANCELLED orders on SePay webhook', async () => {
+      process.env.SEPAY_WEBHOOK_SECRET = 'sepay-real-secret';
+      const cancelledOrder = {
+        id: 'ord-cancel-1',
+        userId: 'user-1',
+        planCode: 'PRO_MONTHLY',
+        amountVnd: 99000,
+        status: 'CANCELLED',
+        transferCode: 'NIHON-CAN123',
+      };
+      const txClient = {
+        subscriptionOrder: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce(cancelledOrder),
+          updateMany: jest.fn(),
+        },
+        user: { update: jest.fn() },
+      };
+      const mockPrisma = {
+        subscriptionOrder: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce(cancelledOrder),
+        },
+        $transaction: jest
+          .fn()
+          .mockImplementation((cb: (tx: typeof txClient) => unknown) =>
+            cb(txClient),
+          ),
+      };
+      const svc = new BillingService(mockPrisma as unknown as PrismaService);
+      const res = await svc.handleSepayWebhook('Apikey sepay-real-secret', {
+        id: 'tx-cancel-1',
+        content: 'NIHON-CAN123',
+        transferType: 'in',
+        transferAmount: 99000,
+      });
+      expect(res).toMatchObject({
+        success: true,
+        matched: false,
+        cancelledOrder: true,
+      });
+      expect(txClient.subscriptionOrder.updateMany).not.toHaveBeenCalled();
+      expect(txClient.user.update).not.toHaveBeenCalled();
+    });
   });
 });

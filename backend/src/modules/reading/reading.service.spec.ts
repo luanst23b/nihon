@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   HttpException,
   HttpStatus,
   UnauthorizedException,
@@ -262,6 +263,68 @@ describe('ReadingService', () => {
           mockUser,
         ),
       ).rejects.toThrow(HttpException);
+    });
+  });
+
+  describe('Half-N5 Pro gating for Reading & Translation', () => {
+    it('keeps N5 orderIndex <= 5 free and locks N5 orderIndex > 5 & N4-N1 for FREE users', async () => {
+      const { prisma } = makeMockPrisma();
+      const basePassage = {
+        id: 'p-n5-6',
+        slug: 'doc-hieu-n5-06',
+        level: 'N5',
+        orderIndex: 6,
+        isPro: true,
+        lengthType: 'MEDIUM',
+        title: 'Title',
+        titleVi: 'Tiêu đề',
+        topic: 'Chủ đề',
+        estimatedMinutes: 4,
+        charCount: 300,
+        contentRuby: '一段目。\n\n二段目。',
+        paragraphsVi: ['Đoạn 1', 'Đoạn 2'],
+        vocabNotes: [{ word: '日本', reading: 'にほん', meaning: 'Nhật' }],
+        grammarNotes: [{ pattern: 'です', meaning: 'là', nuance: 'lịch sự' }],
+        questions: [
+          {
+            id: 'q1',
+            orderIndex: 1,
+            questionJa: 'Q?',
+            questionVi: 'Hỏi?',
+            options: ['A', 'B'],
+            correctIndex: 0,
+            explanationVi: 'Giải thích',
+            evidenceQuote: '一段目。',
+          },
+        ],
+      };
+      (prisma.readingPassage.findUnique as jest.Mock).mockResolvedValue(
+        basePassage,
+      );
+
+      const service = new ReadingService(prisma, mockCache);
+      const lockedView = await service.getPassageBySlug(
+        'doc-hieu-n5-06',
+        mockUser,
+      );
+      expect(lockedView.locked).toBe(true);
+      expect(lockedView.paragraphsRuby).toHaveLength(1);
+      expect(lockedView.questions).toEqual([]);
+      expect(lockedView.paragraphsVi).toEqual([]);
+
+      await expect(
+        service.submitPassageAnswers(
+          'doc-hieu-n5-06',
+          { answers: {} },
+          mockUser,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      const proUser: AuthUser = { ...mockUser, plan: 'PRO' };
+      const proView = await service.getPassageBySlug('doc-hieu-n5-06', proUser);
+      expect(proView.locked).toBe(false);
+      expect(proView.paragraphsRuby).toHaveLength(2);
+      expect(proView.questions).toHaveLength(1);
     });
   });
 });

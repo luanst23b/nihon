@@ -231,6 +231,7 @@ export function KanjiClient({
     ...(effectiveLessonId ? { lessonId: effectiveLessonId } : {}),
     ...(effectiveRadicalId ? { radical: effectiveRadicalId } : {}),
     ...(!isWritingStudioTab && q.trim() ? { q: q.trim() } : {}),
+    ...(tab === "browse" || tab === "quiz" ? { lite: "1" } : {}),
     page:
       tab === "lesson"
         ? String(lessonPage)
@@ -269,6 +270,13 @@ export function KanjiClient({
           ? Boolean(effectiveRadicalId || radicals.length === 0)
           : true,
   });
+
+  const { data: selectedDetailRes } = useQuery({
+    queryKey: ["kanji-detail", selected?.id],
+    queryFn: () => apiGet<Kanji>(`/kanji/${encodeURIComponent(selected!.id)}`),
+    enabled: Boolean(selected && !Array.isArray(selected.strokesSvg)),
+  });
+  const activeSelected = selectedDetailRes?.data ?? selected;
 
   const items = data?.data ?? (isDefaultKanjiQuery ? initialKanji?.data ?? [] : []);
   const meta = data?.meta ?? (isDefaultKanjiQuery ? initialKanji?.meta : undefined);
@@ -838,24 +846,26 @@ export function KanjiClient({
                 <KanjiCube3D
                   size={164}
                   data={{
-                    char: selected.char,
+                    char: activeSelected!.char,
                     reading:
-                      selected.kunyomi || selected.onyomi || selected.sinoVi,
-                    sinoVi: selected.sinoVi,
-                    meaningVi: selected.meaningVi,
-                    onyomi: selected.onyomi || undefined,
-                    kunyomi: selected.kunyomi || undefined,
-                    strokeCount: selected.strokeCount,
-                    exampleWord: selected.vocabulary?.[0]?.word,
-                    exampleVi: selected.vocabulary?.[0]?.meaningVi,
+                      activeSelected!.kunyomi ||
+                      activeSelected!.onyomi ||
+                      activeSelected!.sinoVi,
+                    sinoVi: activeSelected!.sinoVi,
+                    meaningVi: activeSelected!.meaningVi,
+                    onyomi: activeSelected!.onyomi || undefined,
+                    kunyomi: activeSelected!.kunyomi || undefined,
+                    strokeCount: activeSelected!.strokeCount,
+                    exampleWord: activeSelected!.vocabulary?.[0]?.word,
+                    exampleVi: activeSelected!.vocabulary?.[0]?.meaningVi,
                   }}
                 />
               ) : (
                 <KanjiStroke
-                  char={selected.char}
+                  char={activeSelected!.char}
                   strokes={
-                    Array.isArray(selected.strokesSvg)
-                      ? selected.strokesSvg
+                    Array.isArray(activeSelected!.strokesSvg)
+                      ? activeSelected!.strokesSvg
                       : []
                   }
                 />

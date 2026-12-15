@@ -51,7 +51,7 @@ export class LessonsService {
     userPlan: 'FREE' | 'PRO' = 'FREE',
   ) {
     const base = await this.cache.getOrSet(
-      `lesson:v3:${slug}:${userPlan}`,
+      `lesson:v4:${slug}:${userPlan}`,
       async () => {
         const lesson = await this.prisma.lesson.findUnique({
           where: { slug },
@@ -95,10 +95,12 @@ export class LessonsService {
             comments: {
               where: { parentId: null },
               orderBy: { createdAt: 'desc' },
+              take: 50,
               include: {
                 user: { select: { id: true, name: true, avatarUrl: true } },
                 replies: {
                   orderBy: { createdAt: 'asc' },
+                  take: 20,
                   include: {
                     user: { select: { id: true, name: true, avatarUrl: true } },
                   },
@@ -164,9 +166,7 @@ export class LessonsService {
             nextLessons,
             content: {
               objectives: contentObj.objectives ?? [],
-              dialogue: Array.isArray(contentObj.dialogue)
-                ? contentObj.dialogue.slice(0, 1)
-                : [],
+              dialogue: [],
             },
             vocabulary: enrichedVocabulary.slice(0, 2),
             grammar: [],
@@ -222,7 +222,7 @@ export class LessonsService {
         user: { select: { id: true, name: true, avatarUrl: true } },
       },
     });
-    await this.cache.invalidatePrefixAsync(`lesson:v3:${slug}:`);
+    await this.cache.invalidatePrefixAsync(`lesson:v4:${slug}:`);
     return created;
   }
 

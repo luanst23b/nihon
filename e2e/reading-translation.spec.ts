@@ -79,15 +79,15 @@ test.describe("Reading Comprehension & Translation Hub E2E", () => {
     await expect(page.locator("ruby rt").first()).toBeVisible();
 
     // Bật Dịch đối chiếu từng đoạn (mặc định ẩn trước khi bấm)
-    await expect(page.getByText("[Dịch đoạn 1]:")).toHaveCount(0);
+    await expect(page.getByText("Dịch đoạn 1:")).toHaveCount(0);
     await page.getByRole("button", { name: /Dịch từng đoạn/ }).click();
-    await expect(page.getByText("[Dịch đoạn 1]:")).toBeVisible();
+    await expect(page.getByText("Dịch đoạn 1:")).toBeVisible();
 
     // Chọn đáp án câu 1 và nộp bài
     await page.getByRole("button", { name: /^1\b/ }).first().click();
     await page.getByRole("button", { name: /Nộp bài & Chấm điểm/ }).click();
 
-    await expect(page.getByText(/Kết quả: Đúng/)).toBeVisible();
+    await expect(page.getByText(/Đúng \d+\/\d+ câu/)).toBeVisible();
     await expect(page.getByText("Giải thích:").first()).toBeVisible();
 
     // Bấm xem dẫn chứng -> thẻ <mark> tô sáng câu trích trong bài đọc
@@ -156,6 +156,42 @@ test.describe("Reading Comprehension & Translation Hub E2E", () => {
         `Horizontal overflow detected on ${route}: scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth}`,
       ).toBeLessThanOrEqual(overflow.innerWidth);
     }
+
+    expect(pageErrors).toEqual([]);
+    expect(serverErrors).toEqual([]);
+  });
+
+  test("5. Mở khóa nửa đầu N5 (Bài 01–05 Miễn phí) và khóa Pro từ Bài 06 trở đi", async ({
+    page,
+  }) => {
+    const { pageErrors, serverErrors } = trackHealthErrors(page);
+
+    // Bài 05 N5 mở miễn phí đầy đủ
+    await page.goto("/reading/doc-hieu-n5-05-quan-ca-phe-gan-nha-ga", {
+      waitUntil: "networkidle",
+    });
+    await expect(page.getByText("MIỄN PHÍ").first()).toBeVisible();
+    await expect(page.getByText("Đoạn 02")).toBeVisible();
+
+    // Bài 06 N5 Đọc hiểu khóa Pro (chỉ xem trước Đoạn 01)
+    await page.goto("/reading/doc-hieu-n5-06-mua-qua-o-asakusa", {
+      waitUntil: "networkidle",
+    });
+    await expect(page.getByText("KHÓA PRO · XEM TRƯỚC")).toBeVisible();
+    await expect(page.getByText("Đoạn 01")).toBeVisible();
+    await expect(page.getByText("Đoạn 02")).toHaveCount(0);
+    await expect(
+      page.getByText("Mở khóa toàn bài đọc & câu hỏi đối chiếu dẫn chứng"),
+    ).toBeVisible();
+
+    // Bộ 06 N5 Luyện dịch khóa Pro
+    await page.goto("/reading/translate/luyen-dich-n5-06-tinh-tu-i-va-na", {
+      waitUntil: "networkidle",
+    });
+    await expect(page.getByText("KHÓA PRO · XEM TRƯỚC")).toBeVisible();
+    await expect(
+      page.getByText("Mở khóa trọn bộ 50 bộ (350 câu) Luyện dịch Việt → Nhật"),
+    ).toBeVisible();
 
     expect(pageErrors).toEqual([]);
     expect(serverErrors).toEqual([]);
