@@ -130,11 +130,68 @@ rt {
 @keyframes bookContentEnter {
   from {
     opacity: 0;
-    transform: translateX(12px);
+    transform: translate3d(16px, 0, 0);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes notebookOpen {
+  from {
+    opacity: 0;
+    transform: perspective(1600px) rotateX(3.5deg) scale3d(0.975, 0.975, 1);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1600px) rotateX(0deg) scale3d(1, 1, 1);
+  }
+}
+
+@keyframes notebookLeafForward {
+  0% {
+    transform: rotateY(0deg) translateZ(2px);
+  }
+  45% {
+    transform: rotateY(-88deg) translateZ(10px);
+  }
+  100% {
+    transform: rotateY(-180deg) translateZ(2px);
+  }
+}
+
+@keyframes notebookLeafBackward {
+  0% {
+    transform: rotateY(0deg) translateZ(2px);
+  }
+  45% {
+    transform: rotateY(88deg) translateZ(10px);
+  }
+  100% {
+    transform: rotateY(180deg) translateZ(2px);
+  }
+}
+
+@keyframes notebookSheetNext {
+  from {
+    opacity: 0.35;
+    transform: perspective(1200px) translate3d(24px, 0, 0) rotateY(10deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) translate3d(0, 0, 0) rotateY(0deg);
+  }
+}
+
+@keyframes notebookSheetPrev {
+  from {
+    opacity: 0.35;
+    transform: perspective(1200px) translate3d(-24px, 0, 0) rotateY(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) translate3d(0, 0, 0) rotateY(0deg);
   }
 }
 
@@ -184,7 +241,34 @@ rt {
 }
 
 .animate-book-content-enter {
-  animation: bookContentEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bookContentEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-notebook-open {
+  transform-origin: center top;
+  animation: notebookOpen 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-notebook-leaf-forward {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  animation: notebookLeafForward 540ms cubic-bezier(0.32, 0.72, 0.22, 1) forwards;
+}
+
+.animate-notebook-leaf-backward {
+  transform-origin: right center;
+  transform-style: preserve-3d;
+  animation: notebookLeafBackward 540ms cubic-bezier(0.32, 0.72, 0.22, 1) forwards;
+}
+
+.animate-notebook-sheet-next {
+  transform-origin: right center;
+  animation: notebookSheetNext 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-notebook-sheet-prev {
+  transform-origin: left center;
+  animation: notebookSheetPrev 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-float-slow {
@@ -371,6 +455,57 @@ rt {
   background-size: 28px 28px;
 }
 
+.haru-notebook-lines {
+  background-color: #fdf9ee;
+  background-image:
+    linear-gradient(
+      to bottom,
+      transparent 31px,
+      rgba(168, 133, 72, 0.14) 32px
+    );
+  background-size: 100% 32px;
+}
+
+.haru-page-curve-left {
+  background-image:
+    linear-gradient(
+      to left,
+      rgba(43, 29, 20, 0.2) 0%,
+      rgba(43, 29, 20, 0.06) 4%,
+      rgba(255, 252, 240, 0.48) 10%,
+      transparent 22%,
+      transparent 94%,
+      rgba(140, 101, 52, 0.09) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 31px,
+      rgba(168, 133, 72, 0.14) 32px
+    );
+  background-color: #fdf9ee;
+  background-size: 100% 100%, 100% 32px;
+}
+
+.haru-page-curve-right {
+  background-image:
+    linear-gradient(
+      to right,
+      rgba(43, 29, 20, 0.2) 0%,
+      rgba(43, 29, 20, 0.06) 4%,
+      rgba(255, 252, 240, 0.48) 10%,
+      transparent 22%,
+      transparent 94%,
+      rgba(140, 101, 52, 0.09) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 31px,
+      rgba(168, 133, 72, 0.14) 32px
+    );
+  background-color: #fdf9ee;
+  background-size: 100% 100%, 100% 32px;
+}
+
 .haru-seigaiha {
   background-image: url("data:image/svg+xml,%3Csvg width='72' height='36' viewBox='0 0 72 36' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.09' stroke-width='1.1'%3E%3Cpath d='M0 36a18 18 0 0 1 36 0M6 36a12 12 0 0 1 24 0M12 36a6 6 0 0 1 12 0M36 36a18 18 0 0 1 36 0M42 36a12 12 0 0 1 24 0M48 36a6 6 0 0 1 12 0M-18 18a18 18 0 0 1 36 0M-12 18a12 12 0 0 1 24 0M-6 18a6 6 0 0 1 12 0M18 18a18 18 0 0 1 36 0M24 18a12 12 0 0 1 24 0M30 18a6 6 0 0 1 12 0M54 18a18 18 0 0 1 36 0'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 72px 36px;
@@ -397,8 +532,6 @@ rt {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
-  .animate-book-page-arrive,
-  .animate-book-content-enter,
   .animate-float-slow,
   .animate-sakura-drift {
     animation: none;

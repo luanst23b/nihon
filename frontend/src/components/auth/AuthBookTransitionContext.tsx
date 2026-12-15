@@ -2,7 +2,6 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { useReducedMotion } from "framer-motion";
 import React, {
   createContext,
   useCallback,
@@ -62,7 +61,6 @@ export function AuthBookTransitionProvider({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const prefersReduced = useReducedMotion();
 
   const [dockedHandoff, setDockedHandoff] = useState<DockedHandoffState | null>(
     null,
@@ -173,7 +171,7 @@ export function AuthBookTransitionProvider({
       logoutLockRef.current = true;
       clearLogoutTimers();
 
-      if (prefersReduced || typeof window === "undefined") {
+      if (typeof window === "undefined") {
         void signOut({ redirect: false }).finally(() => {
           router.push("/login");
           router.refresh();
@@ -202,7 +200,7 @@ export function AuthBookTransitionProvider({
       });
 
       const isMobile = vw < 768;
-      const finishDelay = isMobile ? 640 : 820;
+      const finishDelay = isMobile ? 760 : 1420;
 
       const tNav = setTimeout(() => {
         void signOut({ redirect: false })
@@ -220,7 +218,7 @@ export function AuthBookTransitionProvider({
 
       logoutTimersRef.current = [tNav, tFailsafe];
     },
-    [clearLogoutTimers, prefersReduced, router],
+    [clearLogoutTimers, router],
   );
 
   return (
@@ -346,82 +344,92 @@ function LogoutBookOverlay({ state }: { state: LogoutAnimState }) {
   return (
     <div
       aria-hidden="true"
-      style={{ perspective: "1600px" }}
+      style={{ perspective: "1800px" }}
       className={cn(
-        "pointer-events-auto fixed inset-0 z-[70] transition-opacity duration-200",
+        "pointer-events-auto fixed inset-0 z-[70] transition-opacity duration-220",
         isDissolve ? "opacity-0" : "opacity-100",
       )}
     >
-      {/* Washi paper full-screen curtain fading in over main workspace */}
+      {/* Washi paper full-screen curtain fading in smoothly over workspace */}
       <div
+        style={{ willChange: "opacity" }}
         className={cn(
-          "absolute inset-0 bg-[#f7f2e5] haru-genkou-grid transition-opacity duration-350 ease-out",
+          "absolute inset-0 bg-[#f7f2e5] haru-genkou-grid transition-opacity duration-360 ease-out",
           isPrep ? "opacity-0" : "opacity-100",
         )}
       />
 
-      {/* Moving Left Half Container: glides (0,0,228,vh) -> centered (targetLeft,targetTop,halfW,bookH) */}
+      {/* Crisp Un-scaled Docked Bamboo Sidebar snapshot dissolving smoothly at left edge */}
       <div
         style={{
-          left: isPrep ? 0 : targetLeft,
-          top: isPrep ? 0 : targetTop,
-          width: isPrep ? 228 : halfW,
-          height: isPrep ? state.vh : bookH,
+          willChange: "transform, opacity",
+          transform: isPrep
+            ? "translate3d(0px, 0px, 0) scale3d(1, 1, 1)"
+            : "translate3d(-10px, 0px, 0) scale3d(0.985, 0.985, 1)",
+          opacity: isPrep ? 1 : 0,
+          transition: "opacity 220ms ease-out, transform 240ms ease-out",
+        }}
+        className="fixed top-0 left-0 z-20 h-dvh w-[228px] overflow-hidden border-r-2 border-[#8c6534] shadow-[4px_0_18px_-4px_rgba(43,29,20,0.22)]"
+      >
+        <BambooSidebarContent
+          pathname={state.pathname}
+          isAdmin={state.isAdmin}
+          isPro={state.isPro}
+          isPreview
+        />
+      </div>
+
+      {/* Pure GPU FLIP Moving Book Container: glides & expands via translate3d + scale3d ONLY */}
+      <div
+        style={{
+          left: targetLeft,
+          top: targetTop,
+          width: halfW,
+          height: bookH,
+          transformOrigin: "left top",
           transformStyle: "preserve-3d",
-          transition:
-            "left 520ms cubic-bezier(0.22, 1, 0.36, 1) 60ms, top 520ms cubic-bezier(0.22, 1, 0.36, 1) 60ms, width 520ms cubic-bezier(0.22, 1, 0.36, 1) 60ms, height 520ms cubic-bezier(0.22, 1, 0.36, 1) 60ms, border-radius 520ms cubic-bezier(0.22, 1, 0.36, 1) 60ms",
+          willChange: "transform",
+          transform: isPrep
+            ? `translate3d(${-targetLeft}px, ${-targetTop}px, 0) scale3d(${228 / halfW}, ${state.vh / bookH}, 1)`
+            : "translate3d(0px, 0px, 0) scale3d(1, 1, 1)",
+          transition: "transform 780ms cubic-bezier(0.22, 1, 0.36, 1) 140ms",
         }}
         className={cn(
-          "fixed border-[1.5px] border-[#b99b63] bg-[#d9bf88] shadow-[0_22px_54px_-16px_rgba(43,29,20,0.36)]",
+          "fixed z-10 border-[1.5px] border-[#b99b63] bg-[#d9bf88] shadow-[0_24px_56px_-18px_rgba(43,29,20,0.38)]",
           isPrep ? "rounded-none" : "rounded-l-3xl",
         )}
       >
-        {/* Left Inner Cover visible once Right Leaf starts lifting */}
+        {/* Left Inner Cover visible once Right Leaf swings open */}
         <div
           className={cn(
-            "absolute inset-0 z-10 overflow-hidden transition-opacity duration-240",
-            isPrep ? "rounded-none opacity-0" : "rounded-l-3xl opacity-100 delay-[260ms]",
+            "absolute inset-0 z-10 overflow-hidden transition-opacity duration-280",
+            isPrep ? "rounded-none opacity-0" : "rounded-l-3xl opacity-100 delay-[780ms]",
           )}
         >
           <BookLeftCoverPage mode="login" />
         </div>
 
-        {/* Closed Book Outer Cover visible after Sidebar slips cross-fade out */}
+        {/* Closed Book Outer Cover revealed immediately as Sidebar dissolves */}
         <div
           className={cn(
-            "absolute inset-0 z-0 overflow-hidden transition-opacity duration-200",
-            isPrep ? "rounded-none opacity-0" : "rounded-l-3xl opacity-100",
+            "absolute inset-0 z-0 overflow-hidden transition-opacity duration-240",
+            isPrep ? "rounded-none opacity-85" : "rounded-l-3xl opacity-100",
           )}
         >
           <BookClosedFrontCover />
         </div>
 
-        {/* Docked Bamboo Sidebar snapshot starting seamlessly at opacity 1 -> fading out */}
+        {/* Center Spine appearing smoothly once spread opens */}
         <div
           className={cn(
-            "absolute inset-0 z-20 overflow-hidden transition-opacity duration-220 ease-out",
-            isPrep ? "opacity-100" : "opacity-0",
-          )}
-        >
-          <BambooSidebarContent
-            pathname={state.pathname}
-            isAdmin={state.isAdmin}
-            isPro={state.isPro}
-            isPreview
-          />
-        </div>
-
-        {/* Center Spine appearing cleanly once opened */}
-        <div
-          className={cn(
-            "pointer-events-none absolute top-0 right-0 z-20 h-full transition-opacity duration-300 delay-300",
+            "pointer-events-none absolute top-0 right-0 z-20 h-full transition-opacity duration-300 delay-[820ms]",
             isPrep ? "opacity-0" : "opacity-100",
           )}
         >
           <BookCenterSpine />
         </div>
 
-        {/* Hinged Right Leaf unfolding from rotateY(-180deg) -> rotateY(0deg) */}
+        {/* Hinged Right Leaf unfolding (-180deg -> 0deg) */}
         <div
           style={{
             left: "100%",
@@ -430,15 +438,16 @@ function LogoutBookOverlay({ state }: { state: LogoutAnimState }) {
             height: "100%",
             transformOrigin: "left center",
             transformStyle: "preserve-3d",
+            willChange: "transform",
             transform: isPrep
               ? "rotateY(-180deg) translateZ(2px)"
               : "rotateY(0deg) translateZ(0px)",
             transition:
-              "transform 520ms cubic-bezier(0.32, 0.72, 0.24, 1) 260ms",
+              "transform 580ms cubic-bezier(0.32, 0.72, 0.22, 1) 780ms",
           }}
           className="absolute z-30"
         >
-          {/* Back Face (seen when closed at -180deg -> sweeps off to right) */}
+          {/* Back Face (seen while folded at -180deg) */}
           <div
             style={{
               backfaceVisibility: "hidden",
@@ -449,7 +458,7 @@ function LogoutBookOverlay({ state }: { state: LogoutAnimState }) {
             <BookClosedFrontCover />
           </div>
 
-          {/* Front Face (Washi login page preview appearing cleanly on right) */}
+          {/* Front Face (Washi login page preview appearing on the right) */}
           <div
             style={{ backfaceVisibility: "hidden" }}
             className="absolute inset-0 flex flex-col justify-center overflow-hidden rounded-r-3xl border-[1.5px] border-l-0 border-[#b99b63] bg-[#fdf9ee] p-7 shadow-[inset_16px_0_24px_-18px_rgba(43,29,20,0.2)]"

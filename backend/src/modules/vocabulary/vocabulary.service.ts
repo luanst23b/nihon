@@ -128,6 +128,7 @@ export class VocabularyService {
             orderBy: [
               { level: 'asc' },
               { lesson: { order: 'asc' } },
+              { orderIndex: 'asc' },
               { createdAt: 'asc' },
             ],
             include: {

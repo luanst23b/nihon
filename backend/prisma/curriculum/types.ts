@@ -8,6 +8,8 @@ export interface VocabSeedItem {
   meaningVi: string;
   exampleJp: string;
   exampleVi: string;
+  /** Optional Kanji-form lookup key attached when B01–B10/progressive Kana masking changes surface `word` */
+  pitchLookupWord?: string;
 }
 
 export interface GrammarExerciseSeedItem {
@@ -24,7 +26,7 @@ export interface GrammarSeedItem {
   meaningVi: string;
   structure: string;
   explanation: string;
-  examples: { jp: string; vi: string }[];
+  examples: { jp: string; reading?: string; vi: string }[];
   exercises: GrammarExerciseSeedItem[];
   orderIndex?: number;
   difficulty?: number;

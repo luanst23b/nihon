@@ -21,14 +21,17 @@ describe('Minna no Nihongo grammar allocation & natural listening dialogues (80 
     ].map(enrichLesson),
   );
 
-  it('allocates exactly 5 distinct grammar patterns per lesson aligned with Minna progression', () => {
+  it('allocates exactly 6 distinct grammar patterns per lesson aligned with Minna progression', () => {
     expect(allLessons).toHaveLength(80);
 
     for (const lesson of allLessons) {
-      expect(lesson.grammar).toHaveLength(5);
+      expect(lesson.vocabulary.length).toBeGreaterThanOrEqual(32);
+      expect(lesson.grammar).toHaveLength(6);
       const patterns = lesson.grammar.map((g) => g.pattern);
-      expect(new Set(patterns).size).toBe(5);
-      expect(lesson.grammar.map((g) => g.orderIndex)).toEqual([1, 2, 3, 4, 5]);
+      expect(new Set(patterns).size).toBe(6);
+      expect(lesson.grammar.map((g) => g.orderIndex)).toEqual([
+        1, 2, 3, 4, 5, 6,
+      ]);
       const difficulties = lesson.grammar.map((g) => g.difficulty ?? 0);
       for (let i = 0; i < difficulties.length; i += 1) {
         expect([1, 2, 3]).toContain(difficulties[i]);

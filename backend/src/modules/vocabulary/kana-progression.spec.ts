@@ -83,7 +83,7 @@ describe('Bài 01–10 Hiragana & Katakana curriculum regression', () => {
       }
     }
 
-    expect(katakanaVocabCount).toBe(45);
+    expect(katakanaVocabCount).toBe(75);
 
     const b1Words = processed[0].vocabulary.map((v) => v.word);
     expect(b1Words).toContain('わたし');

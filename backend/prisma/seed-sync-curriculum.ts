@@ -1,4 +1,5 @@
 import { JlptLevel, Prisma, PrismaClient } from '@prisma/client';
+import Redis from 'ioredis';
 import { N5_LESSONS_1_13 } from './curriculum/n5-lessons-1-13';
 import { N5_LESSONS_14_25 } from './curriculum/n5-lessons-14-25';
 import { N4_LESSONS_26_38 } from './curriculum/n4-lessons-26-38';
@@ -116,6 +117,67 @@ async function syncTestQuestions(
   return updated;
 }
 
+async function invalidateCurriculumCaches(): Promise<number> {
+  const redisUrl = process.env.REDIS_URL?.trim();
+  if (!redisUrl || redisUrl.toLowerCase() === 'off') {
+    return 0;
+  }
+
+  const client = new Redis(redisUrl, {
+    maxRetriesPerRequest: 1,
+    connectTimeout: 5000,
+    lazyConnect: true,
+    enableOfflineQueue: false,
+    retryStrategy: () => null,
+  });
+  client.on('error', () => {
+    // Suppress unhandled ioredis connection warnings when Redis is offline
+  });
+
+  try {
+    await client.connect();
+    const prefixes = [
+      'cache:courses:',
+      'cache:lesson:',
+      'cache:lessons:',
+      'cache:vocab:',
+      'cache:grammar:',
+      'cache:kanji:',
+      'cache:search:',
+      'cache:tests:',
+      'cache:progress:summary:',
+      'cache:ai:lessonbrief:',
+    ];
+    let deletedTotal = 0;
+
+    for (const prefix of prefixes) {
+      let cursor = '0';
+      do {
+        const [nextCursor, keys] = await client.scan(
+          cursor,
+          'MATCH',
+          `${prefix}*`,
+          'COUNT',
+          200,
+        );
+        cursor = nextCursor;
+        if (keys.length > 0) {
+          deletedTotal += await client.del(...keys);
+        }
+      } while (cursor !== '0');
+    }
+    return deletedTotal;
+  } catch (err) {
+    console.warn(
+      '⚠️ Không thể kết nối Redis để xóa cache:',
+      err instanceof Error ? err.message : String(err),
+    );
+    return 0;
+  } finally {
+    client.disconnect();
+  }
+}
+
 async function main() {
   const enrichedLessons: CurriculumLessonSeed[] = [
     ...N5_LESSONS_1_13,
@@ -129,9 +191,29 @@ async function main() {
 
   const allLessons = applyProgressiveCurriculum(enrichedLessons);
 
+  const allKanjiRows = await prisma.kanji.findMany({
+    select: { id: true, char: true },
+  });
+  const kanjiIdByChar = new Map(allKanjiRows.map((k) => [k.char, k.id]));
+  const connectKanjiForWord = (word: string) => {
+    const matched: { id: string }[] = [];
+    const seenIds = new Set<string>();
+    for (const ch of word) {
+      const kId = kanjiIdByChar.get(ch);
+      if (kId && !seenIds.has(kId)) {
+        seenIds.add(kId);
+        matched.push({ id: kId });
+      }
+    }
+    return matched;
+  };
+
   let updatedLessons = 0;
   let updatedVocab = 0;
+  let createdVocab = 0;
+  let unassignedVocab = 0;
   let updatedGrammar = 0;
+  let createdGrammar = 0;
   let updatedExercises = 0;
   let updatedQuestions = 0;
 
@@ -139,9 +221,9 @@ async function main() {
     const dbLesson = await prisma.lesson.findUnique({
       where: { slug: seedLesson.slug },
       include: {
-        vocabulary: { orderBy: { id: 'asc' } },
+        vocabulary: { orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }] },
         grammar: {
-          orderBy: { id: 'asc' },
+          orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
           include: { exercises: { orderBy: { order: 'asc' } } },
         },
         tests: { select: { id: true, title: true } },
@@ -173,81 +255,233 @@ async function main() {
       updatedLessons += 1;
     }
 
-    // 2. Sync Vocabulary for Lessons 1–25 (preserves Katakana while gating Kanji)
-    if (seedLesson.order <= 25) {
-      const matchedDbIds = new Set<string>();
-      for (let idx = 0; idx < seedLesson.vocabulary.length; idx++) {
-        const sv = seedLesson.vocabulary[idx];
-        let dv = dbLesson.vocabulary.find(
-          (v) =>
-            !matchedDbIds.has(v.id) &&
-            v.reading === sv.reading &&
-            v.romaji === sv.romaji,
-        );
-        if (!dv) {
-          dv = dbLesson.vocabulary.find(
-            (v) => !matchedDbIds.has(v.id) && v.reading === sv.reading,
-          );
-        }
-        if (
-          !dv &&
-          dbLesson.vocabulary[idx] &&
-          !matchedDbIds.has(dbLesson.vocabulary[idx].id)
-        ) {
-          dv = dbLesson.vocabulary[idx];
-        }
-        if (!dv) continue;
-        matchedDbIds.add(dv.id);
+    // 2. Sync Vocabulary across ALL 80 lessons with multi-pass identity preservation (NO deleteMany)
+    const matchedVocabBySeedIdx = new Map<
+      number,
+      (typeof dbLesson.vocabulary)[number]
+    >();
+    const matchedDbVocabIds = new Set<string>();
 
-        const expectedPitch =
-          dv.pitchPattern ??
-          PITCH_ACCENT_LEXICON[sv.pitchLookupWord ?? sv.word] ??
-          PITCH_ACCENT_LEXICON[sv.word] ??
-          null;
+    // Pass 1: exact word match across existing lesson words
+    for (let idx = 0; idx < seedLesson.vocabulary.length; idx++) {
+      const sv = seedLesson.vocabulary[idx];
+      const dv = dbLesson.vocabulary.find(
+        (v) => !matchedDbVocabIds.has(v.id) && v.word === sv.word,
+      );
+      if (dv) {
+        matchedVocabBySeedIdx.set(idx, dv);
+        matchedDbVocabIds.add(dv.id);
+      }
+    }
+    // Pass 2: reading + romaji match (handles Kana <-> Kanji progression)
+    for (let idx = 0; idx < seedLesson.vocabulary.length; idx++) {
+      if (matchedVocabBySeedIdx.has(idx)) continue;
+      const sv = seedLesson.vocabulary[idx];
+      const dv = dbLesson.vocabulary.find(
+        (v) =>
+          !matchedDbVocabIds.has(v.id) &&
+          v.reading === sv.reading &&
+          v.romaji === sv.romaji,
+      );
+      if (dv) {
+        matchedVocabBySeedIdx.set(idx, dv);
+        matchedDbVocabIds.add(dv.id);
+      }
+    }
+    // Pass 3: reading-only match for slightly adjusted romaji/formatting
+    for (let idx = 0; idx < seedLesson.vocabulary.length; idx++) {
+      if (matchedVocabBySeedIdx.has(idx)) continue;
+      const sv = seedLesson.vocabulary[idx];
+      const dv = dbLesson.vocabulary.find(
+        (v) => !matchedDbVocabIds.has(v.id) && v.reading === sv.reading,
+      );
+      if (dv) {
+        matchedVocabBySeedIdx.set(idx, dv);
+        matchedDbVocabIds.add(dv.id);
+      }
+    }
 
+    // Update matched or insert newly added canonical textbook vocabulary words
+    for (let idx = 0; idx < seedLesson.vocabulary.length; idx++) {
+      const sv = seedLesson.vocabulary[idx];
+      const desiredOrder = idx + 1;
+      const resolvedLexPitch =
+        PITCH_ACCENT_LEXICON[sv.pitchLookupWord ?? sv.word] ??
+        PITCH_ACCENT_LEXICON[sv.word] ??
+        null;
+      const dv = matchedVocabBySeedIdx.get(idx);
+
+      if (dv) {
+        const expectedPitch = dv.pitchPattern ?? resolvedLexPitch;
+        const wordChanged = dv.word !== sv.word;
         if (
-          dv.word !== sv.word ||
+          wordChanged ||
           dv.reading !== sv.reading ||
-          dv.sinoVi !== sv.sinoVi ||
-          dv.exampleJp !== sv.exampleJp ||
-          dv.pitchPattern !== expectedPitch
+          dv.romaji !== sv.romaji ||
+          (dv.sinoVi ?? '') !== (sv.sinoVi ?? '') ||
+          dv.meaningVi !== sv.meaningVi ||
+          (dv.exampleJp ?? '') !== (sv.exampleJp ?? '') ||
+          (dv.exampleVi ?? '') !== (sv.exampleVi ?? '') ||
+          dv.pitchPattern !== expectedPitch ||
+          dv.orderIndex !== desiredOrder ||
+          dv.level !== seedLesson.level
         ) {
+          const kanjiConnections =
+            wordChanged && seedLesson.order >= 11
+              ? connectKanjiForWord(sv.word)
+              : undefined;
           await prisma.vocabulary.update({
             where: { id: dv.id },
             data: {
               word: sv.word,
               reading: sv.reading,
+              romaji: sv.romaji,
               sinoVi: sv.sinoVi,
+              meaningVi: sv.meaningVi,
               exampleJp: sv.exampleJp,
+              exampleVi: sv.exampleVi,
               pitchPattern: expectedPitch,
+              orderIndex: desiredOrder,
+              level: seedLesson.level,
+              ...(kanjiConnections !== undefined
+                ? { kanji: { set: kanjiConnections } }
+                : {}),
             },
           });
           updatedVocab += 1;
         }
+      } else {
+        const kanjiConnections =
+          seedLesson.order >= 11 ? connectKanjiForWord(sv.word) : [];
+        await prisma.vocabulary.create({
+          data: {
+            word: sv.word,
+            reading: sv.reading,
+            romaji: sv.romaji,
+            sinoVi: sv.sinoVi,
+            meaningVi: sv.meaningVi,
+            exampleJp: sv.exampleJp,
+            exampleVi: sv.exampleVi,
+            pitchPattern: resolvedLexPitch,
+            orderIndex: desiredOrder,
+            level: seedLesson.level,
+            lessonId: dbLesson.id,
+            kanji:
+              kanjiConnections.length > 0
+                ? { connect: kanjiConnections }
+                : undefined,
+          },
+        });
+        createdVocab += 1;
       }
     }
 
-    // 3. Sync Grammar & GrammarExercises across all 80 lessons in-place (match by pattern, never overwrite IDs)
+    // Safely detach any non-canonical leftover rows from lessonId without breaking user SrsCard FKs
+    for (const dv of dbLesson.vocabulary) {
+      if (!matchedDbVocabIds.has(dv.id)) {
+        await prisma.vocabulary.update({
+          where: { id: dv.id },
+          data: { lessonId: null },
+        });
+        unassignedVocab += 1;
+      }
+    }
+
+    // 3. Sync Grammar & GrammarExercises across ALL 80 lessons (exact 6 points/lesson, Dễ → Khó)
+    const matchedGrammarBySeedIdx = new Map<
+      number,
+      (typeof dbLesson.grammar)[number]
+    >();
     const matchedGrammarIds = new Set<string>();
+
+    // Pass 1: exact normalized key
+    for (let gi = 0; gi < seedLesson.grammar.length; gi++) {
+      const exactKey = normalizeGrammarExactKey(seedLesson.grammar[gi].pattern);
+      const dg = dbLesson.grammar.find(
+        (g) =>
+          !matchedGrammarIds.has(g.id) &&
+          normalizeGrammarExactKey(g.pattern) === exactKey,
+      );
+      if (dg) {
+        matchedGrammarBySeedIdx.set(gi, dg);
+        matchedGrammarIds.add(dg.id);
+      }
+    }
+    // Pass 2: loose normalized key
+    for (let gi = 0; gi < seedLesson.grammar.length; gi++) {
+      if (matchedGrammarBySeedIdx.has(gi)) continue;
+      const looseKey = normalizeGrammarKey(seedLesson.grammar[gi].pattern);
+      const dg = dbLesson.grammar.find(
+        (g) =>
+          !matchedGrammarIds.has(g.id) &&
+          normalizeGrammarKey(g.pattern) === looseKey,
+      );
+      if (dg) {
+        matchedGrammarBySeedIdx.set(gi, dg);
+        matchedGrammarIds.add(dg.id);
+      }
+    }
+    // Pass 3: split-pattern inheritance (e.g. merged row -> first split point)
+    for (let gi = 0; gi < seedLesson.grammar.length; gi++) {
+      if (matchedGrammarBySeedIdx.has(gi)) continue;
+      const looseKey = normalizeGrammarKey(seedLesson.grammar[gi].pattern);
+      if (looseKey.length < 3) continue;
+      const dg = dbLesson.grammar.find((g) => {
+        if (matchedGrammarIds.has(g.id)) return false;
+        const gk = normalizeGrammarKey(g.pattern);
+        return gk.includes(looseKey) || looseKey.includes(gk);
+      });
+      if (dg) {
+        matchedGrammarBySeedIdx.set(gi, dg);
+        matchedGrammarIds.add(dg.id);
+      }
+    }
+    // Pass 4: reuse any remaining unused DB grammar row within the same lesson cleanly
+    for (let gi = 0; gi < seedLesson.grammar.length; gi++) {
+      if (matchedGrammarBySeedIdx.has(gi)) continue;
+      const dg = dbLesson.grammar.find((g) => !matchedGrammarIds.has(g.id));
+      if (dg) {
+        matchedGrammarBySeedIdx.set(gi, dg);
+        matchedGrammarIds.add(dg.id);
+      }
+    }
+
     for (let gi = 0; gi < seedLesson.grammar.length; gi++) {
       const sg = seedLesson.grammar[gi];
-      const exactKey = normalizeGrammarExactKey(sg.pattern);
-      const looseKey = normalizeGrammarKey(sg.pattern);
-      let dg =
-        dbLesson.grammar.find(
-          (g) => !matchedGrammarIds.has(g.id) && normalizeGrammarExactKey(g.pattern) === exactKey,
-        ) ??
-        dbLesson.grammar.find(
-          (g) => !matchedGrammarIds.has(g.id) && normalizeGrammarKey(g.pattern) === looseKey,
-        ) ??
-        (dbLesson.grammar[gi] && !matchedGrammarIds.has(dbLesson.grammar[gi].id)
-          ? dbLesson.grammar[gi]
-          : undefined);
-      if (!dg) continue;
-      matchedGrammarIds.add(dg.id);
-
+      const dg = matchedGrammarBySeedIdx.get(gi);
       const targetOrderIndex = sg.orderIndex ?? gi + 1;
       const targetDifficulty = sg.difficulty ?? 1;
+
+      if (!dg) {
+        await prisma.grammar.create({
+          data: {
+            pattern: sg.pattern,
+            meaningVi: sg.meaningVi,
+            structure: sg.structure,
+            explanation: sg.explanation,
+            examples: sg.examples as unknown as Prisma.InputJsonValue,
+            level: seedLesson.level,
+            isPro: seedLesson.isPro,
+            orderIndex: targetOrderIndex,
+            difficulty: targetDifficulty,
+            lessonId: dbLesson.id,
+            exercises: {
+              create: sg.exercises.map((ex, ei) => ({
+                type: ex.type,
+                prompt: ex.prompt,
+                hint: ex.hint ?? null,
+                options: ex.options,
+                correctAnswer: ex.correctAnswer,
+                explanation: ex.explanation,
+                order: ei + 1,
+              })),
+            },
+          },
+        });
+        createdGrammar += 1;
+        updatedExercises += sg.exercises.length;
+        continue;
+      }
 
       if (
         dg.pattern !== sg.pattern ||
@@ -256,6 +490,8 @@ async function main() {
         dg.explanation !== sg.explanation ||
         dg.orderIndex !== targetOrderIndex ||
         dg.difficulty !== targetDifficulty ||
+        dg.level !== seedLesson.level ||
+        dg.isPro !== seedLesson.isPro ||
         !sameJson(dg.examples, sg.examples)
       ) {
         await prisma.grammar.update({
@@ -267,6 +503,8 @@ async function main() {
             explanation: sg.explanation,
             orderIndex: targetOrderIndex,
             difficulty: targetDifficulty,
+            level: seedLesson.level,
+            isPro: seedLesson.isPro,
             examples: sg.examples as unknown as Prisma.InputJsonValue,
           },
         });
@@ -422,8 +660,11 @@ async function main() {
   const allDbLessons = await prisma.lesson.findMany({
     orderBy: { order: 'asc' },
     include: {
-      vocabulary: true,
-      grammar: { include: { exercises: true } },
+      vocabulary: { orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }] },
+      grammar: {
+        orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
+        include: { exercises: true },
+      },
       tests: { include: { questions: true } },
     },
   });
@@ -431,8 +672,32 @@ async function main() {
   let strayKanjiCount = 0;
   let kataVocabInEarly = 0;
   let sceneIssues = 0;
+  let grammarIssues = 0;
+  let vocabIssues = 0;
 
   for (const l of allDbLessons) {
+    if (l.grammar.length !== 6) {
+      grammarIssues += 1;
+      console.error(`[ERROR] Lesson B${l.order} grammar count=${l.grammar.length} (expected 6).`);
+    }
+    if (l.vocabulary.length < 32) {
+      vocabIssues += 1;
+      console.error(`[ERROR] Lesson B${l.order} vocab count=${l.vocabulary.length} (<32).`);
+    }
+    const seenWords = new Set<string>();
+    for (let vi = 0; vi < l.vocabulary.length; vi++) {
+      const v = l.vocabulary[vi];
+      if (v.orderIndex !== vi + 1) {
+        vocabIssues += 1;
+        console.error(`[ERROR] Lesson B${l.order} vocab orderIndex mismatch at ${vi}: ${v.word}=${v.orderIndex}`);
+      }
+      if (seenWords.has(v.word)) {
+        vocabIssues += 1;
+        console.error(`[ERROR] Lesson B${l.order} duplicate vocab: ${v.word}`);
+      }
+      seenWords.add(v.word);
+    }
+
     const contentObj = l.content as {
       dialogues?: { lines?: unknown[] }[];
       passage?: { paragraphs?: unknown[] };
@@ -491,19 +756,46 @@ async function main() {
     }
   }
 
+  const totalDbVocab = await prisma.vocabulary.count();
+  const totalLessonVocab = await prisma.vocabulary.count({ where: { lessonId: { not: null } } });
+  const totalStandaloneVocab = await prisma.vocabulary.count({ where: { lessonId: null } });
+  const totalDbGrammar = await prisma.grammar.count();
+  const totalLessonGrammar = await prisma.grammar.count({ where: { lessonId: { not: null } } });
+  const totalExercises = await prisma.grammarExercise.count();
+  const clearedCacheKeys = await invalidateCurriculumCaches();
+
   console.log('Full 80-lesson curriculum sync completed:', {
     lessonsChecked: allDbLessons.length,
     updatedLessons,
+    createdVocab,
     updatedVocab,
+    unassignedVocab,
+    createdGrammar,
     updatedGrammar,
     updatedExercises,
     updatedQuestions,
     katakanaVocabInBai1to10: kataVocabInEarly,
     strayKanjiFound: strayKanjiCount,
+    vocabIssues,
+    grammarIssues,
     sceneIssues,
+    clearedCacheKeys,
+    totals: {
+      totalDbVocab,
+      totalLessonVocab,
+      totalStandaloneVocab,
+      totalDbGrammar,
+      totalLessonGrammar,
+      totalExercises,
+    },
   });
 
-  if (strayKanjiCount > 0 || sceneIssues > 0) {
+  if (
+    strayKanjiCount > 0 ||
+    sceneIssues > 0 ||
+    grammarIssues > 0 ||
+    vocabIssues > 0
+  ) {
     process.exitCode = 1;
   }
 }

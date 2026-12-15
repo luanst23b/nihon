@@ -23,10 +23,18 @@ describe('Access tier hierarchy (GUEST -> FREE -> PRO -> ADMIN)', () => {
     expect(resolveAccessTier(null)).toBe('GUEST');
     expect(resolveAccessTier({ role: 'STUDENT', plan: 'FREE' })).toBe('FREE');
     expect(
-      resolveAccessTier({ role: 'STUDENT', plan: 'PRO', proExpiresAt: futureDate }),
+      resolveAccessTier({
+        role: 'STUDENT',
+        plan: 'PRO',
+        proExpiresAt: futureDate,
+      }),
     ).toBe('PRO');
     expect(
-      resolveAccessTier({ role: 'STUDENT', plan: 'PRO', proExpiresAt: pastDate }),
+      resolveAccessTier({
+        role: 'STUDENT',
+        plan: 'PRO',
+        proExpiresAt: pastDate,
+      }),
     ).toBe('FREE');
     expect(resolveAccessTier({ role: 'ADMIN', plan: 'FREE' })).toBe('ADMIN');
     expect(normalizeUserPlan('PRO', pastDate)).toBe('FREE');

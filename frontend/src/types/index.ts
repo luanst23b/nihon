@@ -160,6 +160,7 @@ export interface Vocabulary {
   audioUrl: string | null;
   pitchPattern?: string | null;
   level: JlptLevel;
+  orderIndex?: number;
   lessonId: string | null;
   lesson?: {
     id: string;

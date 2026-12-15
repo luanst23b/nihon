@@ -55,6 +55,13 @@ function LoginPageContent() {
   });
 
   useEffect(() => {
+    router.prefetch(callbackUrl);
+    if (oauthNext !== callbackUrl) {
+      router.prefetch(oauthNext);
+    }
+  }, [callbackUrl, oauthNext, router]);
+
+  useEffect(() => {
     if (!oauthDone || status !== "authenticated" || oauthStartedRef.current) {
       return;
     }

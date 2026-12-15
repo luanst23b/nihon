@@ -195,7 +195,7 @@ export function ReadingHubClient({
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-3 py-5 sm:px-6 lg:px-8">
+    <div className="w-full space-y-5">
       <Suspense fallback={null}>
         <ReadingTabUrlSync onSyncTab={setActiveTab} />
       </Suspense>

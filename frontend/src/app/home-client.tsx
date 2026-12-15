@@ -294,7 +294,7 @@ export default function HomePage() {
             <Sun className="h-5 w-5 text-[#b33022]" />
           </h1>
           <p className="text-xs text-[#6b4f39] sm:text-sm">
-            80 bài học, 7.460+ từ vựng, 876 ngữ pháp, 50 bài Đọc hiểu Trường văn &amp; 350 câu Luyện dịch Việt → Nhật.
+            80 bài học, 8.660+ từ vựng, 956 ngữ pháp, 50 bài Đọc hiểu Trường văn &amp; 350 câu Luyện dịch Việt → Nhật.
           </p>
         </div>
 

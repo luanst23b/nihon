@@ -132,7 +132,7 @@ export class SrsService {
       this.prisma.vocabulary.findMany({
         where,
         take: safeLimit,
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        orderBy: [{ orderIndex: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
         select: { id: true },
       }),
       this.prisma.vocabulary.count({ where }),

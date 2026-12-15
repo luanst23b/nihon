@@ -10,7 +10,7 @@ export const CONTACT_EMAIL =
   process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "support@harujapanese.vn";
 
 export const DEFAULT_DESCRIPTION =
-  "Không gian tự học tiếng Nhật bài bản từ JLPT N5 đến N1 với 80 bài học, 7.460+ từ vựng, 876 mẫu ngữ pháp, 2.161 Kanji chuẩn KanjiVG, 50 bài Đọc hiểu Trường văn và 350 câu Luyện dịch Việt → Nhật cùng Haru AI.";
+  "Không gian tự học tiếng Nhật bài bản từ JLPT N5 đến N1 với 80 bài học, 8.660+ từ vựng, 956 mẫu ngữ pháp, 2.161 Kanji chuẩn KanjiVG, 50 bài Đọc hiểu Trường văn và 350 câu Luyện dịch Việt → Nhật cùng Haru AI.";
 
 export function getBackendApiBaseUrl(): string {
   const raw =

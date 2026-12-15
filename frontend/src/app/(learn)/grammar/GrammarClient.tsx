@@ -30,10 +30,13 @@ import {
 } from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { SearchParamsSync } from "@/components/common/SearchParamsSync";
-import { GrammarDeepBreakdown } from "@/components/japanese/GrammarDeepBreakdown";
+import {
+  GrammarDeepBreakdown,
+  GrammarExamplesRuledList,
+  GrammarFormulaRibbon,
+} from "@/components/japanese/GrammarDeepBreakdown";
 import { JapaneseInput } from "@/components/japanese/JapaneseInput";
 import { LessonDeck3DGrid } from "@/components/japanese/LessonSelector3D";
-import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -600,40 +603,16 @@ export function GrammarClient({
                     !isCollapsed && (
                       <>
                         {g.structure && (
-                          <div className="rounded-xl border border-[#cbb78c] bg-gradient-to-r from-[#f3e6c6] to-[#faf2dd] px-4 py-2.5 text-xs font-extrabold text-[#2b1d14] sm:text-sm">
-                            Cấu trúc ghép: {g.structure}
-                          </div>
+                          <GrammarFormulaRibbon structure={g.structure} />
                         )}
 
-                        <GrammarDeepBreakdown explanation={g.explanation} />
+                        <GrammarDeepBreakdown
+                          explanation={g.explanation}
+                          layout="split"
+                        />
 
                         {Array.isArray(g.examples) && g.examples.length > 0 && (
-                          <div className="space-y-2 rounded-2xl border border-[#d6c297] bg-[#f6ebd0]/55 p-3.5">
-                            <div className="text-[10px] font-bold tracking-wider text-[#6b4f39] uppercase">
-                              Ví dụ minh họa &amp; Phát âm
-                            </div>
-                            {g.examples.map((ex, i) => (
-                              <div
-                                key={i}
-                                className="flex items-center justify-between gap-3 rounded-xl border border-[#decb9f] bg-[#fdf9ee] p-2.5 text-sm shadow-2xs"
-                              >
-                                <div className="min-w-0 flex-1 space-y-0.5">
-                                  <div className="font-bold text-[#1a0f08]">
-                                    {ex.jp}
-                                  </div>
-                                  {ex.furigana && (
-                                    <div className="text-[11px] font-medium text-[#2a543d]">
-                                      {ex.furigana}
-                                    </div>
-                                  )}
-                                  <div className="text-xs text-[#6b4f39]">
-                                    {ex.vi}
-                                  </div>
-                                </div>
-                                <SpeakButton text={ex.jp} />
-                              </div>
-                            ))}
-                          </div>
+                          <GrammarExamplesRuledList examples={g.examples} />
                         )}
                       </>
                     )

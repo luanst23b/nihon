@@ -142,7 +142,7 @@ export class AuthService {
   >(user: T): T {
     return {
       ...user,
-      plan: normalizeUserPlan(user.plan, user.proExpiresAt) as PlanTier,
+      plan: normalizeUserPlan(user.plan, user.proExpiresAt),
     };
   }
 

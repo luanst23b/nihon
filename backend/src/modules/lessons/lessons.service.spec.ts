@@ -24,11 +24,7 @@ describe('LessonsService Free vs Pro Lesson Gating', () => {
       isPro,
       content: {
         objectives: ['Mục tiêu 1'],
-        dialogue: [
-          { line: 'Line 1' },
-          { line: 'Line 2' },
-          { line: 'Line 3' },
-        ],
+        dialogue: [{ line: 'Line 1' }, { line: 'Line 2' }, { line: 'Line 3' }],
       },
       course: { id: 'course-n5', level: 'N5', title: 'Sơ cấp N5' },
       vocabulary: [
@@ -87,4 +83,3 @@ describe('LessonsService Free vs Pro Lesson Gating', () => {
     expect(pro4.grammar).toHaveLength(1);
   });
 });
-

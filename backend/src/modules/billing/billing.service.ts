@@ -30,9 +30,9 @@ export const PRO_PLANS: ProPlanOption[] = [
     priceVnd: 99000,
     durationDays: 30,
     features: [
-      'Mở khóa toàn bộ 80 bài học N5 → N1 (7.460+ từ vựng & 876 mẫu ngữ pháp)',
+      'Mở khóa toàn bộ 80 bài học N5 → N1 (8.660+ từ vựng & 956 mẫu ngữ pháp)',
       'Mở khóa 50 bài Đọc hiểu & 350 câu Luyện dịch Việt → Nhật',
-      'Mở khóa 2.305+ bài tập tương tác & 95 bộ đề thi JLPT N5–N1',
+      'Mở khóa 2.630+ bài tập tương tác & 95 bộ đề thi JLPT N5–N1',
       'Ôn tập SRS & đối thoại giọng nói Haru AI không giới hạn',
     ],
   },

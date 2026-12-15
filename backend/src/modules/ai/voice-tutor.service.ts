@@ -625,7 +625,7 @@ export class VoiceTutorService {
             this.prisma.vocabulary.findMany({
               where: { lessonId: lesson.id },
               take: 8,
-              orderBy: { createdAt: 'asc' },
+              orderBy: [{ orderIndex: 'asc' }, { createdAt: 'asc' }],
               select: { word: true, reading: true, meaningVi: true },
             }),
             this.prisma.grammar.findMany({

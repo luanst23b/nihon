@@ -27,7 +27,7 @@ export function ProPaywallCard({
         </li>
         <li className="flex items-center gap-2">
           <Check className="h-4 w-4 text-[#2a543d]" />
-          2.305+ bài tập ngữ pháp giải thích chi tiết &amp; 95 đề thi JLPT
+          2.630+ bài tập ngữ pháp giải thích chi tiết &amp; 95 đề thi JLPT
         </li>
         <li className="flex items-center gap-2">
           <Check className="h-4 w-4 text-[#2a543d]" />

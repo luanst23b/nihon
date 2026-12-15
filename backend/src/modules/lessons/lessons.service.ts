@@ -59,7 +59,11 @@ export class LessonsService {
             course: true,
             vocabulary: {
               include: { kanji: true },
-              orderBy: { createdAt: 'asc' },
+              orderBy: [
+                { orderIndex: 'asc' },
+                { createdAt: 'asc' },
+                { id: 'asc' },
+              ],
             },
             grammar: {
               include: {

@@ -1,9 +1,14 @@
 import { ExerciseType } from '@prisma/client';
 import type { CurriculumLessonSeed, GrammarExerciseSeedItem, GrammarSeedItem } from './types';
 import { getN5Enrichment } from './n5-extra-1-25';
-import { getN4ExtraVocab } from './n4-extra-26-50';
-import { EXTRA_FULL_N5_VOCAB } from './n5-full-vocab-1-25';
-import { EXTRA_FULL_N4_VOCAB } from './n4-full-vocab-26-50';
+import { CANONICAL_N5_VOCAB_1_13 } from './canonical-n5-vocab-1';
+import { CANONICAL_N5_VOCAB_14_25 } from './canonical-n5-vocab-2';
+import { CANONICAL_N4_VOCAB_26_38 } from './canonical-n4-vocab-1';
+import { CANONICAL_N4_VOCAB_39_50 } from './canonical-n4-vocab-2';
+import { EXTRA_N3N1_CANONICAL_VOCAB } from './canonical-n3n1-vocab';
+import { CANONICAL_N5_GRAMMAR_TRANSFORMS, type LessonGrammarTransform } from './canonical-n5-grammar';
+import { CANONICAL_N4_GRAMMAR_TRANSFORMS } from './canonical-n4-grammar';
+import { CANONICAL_N3N1_GRAMMAR_TRANSFORMS } from './canonical-n3n1-grammar';
 import { EXTRA_FULL_N5_GRAMMAR } from './n5-full-grammar-1-25';
 import { EXTRA_FULL_N4_GRAMMAR } from './n4-full-grammar-26-50';
 import {
@@ -19,25 +24,37 @@ import {
   EXTRA_FULL_N1_VOCAB,
 } from './n1-full-extra-71-80';
 import { buildDeepGrammarExplanation } from './grammar-deep-guide';
-import { resolveLessonGrammarOrder } from './grammar-progression-order';
+import {
+  normalizeGrammarExactKey,
+  resolveLessonGrammarOrder,
+} from './grammar-progression-order';
 import { buildExpandedDialogues } from './lesson-media-pack';
 
 const JAPANESE_PARTICLES = ['は', 'を', 'が', 'に', 'で', 'へ', 'と', 'の', 'から', 'まで'];
 
 export function enrichLesson(lesson: CurriculumLessonSeed): CurriculumLessonSeed {
   const n5Extra = lesson.order <= 25 ? getN5Enrichment(lesson.order) : null;
-  const n4Vocab =
-    lesson.order >= 26 && lesson.order <= 50 ? getN4ExtraVocab(lesson.order) : [];
+  const canonicalN5Vocab =
+    lesson.order <= 13
+      ? CANONICAL_N5_VOCAB_1_13[lesson.order]
+      : lesson.order <= 25
+        ? CANONICAL_N5_VOCAB_14_25[lesson.order]
+        : undefined;
+  const canonicalN4Vocab =
+    lesson.order >= 26 && lesson.order <= 38
+      ? CANONICAL_N4_VOCAB_26_38[lesson.order]
+      : lesson.order >= 39 && lesson.order <= 50
+        ? CANONICAL_N4_VOCAB_39_50[lesson.order]
+        : undefined;
+
   const fullVocab =
-    lesson.order <= 25
-      ? (EXTRA_FULL_N5_VOCAB[lesson.order] ?? [])
-      : lesson.order <= 50
-        ? (EXTRA_FULL_N4_VOCAB[lesson.order] ?? [])
-        : lesson.order <= 60
-          ? (EXTRA_FULL_N3_VOCAB[lesson.order] ?? [])
-          : lesson.order <= 70
-            ? (EXTRA_FULL_N2_VOCAB[lesson.order] ?? [])
-            : (EXTRA_FULL_N1_VOCAB[lesson.order] ?? []);
+    lesson.order >= 51 && lesson.order <= 60
+      ? (EXTRA_FULL_N3_VOCAB[lesson.order] ?? [])
+      : lesson.order >= 61 && lesson.order <= 70
+        ? (EXTRA_FULL_N2_VOCAB[lesson.order] ?? [])
+        : lesson.order >= 71
+          ? (EXTRA_FULL_N1_VOCAB[lesson.order] ?? [])
+          : [];
   const fullGrammar =
     lesson.order <= 25
       ? (EXTRA_FULL_N5_GRAMMAR[lesson.order] ?? [])
@@ -49,14 +66,17 @@ export function enrichLesson(lesson: CurriculumLessonSeed): CurriculumLessonSeed
             ? (EXTRA_FULL_N2_GRAMMAR[lesson.order] ?? [])
             : (EXTRA_FULL_N1_GRAMMAR[lesson.order] ?? []);
 
-  const mergedVocab = [
-    ...lesson.vocabulary,
-    ...(n5Extra?.extraVocab ?? []),
-    ...n4Vocab,
-    ...fullVocab,
-  ];
+  const mergedVocab = canonicalN5Vocab
+    ? canonicalN5Vocab
+    : canonicalN4Vocab
+      ? canonicalN4Vocab
+      : [
+          ...lesson.vocabulary,
+          ...fullVocab,
+          ...(EXTRA_N3N1_CANONICAL_VOCAB[lesson.order] ?? []),
+        ];
 
-  // Deduplicate vocab by word
+  // Deduplicate vocab by word while keeping strict textbook order
   const seenWords = new Set<string>();
   const uniqueVocab = mergedVocab.filter((v) => {
     if (seenWords.has(v.word)) return false;
@@ -73,8 +93,59 @@ export function enrichLesson(lesson: CurriculumLessonSeed): CurriculumLessonSeed
     return true;
   });
 
-  const enrichedGrammar: GrammarSeedItem[] = uniqueGrammar.map((g, gIdx) => {
-    const detail = n5Extra?.grammarDetails?.[gIdx];
+  // Tag original N5 extra details BEFORE splitting/adding so indices remain aligned
+  const taggedGrammar = uniqueGrammar.map((g, gIdx) => ({
+    item: g,
+    detail: n5Extra?.grammarDetails?.[gIdx],
+  }));
+
+  const grammarTransform: LessonGrammarTransform | undefined =
+    lesson.order <= 25
+      ? CANONICAL_N5_GRAMMAR_TRANSFORMS[lesson.order]
+      : lesson.order <= 50
+        ? CANONICAL_N4_GRAMMAR_TRANSFORMS[lesson.order]
+        : CANONICAL_N3N1_GRAMMAR_TRANSFORMS[lesson.order];
+
+  const transformedGrammar: typeof taggedGrammar = [];
+  if (grammarTransform) {
+    const usedRules = new Set<object>();
+    for (const entry of taggedGrammar) {
+      const rule =
+        grammarTransform.replace?.find(
+          (r) => !usedRules.has(r) && entry.item.pattern.includes(r.targetPatternIncludes),
+        ) ??
+        grammarTransform.replace?.find(
+          (r) =>
+            !usedRules.has(r) &&
+            normalizeGrammarExactKey(entry.item.pattern).includes(
+              normalizeGrammarExactKey(r.targetPatternIncludes),
+            ),
+        );
+      if (rule) {
+        usedRules.add(rule);
+        for (const replacementItem of rule.items) {
+          transformedGrammar.push({ item: replacementItem, detail: undefined });
+        }
+      } else {
+        transformedGrammar.push(entry);
+      }
+    }
+    for (const added of grammarTransform.add ?? []) {
+      const alreadyExists = transformedGrammar.some(
+        (e) =>
+          normalizeGrammarExactKey(e.item.pattern) ===
+          normalizeGrammarExactKey(added.pattern),
+      );
+      if (!alreadyExists) {
+        transformedGrammar.push({ item: added, detail: undefined });
+      }
+    }
+  } else {
+    transformedGrammar.push(...taggedGrammar);
+  }
+
+  const enrichedGrammar: GrammarSeedItem[] = transformedGrammar.map(
+    ({ item: g, detail }, gIdx) => {
 
     const extraExs: GrammarExerciseSeedItem[] = [
       ...(detail?.extraExercises ?? []),
@@ -83,9 +154,9 @@ export function enrichLesson(lesson: CurriculumLessonSeed): CurriculumLessonSeed
     // Add real example translation / pattern recognition drill if < 4 exercises
     if (g.exercises.length + extraExs.length < 4 && g.examples.length > 0) {
       const ex0 = g.examples[0];
-      const siblingVi = uniqueGrammar
-        .filter((other) => other.pattern !== g.pattern)
-        .map((other) => other.examples[0]?.vi || other.meaningVi)
+      const siblingVi = transformedGrammar
+        .filter((other) => other.item.pattern !== g.pattern)
+        .map((other) => other.item.examples[0]?.vi || other.item.meaningVi)
         .filter((v) => v && v !== ex0.vi);
       const fallbackVi = [
         'Không thể thực hiện hành động đó vào lúc này.',
@@ -138,9 +209,9 @@ export function enrichLesson(lesson: CurriculumLessonSeed): CurriculumLessonSeed
     // Add active recall Japanese sentence selection if still < 4 exercises
     if (g.exercises.length + extraExs.length < 4 && g.examples.length > 0) {
       const ex0 = g.examples[0];
-      const wrongSentences = uniqueGrammar
-        .filter((other) => other.pattern !== g.pattern && other.examples.length > 0)
-        .map((other) => other.examples[0].jp)
+      const wrongSentences = transformedGrammar
+        .filter((other) => other.item.pattern !== g.pattern && other.item.examples.length > 0)
+        .map((other) => other.item.examples[0].jp)
         .filter((s, idx, arr) => s && s !== ex0.jp && arr.indexOf(s) === idx);
       const fallbackJp = [
         '明日の会議について、もう一度確認しておきます。',
@@ -158,6 +229,36 @@ export function enrichLesson(lesson: CurriculumLessonSeed): CurriculumLessonSeed
           options: rotated,
           correctAnswer: ex0.jp,
           explanation: `Mẫu「${g.pattern}」(${g.structure}) tạo thành câu chuẩn:「${ex0.jp}」.`,
+        });
+      }
+    }
+
+    // Add second-example meaning comprehension drill if still < 4 exercises
+    if (g.exercises.length + extraExs.length < 4 && g.examples.length > 0) {
+      const targetEx = g.examples[g.examples.length - 1];
+      const siblingVi = transformedGrammar
+        .filter((other) => other.item.pattern !== g.pattern)
+        .map((other) => other.item.examples[0]?.vi || other.item.meaningVi)
+        .filter((v) => v && v !== targetEx.vi);
+      const fallbackVi = [
+        'Không thể thực hiện hành động đó vào lúc này.',
+        'Xin phép được xác nhận lại kế hoạch với cấp trên.',
+        'Hãy kiểm tra lại điều kiện áp dụng trước khi dùng.',
+      ];
+      const distractors = [...siblingVi, ...fallbackVi]
+        .filter((v, idx, arr) => v !== targetEx.vi && arr.indexOf(v) === idx)
+        .slice(0, 3);
+      if (distractors.length >= 3) {
+        const opts = [targetEx.vi, ...distractors];
+        const shift = (lesson.order + gIdx + 2) % opts.length;
+        const rotated = [...opts.slice(shift), ...opts.slice(0, shift)];
+        extraExs.push({
+          type: ExerciseType.CHOICE,
+          prompt: `Ý nghĩa chính xác nhất của cấu trúc 「${g.pattern}」 trong câu「${targetEx.jp}」 là gì?`,
+          hint: g.meaningVi,
+          options: rotated,
+          correctAnswer: targetEx.vi,
+          explanation: `Câu「${targetEx.jp}」dùng mẫu「${g.pattern}」mang nghĩa: "${targetEx.vi}".`,
         });
       }
     }

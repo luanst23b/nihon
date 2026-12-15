@@ -553,7 +553,7 @@ export async function generateSenseiRemedialDrill(
             }
           : { level: targetLevel },
         take: 24,
-        orderBy: { createdAt: 'asc' },
+        orderBy: [{ orderIndex: 'asc' }, { createdAt: 'asc' }],
       })
     : [];
 
@@ -645,7 +645,7 @@ export async function gatherListeningSourceMaterial(
             }
           : { level },
         take: 8,
-        orderBy: { createdAt: 'asc' },
+        orderBy: [{ orderIndex: 'asc' }, { createdAt: 'asc' }],
       })
     : [];
 

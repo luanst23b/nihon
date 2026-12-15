@@ -3,12 +3,12 @@ import type { JlptLevel } from "@/types";
 
 export const HARU_STATS = {
   lessons: 80,
-  vocabulary: 7460,
-  vocabularyFormatted: "7.460",
-  grammar: 876,
-  grammarFormatted: "876",
-  exercises: 2305,
-  exercisesFormatted: "2.305",
+  vocabulary: 8666,
+  vocabularyFormatted: "8.666",
+  grammar: 956,
+  grammarFormatted: "956",
+  exercises: 2630,
+  exercisesFormatted: "2.630",
   kanji: 2161,
   kanjiFormatted: "2.161",
   radicals: 58,

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -27,7 +27,12 @@ import { celebrateBambooSakura } from "@/lib/celebrate-motion";
 import { JLPT_LEVEL_INFO } from "@/lib/curriculum-meta";
 import { getGrammarTierMeta } from "@/lib/grammar-tier";
 import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
-import { GrammarDeepBreakdown } from "@/components/japanese/GrammarDeepBreakdown";
+import {
+  GrammarDeepBreakdown,
+  GrammarExamplesRuledList,
+  GrammarFormulaRibbon,
+} from "@/components/japanese/GrammarDeepBreakdown";
+import { LessonNotebook } from "@/components/japanese/LessonNotebook";
 import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { LessonAudioStudio } from "@/components/japanese/LessonAudioStudio";
@@ -71,6 +76,7 @@ export function LessonDetailClient({
   const queryClient = useQueryClient();
 
   // Strict 4-part separation: ONLY show the active tab!
+  const [viewMode, setViewMode] = useState<"notebook" | "scroll">("notebook");
   const [activeTab, setActiveTab] = useState<
     "vocab" | "grammar" | "exercise" | "kanji"
   >("vocab");
@@ -214,6 +220,25 @@ export function LessonDetailClient({
       queryClient.invalidateQueries({ queryKey: ["lesson", slug] });
     },
   });
+
+  const syncTab = useCallback(
+    (tab: "vocab" | "grammar" | "exercise" | "kanji") => {
+      setActiveTab(tab);
+      setVisitedTabs((prev) => new Set(prev).add(tab));
+    },
+    [],
+  );
+
+  const handleAnswerExercise = useCallback(
+    (exerciseId: string, answer: string) => {
+      setSelectedAnswers((prev) => ({
+        ...prev,
+        [exerciseId]: answer,
+      }));
+      checkSingleMutation.mutate({ exerciseId, answer });
+    },
+    [checkSingleMutation],
+  );
 
   if (showLoading) {
     return (
@@ -389,68 +414,219 @@ export function LessonDetailClient({
         }
       />
 
-      {/* 4-Part Bamboo Slip Notebook Index Switcher */}
-      <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#cbb78c] bg-[#efe3c6]/90 p-1.5 shadow-2xs sm:flex-wrap sm:gap-2">
-        {(
-          [
-            {
-              key: "vocab",
-              jpNum: "〇一",
-              label: `Từ vựng (${totalVocab})`,
-            },
-            {
-              key: "grammar",
-              jpNum: "〇二",
-              label: `Ngữ pháp (${totalGrammar})`,
-            },
-            {
-              key: "exercise",
-              jpNum: "〇三",
-              label: `Bài tập (${totalExercises})`,
-            },
-            {
-              key: "kanji",
-              jpNum: "〇四",
-              label:
-                lesson.order <= 10
-                  ? "Chữ Hán (Từ Bài 11)"
-                  : `Viết Kanji (${lessonKanji.length})`,
-            },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => switchTab(t.key)}
-            className={cn(
-              "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold whitespace-nowrap transition cursor-pointer active:scale-[0.98] sm:gap-2 sm:px-4 sm:text-sm",
-              activeTab === t.key
-                ? "bamboo-slat-active text-[#1a0f08]"
-                : "text-[#6b4f39] hover:bg-[#fdf9ee]/80 hover:text-[#1a0f08]",
-            )}
-          >
-            <span
-              className={cn(
-                "rounded px-1.5 py-0.5 text-[11px] font-extrabold",
-                activeTab === t.key
-                  ? "bg-[#b33022] text-[#fff9eb]"
-                  : "bg-[#e3d2ab] text-[#6b4f39]",
-              )}
-            >
-              {t.jpNum}
-            </span>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
       {feedbackMsg && (
         <div className="rounded-xl border border-[#cfe0cb] bg-[#e9f0e7] px-4 py-2.5 text-xs font-semibold text-[#2b5d44]">
           {feedbackMsg}
         </div>
       )}
 
-      {/* Main 2-column Layout */}
+      {viewMode === "notebook" ? (
+        <div className="space-y-6">
+          <LessonNotebook
+            lesson={lesson}
+            lessonKanji={lessonKanji}
+            allExercises={allExercises}
+            totalVocab={totalVocab}
+            totalGrammar={totalGrammar}
+            totalExercises={totalExercises}
+            activeTab={activeTab}
+            vocabMode={vocabMode}
+            setVocabMode={setVocabMode}
+            visitedTabs={visitedTabs}
+            hasToken={Boolean(session?.accessToken)}
+            isCompleted={isCompleted}
+            enrollSrsPending={enrollSrsMutation.isPending}
+            onEnrollSrs={() => enrollSrsMutation.mutate()}
+            selectedAnswers={selectedAnswers}
+            exerciseResults={exerciseResults}
+            checkAllPending={checkAllMutation.isPending}
+            completePending={completeMutation.isPending}
+            onAnswerExercise={handleAnswerExercise}
+            onCheckAll={() => checkAllMutation.mutate(allExercises)}
+            onCompleteLesson={() => completeMutation.mutate()}
+            onSyncTab={syncTab}
+            onOpenScrollMode={() => setViewMode("scroll")}
+            kanjiStudio={
+              <KanjiWritingStudio
+                items={lessonKanji}
+                badgeLabel={`Bài ${String(lesson.order).padStart(2, "0")} · ${lesson.course.level}`}
+                title={`Chữ Hán trong Bài ${String(lesson.order).padStart(2, "0")}`}
+                subtitle="Tập viết trực tiếp từng nét và xem bộ thủ Khang Hi của từng chữ."
+                emptyText="Bài học này chưa có chữ Kanji mở khóa."
+                footerAction={
+                  <Link
+                    href="/kanji?mode=radical"
+                    className="inline-flex w-full items-center justify-center rounded-xl border border-[#e4dfd1] bg-[#fbfaf7] px-3 py-2 text-xs font-semibold text-[#26563e] transition hover:border-[#26563e] hover:bg-[#e9f0e7]"
+                  >
+                    Luyện thêm Kanji theo Bộ thủ Kangxi →
+                  </Link>
+                }
+              />
+            }
+          />
+
+          {/* Bottom Lesson Nav */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e6e4db] pt-5 text-xs font-semibold">
+            <Link
+              href={`/courses?level=${lesson.course.level}`}
+              className="inline-flex items-center gap-1.5 text-[#586059] hover:text-[#1c241e]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Quay lại lộ trình
+            </Link>
+
+            {lesson.locked ? (
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-1.5 text-[#2b5d44] hover:underline"
+              >
+                Xem các gói Pro <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : lesson.nextLessons && lesson.nextLessons.length > 0 ? (
+              <Link
+                href={`/lessons/${lesson.nextLessons[0].slug}`}
+                className="inline-flex items-center gap-1.5 text-[#2b5d44] hover:underline"
+              >
+                Bài tiếp theo <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <Link
+                href={`/jlpt/${lesson.course.level}`}
+                className="inline-flex items-center gap-1.5 text-[#2b5d44] hover:underline"
+              >
+                Làm đề JLPT {lesson.course.level}{" "}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+
+          {/* Comments */}
+          <Card>
+            <CardContent className="space-y-4 p-5">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <MessageSquare className="h-4 w-4 text-[#2b5d44]" />
+                Thảo luận bài học ({lesson.comments.length})
+              </div>
+              {session?.accessToken ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!commentText.trim()) return;
+                    commentMutation.mutate(commentText.trim());
+                  }}
+                  className="flex gap-2"
+                >
+                  <Input
+                    value={commentText}
+                    onChange={(e) => setCommentText(e.target.value)}
+                    placeholder="Đặt câu hỏi về bài học..."
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={commentMutation.isPending || !commentText.trim()}
+                  >
+                    Gửi
+                  </Button>
+                </form>
+              ) : (
+                <p className="text-xs text-[#666e67]">
+                  <Link href="/login" className="font-semibold text-[#2b5d44]">
+                    Đăng nhập
+                  </Link>{" "}
+                  để đặt câu hỏi hoặc lưu tiến độ.
+                </p>
+              )}
+
+              {lesson.comments.map((c) => (
+                <div
+                  key={c.id}
+                  className="rounded-xl border border-[#e6e0d2] bg-[#fbf9f2] p-3.5 text-sm"
+                >
+                  <div className="flex justify-between text-xs text-[#6e776f]">
+                    <span className="font-bold text-[#18211a]">
+                      {c.user.name || "Học viên"}
+                    </span>
+                    <span>
+                      {new Date(c.createdAt).toLocaleDateString("vi-VN")}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 leading-relaxed text-[#384239]">
+                    {c.body}
+                  </p>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <>
+          {/* 4-Part Bamboo Slip Notebook Index Switcher + Notebook Switch */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#cbb78c] bg-[#efe3c6]/90 p-1.5 shadow-2xs sm:gap-2">
+            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:gap-2">
+              {(
+                [
+                  {
+                    key: "vocab",
+                    jpNum: "〇一",
+                    label: `Từ vựng (${totalVocab})`,
+                  },
+                  {
+                    key: "grammar",
+                    jpNum: "〇二",
+                    label: `Ngữ pháp (${totalGrammar})`,
+                  },
+                  {
+                    key: "exercise",
+                    jpNum: "〇三",
+                    label: `Bài tập (${totalExercises})`,
+                  },
+                  {
+                    key: "kanji",
+                    jpNum: "〇四",
+                    label:
+                      lesson.order <= 10
+                        ? "Chữ Hán (Từ Bài 11)"
+                        : `Viết Kanji (${lessonKanji.length})`,
+                  },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => switchTab(t.key)}
+                  className={cn(
+                    "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold whitespace-nowrap transition cursor-pointer active:scale-[0.98] sm:gap-2 sm:px-4 sm:text-sm",
+                    activeTab === t.key
+                      ? "bamboo-slat-active text-[#1a0f08]"
+                      : "text-[#6b4f39] hover:bg-[#fdf9ee]/80 hover:text-[#1a0f08]",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "rounded px-1.5 py-0.5 text-[11px] font-extrabold",
+                      activeTab === t.key
+                        ? "bg-[#b33022] text-[#fff9eb]"
+                        : "bg-[#e3d2ab] text-[#6b4f39]",
+                    )}
+                  >
+                    {t.jpNum}
+                  </span>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setViewMode("notebook")}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#2a543d] bg-[#2a543d] px-3 py-1.5 text-xs font-extrabold text-[#fff9eb] shadow-2xs transition hover:bg-[#1e3e2c] cursor-pointer"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              Mở vở 3D
+            </button>
+          </div>
+
+          {/* Main 2-column Scroll Layout */}
       <div className="grid items-start gap-6 lg:grid-cols-12">
         {/* Left Main Content (8 cols): ONLY renders activeTab! */}
         <div className="space-y-6 lg:col-span-8">
@@ -685,62 +861,51 @@ export function LessonDetailClient({
                       return (
                         <Card
                           key={g.id}
-                          className="overflow-hidden border-[#cbb78c] bg-[#fdf9ee]"
+                          className="overflow-hidden border-[#cbb78c] bg-[#fdfaf0]"
                         >
-                          <CardContent className="space-y-3.5 p-5 sm:p-6">
-                            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-                              <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg border border-[#d1b479] bg-[#f6ebd0] px-1.5 text-xs font-extrabold text-[#7e541c]">
-                                {stepNumber}
-                              </span>
-                              <span
-                                className={cn(
-                                  "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-extrabold",
-                                  tierMeta.badgeClassName,
-                                )}
-                              >
-                                {tierMeta.label}
-                              </span>
-                              <h3 className="min-w-0 text-base font-extrabold text-[#1a0f08] sm:text-lg">
+                          <CardContent className="space-y-4 p-5 sm:p-6">
+                            <div className="space-y-2 border-b border-[#dfd0ab] pb-3.5">
+                              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                                <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-[#b33022] px-1.5 text-[11px] font-extrabold text-[#fff9eb] shadow-2xs">
+                                  {stepNumber}
+                                </span>
+                                <span
+                                  className={cn(
+                                    "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-extrabold",
+                                    tierMeta.badgeClassName,
+                                  )}
+                                >
+                                  {tierMeta.label}
+                                </span>
+                              </div>
+
+                              <h3 className="font-jp text-lg font-extrabold text-[#1a0f08] sm:text-xl">
                                 {g.pattern}
                               </h3>
-                            </div>
 
-                          <div className="text-sm font-bold text-[#2b1d14]">
-                            Ý nghĩa: {g.meaningVi}
-                          </div>
-
-                          {g.structure && (
-                            <div className="rounded-xl border border-[#cbb78c] bg-gradient-to-r from-[#f3e6c6] to-[#faf2dd] px-3.5 py-2 text-xs font-bold text-[#2b1d14]">
-                              Cấu trúc kết hợp: {g.structure}
-                            </div>
-                          )}
-
-                          <GrammarDeepBreakdown explanation={g.explanation} />
-
-                          {Array.isArray(g.examples) &&
-                            g.examples.length > 0 && (
-                              <div className="space-y-2 rounded-xl border border-[#d6c297] bg-[#f6ebd0]/60 p-4">
-                                <div className="text-[10px] font-bold tracking-wider text-[#6b4f39] uppercase">
-                                  Ví dụ minh họa (例文)
-                                </div>
-                                {g.examples.map((ex, i) => (
-                                  <div
-                                    key={i}
-                                    className="flex items-center justify-between gap-3 rounded-lg border border-[#decb9f]/80 bg-[#fdf9ee] px-3 py-2"
-                                  >
-                                    <div>
-                                      <div className="text-sm font-bold text-[#1a0f08]">
-                                        {ex.jp}
-                                      </div>
-                                      <div className="text-xs text-[#6b4f39]">
-                                        {ex.vi}
-                                      </div>
-                                    </div>
-                                    <SpeakButton text={ex.jp} />
-                                  </div>
-                                ))}
+                              <div className="text-sm font-bold text-[#2a543d]">
+                                <span className="font-semibold text-[#6b4f39]">
+                                  Ý nghĩa:{" "}
+                                </span>
+                                {g.meaningVi}
                               </div>
-                            )}
+
+                              {g.structure && (
+                                <GrammarFormulaRibbon structure={g.structure} />
+                              )}
+                            </div>
+
+                            <GrammarDeepBreakdown
+                              explanation={g.explanation}
+                              layout="split"
+                            />
+
+                            {Array.isArray(g.examples) &&
+                              g.examples.length > 0 && (
+                                <GrammarExamplesRuledList
+                                  examples={g.examples}
+                                />
+                              )}
                           </CardContent>
                         </Card>
                       );
@@ -1413,6 +1578,8 @@ export function LessonDetailClient({
           )}
         </aside>
       </div>
+        </>
+      )}
     </div>
   );
 }

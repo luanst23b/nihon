@@ -25,8 +25,8 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     await page.goto("/", { waitUntil: "networkidle" });
 
     await expect(page.getByText("80 bài N5 → N1")).toBeVisible();
-    await expect(page.getByText("7.460 từ vựng + phát âm")).toBeVisible();
-    await expect(page.getByText(/876\s*ngữ pháp/).first()).toBeVisible();
+    await expect(page.getByText("8.666 từ vựng + phát âm")).toBeVisible();
+    await expect(page.getByText(/956\s*ngữ pháp/).first()).toBeVisible();
     await expect(page.getByText(/2\.161\s*KanjiVG/).first()).toBeVisible();
     await expect(page.getByText("Lộ trình của bạn")).toBeVisible();
 
@@ -148,8 +148,8 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     await page.goto("/lessons/n5-bai-01", { waitUntil: "networkidle" });
 
     await expect(page.locator("h1")).toContainText(/Bài 01/i);
-    await expect(page.getByRole("button", { name: /〇一\s*Từ vựng/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /〇二\s*Ngữ pháp/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /〇一\s*Từ vựng\s*\(46\)/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /〇二\s*Ngữ pháp\s*\(6\)/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /〇三\s*Bài tập/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /〇四\s*Chữ Hán/i })).toBeVisible();
 

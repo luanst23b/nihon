@@ -507,7 +507,7 @@ export function CoursesClient({
             {[
               { label: "Bài học N5 → N1", value: "80 bài", sub: "50 N5–N4 + 30 N3–N1" },
               { label: "Chặng & Mốc ôn tập", value: "14 chặng", sub: "復習 A → N" },
-              { label: "Từ vựng & Ngữ pháp", value: "7.460+", sub: "876 mẫu · 2.161 Kanji" },
+              { label: "Từ vựng & Ngữ pháp", value: "8.660+", sub: "480 mẫu bài học · 2.161 Kanji" },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -978,8 +978,8 @@ export function CoursesClient({
                                       <span
                                         title={
                                           isLessonLocked
-                                            ? "Bài học Haru Pro — Bấm để xem trước & nâng cấp"
-                                            : "Vào học bài"
+                                            ? "Mở vở bài học (Xem trước & nâng cấp Pro)"
+                                            : "Mở vở bài học để lật từng trang"
                                         }
                                         className={cn(
                                           "flex h-6 w-6 items-center justify-center rounded-full border shadow-2xs transition",

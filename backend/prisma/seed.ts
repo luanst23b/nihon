@@ -375,8 +375,9 @@ async function main() {
     });
     if (l.order === 1) firstLessonId = lesson.id;
 
-    // Create 10 vocabulary words for this lesson
-    for (const v of l.vocabulary) {
+    // Create canonical ordered vocabulary words for this lesson
+    for (let vIdx = 0; vIdx < l.vocabulary.length; vIdx++) {
+      const v = l.vocabulary[vIdx];
       const matchedKanji = Object.keys(kanjiMap)
         .filter((ch) => v.word.includes(ch))
         .map((ch) => ({ id: kanjiMap[ch] }));
@@ -394,6 +395,7 @@ async function main() {
             PITCH_ACCENT_LEXICON[v.pitchLookupWord ?? v.word] ??
             PITCH_ACCENT_LEXICON[v.word] ??
             null,
+          orderIndex: vIdx + 1,
           level: l.level,
           lessonId: lesson.id,
           kanji: matchedKanji.length > 0 ? { connect: matchedKanji } : undefined,
