@@ -31,6 +31,16 @@ export interface AiQuotaStatus {
   proBillingEnabled: boolean;
 }
 
+export interface VoiceQuotaStatus {
+  used: number;
+  limit: number;
+  remaining: number;
+  plan: AccessTier;
+  resetAfterSeconds: number;
+  proBillingEnabled: boolean;
+  upgradeSuggested: boolean;
+}
+
 export function getVietnamDateWindow(nowMs = Date.now()): {
   dateKey: string;
   secondsUntilMidnight: number;
@@ -69,6 +79,101 @@ export class AiQuotaService {
       proLimit: parsePositiveInt(process.env.AI_DAILY_LIMIT_PRO, 300),
       globalLimit: parsePositiveInt(process.env.AI_GLOBAL_DAILY_LIMIT, 5000),
     };
+  }
+
+  private resolveVoiceLimits() {
+    return {
+      freeLimit: parsePositiveInt(process.env.VOICE_DAILY_LIMIT_FREE, 5),
+      proLimit: parsePositiveInt(process.env.VOICE_DAILY_LIMIT_PRO, 60),
+      globalLimit: parsePositiveInt(process.env.VOICE_GLOBAL_DAILY_LIMIT, 1500),
+    };
+  }
+
+  /** Trạng thái lượt hội thoại giọng nói còn lại trong ngày (UTC+7). */
+  async getVoiceStatus(
+    user: AccessActor & { id: string },
+  ): Promise<VoiceQuotaStatus> {
+    const nowMs = Date.now();
+    const { dateKey, secondsUntilMidnight } = getVietnamDateWindow(nowMs);
+    const { freeLimit, proLimit } = this.resolveVoiceLimits();
+    const isPro = hasProAccess(user);
+    const limit = isPro ? proLimit : freeLimit;
+    const used = Math.min(
+      limit,
+      await this.readCounter(`voice:quota:user:${dateKey}:${user.id}`, nowMs),
+    );
+    const remaining = Math.max(0, limit - used);
+    return {
+      used,
+      limit,
+      remaining,
+      plan: resolveAccessTier(user),
+      resetAfterSeconds: secondsUntilMidnight,
+      proBillingEnabled: isProBillingEnabled(),
+      upgradeSuggested: !isPro && isProBillingEnabled() && remaining <= 1,
+    };
+  }
+
+  /**
+   * Kiểm tra (chưa trừ) lượt nói trước khi tốn tài nguyên Gemini.
+   * Chỉ trừ lượt khi lượt nói thành công qua `commitVoiceUse`.
+   */
+  async assertVoiceAvailable(
+    user: AccessActor & { id: string },
+  ): Promise<VoiceQuotaStatus> {
+    const status = await this.getVoiceStatus(user);
+    const { dateKey, secondsUntilMidnight } = getVietnamDateWindow();
+    const { proLimit, globalLimit } = this.resolveVoiceLimits();
+
+    if (status.remaining <= 0) {
+      const isPro = status.plan !== 'FREE';
+      throw new HttpException(
+        {
+          code: 'VOICE_DAILY_QUOTA_EXCEEDED',
+          message: isPro
+            ? `Bạn đã dùng hết ${status.limit} lượt hội thoại giọng nói hôm nay. Hạn mức tự làm mới lúc 00:00 giờ Việt Nam, bạn vẫn có thể luyện bằng nhập văn bản nhé!`
+            : `Bạn đã dùng hết ${status.limit} lượt nói miễn phí hôm nay. Nâng cấp Haru Pro để có ${proLimit} lượt/ngày, hoặc quay lại vào ngày mai nhé!`,
+          retryAfterSeconds: secondsUntilMidnight,
+          voiceQuota: { ...status, remaining: 0, upgradeSuggested: !isPro },
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const globalUsed = await this.readCounter(
+      `voice:quota:global:${dateKey}`,
+      Date.now(),
+    );
+    if (globalUsed >= globalLimit) {
+      throw new HttpException(
+        {
+          code: 'VOICE_GLOBAL_CIRCUIT_BREAKER',
+          message: `Tính năng hội thoại giọng nói đã chạm ngưỡng bảo vệ ${globalLimit} lượt trong ngày để chống quá tải (mở lại lúc 00:00 giờ Việt Nam). Các tính năng học khác vẫn hoạt động bình thường!`,
+          retryAfterSeconds: secondsUntilMidnight,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    return status;
+  }
+
+  /** Trừ 1 lượt nói (người dùng + toàn hệ thống) sau khi lượt nói thành công. */
+  async commitVoiceUse(
+    user: AccessActor & { id: string },
+  ): Promise<VoiceQuotaStatus> {
+    const nowMs = Date.now();
+    const { dateKey, secondsUntilMidnight } = getVietnamDateWindow(nowMs);
+    await this.incrementCounter(
+      `voice:quota:user:${dateKey}:${user.id}`,
+      secondsUntilMidnight,
+      nowMs,
+    );
+    await this.incrementCounter(
+      `voice:quota:global:${dateKey}`,
+      secondsUntilMidnight,
+      nowMs,
+    );
+    return this.getVoiceStatus(user);
   }
 
   private buildUserQuotaKey(

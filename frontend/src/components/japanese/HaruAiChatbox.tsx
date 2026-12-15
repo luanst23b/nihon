@@ -53,8 +53,8 @@ import { cn } from "@/lib/utils";
 
 const DynamicVoiceRoleplayPanel = dynamic(
   () =>
-    import("@/components/japanese/VoiceRoleplayPanel").then(
-      (m) => m.VoiceRoleplayPanel,
+    import("@/components/japanese/AdaptiveVoiceTutor").then(
+      (m) => m.AdaptiveVoiceTutor,
     ),
   {
     ssr: false,

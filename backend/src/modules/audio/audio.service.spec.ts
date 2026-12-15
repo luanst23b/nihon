@@ -1,6 +1,6 @@
 import type { Response } from 'express';
 import { AudioController } from './audio.controller';
-import { AudioService } from './audio.service';
+import { AudioService, TTS_REDIS_TTL_MS } from './audio.service';
 
 describe('AudioService & AudioController cache policy', () => {
   const savedEnv = { ...process.env };
@@ -65,5 +65,52 @@ describe('AudioService & AudioController cache policy', () => {
     expect(headers['Cache-Control']).toBe('public, max-age=2592000, immutable');
     expect(headers['Cross-Origin-Resource-Policy']).toBe('cross-origin');
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('caches and reads TTS audio from Redis using hashed key and 7-day TTL', async () => {
+    const store = new Map<string, string>();
+    const set = jest.fn((k: string, v: string) => {
+      store.set(k, v);
+      return Promise.resolve(true);
+    });
+    const get = jest.fn((k: string) => Promise.resolve(store.get(k) ?? null));
+    const redis = { isConnected: () => true, get, set };
+
+    const svc = new AudioService(redis as never);
+    const internal = svc as unknown as {
+      storeCache: (
+        key: string,
+        audio: { buffer: Buffer; contentType: 'audio/mpeg' | 'audio/wav' },
+      ) => void;
+    };
+
+    const rawKey = 'ja:female:neutral:こんにちは';
+    const sample = {
+      buffer: Buffer.from('mp3bytes'),
+      contentType: 'audio/mpeg' as const,
+    };
+    internal.storeCache(rawKey, sample);
+    await new Promise((r) => setTimeout(r, 10));
+
+    const expectedRedisKey = svc.buildRedisCacheKey(rawKey);
+    expect(expectedRedisKey).toMatch(/^tts:v1:[a-f0-9]{64}$/);
+    expect(set).toHaveBeenCalledWith(
+      expectedRedisKey,
+      expect.any(String),
+      TTS_REDIS_TTL_MS,
+    );
+    expect(TTS_REDIS_TTL_MS).toBe(7 * 24 * 60 * 60 * 1000);
+
+    // Cold instance reads back from Redis without touching Edge/Gemini TTS
+    const coldSvc = new AudioService(redis as never);
+    const hit = await coldSvc.synthesizeSpeech(
+      'こんにちは',
+      'ja',
+      'female',
+      'neutral',
+    );
+    expect(hit?.contentType).toBe('audio/mpeg');
+    expect(hit?.buffer.toString()).toBe('mp3bytes');
+    expect(get).toHaveBeenCalledWith(expectedRedisKey);
   });
 });

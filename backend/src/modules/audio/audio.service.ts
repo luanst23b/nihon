@@ -1,5 +1,10 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import { RedisService } from '../../common/redis/redis.service';
+
+export const TTS_REDIS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const TTS_REDIS_MAX_BYTES = 180 * 1024;
 
 export interface SynthesizedAudio {
   buffer: Buffer;
@@ -54,7 +59,7 @@ export class AudioService implements OnModuleDestroy {
   private readonly edgeClients = new Map<string, MsEdgeTTS>();
   private readonly edgeQueues = new Map<string, Promise<unknown>>();
 
-  constructor() {
+  constructor(@Optional() private readonly redis?: RedisService) {
     const rawMax = Number(process.env.AUDIO_CACHE_MAX_ENTRIES);
     const defaultMax = process.env.NODE_ENV === 'production' ? 40 : 800;
     this.maxCacheEntries =
@@ -92,6 +97,12 @@ export class AudioService implements OnModuleDestroy {
       this.cache.delete(cacheKey);
       this.cache.set(cacheKey, cached);
       return cached;
+    }
+
+    const redisHit = await this.readRedisCache(cacheKey);
+    if (redisHit) {
+      this.storeCacheLocal(cacheKey, redisHit);
+      return redisHit;
     }
 
     const existing = this.inflight.get(cacheKey);
@@ -377,7 +388,55 @@ export class AudioService implements OnModuleDestroy {
     return this.maxCacheEntries;
   }
 
+  /** Redis key theo hash của (lang, gender, style, text) — không lộ nội dung trong key. */
+  buildRedisCacheKey(cacheKey: string): string {
+    return `tts:v1:${createHash('sha256').update(cacheKey).digest('hex')}`;
+  }
+
+  private async readRedisCache(
+    cacheKey: string,
+  ): Promise<SynthesizedAudio | null> {
+    if (!this.redis?.isConnected()) return null;
+    try {
+      const raw = await this.redis.get(this.buildRedisCacheKey(cacheKey));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { ct?: string; b64?: string };
+      if (
+        (parsed.ct !== 'audio/wav' && parsed.ct !== 'audio/mpeg') ||
+        !parsed.b64
+      ) {
+        return null;
+      }
+      return {
+        buffer: Buffer.from(parsed.b64, 'base64'),
+        contentType: parsed.ct,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private writeRedisCache(cacheKey: string, audio: SynthesizedAudio): void {
+    if (!this.redis?.isConnected()) return;
+    if (audio.buffer.byteLength > TTS_REDIS_MAX_BYTES) return;
+    void this.redis
+      .set(
+        this.buildRedisCacheKey(cacheKey),
+        JSON.stringify({
+          ct: audio.contentType,
+          b64: audio.buffer.toString('base64'),
+        }),
+        TTS_REDIS_TTL_MS,
+      )
+      .catch(() => undefined);
+  }
+
   private storeCache(key: string, audio: SynthesizedAudio): void {
+    this.writeRedisCache(key, audio);
+    this.storeCacheLocal(key, audio);
+  }
+
+  private storeCacheLocal(key: string, audio: SynthesizedAudio): void {
     if (this.maxCacheEntries <= 0) return;
     while (this.cache.size >= this.maxCacheEntries) {
       const oldestKey = this.cache.keys().next().value as string | undefined;

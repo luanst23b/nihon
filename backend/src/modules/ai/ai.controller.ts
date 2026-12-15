@@ -26,6 +26,11 @@ import {
   aiVoiceRoleplaySchema,
   updateAiProfileSchema,
 } from './ai.service';
+import {
+  voiceTutorTurnSchema,
+  VoiceTutorService,
+  type VoiceTutorTurnDto,
+} from './voice-tutor.service';
 import type {
   AiChatDto,
   AiListeningGenerateDto,
@@ -36,7 +41,25 @@ import type {
 
 @Controller('ai')
 export class AiController {
-  constructor(private readonly aiService: AiService) {}
+  constructor(
+    private readonly aiService: AiService,
+    private readonly voiceTutor: VoiceTutorService,
+  ) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Get('voice-tutor/quota')
+  voiceTutorQuota(@CurrentUser() user: AuthUser) {
+    return this.voiceTutor.getQuota(user);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('voice-tutor/turn')
+  voiceTutorTurn(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(voiceTutorTurnSchema)) dto: VoiceTutorTurnDto,
+  ) {
+    return this.voiceTutor.processTurn(dto, user);
+  }
 
   @Get('roleplay-scenarios')
   roleplayScenarios() {
