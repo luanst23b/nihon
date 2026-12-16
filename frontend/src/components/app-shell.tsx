@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
+  BookOpen,
   ChevronRight,
   Film,
   Flame,
@@ -15,9 +16,11 @@ import {
   Headphones,
   LogOut,
   Menu,
+  Mic,
   Search,
   Shield,
   Sparkles,
+  Target,
   WifiOff,
   X,
 } from "lucide-react";
@@ -167,14 +170,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const needsPlacement = Boolean(
     placementStatusRes?.data?.needsPlacementPrompt && !placementBannerHidden,
   );
+  const showCenteredPlacementModal =
+    needsPlacement &&
+    pathname !== "/placement-test" &&
+    pathname !== "/pricing" &&
+    !pathname?.startsWith("/admin");
 
-  const dismissPlacementNotice = async () => {
+  const dismissPlacementNotice = async (goHome = false) => {
     setPlacementBannerHidden(true);
     if (session?.accessToken) {
       await apiPost("/ai/placement-test/dismiss", {}, session.accessToken).catch(
         () => undefined,
       );
       void refetchPlacement();
+    }
+    if (goHome && pathname !== "/") {
+      router.push("/");
     }
   };
 
@@ -487,56 +498,107 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="relative z-10 mx-auto w-full max-w-[1600px] flex-1 px-3.5 pt-4 pb-6 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
-          {/* Thông báo chào mừng làm bài Test Đầu vào 4 Kỹ năng cho học viên mới */}
-          {needsPlacement && pathname !== "/placement-test" && (
-            <div
-              data-testid="placement-test-notification"
-              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[#c9372c]/70 bg-gradient-to-r from-[#fff5f2] via-[#fffdf8] to-[#fdf3dc] px-4 py-3.5 shadow-[0_10px_26px_-12px_rgba(201,55,44,0.3)]"
-            >
-              <Link
-                href="/placement-test"
-                className="flex min-w-0 flex-1 items-start gap-3 sm:items-center"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#c9372c] text-white shadow-xs">
-                  <Sparkles className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[#c9372c] px-2 py-0.5 text-[10px] font-black text-white uppercase">
-                      Thông báo học viên mới
-                    </span>
-                    <span className="text-xs font-extrabold text-[#1b2228] sm:text-sm">
-                      Làm bài Test Đầu vào 4 Kỹ năng (Nghe · Nói · Đọc · Viết) ngay!
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-[#5c636a]">
-                    Bấm vào đây để AI phân tích trình độ chuẩn xác (N5 → N1) và tự động đồng bộ toàn bộ lộ trình học, bài nghe &amp; AI Sensei khớp với bạn.
-                  </p>
-                </div>
-              </Link>
-              <div className="flex shrink-0 items-center gap-2">
-                <Link
-                  href="/placement-test"
-                  className="rounded-xl bg-[#c9372c] px-3.5 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-[#ad2b21]"
-                >
-                  Làm Test 4 Kỹ năng →
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void dismissPlacementNotice()}
-                  aria-label="Đóng thông báo"
-                  className="rounded-xl border border-[#e5dac5] bg-white px-2.5 py-2 text-xs font-bold text-[#5c636a] hover:border-[#cfa96b] hover:text-[#1b2228] cursor-pointer"
-                >
-                  Để sau
-                </button>
-              </div>
-            </div>
-          )}
-
           <div key={pathname} className="animate-page-enter">
             {children}
           </div>
         </main>
+
+        {/* Modal to giữa màn hình mời học viên mới làm bài Test Đầu vào 4 Kỹ năng */}
+        {showCenteredPlacementModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="placement-modal-title"
+            data-testid="placement-test-notification"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a0f08]/65 p-4 backdrop-blur-md"
+          >
+            <div className="relative max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-[28px] border-2 border-[#c9372c]/55 bg-gradient-to-br from-[#fffdf8] via-[#fff7f3] to-[#fdf1d6] p-6 shadow-[0_30px_80px_-15px_rgba(26,15,8,0.58)] sm:p-8">
+              <button
+                type="button"
+                onClick={() => void dismissPlacementNotice(pathname !== "/")}
+                aria-label="Đóng thông báo"
+                className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#e5dac5] bg-white/90 text-[#5c636a] shadow-xs transition hover:border-[#c9372c] hover:text-[#c9372c] cursor-pointer"
+              >
+                <X className="h-4.5 w-4.5" />
+              </button>
+
+              <div className="space-y-5">
+                <div className="flex items-center gap-3 pr-8">
+                  <span className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-[#b33022] bg-[#c9372c] text-xl font-black text-white shadow-sm">
+                    診
+                  </span>
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#c9372c] px-2.5 py-0.5 text-[10px] font-black tracking-wide text-white uppercase">
+                      <Sparkles className="h-3 w-3" />
+                      Thông báo học viên mới · Test Đầu vào AI
+                    </span>
+                    <h2
+                      id="placement-modal-title"
+                      className="text-lg leading-snug font-black text-[#1b2228] sm:text-xl"
+                    >
+                      Hãy làm bài Test 4 Kỹ năng để Haru xếp đúng lộ trình cho bạn!
+                    </h2>
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed text-[#4f463f] sm:text-sm">
+                  Chỉ mất vài phút kiểm tra đủ{" "}
+                  <strong className="text-[#1b2228]">
+                    Ngữ pháp/Từ vựng, Đọc hiểu, Nghe hiểu và Viết/Nói AI
+                  </strong>{" "}
+                  (phần N5 dùng chữ Kana thân thiện, ít Kanji). Kết quả sẽ tự động{" "}
+                  <strong className="text-[#1e6b52]">
+                    đồng bộ toàn bộ Lộ trình Học tập, Đề thi, Bài nghe &amp; AI Sensei
+                  </strong>{" "}
+                  đúng cấp độ thực tế của bạn (N5 → N1).
+                </p>
+
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {[
+                    { icon: Target, label: "Ngữ pháp & Từ", sub: "13 câu N5–N1" },
+                    { icon: BookOpen, label: "Đọc hiểu", sub: "6 đoạn thực tế" },
+                    { icon: Headphones, label: "Nghe hiểu", sub: "6 hội thoại" },
+                    { icon: Mic, label: "Viết & Nói AI", sub: "Chấm trực tiếp" },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-2xl border border-[#e5dac5] bg-white/90 p-2.5 text-center shadow-2xs"
+                    >
+                      <item.icon className="mx-auto h-4.5 w-4.5 text-[#c9372c]" />
+                      <div className="mt-1 text-[11px] font-extrabold text-[#1b2228]">
+                        {item.label}
+                      </div>
+                      <div className="text-[10px] font-semibold text-[#5c636a]">
+                        {item.sub}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center">
+                  <Link
+                    href="/placement-test"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#c9372c] px-5 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-[#ad2b21]"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    Làm Test 4 Kỹ năng ngay →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void dismissPlacementNotice(true)}
+                    className="inline-flex items-center justify-center rounded-2xl border border-[#e5dac5] bg-white px-4 py-3 text-xs font-extrabold text-[#5c636a] transition hover:border-[#cfa96b] hover:text-[#1b2228] cursor-pointer sm:text-sm"
+                  >
+                    Tắt &amp; vào Trang chủ
+                  </button>
+                </div>
+
+                <p className="text-center text-[11px] font-medium text-[#7b6752]">
+                  Nếu tài khoản bạn đã làm xong bài test này, thông báo sẽ không bao giờ hiện lại nữa.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         <footer className="relative z-10 border-t border-[#e5dac5] bg-[#fffdf9]/85 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-xs text-[#5c636a] backdrop-blur-md sm:px-6 lg:px-8 lg:py-4 lg:pb-5">
           <div className="mx-auto flex max-w-[1600px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">

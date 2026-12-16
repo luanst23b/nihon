@@ -15,11 +15,6 @@ import { VoiceTutorService } from './voice-tutor.service';
     VoiceTutorService,
     PlacementTestService,
   ],
-  exports: [
-    AiService,
-    AiQuotaService,
-    VoiceTutorService,
-    PlacementTestService,
-  ],
+  exports: [AiService, AiQuotaService, VoiceTutorService, PlacementTestService],
 })
 export class AiModule {}

@@ -455,12 +455,14 @@ test.describe("Pro Sales & Lesson Gating E2E", () => {
     expect(serverErrors).toEqual([]);
   });
 
-  test("11. Học viên mới thấy thông báo Test 4 Kỹ năng, làm bài đồng bộ sang N4 và Sảnh 5 cấp độ /courses hoạt động mượt", async ({
+  test("11. Modal Test 4 Kỹ năng to giữa màn hình: tắt sẽ vào Trang chủ; làm xong (25 câu + Viết/Nói) đồng bộ N4 & đăng nhập lại vào thẳng Trang chủ", async ({
     page,
+    browser,
   }) => {
     const { pageErrors, serverErrors } = trackHealthErrors(page);
     const ts = Date.now();
     const email = `e2e-test-place-${ts}@test.local`;
+    const dismissEmail = `e2e-test-dismiss-${ts}@test.local`;
 
     await page.goto("/register", { waitUntil: "domcontentloaded" });
     await page.getByPlaceholder("Minh Anh").fill("E2E Placement User");
@@ -473,34 +475,37 @@ test.describe("Pro Sales & Lesson Gating E2E", () => {
 
     await expect(page).toHaveURL(/\/courses/, { timeout: 20_000 });
 
-    // Sảnh 5 cấp độ N5..N1 hiển thị ngay trên /courses
-    await expect(page.getByTestId("courses-level-pavilion")).toBeVisible();
-    await expect(page.getByTestId("level-pavilion-N5")).toBeVisible();
-    await expect(page.getByTestId("level-pavilion-N4")).toBeVisible();
-    await expect(page.getByTestId("level-pavilion-N1")).toBeVisible();
-
-    // Thông báo Test Đầu vào 4 Kỹ năng hiện lên & bấm chuyển sang /placement-test
+    // Modal Test 4 Kỹ năng hiện to ngay giữa màn hình (role=dialog)
     const notice = page.getByTestId("placement-test-notification");
     await expect(notice).toBeVisible({ timeout: 10_000 });
+    await expect(notice).toHaveAttribute("role", "dialog");
     await notice.getByRole("link", { name: /Làm Test 4 Kỹ năng/i }).click();
     await expect(page).toHaveURL(/\/placement-test/);
 
-    // Chọn các câu N5 + N4 ở 3 phần rồi nộp phần Viết/Nói
+    // Kiểm tra bộ câu hỏi mở rộng (25 câu trắc nghiệm + Viết/Nói) & trả lời N5 + N4
     await expect(
       page.getByRole("heading", { name: /Kiểm tra Trình độ Tiếng Nhật 4 Kỹ năng/i }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "で", exact: true }).click();
-    await page.getByRole("button", { name: "食べませんでした", exact: true }).click();
+    await expect(page.getByText("0/25 câu")).toBeVisible();
+    await page.getByRole("button", { name: "で", exact: true }).first().click();
+    await page.getByRole("button", { name: "たべませんでした", exact: true }).click();
+    await page.getByRole("button", { name: "むずかしくなかったです", exact: true }).click();
+    await page.getByRole("button", { name: "に", exact: true }).nth(1).click();
     await page.getByRole("button", { name: "みよう", exact: true }).click();
     await page.getByRole("button", { name: "が 話せる", exact: true }).click();
+    await page.getByRole("button", { name: "なければなりません", exact: true }).click();
 
     await page.getByRole("button", { name: /2\. Đọc hiểu/i }).first().click();
     await page.getByRole("button", { name: /Không cần mua cơm trưa/i }).click();
+    await page.getByRole("button", { name: /Đi xe đạp lúc 7 giờ 30/i }).click();
     await page.getByRole("button", { name: /Đổi sang Thứ Năm hoặc Thứ Sáu/i }).click();
+    await page.getByRole("button", { name: /Cảm ơn anh Tanaka/i }).click();
 
     await page.getByRole("button", { name: /3\. Nghe hiểu/i }).first().click();
     await page.getByRole("button", { name: "450 yên", exact: true }).click();
+    await page.getByRole("button", { name: /Bên phải thang máy/i }).click();
     await page.getByRole("button", { name: "Chủ nhật tuần sau", exact: true }).click();
+    await page.getByRole("button", { name: /đồng nghiệp cho mượn chiếc ô dự phòng/i }).click();
 
     await page.getByRole("button", { name: /4\. Viết & Nói AI/i }).first().click();
     await page
@@ -522,6 +527,53 @@ test.describe("Pro Sales & Lesson Gating E2E", () => {
     await page.getByRole("link", { name: /Vào Lộ trình N4 ngay/i }).click();
     await expect(page).toHaveURL(/\/courses\?level=N4/);
     await expect(page.getByText(/Khu thực hành N4:/i)).toBeVisible();
+    await expect(page.getByTestId("placement-test-notification")).toHaveCount(0);
+
+    // Đăng nhập lại ở phiên mới bằng tài khoản đã hoàn thành -> vào thẳng Trang chủ (/), không hiện thông báo
+    const reloginCtx = await browser.newContext();
+    const reloginPage = await reloginCtx.newPage();
+    try {
+      await reloginPage.goto("/login", { waitUntil: "domcontentloaded" });
+      await reloginPage.locator("#login-email").fill(email);
+      await reloginPage.locator("#login-password").fill("E2ePlace123!");
+      await reloginPage.getByRole("button", { name: /Đăng nhập ngay/i }).click();
+      await expect(reloginPage).toHaveURL(/\/$/, { timeout: 20_000 });
+      await reloginPage.waitForLoadState("networkidle");
+      await expect(reloginPage.getByText(/Lộ trình của bạn/i)).toBeVisible();
+      await expect(reloginPage.getByTestId("placement-test-notification")).toHaveCount(0);
+
+      await reloginPage.goto("/courses", { waitUntil: "networkidle" });
+      await expect(reloginPage.getByTestId("courses-level-pavilion")).toBeVisible();
+      await expect(reloginPage.getByTestId("level-pavilion-N5")).toBeVisible();
+      await expect(reloginPage.getByTestId("level-pavilion-N4")).toBeVisible();
+      await expect(reloginPage.getByTestId("level-pavilion-N1")).toBeVisible();
+    } finally {
+      await reloginCtx.close();
+    }
+
+    // Tài khoản mới bấm "Tắt & vào Trang chủ" -> đóng modal và chuyển vào màn hình chính (/)
+    const dismissCtx = await browser.newContext();
+    const dismissPage = await dismissCtx.newPage();
+    try {
+      await dismissPage.goto("/register", { waitUntil: "domcontentloaded" });
+      await dismissPage.getByPlaceholder("Minh Anh").fill("E2E Dismiss User");
+      await dismissPage.getByPlaceholder("email@example.com").fill(dismissEmail);
+      await dismissPage
+        .getByPlaceholder("Ít nhất 8 ký tự (gồm chữ cái và số)")
+        .fill("E2eDismiss123!");
+      await dismissPage.locator('input[type="checkbox"]').check();
+      await dismissPage.getByRole("button", { name: /Đăng ký miễn phí/i }).click();
+      await expect(dismissPage).toHaveURL(/\/courses/, { timeout: 20_000 });
+
+      const modal = dismissPage.getByTestId("placement-test-notification");
+      await expect(modal).toBeVisible({ timeout: 10_000 });
+      await modal.getByRole("button", { name: /Tắt & vào Trang chủ/i }).click();
+      await expect(dismissPage).toHaveURL(/\/$/, { timeout: 15_000 });
+      await dismissPage.waitForLoadState("networkidle");
+      await expect(dismissPage.getByTestId("placement-test-notification")).toHaveCount(0);
+    } finally {
+      await dismissCtx.close();
+    }
 
     expect(pageErrors).toEqual([]);
     expect(serverErrors).toEqual([]);

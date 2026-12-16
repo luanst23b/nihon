@@ -62,7 +62,7 @@ export const BookAuthLayout = forwardRef<
   const [fold, setFold] = useState<FoldCapture | null>(null);
   const [tabFlipping, setTabFlipping] = useState(false);
 
-  const isDefaultDest = callbackUrl === "/courses";
+  const isDefaultDest = callbackUrl === "/courses" || callbackUrl === "/";
   const loginHref = isDefaultDest
     ? "/login"
     : `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`;

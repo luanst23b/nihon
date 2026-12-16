@@ -66,6 +66,27 @@ describe('PlacementTestService', () => {
     expect(after.dismissed).toBe(true);
   });
 
+  it('provides 25 multi-skill MCQs and keeps N5 Japanese prompts/options free of difficult Kanji', () => {
+    const { prisma } = makeMockPrisma();
+    const svc = new PlacementTestService(prisma, new CacheService());
+    const data = svc.getQuestions();
+
+    expect(data.mcqItems).toHaveLength(25);
+    expect(
+      data.mcqItems.filter((q) => q.skill === 'grammar_vocab'),
+    ).toHaveLength(13);
+    expect(data.mcqItems.filter((q) => q.skill === 'reading')).toHaveLength(6);
+    expect(data.mcqItems.filter((q) => q.skill === 'listening')).toHaveLength(
+      6,
+    );
+
+    const n5Items = data.mcqItems.filter((q) => q.tier === 'N5');
+    for (const q of n5Items) {
+      if (q.promptJp) expect(q.promptJp).not.toMatch(/[\u4e00-\u9faf]/);
+      if (q.passageJp) expect(q.passageJp).not.toMatch(/[\u4e00-\u9faf]/);
+    }
+  });
+
   it('places beginner answers into N5 and strong N4/N3 answers into N4+ while syncing user.jlptLevel', async () => {
     delete process.env.GEMINI_API_KEY;
     const { prisma, updateUser, createAttempt } = makeMockPrisma();
@@ -78,12 +99,19 @@ describe('PlacementTestService', () => {
       answers: {
         'gv-n5-1': 1,
         'gv-n5-2': 0,
+        'gv-n5-3': 0,
+        'gv-n5-4': 2,
         'gv-n4-1': 2,
         'gv-n4-2': 1,
+        'gv-n4-3': 2,
         'rd-n5-1': 2,
+        'rd-n5-2': 1,
         'rd-n4-1': 1,
+        'rd-n4-2': 1,
         'ls-n5-1': 1,
+        'ls-n5-2': 2,
         'ls-n4-1': 2,
+        'ls-n4-2': 1,
       },
       writtenText: '先月、京都へ行ってみました。とても静かでした。',
       spokenText: '毎日日本語を勉強しています。来年N3を取りたいです。',
@@ -100,4 +128,3 @@ describe('PlacementTestService', () => {
     expect(invalidateSpy).toHaveBeenCalledWith('progress:summary:u-1');
   });
 });
-

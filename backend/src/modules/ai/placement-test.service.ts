@@ -341,8 +341,7 @@ export class PlacementTestService {
     if (!key) return null;
 
     type GeminiPart =
-      | { text: string }
-      | { inlineData: { mimeType: string; data: string } };
+      { text: string } | { inlineData: { mimeType: string; data: string } };
     const parts: GeminiPart[] = [];
 
     if (dto.spokenAudioBase64) {
@@ -483,7 +482,10 @@ export class PlacementTestService {
           dto.spokenAudioBase64 ? 65 : spokenComplexity,
         )
       : dto.spokenAudioBase64
-        ? Math.max(55, Math.round((metrics.listeningPct + writtenComplexity) / 2))
+        ? Math.max(
+            55,
+            Math.round((metrics.listeningPct + writtenComplexity) / 2),
+          )
         : spokenComplexity;
     const speakingWritingPct = Math.round((writingScore + speakingScore) / 2);
 
@@ -598,4 +600,3 @@ export class PlacementTestService {
     return report;
   }
 }
-

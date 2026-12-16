@@ -24,9 +24,9 @@ const loginSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>;
 
 function sanitizeCallbackUrl(raw: string | null): string {
-  if (!raw) return "/courses";
+  if (!raw) return "/";
   if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
-  return "/courses";
+  return "/";
 }
 
 function LoginPageContent() {
@@ -220,7 +220,7 @@ function LoginPageContent() {
               Chưa có tài khoản?{" "}
               <Link
                 href={
-                  callbackUrl !== "/courses"
+                  callbackUrl !== "/" && callbackUrl !== "/courses"
                     ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}`
                     : "/register"
                 }

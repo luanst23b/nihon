@@ -104,11 +104,11 @@ interface PlacementStatusPayload {
 
 type TestStage = "grammar_vocab" | "reading" | "listening" | "speaking_writing";
 
-const STAGES: { id: TestStage; label: string; sub: string; icon: typeof Target }[] = [
-  { id: "grammar_vocab", label: "1. Ngữ pháp & Từ vựng", sub: "8 câu N5–N1", icon: Target },
-  { id: "reading", label: "2. Đọc hiểu", sub: "3 đoạn văn", icon: BookOpen },
-  { id: "listening", label: "3. Nghe hiểu", sub: "3 đoạn hội thoại", icon: Headphones },
-  { id: "speaking_writing", label: "4. Viết & Nói AI", sub: "Chấm trực tiếp", icon: Mic },
+const STAGE_DEFS: { id: TestStage; label: string; icon: typeof Target }[] = [
+  { id: "grammar_vocab", label: "1. Ngữ pháp & Từ vựng", icon: Target },
+  { id: "reading", label: "2. Đọc hiểu", icon: BookOpen },
+  { id: "listening", label: "3. Nghe hiểu", icon: Headphones },
+  { id: "speaking_writing", label: "4. Viết & Nói AI", icon: Mic },
 ];
 
 export default function PlacementTestPage() {
@@ -170,9 +170,38 @@ export default function PlacementTestPage() {
     [questions?.mcqItems],
   );
 
-  const activeStage = STAGES[stageIdx] ?? STAGES[0];
+  const stages = useMemo(
+    () => [
+      {
+        ...STAGE_DEFS[0],
+        sub: `${grammarVocabItems.length || 13} câu N5–N1`,
+      },
+      {
+        ...STAGE_DEFS[1],
+        sub: `${readingItems.length || 6} đoạn văn`,
+      },
+      {
+        ...STAGE_DEFS[2],
+        sub: `${listeningItems.length || 6} bài nghe`,
+      },
+      {
+        ...STAGE_DEFS[3],
+        sub: "Viết & Nói AI",
+      },
+    ],
+    [grammarVocabItems.length, readingItems.length, listeningItems.length],
+  );
+
+  const activeStage = stages[stageIdx] ?? stages[0];
   const answeredMcqCount = Object.keys(answers).length;
-  const totalMcqCount = questions?.mcqItems.length ?? 14;
+  const totalMcqCount = questions?.mcqItems.length ?? 25;
+
+  const goStage = (idx: number) => {
+    setStageIdx(idx);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const handlePlayListening = async (item: PlacementMcqItem) => {
     if (!item.audioScriptJa) return;
@@ -542,13 +571,13 @@ export default function PlacementTestPage() {
 
       {/* Stage Stepper */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {STAGES.map((st, idx) => {
+        {stages.map((st, idx) => {
           const active = idx === stageIdx;
           return (
             <button
               key={st.id}
               type="button"
-              onClick={() => setStageIdx(idx)}
+              onClick={() => goStage(idx)}
               className={cn(
                 "flex flex-col gap-1 rounded-2xl border p-3 text-left transition cursor-pointer",
                 active
@@ -762,6 +791,11 @@ export default function PlacementTestPage() {
                   <div className="font-jp text-base font-extrabold text-[#15523e]">
                     {questions.speakingPrompt.promptJa}
                   </div>
+                  {questions.speakingPrompt.promptReading && (
+                    <div className="font-jp text-xs font-semibold text-[#1e6b52]">
+                      {questions.speakingPrompt.promptReading}
+                    </div>
+                  )}
                   <div className="text-xs text-[#5c636a]">
                     {questions.speakingPrompt.promptVi}
                   </div>
@@ -841,14 +875,14 @@ export default function PlacementTestPage() {
         <Button
           variant="outline"
           disabled={stageIdx === 0}
-          onClick={() => setStageIdx((i) => Math.max(0, i - 1))}
+          onClick={() => goStage(Math.max(0, stageIdx - 1))}
         >
           <ArrowLeft className="h-4 w-4" /> Phần trước
         </Button>
 
-        {stageIdx < STAGES.length - 1 ? (
-          <Button onClick={() => setStageIdx((i) => Math.min(STAGES.length - 1, i + 1))}>
-            Phần tiếp theo ({STAGES[stageIdx + 1]?.label}) <ArrowRight className="h-4 w-4" />
+        {stageIdx < stages.length - 1 ? (
+          <Button onClick={() => goStage(Math.min(stages.length - 1, stageIdx + 1))}>
+            Phần tiếp theo ({stages[stageIdx + 1]?.label}) <ArrowRight className="h-4 w-4" />
           </Button>
         ) : (
           <Button
