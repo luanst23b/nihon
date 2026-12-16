@@ -137,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     scrollModeLessonPath !== pathname;
 
   const { data: progressRes } = useQuery({
-    queryKey: ["shell-progress", session?.accessToken],
+    queryKey: ["progress-summary", session?.accessToken],
     queryFn: () =>
       apiGet<ProgressSummary>("/progress/summary", session?.accessToken),
     enabled: Boolean(session?.accessToken) && !isAuthRoute && !isLessonFullscreen,

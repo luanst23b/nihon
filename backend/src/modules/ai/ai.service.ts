@@ -3184,63 +3184,91 @@ export class AiService {
       ]),
     ).slice(0, 4);
 
-    if (keywords.length > 0 && this.prisma?.grammar?.findMany) {
-      try {
-        const grammars = await this.prisma.grammar.findMany({
-          where: {
-            OR: keywords.flatMap((t) => [
-              { pattern: { contains: t, mode: 'insensitive' as const } },
-              { meaningVi: { contains: t, mode: 'insensitive' as const } },
-            ]),
-          },
-          take: 3,
-          orderBy: [
-            { level: 'asc' },
-            { difficulty: 'asc' },
-            { orderIndex: 'asc' },
-            { id: 'asc' },
-          ],
-          select: {
-            pattern: true,
-            level: true,
-            meaningVi: true,
-            structure: true,
-          },
-        });
-        if (grammars.length > 0) {
-          parts.push(
-            `Ngữ pháp DB liên quan: ${grammars.map((g) => `${g.pattern} (${g.level}: ${g.meaningVi}${g.structure ? ` · ${g.structure}` : ''})`).join('; ')}`,
-          );
-        }
-      } catch {
-        // ignore mock Prisma errors
-      }
-    }
+    if (keywords.length > 0) {
+      type RagGrammar = {
+        pattern: string;
+        level: string;
+        meaningVi: string;
+        structure: string | null;
+      };
+      type RagVocab = {
+        word: string;
+        reading: string;
+        pitchPattern: string | null;
+        meaningVi: string;
+      };
 
-    if (keywords.length > 0 && this.prisma?.vocabulary?.findMany) {
-      try {
-        const vocabs = await this.prisma.vocabulary.findMany({
-          where: {
-            OR: keywords.flatMap((t) => [
-              { word: { contains: t, mode: 'insensitive' as const } },
-              { meaningVi: { contains: t, mode: 'insensitive' as const } },
-            ]),
-          },
-          take: 4,
-          select: {
-            word: true,
-            reading: true,
-            pitchPattern: true,
-            meaningVi: true,
-          },
-        });
-        if (vocabs.length > 0) {
-          parts.push(
-            `Từ vựng DB liên quan: ${vocabs.map((v) => `${v.word}(${v.reading}${v.pitchPattern ? ` [${v.pitchPattern}]` : ''}): ${v.meaningVi}`).join('; ')}`,
-          );
-        }
-      } catch {
-        // ignore mock Prisma errors
+      const grammarPromise: Promise<RagGrammar[]> = this.prisma?.grammar
+        ?.findMany
+        ? this.prisma.grammar
+            .findMany({
+              where: {
+                OR: keywords.flatMap((t) => [
+                  { pattern: { contains: t, mode: 'insensitive' as const } },
+                  {
+                    meaningVi: {
+                      contains: t,
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                ]),
+              },
+              take: 3,
+              orderBy: [
+                { level: 'asc' },
+                { difficulty: 'asc' },
+                { orderIndex: 'asc' },
+                { id: 'asc' },
+              ],
+              select: {
+                pattern: true,
+                level: true,
+                meaningVi: true,
+                structure: true,
+              },
+            })
+            .catch(() => [] as RagGrammar[])
+        : Promise.resolve([] as RagGrammar[]);
+
+      const vocabPromise: Promise<RagVocab[]> = this.prisma?.vocabulary
+        ?.findMany
+        ? this.prisma.vocabulary
+            .findMany({
+              where: {
+                OR: keywords.flatMap((t) => [
+                  { word: { contains: t, mode: 'insensitive' as const } },
+                  {
+                    meaningVi: {
+                      contains: t,
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                ]),
+              },
+              take: 4,
+              select: {
+                word: true,
+                reading: true,
+                pitchPattern: true,
+                meaningVi: true,
+              },
+            })
+            .catch(() => [] as RagVocab[])
+        : Promise.resolve([] as RagVocab[]);
+
+      const [grammars, vocabs] = await Promise.all([
+        grammarPromise,
+        vocabPromise,
+      ]);
+      if (grammars.length > 0) {
+        parts.push(
+          `Ngữ pháp DB liên quan: ${grammars.map((g) => `${g.pattern} (${g.level}: ${g.meaningVi}${g.structure ? ` · ${g.structure}` : ''})`).join('; ')}`,
+        );
+      }
+      if (vocabs.length > 0) {
+        parts.push(
+          `Từ vựng DB liên quan: ${vocabs.map((v) => `${v.word}(${v.reading}${v.pitchPattern ? ` [${v.pitchPattern}]` : ''}): ${v.meaningVi}`).join('; ')}`,
+        );
       }
     }
 

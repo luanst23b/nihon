@@ -37,7 +37,19 @@ import {
 } from "@/components/japanese/BambooMotifs";
 import { DailyStudyPlanCard } from "@/components/japanese/DailyStudyPlanCard";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
-import { SenseiWeaknessCoach } from "@/components/japanese/SenseiWeaknessCoach";
+
+const SenseiWeaknessCoach = dynamic(
+  () =>
+    import("@/components/japanese/SenseiWeaknessCoach").then(
+      (m) => m.SenseiWeaknessCoach,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[180px] w-full animate-pulse rounded-3xl border border-[#dfd2b5] bg-[#faf4e4]/60" />
+    ),
+  },
+);
 import {
   CountUpMetric,
   SpotlightBentoCard,

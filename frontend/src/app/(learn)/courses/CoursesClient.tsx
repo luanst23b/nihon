@@ -410,7 +410,7 @@ export function CoursesClient({
   });
 
   const { data: progressRes } = useQuery({
-    queryKey: ["courses-progress", session?.accessToken],
+    queryKey: ["progress-summary", session?.accessToken],
     queryFn: () =>
       apiGet<ProgressSummary>("/progress/summary", session?.accessToken),
     enabled: Boolean(session?.accessToken),

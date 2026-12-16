@@ -98,7 +98,7 @@ export class ReadingService {
             : {}),
         };
 
-        const [items, total, levelCounts] = await Promise.all([
+        const [items, total, levelCounts, allIdsByLevel] = await Promise.all([
           this.prisma.readingPassage.findMany({
             where,
             select: {
@@ -124,11 +124,10 @@ export class ReadingService {
             by: ['level'],
             _count: { id: true },
           }),
+          this.prisma.readingPassage.findMany({
+            select: { id: true, level: true },
+          }),
         ]);
-
-        const allIdsByLevel = await this.prisma.readingPassage.findMany({
-          select: { id: true, level: true },
-        });
 
         return {
           items: items.map((row) => ({

@@ -25,21 +25,35 @@ export class SrsService {
       Math.max(1, Math.floor(Number(limit) || 20)),
     );
     const now = new Date();
-    const dueCards = await this.prisma.srsCard.findMany({
-      where: {
-        userId,
-        dueDate: { lte: now },
-      },
-      orderBy: { dueDate: 'asc' },
-      take: safeLimit,
-      include: {
-        vocabulary: {
-          include: { kanji: true },
+    const [dueCards, totalCards] = await Promise.all([
+      this.prisma.srsCard.findMany({
+        where: {
+          userId,
+          dueDate: { lte: now },
         },
-      },
-    });
-
-    const totalCards = await this.prisma.srsCard.count({ where: { userId } });
+        orderBy: { dueDate: 'asc' },
+        take: safeLimit,
+        include: {
+          vocabulary: {
+            include: {
+              kanji: {
+                select: {
+                  id: true,
+                  char: true,
+                  sinoVi: true,
+                  meaningVi: true,
+                  onyomi: true,
+                  kunyomi: true,
+                  strokeCount: true,
+                  level: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.srsCard.count({ where: { userId } }),
+    ]);
     return {
       cards: dueCards,
       stats: {

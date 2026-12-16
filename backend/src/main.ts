@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { Logger } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { json, urlencoded } from 'express';
 import type { NextFunction, Request, Response } from 'express';
@@ -54,10 +55,7 @@ async function bootstrap() {
   app.use(urlencoded({ extended: true, limit: '4mb' }));
   app.use(securityHeadersMiddleware);
   app.use(createRateLimitMiddleware(redisService));
-  if (
-    process.env.ENABLE_APP_GZIP === 'true' ||
-    process.env.NODE_ENV !== 'production'
-  ) {
+  if (process.env.ENABLE_APP_GZIP !== 'false') {
     app.use(gzipMiddleware);
   }
 
@@ -117,6 +115,8 @@ async function bootstrap() {
   await new Promise<void>((resolve) => {
     server.listen({ port, host: '0.0.0.0', backlog: 2048 }, () => resolve());
   });
-  console.log(`Nihon API running on http://localhost:${port}/api`);
+  new Logger('Bootstrap').log(
+    `Nihon API running on http://localhost:${port}/api`,
+  );
 }
 void bootstrap();

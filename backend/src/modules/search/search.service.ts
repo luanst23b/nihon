@@ -67,6 +67,16 @@ export class SearchService {
               { kunyomi: { contains: q, mode: 'insensitive' } },
             ],
           },
+          select: {
+            id: true,
+            char: true,
+            sinoVi: true,
+            meaningVi: true,
+            onyomi: true,
+            kunyomi: true,
+            strokeCount: true,
+            level: true,
+          },
           take: 15,
         });
       };

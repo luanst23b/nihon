@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -48,9 +49,33 @@ import {
 } from "@/lib/offline-sync";
 import { useFlashcardStore } from "@/stores/flashcard-store";
 import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
-import { AiListeningStudio } from "@/components/japanese/AiListeningStudio";
-import { LessonAudioStudio } from "@/components/japanese/LessonAudioStudio";
 import { LessonDropdown3D } from "@/components/japanese/LessonSelector3D";
+
+const AiListeningStudio = dynamic(
+  () =>
+    import("@/components/japanese/AiListeningStudio").then(
+      (m) => m.AiListeningStudio,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[340px] animate-pulse rounded-3xl border border-[#dfd2b5] bg-[#faf4e4]/70" />
+    ),
+  },
+);
+
+const LessonAudioStudio = dynamic(
+  () =>
+    import("@/components/japanese/LessonAudioStudio").then(
+      (m) => m.LessonAudioStudio,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[320px] animate-pulse rounded-3xl border border-[#dfd2b5] bg-[#faf4e4]/70" />
+    ),
+  },
+);
 import { PitchAccentBadge } from "@/components/japanese/PitchAccentBadge";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { Badge } from "@/components/ui/badge";

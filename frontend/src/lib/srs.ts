@@ -1,25 +1,5 @@
 export type Sm2Quality = 0 | 3 | 4 | 5;
 
-export function previewNextIntervalDays(
-  ease: number,
-  interval: number,
-  repetitions: number,
-  quality: Sm2Quality,
-): number {
-  if (quality < 3) return 1;
-  let nextInterval: number;
-  if (repetitions === 0) {
-    nextInterval = 1;
-  } else if (repetitions === 1) {
-    nextInterval = 6;
-  } else {
-    nextInterval = Math.round(interval * ease);
-  }
-  if (quality === 3) return Math.max(1, Math.round(nextInterval * 0.8));
-  if (quality === 5) return Math.round(nextInterval * 1.3);
-  return nextInterval;
-}
-
 export function previewFsrsIntervalDays(
   card: {
     stability?: number;

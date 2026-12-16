@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
   CheckCircle2,
@@ -133,6 +133,15 @@ function MemoryFlip3DGame({ items }: { items: Vocabulary[] }) {
   const [matchedIds, setMatchedIds] = useState<Set<string>>(new Set());
   const [attempts, setAttempts] = useState(0);
   const [lockedBoard, setLockedBoard] = useState(false);
+  const flipResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flipResetTimerRef.current) {
+        clearTimeout(flipResetTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleTileClick = (tile: MemoryTile) => {
     if (
@@ -162,7 +171,11 @@ function MemoryFlip3DGame({ items }: { items: Vocabulary[] }) {
         speakJapanese(firstTile.vocab.reading || firstTile.vocab.word);
       } else {
         setLockedBoard(true);
-        setTimeout(() => {
+        if (flipResetTimerRef.current) {
+          clearTimeout(flipResetTimerRef.current);
+        }
+        flipResetTimerRef.current = setTimeout(() => {
+          flipResetTimerRef.current = null;
           setFlippedUids([]);
           setLockedBoard(false);
         }, 700);

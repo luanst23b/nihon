@@ -19,9 +19,27 @@ import { apiGet } from "@/lib/api-client";
 import { HARU_STATS } from "@/lib/curriculum-meta";
 import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { SearchParamsSync } from "@/components/common/SearchParamsSync";
-import { KanjiCard } from "@/components/japanese/KanjiCard";
-import { KanjiStroke } from "@/components/japanese/KanjiStroke";
 import { LessonDeck3DGrid } from "@/components/japanese/LessonSelector3D";
+
+const KanjiCard = dynamic(
+  () => import("@/components/japanese/KanjiCard").then((m) => m.KanjiCard),
+  {
+    loading: () => (
+      <div className="h-[136px] animate-pulse rounded-2xl border border-[#e4dfd1] bg-[#fbfaf7]" />
+    ),
+  },
+);
+
+const KanjiStroke = dynamic(
+  () =>
+    import("@/components/japanese/KanjiStroke").then((m) => m.KanjiStroke),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[300px] animate-pulse rounded-2xl border border-[#e4dfd1] bg-[#fbfaf7]" />
+    ),
+  },
+);
 
 const KanjiCube3D = dynamic(
   () =>
@@ -250,15 +268,7 @@ export function KanjiClient({
     Boolean(defaultFirstLessonId);
 
   const { data, isLoading } = useQuery({
-    queryKey: [
-      "kanji",
-      tab,
-      level,
-      effectiveLessonId,
-      effectiveRadicalId,
-      isWritingStudioTab ? "" : q,
-      tab === "lesson" ? lessonPage : tab === "radical" ? 1 : page,
-    ],
+    queryKey: ["kanji", queryStr],
     queryFn: () => apiGet<Kanji[]>(`/kanji?${queryStr}`),
     initialData: isDefaultKanjiQuery ? initialKanji ?? undefined : undefined,
     placeholderData: (prev) =>

@@ -175,7 +175,14 @@ export class ProgressService {
       this.prisma.testAttempt.findMany({
         where: { userId, finishedAt: { gte: sevenDaysAgo } },
         orderBy: { finishedAt: 'asc' },
-        include: {
+        select: {
+          id: true,
+          testId: true,
+          score: true,
+          startedAt: true,
+          finishedAt: true,
+          correctCount: true,
+          totalQuestions: true,
           test: { select: { title: true, level: true } },
         },
       }),
@@ -518,7 +525,11 @@ export class ProgressService {
       }),
       this.prisma.userProgress.findMany({
         where: { userId },
-        include: {
+        select: {
+          lessonId: true,
+          status: true,
+          completedAt: true,
+          updatedAt: true,
           lesson: {
             select: {
               id: true,
@@ -552,7 +563,13 @@ export class ProgressService {
         where: { userId },
         orderBy: { finishedAt: 'desc' },
         take: 12,
-        include: {
+        select: {
+          id: true,
+          testId: true,
+          score: true,
+          correctCount: true,
+          totalQuestions: true,
+          finishedAt: true,
           test: {
             select: {
               id: true,

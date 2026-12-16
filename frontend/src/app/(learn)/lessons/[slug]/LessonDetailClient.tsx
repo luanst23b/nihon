@@ -35,8 +35,20 @@ import {
 import { LessonNotebook } from "@/components/japanese/LessonNotebook";
 import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
-import { LessonAudioStudio } from "@/components/japanese/LessonAudioStudio";
 import { ProPaywallCard } from "@/components/pro-paywall";
+
+const LessonAudioStudio = dynamic(
+  () =>
+    import("@/components/japanese/LessonAudioStudio").then(
+      (m) => m.LessonAudioStudio,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[300px] animate-pulse rounded-3xl border border-[#dfd2b5] bg-[#faf4e4]/70" />
+    ),
+  },
+);
 
 const KanjiWritingStudio = dynamic(
   () =>
@@ -52,8 +64,30 @@ const KanjiWritingStudio = dynamic(
 );
 import { PitchAccentBadge } from "@/components/japanese/PitchAccentBadge";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
-import { VocabFlashcards } from "@/components/vocabulary/VocabFlashcards";
-import { VocabGames } from "@/components/vocabulary/VocabGames";
+
+const VocabFlashcards = dynamic(
+  () =>
+    import("@/components/vocabulary/VocabFlashcards").then(
+      (m) => m.VocabFlashcards,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[340px] animate-pulse rounded-3xl border border-[#dfd2b5] bg-[#faf4e4]/70" />
+    ),
+  },
+);
+
+const VocabGames = dynamic(
+  () =>
+    import("@/components/vocabulary/VocabGames").then((m) => m.VocabGames),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[340px] animate-pulse rounded-3xl border border-[#dfd2b5] bg-[#faf4e4]/70" />
+    ),
+  },
+);
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

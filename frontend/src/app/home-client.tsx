@@ -257,12 +257,12 @@ export default function HomePage() {
   }, []);
 
   const { data: coursesRes } = useQuery({
-    queryKey: ["overview-courses"],
+    queryKey: ["courses", "ALL"],
     queryFn: () => apiGet<Course[]>("/courses"),
   });
 
   const { data: progressRes } = useQuery({
-    queryKey: ["overview-progress", session?.accessToken],
+    queryKey: ["progress-summary", session?.accessToken],
     queryFn: () =>
       apiGet<ProgressSummary>("/progress/summary", session?.accessToken),
     enabled: Boolean(session?.accessToken),

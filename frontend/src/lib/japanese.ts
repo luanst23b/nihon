@@ -1,4 +1,4 @@
-import { isRomaji, toHiragana, toKatakana, toRomaji } from "wanakana";
+import { toHiragana, toKatakana } from "wanakana";
 import { getApiBaseUrlForPath } from "@/lib/api-client";
 
 export function convertToHiragana(input: string): string {
@@ -7,14 +7,6 @@ export function convertToHiragana(input: string): string {
 
 export function convertToKatakana(input: string): string {
   return toKatakana(input, { IMEMode: true });
-}
-
-export function convertToRomaji(input: string): string {
-  return toRomaji(input);
-}
-
-export function looksLikeRomaji(input: string): boolean {
-  return isRomaji(input);
 }
 
 export interface SpeakOptions {
@@ -426,11 +418,3 @@ export async function prefetchJapaneseSpeech(
     await fetchTtsBlobUrl(chunk, options);
   }
 }
-
-export const BASIC_HIRAGANA = [
-  ["あ a", "い i", "う u", "え e", "お o"],
-  ["か ka", "き ki", "く ku", "け ke", "こ ko"],
-  ["さ sa", "し shi", "す su", "せ se", "そ so"],
-  ["た ta", "ち chi", "つ tsu", "て te", "と to"],
-  ["な na", "に ni", "ぬ nu", "ね ne", "の no"],
-];

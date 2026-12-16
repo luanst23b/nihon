@@ -58,7 +58,20 @@ export class LessonsService {
           include: {
             course: true,
             vocabulary: {
-              include: { kanji: true },
+              include: {
+                kanji: {
+                  select: {
+                    id: true,
+                    char: true,
+                    sinoVi: true,
+                    meaningVi: true,
+                    onyomi: true,
+                    kunyomi: true,
+                    strokeCount: true,
+                    level: true,
+                  },
+                },
+              },
               orderBy: [
                 { orderIndex: 'asc' },
                 { createdAt: 'asc' },

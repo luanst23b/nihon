@@ -682,6 +682,25 @@ export class VoiceTutorService {
       dueWords: [],
     };
 
+    const dueWordsPromise = this.prisma?.srsCard?.findMany
+      ? this.prisma.srsCard
+          .findMany({
+            where: { userId, dueDate: { lte: new Date() } },
+            orderBy: { dueDate: 'asc' },
+            take: 6,
+            select: {
+              vocabulary: {
+                select: { word: true, reading: true, meaningVi: true },
+              },
+            },
+          })
+          .then((due) => due.map((d) => d.vocabulary))
+          .catch((err) => {
+            this.logger.warn(`Voice SRS context failed: ${String(err)}`);
+            return [] as LessonContext['dueWords'];
+          })
+      : Promise.resolve([] as LessonContext['dueWords']);
+
     if (lessonRef && this.prisma?.lesson?.findFirst) {
       let lesson: {
         id: string;
@@ -722,7 +741,7 @@ export class VoiceTutorService {
         try {
           ctx.lessonTitle = lesson.title;
           ctx.courseLevel = normalizeVoiceLevel(lesson.course?.level, 'N5');
-          const [vocab, grammar] = await Promise.all([
+          const [vocab, grammar, dueWords] = await Promise.all([
             this.prisma.vocabulary.findMany({
               where: { lessonId: lesson.id },
               take: 8,
@@ -735,9 +754,12 @@ export class VoiceTutorService {
               orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
               select: { pattern: true, meaningVi: true },
             }),
+            dueWordsPromise,
           ]);
           ctx.vocab = vocab;
           ctx.grammar = grammar;
+          ctx.dueWords = dueWords;
+          return ctx;
         } catch (err) {
           this.logger.warn(
             `Voice lesson detail context failed: ${String(err)}`,
@@ -746,24 +768,7 @@ export class VoiceTutorService {
       }
     }
 
-    if (this.prisma?.srsCard?.findMany) {
-      try {
-        const due = await this.prisma.srsCard.findMany({
-          where: { userId, dueDate: { lte: new Date() } },
-          orderBy: { dueDate: 'asc' },
-          take: 6,
-          select: {
-            vocabulary: {
-              select: { word: true, reading: true, meaningVi: true },
-            },
-          },
-        });
-        ctx.dueWords = due.map((d) => d.vocabulary);
-      } catch (err) {
-        this.logger.warn(`Voice SRS context failed: ${String(err)}`);
-      }
-    }
-
+    ctx.dueWords = await dueWordsPromise;
     return ctx;
   }
 

@@ -113,17 +113,21 @@ export function KanjiStroke({
   // Auto-advance stroke playback cleanly after each brush stroke animation finishes
   useEffect(() => {
     if (mode !== "watch" || !isPlaying) return;
+    let endTimer: ReturnType<typeof setTimeout> | null = null;
     const timer = setTimeout(() => {
       setVisibleCount((prev) => {
         const next = prev + 1;
         setAnimSeq((s) => s + 1);
         if (next >= strokes.length) {
-          setTimeout(() => setIsPlaying(false), 700);
+          endTimer = setTimeout(() => setIsPlaying(false), 700);
         }
         return Math.min(strokes.length, next);
       });
     }, 760);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      if (endTimer) clearTimeout(endTimer);
+    };
   }, [mode, isPlaying, visibleCount, strokes.length]);
 
   // Animate active Kanji brushstroke with animejs createDrawable + moving brush nib via RAF

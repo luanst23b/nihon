@@ -396,10 +396,12 @@ describe('VoiceTutorService.processTurn', () => {
                     text: JSON.stringify({
                       transcript: 'おはようございます',
                       pronunciationScore: 92,
-                      pronunciationTip: 'Trường âm う phát âm rõ ràng, rất tự nhiên!',
+                      pronunciationTip:
+                        'Trường âm う phát âm rõ ràng, rất tự nhiên!',
                       detectedLevel: 'N5',
                       proficiencyScore: 55,
-                      replyJa: 'おはようございます。きょうは いい てんきですね。',
+                      replyJa:
+                        'おはようございます。きょうは いい てんきですね。',
                       replyVi: 'Chào buổi sáng! Hôm nay thời tiết đẹp quá nhỉ.',
                       correction: { hasError: false },
                       suggestedReply: {
@@ -432,7 +434,10 @@ describe('VoiceTutorService.processTurn', () => {
 
     expect(turn.pronunciationScore).toBe(92);
     expect(turn.pronunciationTip).toContain('Trường âm');
-    const calls = fetchMock.mock.calls as unknown as [string, { body: string }][];
+    const calls = fetchMock.mock.calls as unknown as [
+      string,
+      { body: string },
+    ][];
     const promptSent = calls[0]?.[1]?.body ?? '';
     expect(promptSent).toContain('CHẾ ĐỘ NÓI CHẬM');
     expect(promptSent).toContain('TRỌNG TÂM SỬA PHÁT ÂM');
