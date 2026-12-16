@@ -585,7 +585,7 @@ export default function HomePage() {
             <EditorialSectionHeader
               kanjiNum="〇二"
               title="Hôm nay, bạn muốn học gì?"
-              subtitle="Đủ 6 trụ cột học thuật Nhật ngữ chi tiết từ N5 đến N1"
+              subtitle="Đủ 8 trụ cột học thuật & thực hành tiếng Nhật chi tiết từ N5 đến N1"
               action={
                 <Link
                   href="/search"
@@ -657,6 +657,26 @@ export default function HomePage() {
                   cta: "Vào Đấu trường Game",
                   ctaCls: "text-[#c9372c]",
                   href: `/games?level=${activeLevel}`,
+                },
+                {
+                  badge: "変",
+                  badgeCls: "bg-[#f2effb] text-[#5b3b9c] border-[#d3c7ee]",
+                  glowCls: "from-[#e9e2fa]/90",
+                  title: "Chia thể Động · Tính từ",
+                  desc: "Tách gốc 14 thể Động từ I/II/III, 9 dạng Tính từ い/な, Trợ từ & Kính ngữ",
+                  cta: "Mở Phòng Chia Thể",
+                  ctaCls: "text-[#5b3b9c]",
+                  href: "/conjugation",
+                },
+                {
+                  badge: "映",
+                  badgeCls: "bg-[#eef7fa] text-[#0f5c7a] border-[#bce0ed]",
+                  glowCls: "from-[#dcf0f7]/90",
+                  title: "Xem Video Song Ngữ",
+                  desc: "Video hội thoại N5–N2 một bên phát, một bên giải thích chi tiết từng câu",
+                  cta: "Xem Video ngay",
+                  ctaCls: "text-[#0f5c7a]",
+                  href: "/video",
                 },
               ].map((card, idx) => (
                 <MotionReveal key={card.title} delay={idx * 0.03}>

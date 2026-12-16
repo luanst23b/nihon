@@ -36,6 +36,20 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     await page.getByRole("button", { name: /Dojo Kana 46 chữ/i }).click();
     await expect(page.getByText(/Dojo 46 Ký tự Hiragana/i)).toBeVisible();
 
+    await page.goto("/conjugation", { waitUntil: "networkidle" });
+    await expect(page.locator("h1")).toContainText(/Chia thể Động từ/i);
+    await expect(page.getByText(/辞書形/).first()).toBeVisible();
+    await page.getByRole("button", { name: /Phòng luyện chia thể/i }).click();
+    await expect(
+      page.getByRole("heading", { name: /Phòng Luyện Chia Thể Chống Bẫy JLPT/i }),
+    ).toBeVisible();
+
+    await page.goto("/video", { waitUntil: "networkidle" });
+    await expect(page.locator("h1")).toContainText(/Học Tiếng Nhật Qua Video/i);
+    await expect(page.getByText(/Kịch bản Song ngữ & Giải thích Từng câu/i)).toBeVisible();
+    await page.getByText(/Câu 02/i).first().click();
+    await expect(page.getByText(/メニューを見せてください|Vて \+ ください/i).first()).toBeVisible();
+
     expect(pageErrors, `Unexpected page errors: ${pageErrors.join("; ")}`).toEqual([]);
     expect(
       serverErrors,
@@ -203,7 +217,7 @@ test.describe("Mobile Viewport Layout Check (390x844)", () => {
   }) => {
     const { pageErrors, serverErrors } = trackHealthErrors(page);
 
-    for (const route of ["/", "/vocabulary", "/grammar", "/lessons/n5-bai-01", "/games"]) {
+    for (const route of ["/", "/vocabulary", "/grammar", "/lessons/n5-bai-01", "/games", "/conjugation", "/video"]) {
       await page.goto(route, { waitUntil: "networkidle" });
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -267,6 +281,8 @@ test.describe("SEO Routes & Structured Data", () => {
       "/courses",
       "/vocabulary",
       "/grammar",
+      "/conjugation",
+      "/video",
       "/kanji",
       "/games",
       "/about",

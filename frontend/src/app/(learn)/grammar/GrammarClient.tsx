@@ -273,6 +273,12 @@ export function GrammarClient({
 
             <div className="flex flex-wrap items-center gap-2">
               <Link
+                href="/conjugation"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#f2c4be] bg-[#fff2f0] px-3.5 py-1.5 text-xs font-extrabold text-[#c9372c] shadow-2xs transition hover:-translate-y-0.5 hover:bg-[#fde4e0]"
+              >
+                Chia thể Động · Tính từ →
+              </Link>
+              <Link
                 href="/grammar/practice"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] to-[#2a543d] px-3.5 py-1.5 text-xs font-extrabold text-[#fff9eb] shadow-2xs transition hover:-translate-y-0.5"
               >

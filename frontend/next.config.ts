@@ -30,7 +30,7 @@ const cspHeader = [
   `media-src 'self' data: blob: ${allowedConnectOrigins}`,
   "font-src 'self' data: https:",
   `connect-src 'self' ${allowedConnectOrigins} https://accounts.google.com https://oauth2.googleapis.com ${adSenseOrigins}`,
-  `frame-src 'self' ${adSenseOrigins}`,
+  `frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com ${adSenseOrigins}`,
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",

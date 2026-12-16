@@ -97,6 +97,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/vocabulary", changeFrequency: "weekly", priority: 0.9 },
     { path: "/grammar", changeFrequency: "weekly", priority: 0.9 },
     { path: "/grammar/practice", changeFrequency: "weekly", priority: 0.8 },
+    { path: "/conjugation", changeFrequency: "weekly", priority: 0.85 },
+    { path: "/video", changeFrequency: "weekly", priority: 0.85 },
     { path: "/kanji", changeFrequency: "weekly", priority: 0.9 },
     { path: "/reading", changeFrequency: "weekly", priority: 0.9 },
     { path: "/ai-tutor", changeFrequency: "weekly", priority: 0.85 },

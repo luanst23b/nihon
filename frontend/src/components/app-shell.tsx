@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ChevronRight,
+  Film,
   Flame,
   Gamepad2,
   Headphones,
@@ -300,6 +301,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Flame className="h-3.5 w-3.5 fill-[#2b1d14] text-[#b33022]" />
               <span>{streakDays} ngày liên tiếp</span>
               <span className="h-3.5 w-[2px] rounded-full bg-[#b33022]/80" />
+            </Link>
+
+            {/* Bilingual Video Immersion Shortcut */}
+            <Link
+              href="/video"
+              title="Học tiếng Nhật qua Video song ngữ"
+              aria-label="Học tiếng Nhật qua Video song ngữ"
+              className="hidden h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#c4d5e8] bg-[#eef4fa] text-[#1f3a5f] transition hover:border-[#1f3a5f] hover:bg-[#dce8f5] sm:inline-flex"
+            >
+              <Film className="h-4.5 w-4.5" />
             </Link>
 
             {/* Matsuri Game Arcade Shortcut */}

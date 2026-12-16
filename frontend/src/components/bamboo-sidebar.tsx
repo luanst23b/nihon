@@ -8,6 +8,7 @@ import {
   Bot,
   ClipboardCheck,
   Crown,
+  Film,
   Gamepad2,
   GraduationCap,
   Headphones,
@@ -17,6 +18,7 @@ import {
   PenTool,
   Settings,
   Shield,
+  Split,
 } from "lucide-react";
 import { CarvedSealStamp, HempCordTie } from "@/components/japanese/BambooMotifs";
 import { BambooSlipSpring } from "@/components/japanese/ReactBitsMotion";
@@ -81,6 +83,22 @@ export const UPPER_BAMBOO_ITEMS: BambooNavItem[] = [
     kanji: "読",
     icon: BookText,
     prefixes: ["/reading"],
+  },
+  {
+    href: "/conjugation",
+    label: "Chia thể",
+    mobileLabel: "Chia thể",
+    kanji: "変",
+    icon: Split,
+    prefixes: ["/conjugation"],
+  },
+  {
+    href: "/video",
+    label: "Xem Video",
+    mobileLabel: "Video",
+    kanji: "映",
+    icon: Film,
+    prefixes: ["/video"],
   },
   {
     href: "/jlpt/N5",

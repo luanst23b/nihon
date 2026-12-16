@@ -1,0 +1,888 @@
+"use client";
+
+import Link from "next/link";
+import { Suspense, useCallback, useMemo, useState } from "react";
+import {
+  ArrowRight,
+  BookMarked,
+  CheckCircle2,
+  Compass,
+  Flame,
+  Gamepad2,
+  Layers,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Volume2,
+  XCircle,
+} from "lucide-react";
+import { SearchParamsSync } from "@/components/common/SearchParamsSync";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
+import { JapaneseInput } from "@/components/japanese/JapaneseInput";
+import { SpeakButton } from "@/components/japanese/SpeakButton";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  conjugateJapaneseWord,
+  detectWordPos,
+  JAPANESE_COUNTERS,
+  KEIGO_MATRIX,
+  PARTICLE_COMPARISONS,
+  POS_META,
+  PRESET_WORDS,
+  type ConjugatedForm,
+  type WordPos,
+} from "@/lib/japanese-conjugator";
+import { speakJapanese } from "@/lib/japanese";
+import { cn } from "@/lib/utils";
+
+type StudioTab = "table" | "drill" | "handbook";
+type PosFilter = "ALL" | WordPos;
+type TierFilter = 0 | 1 | 2 | 3;
+
+interface DrillChallenge {
+  word: string;
+  reading: string;
+  meaningVi: string;
+  pos: WordPos;
+  targetForm: ConjugatedForm;
+  options: string[];
+}
+
+const DRILL_FORM_FILTERS = [
+  { id: "ALL", label: "Tổng hợp các thể" },
+  { id: "te", label: "Thể て" },
+  { id: "nai", label: "Phủ định (ない)" },
+  { id: "ta", label: "Quá khứ (た)" },
+  { id: "pot", label: "Khả năng" },
+  { id: "pas", label: "Bị động" },
+  { id: "cau", label: "Sai khiến" },
+  { id: "past", label: "Tính từ Quá khứ" },
+] as const;
+
+function buildDrillChallenge(formFilter: string): DrillChallenge {
+  const isAdjFilter = formFilter === "past" || formFilter === "neg";
+  const pool = PRESET_WORDS.filter((w) =>
+    isAdjFilter
+      ? w.pos === "adj-i" || w.pos === "adj-na"
+      : formFilter === "ALL"
+        ? true
+        : w.pos.startsWith("verb"),
+  );
+  const pickedWord = pool[Math.floor(Math.random() * pool.length)] ?? PRESET_WORDS[0];
+  const conj = conjugateJapaneseWord({
+    word: pickedWord.word,
+    reading: pickedWord.reading,
+    pos: pickedWord.pos,
+  });
+
+  const matchingForms =
+    formFilter === "ALL"
+      ? conj.forms.filter((f) => f.id !== "dict" && f.id !== "pres")
+      : conj.forms.filter((f) => f.id === formFilter);
+  const formPool = matchingForms.length > 0 ? matchingForms : conj.forms;
+  const targetForm = formPool[Math.floor(Math.random() * formPool.length)];
+
+  // Generate clever distractors from other POS/endings so learners train attentively
+  const otherForms = conj.forms
+    .filter((f) => f.result !== targetForm.result && f.id !== "dict")
+    .map((f) => f.result);
+  const wrongPosForms: string[] = [];
+  if (pickedWord.pos === "verb-g1" && targetForm.id === "te") {
+    const stem = pickedWord.word.slice(0, -1);
+    wrongPosForms.push(`${stem}て`, `${stem}いて`, `${stem}んで`);
+  } else if (pickedWord.pos === "verb-g2" && targetForm.id === "te") {
+    const stem = pickedWord.word.slice(0, -1);
+    wrongPosForms.push(`${stem}って`, `${stem}んで`, `${stem}して`);
+  }
+
+  const distractors = Array.from(new Set([...wrongPosForms, ...otherForms]))
+    .filter((x) => x !== targetForm.result)
+    .slice(0, 3);
+  while (distractors.length < 3) {
+    distractors.push(`${pickedWord.word}られる`.slice(0, 8) + distractors.length);
+  }
+
+  const options = [targetForm.result, ...distractors];
+  for (let i = options.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+
+  return {
+    word: pickedWord.word,
+    reading: pickedWord.reading,
+    meaningVi: pickedWord.meaningVi,
+    pos: pickedWord.pos,
+    targetForm,
+    options,
+  };
+}
+
+export function ConjugationStudioClient() {
+  const [tab, setTab] = useState<StudioTab>("table");
+  const [posFilter, setPosFilter] = useState<PosFilter>("ALL");
+  const [tierFilter, setTierFilter] = useState<TierFilter>(0);
+  const [wordSearch, setWordSearch] = useState("");
+
+  // Selected or custom word state
+  const [selectedPreset, setSelectedPreset] = useState(PRESET_WORDS[0]);
+  const [customWord, setCustomWord] = useState("");
+  const [customPosOverride, setCustomPosOverride] = useState<WordPos | "AUTO">("AUTO");
+
+  // Drill state
+  const [drillFilter, setDrillFilter] = useState<string>("ALL");
+  const [drillInputMode, setDrillInputMode] = useState<"choice" | "type">("choice");
+  const [drill, setDrill] = useState<DrillChallenge>(() => buildDrillChallenge("ALL"));
+  const [pickedOption, setPickedOption] = useState<string | null>(null);
+  const [typedAnswer, setTypedAnswer] = useState("");
+  const [typeResult, setTypeResult] = useState<boolean | null>(null);
+  const [drillStreak, setDrillStreak] = useState(0);
+  const [drillTotal, setDrillTotal] = useState(0);
+
+  const syncParams = useCallback((params: URLSearchParams) => {
+    const t = params.get("tab");
+    if (t === "table" || t === "drill" || t === "handbook") setTab(t);
+    const w = params.get("word");
+    if (w) {
+      const found = PRESET_WORDS.find((p) => p.word === w || p.reading === w);
+      if (found) {
+        setSelectedPreset(found);
+        setCustomWord("");
+      } else {
+        setCustomWord(w);
+      }
+    }
+  }, []);
+
+  const filteredPresets = useMemo(() => {
+    const q = wordSearch.trim().toLowerCase();
+    return PRESET_WORDS.filter((p) => {
+      if (posFilter !== "ALL" && p.pos !== posFilter) return false;
+      if (!q) return true;
+      return (
+        p.word.includes(q) ||
+        p.reading.includes(q) ||
+        p.romaji.includes(q) ||
+        p.meaningVi.toLowerCase().includes(q)
+      );
+    });
+  }, [posFilter, wordSearch]);
+
+  const activeInputWord = customWord.trim() ? customWord.trim() : selectedPreset.word;
+  const activeInputReading = customWord.trim() ? customWord.trim() : selectedPreset.reading;
+  const activePos =
+    customWord.trim() && customPosOverride !== "AUTO"
+      ? customPosOverride
+      : customWord.trim()
+        ? detectWordPos(activeInputWord, activeInputReading)
+        : selectedPreset.pos;
+
+  const conjugated = useMemo(
+    () =>
+      conjugateJapaneseWord({
+        word: activeInputWord,
+        reading: activeInputReading,
+        pos: activePos,
+      }),
+    [activeInputWord, activeInputReading, activePos],
+  );
+
+  const visibleForms = useMemo(
+    () =>
+      tierFilter === 0
+        ? conjugated.forms
+        : conjugated.forms.filter((f) => f.tier === tierFilter),
+    [conjugated.forms, tierFilter],
+  );
+
+  const loadNextDrill = useCallback(
+    (nextFilter = drillFilter) => {
+      setDrill(buildDrillChallenge(nextFilter));
+      setPickedOption(null);
+      setTypedAnswer("");
+      setTypeResult(null);
+    },
+    [drillFilter],
+  );
+
+  const handleChooseOption = (opt: string) => {
+    if (pickedOption) return;
+    setPickedOption(opt);
+    setDrillTotal((t) => t + 1);
+    const ok = opt === drill.targetForm.result;
+    if (ok) {
+      setDrillStreak((s) => s + 1);
+      void speakJapanese(drill.targetForm.reading);
+    } else {
+      setDrillStreak(0);
+    }
+  };
+
+  const handleCheckTyped = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!typedAnswer.trim() || typeResult !== null) return;
+    const norm = typedAnswer.trim().replace(/\s+/g, "");
+    const ok =
+      norm === drill.targetForm.result || norm === drill.targetForm.reading;
+    setTypeResult(ok);
+    setDrillTotal((t) => t + 1);
+    if (ok) {
+      setDrillStreak((s) => s + 1);
+      void speakJapanese(drill.targetForm.reading);
+    } else {
+      setDrillStreak(0);
+    }
+  };
+
+  const activePosMeta = POS_META[conjugated.pos];
+
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={null}>
+        <SearchParamsSync onSync={syncParams} />
+      </Suspense>
+
+      <ScholarHeroScroll
+        sealKanji="変"
+        eyebrow="PHÒNG THỰC HÀNH CHIA THỂ & NGỮ PHÁP CHUYÊN SÂU"
+        title="Chia thể Động từ, Tính từ & Cẩm nang Trợ từ · Kính ngữ"
+        description="Tách gốc + đuôi biến âm trực quan 14 thể (Nhóm I, II, III, Tính từ い/な, Danh từ), gõ thử bất kỳ từ nào, luyện chia thể có bẫy JLPT và tra cứu trợ từ / số đếm / kính ngữ."
+        rightPanel={
+          <div className="flex flex-col gap-2 lg:items-end">
+            <div className="grid w-full grid-cols-3 gap-2">
+              {[
+                { val: "14 thể", label: "Động từ N5–N1" },
+                { val: "9 dạng", label: "Tính từ い / な" },
+                { val: "50+ từ", label: "Mẫu hay thi JLPT" },
+              ].map((s) => (
+                <div key={s.label} className="bamboo-slat rounded-xl px-2.5 py-2 text-center">
+                  <div className="text-sm font-extrabold text-[#1b2228]">{s.val}</div>
+                  <div className="text-[10px] font-semibold text-[#5c636a]">{s.label}</div>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/video"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#f2c4be] bg-[#fff2f0] px-3 py-1.5 text-xs font-extrabold text-[#c9372c] transition hover:bg-[#fde4e0]"
+              >
+                <Sparkles className="h-3.5 w-3.5" /> Xem Video phân tích câu →
+              </Link>
+              <Link
+                href="/games?mode=sentence"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#e5dac5] bg-white px-3 py-1.5 text-xs font-extrabold text-[#1e6b52] transition hover:border-[#1e6b52]"
+              >
+                <Gamepad2 className="h-3.5 w-3.5" /> Ghép câu Trợ từ
+              </Link>
+            </div>
+          </div>
+        }
+      />
+
+      {/* 3 Studio Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: "table", label: "Bảng chia tự động 14 thể", icon: Layers },
+            { id: "drill", label: "Phòng luyện chia thể", icon: Flame },
+            { id: "handbook", label: "Trợ từ · Số đếm · Kính ngữ", icon: BookMarked },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setTab(item.id)}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition cursor-pointer sm:text-sm",
+              tab === item.id
+                ? "border-[#c9372c] bg-[#fff2f0] text-[#c9372c] shadow-xs ring-1 ring-[#c9372c]/25"
+                : "border-[#e5dac5] bg-white text-[#5c636a] hover:border-[#cfa96b] hover:text-[#1b2228]",
+            )}
+          >
+            <item.icon className="h-4 w-4" />
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: CONJUGATION TABLE */}
+      {tab === "table" && (
+        <div className="space-y-5">
+          {/* Picker + Custom Input Card */}
+          <Card>
+            <CardContent className="space-y-4 p-5">
+              <div className="grid gap-4 lg:grid-cols-12">
+                {/* Custom Word Lab */}
+                <div className="space-y-2 lg:col-span-5">
+                  <label className="block text-xs font-extrabold tracking-wide text-[#1b2228] uppercase">
+                    Nhập từ bất kỳ (Romaji / Hiragana / Kanji)
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="flex-1">
+                      <JapaneseInput
+                        value={customWord}
+                        onChange={setCustomWord}
+                        placeholder="Gõ thử: nomu, shizuka, taberu..."
+                      />
+                    </div>
+                    {customWord && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setCustomWord("")}
+                      >
+                        Xóa
+                      </Button>
+                    )}
+                  </div>
+                  {customWord.trim() && (
+                    <div className="flex flex-wrap items-center gap-1 pt-1">
+                      <span className="text-[11px] font-bold text-[#5c636a]">Loại từ:</span>
+                      {(
+                        [
+                          { id: "AUTO", label: "Tự nhận" },
+                          { id: "verb-g1", label: "Động từ I" },
+                          { id: "verb-g2", label: "Động từ II" },
+                          { id: "verb-g3", label: "Động từ III" },
+                          { id: "adj-i", label: "Tính từ い" },
+                          { id: "adj-na", label: "Tính từ な" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setCustomPosOverride(opt.id)}
+                          className={cn(
+                            "rounded-lg border px-2 py-0.5 text-[11px] font-bold cursor-pointer",
+                            customPosOverride === opt.id
+                              ? "border-[#1e6b52] bg-[#e9f5ef] text-[#1e6b52]"
+                              : "border-[#e5dac5] bg-white text-[#5c636a]",
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Preset Filter Bank */}
+                <div className="space-y-2 lg:col-span-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold tracking-wide text-[#1b2228] uppercase">
+                      Hoặc chọn nhanh 52 từ cốt lõi (có ngoại lệ JLPT)
+                    </span>
+                    <div className="relative w-full sm:w-48">
+                      <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#5c636a]" />
+                      <input
+                        value={wordSearch}
+                        onChange={(e) => setWordSearch(e.target.value)}
+                        placeholder="Lọc từ..."
+                        className="h-8 w-full rounded-xl border border-[#e5dac5] bg-[#fffdf9] pr-2 pl-8 text-xs text-[#1b2228] focus:border-[#1e6b52] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1">
+                    {(
+                      [
+                        { id: "ALL", label: "Tất cả" },
+                        { id: "verb-g1", label: "Động từ I" },
+                        { id: "verb-g2", label: "Động từ II" },
+                        { id: "verb-g3", label: "Động từ III" },
+                        { id: "adj-i", label: "Tính từ い" },
+                        { id: "adj-na", label: "Tính từ な" },
+                        { id: "noun", label: "Danh từ" },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setPosFilter(f.id)}
+                        className={cn(
+                          "rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer",
+                          posFilter === f.id
+                            ? "border-[#c9372c] bg-[#fff2f0] text-[#c9372c]"
+                            : "border-[#e5dac5] bg-[#faf5ea] text-[#5c636a] hover:text-[#1b2228]",
+                        )}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Word Chips */}
+              <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#e5dac5] bg-[#fffdf9] p-3">
+                {filteredPresets.map((p) => {
+                  const active = !customWord.trim() && selectedPreset.id === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setCustomWord("");
+                        setSelectedPreset(p);
+                      }}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs transition cursor-pointer",
+                        active
+                          ? "border-[#1e6b52] bg-[#e9f5ef] font-extrabold text-[#15523e] shadow-2xs"
+                          : "border-[#e5dac5] bg-white font-semibold text-[#1b2228] hover:border-[#cfa96b]",
+                      )}
+                    >
+                      <span>{p.word}</span>
+                      <span className="text-[10.5px] font-normal text-[#5c636a]">
+                        {p.meaningVi}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Active Word Banner + Rule Summary */}
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#e5dac5] bg-gradient-to-r from-white via-[#fffdf9] to-[#fff5f4] p-5 shadow-xs">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={cn(
+                    "rounded-lg border px-2.5 py-0.5 text-xs font-extrabold",
+                    activePosMeta.badgeCls,
+                  )}
+                >
+                  {activePosMeta.label} · {activePosMeta.jp}
+                </span>
+                {!customWord.trim() && (
+                  <Badge variant="warning">{selectedPreset.level}</Badge>
+                )}
+                {!customWord.trim() && selectedPreset.sinoVi && (
+                  <Badge variant="default">Hán Việt: {selectedPreset.sinoVi}</Badge>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-3xl font-black text-[#1b2228] sm:text-4xl">
+                  {conjugated.word}
+                </span>
+                <span className="text-base font-bold text-[#1e6b52]">
+                  （{conjugated.reading}）
+                </span>
+                {!customWord.trim() && (
+                  <span className="text-sm font-bold text-[#5c636a]">
+                    — {selectedPreset.meaningVi}
+                  </span>
+                )}
+                <SpeakButton text={conjugated.reading} size="sm" />
+              </div>
+
+              <p className="text-xs leading-relaxed text-[#5c636a]">
+                {conjugated.noteVi || activePosMeta.desc}
+              </p>
+            </div>
+
+            {/* Tier Filter */}
+            <div className="flex flex-wrap gap-1 rounded-2xl border border-[#e5dac5] bg-white p-1">
+              {(
+                [
+                  { id: 0, label: `Tất cả (${conjugated.forms.length})` },
+                  { id: 1, label: "Cơ bản N5" },
+                  { id: 2, label: "Ứng dụng N4" },
+                  { id: 3, label: "Nâng cao N3+" },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTierFilter(t.id)}
+                  className={cn(
+                    "rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
+                    tierFilter === t.id
+                      ? "bg-[#c9372c] text-white"
+                      : "text-[#5c636a] hover:text-[#1b2228]",
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Conjugated Forms Grid */}
+          <div className="grid gap-4 md:grid-cols-2">
+            {visibleForms.map((f) => (
+              <Card key={f.id} className="overflow-hidden border-[#e5dac5] bg-white/95">
+                <CardContent className="space-y-3 p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-md bg-[#faf5ea] px-2 py-0.5 text-[11px] font-black text-[#9f7944]">
+                          {f.labelJp}
+                        </span>
+                        <span className="text-xs font-bold text-[#1b2228]">
+                          {f.labelVi}
+                        </span>
+                      </div>
+                    </div>
+                    <Badge
+                      variant={
+                        f.tier === 1
+                          ? "primary"
+                          : f.tier === 2
+                            ? "warning"
+                            : "default"
+                      }
+                    >
+                      {f.tierLabel} · {f.level}
+                    </Badge>
+                  </div>
+
+                  {/* Result with Stem + Highlighted Ending */}
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#e5dac5] bg-[#fffdf9] px-4 py-3">
+                    <div>
+                      <div className="text-2xl font-black tracking-tight sm:text-[26px]">
+                        <span className="text-[#1b2228]">{f.stem}</span>
+                        <span className="text-[#c9372c] underline decoration-[#c9372c]/35 decoration-2 underline-offset-4">
+                          {f.ending}
+                        </span>
+                      </div>
+                      <div className="text-xs font-semibold text-[#1e6b52]">
+                        Đọc: {f.reading}
+                      </div>
+                    </div>
+                    <SpeakButton text={f.reading} size="sm" />
+                  </div>
+
+                  <div className="space-y-1.5 text-xs">
+                    <div className="rounded-xl bg-[#faf5ea]/80 px-3 py-2 text-[#1b2228]">
+                      <strong className="text-[#9f7944]">Cách chia:</strong>{" "}
+                      {f.ruleStepVi}
+                    </div>
+                    <p className="text-[#5c636a]">
+                      <strong>Dùng khi:</strong> {f.usageVi}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-[#e5dac5]/80 pt-2.5 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#1b2228]">{f.exampleJp}</div>
+                      <div className="text-[#5c636a]">{f.exampleVi}</div>
+                    </div>
+                    <SpeakButton text={f.exampleJp} size="sm" />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: CONJUGATION DRILL */}
+      {tab === "drill" && (
+        <Card>
+          <CardContent className="space-y-5 p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-extrabold text-[#1b2228]">
+                  Phòng Luyện Chia Thể Chống Bẫy JLPT
+                </h2>
+                <p className="text-xs text-[#5c636a]">
+                  Thực hành chuyển đổi Nhóm I/II/III và Tính từ い/な với các đáp án bẫy sát đề thi.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="warning">Chuỗi đúng: {drillStreak}</Badge>
+                <Badge variant="primary">Đã luyện: {drillTotal} câu</Badge>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDrillInputMode((m) => (m === "choice" ? "type" : "choice"))
+                  }
+                  className="rounded-xl border border-[#e5dac5] bg-[#faf5ea] px-3 py-1.5 text-xs font-extrabold text-[#1b2228] hover:border-[#cfa96b] cursor-pointer"
+                >
+                  Kiểu: {drillInputMode === "choice" ? "Trắc nghiệm 4 lựa chọn" : "Tự gõ tiếng Nhật"}
+                </button>
+              </div>
+            </div>
+
+            {/* Target Form Filter */}
+            <div className="flex flex-wrap gap-1.5">
+              {DRILL_FORM_FILTERS.map((df) => (
+                <button
+                  key={df.id}
+                  type="button"
+                  onClick={() => {
+                    setDrillFilter(df.id);
+                    loadNextDrill(df.id);
+                  }}
+                  className={cn(
+                    "rounded-xl border px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
+                    drillFilter === df.id
+                      ? "border-[#c9372c] bg-[#fff2f0] text-[#c9372c]"
+                      : "border-[#e5dac5] bg-white text-[#5c636a]",
+                  )}
+                >
+                  {df.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Drill Card */}
+            <div className="rounded-3xl border border-[#e5dac5] bg-gradient-to-br from-white via-[#fffdf9] to-[#fff4f2] p-6 text-center">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#e5dac5] bg-white px-3 py-1 text-xs font-bold text-[#5c636a]">
+                <span>{POS_META[drill.pos].label}</span>
+                <span>→</span>
+                <span className="font-black text-[#c9372c]">
+                  Chia sang: {drill.targetForm.labelVi} ({drill.targetForm.labelJp})
+                </span>
+              </div>
+
+              <div className="mt-4 flex items-center justify-center gap-3">
+                <span className="text-4xl font-black text-[#1b2228] sm:text-5xl">
+                  {drill.word}
+                </span>
+                <SpeakButton text={drill.reading} size="sm" />
+              </div>
+              <div className="mt-1 text-sm font-semibold text-[#1e6b52]">
+                {drill.reading} · “{drill.meaningVi}”
+              </div>
+            </div>
+
+            {drillInputMode === "choice" ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {drill.options.map((opt) => {
+                  const isCorrect =
+                    pickedOption && opt === drill.targetForm.result;
+                  const isWrong =
+                    pickedOption === opt && opt !== drill.targetForm.result;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      disabled={Boolean(pickedOption)}
+                      onClick={() => handleChooseOption(opt)}
+                      className={cn(
+                        "rounded-2xl border px-4 py-4 text-center text-lg font-black transition cursor-pointer shadow-[0_3px_0_#e8dfd0] active:translate-y-0.5 active:shadow-none",
+                        isCorrect
+                          ? "border-[#1e6b52] bg-[#e9f5ef] text-[#15523e] shadow-[0_3px_0_#a7d4bf]"
+                          : isWrong
+                            ? "border-[#c9372c] bg-[#fff2f0] text-[#9e261d] shadow-[0_3px_0_#f2c4be]"
+                            : "border-[#e5dac5] bg-white text-[#1b2228] hover:border-[#cfa96b]",
+                      )}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <form onSubmit={handleCheckTyped} className="space-y-3">
+                <JapaneseInput
+                  value={typedAnswer}
+                  onChange={setTypedAnswer}
+                  placeholder="Gõ dạng đã chia (bằng Romaji hoặc Kana)..."
+                />
+                {typeResult === null && (
+                  <Button type="submit" disabled={!typedAnswer.trim()}>
+                    Kiểm tra đáp án
+                  </Button>
+                )}
+              </form>
+            )}
+
+            {(pickedOption || typeResult !== null) && (
+              <div
+                className={cn(
+                  "space-y-2 rounded-2xl border p-4 text-xs",
+                  (pickedOption === drill.targetForm.result || typeResult === true)
+                    ? "border-[#a7d4bf] bg-[#e9f5ef] text-[#15523e]"
+                    : "border-[#f2c4be] bg-[#fff2f0] text-[#9e261d]",
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 font-extrabold">
+                  <span className="flex items-center gap-1.5 text-sm">
+                    {pickedOption === drill.targetForm.result || typeResult === true ? (
+                      <>
+                        <CheckCircle2 className="h-4.5 w-4.5" /> Chính xác! Đáp án:{" "}
+                        {drill.targetForm.result} ({drill.targetForm.reading})
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="h-4.5 w-4.5" /> Chưa đúng — Đáp án đúng là:{" "}
+                        {drill.targetForm.result} ({drill.targetForm.reading})
+                      </>
+                    )}
+                  </span>
+                  <SpeakButton text={drill.targetForm.reading} size="sm" />
+                </div>
+                <p>
+                  <strong>Giải thích quy tắc:</strong> {drill.targetForm.ruleStepVi}
+                </p>
+                <div className="pt-1">
+                  <Button size="sm" onClick={() => loadNextDrill()}>
+                    <RefreshCw className="h-3.5 w-3.5" /> Câu chia tiếp theo →
+                  </Button>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* TAB 3: PARTICLES, COUNTERS & KEIGO HANDBOOK */}
+      {tab === "handbook" && (
+        <div className="space-y-6">
+          {/* Particles */}
+          <div className="space-y-3">
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#1b2228]">
+              <Compass className="h-5 w-5 text-[#c9372c]" />
+              Phân biệt Trợ từ hay nhầm trong tiếng Nhật
+            </h2>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {PARTICLE_COMPARISONS.map((item) => (
+                <Card key={item.pair}>
+                  <CardContent className="space-y-3 p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-base font-black text-[#1b2228]">
+                        {item.pair}
+                      </div>
+                      <Badge variant="primary">{item.level}</Badge>
+                    </div>
+                    <p className="text-xs text-[#5c636a]">{item.summaryVi}</p>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {[item.left, item.right].map((side, idx) => (
+                        <div
+                          key={side.tag}
+                          className={cn(
+                            "space-y-1.5 rounded-2xl border p-3 text-xs",
+                            idx === 0
+                              ? "border-[#b5d8c9] bg-[#f4faf7]"
+                              : "border-[#f2c4be] bg-[#fff7f6]",
+                          )}
+                        >
+                          <div className="font-extrabold text-[#1b2228]">
+                            {side.tag}
+                          </div>
+                          <p className="text-[#5c636a]">{side.ruleVi}</p>
+                          <div className="flex items-center justify-between gap-1 border-t border-black/10 pt-1.5 font-bold text-[#1b2228]">
+                            <span>{side.exJp}</span>
+                            <SpeakButton text={side.exJp} size="sm" />
+                          </div>
+                          <div className="text-[11px] text-[#5c636a]">
+                            {side.exVi}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+
+          {/* Counters */}
+          <div className="space-y-3">
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#1b2228]">
+              <Volume2 className="h-5 w-5 text-[#1e6b52]" />
+              Bảng Biến Âm Số Đếm Nhật Bản (Chạm để nghe)
+            </h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              {JAPANESE_COUNTERS.map((cnt) => (
+                <Card key={cnt.unit}>
+                  <CardContent className="space-y-3 p-5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-lg font-black text-[#1b2228]">
+                          {cnt.unit}
+                        </span>
+                        <span className="ml-2 text-xs font-bold text-[#1e6b52]">
+                          {cnt.reading}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-[#5c636a]">{cnt.usageVi}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {cnt.examples.map((ex) => (
+                        <button
+                          key={ex.jp}
+                          type="button"
+                          onClick={() => void speakJapanese(ex.jp)}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition hover:-translate-y-0.5 cursor-pointer",
+                            ex.irregular
+                              ? "border-[#f2c4be] bg-[#fff2f0] text-[#c9372c]"
+                              : "border-[#e5dac5] bg-[#faf5ea] text-[#1b2228]",
+                          )}
+                          title={ex.irregular ? "Biến âm đặc biệt!" : "Bấm nghe"}
+                        >
+                          <span className="opacity-65">{ex.num}:</span>
+                          <span>{ex.jp}</span>
+                          <Volume2 className="h-3 w-3 opacity-60" />
+                        </button>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+
+          {/* Keigo */}
+          <Card>
+            <CardContent className="space-y-3 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-extrabold text-[#1b2228]">
+                  Bảng Đối Chiếu Kính Ngữ (尊敬語 · 謙譲語) — Trọng tâm N4–N2
+                </h2>
+                <Link
+                  href="/grammar?level=N4"
+                  className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1e6b52] hover:underline"
+                >
+                  Học chi tiết ngữ pháp N4 <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <div className="overflow-x-auto rounded-2xl border border-[#e5dac5]">
+                <table className="w-full min-w-[540px] border-collapse text-left text-xs sm:text-sm">
+                  <thead className="bg-[#faf5ea] text-[#1b2228]">
+                    <tr>
+                      <th className="border-b border-[#e5dac5] px-4 py-2.5 font-extrabold">
+                        Động từ gốc (Thường)
+                      </th>
+                      <th className="border-b border-[#e5dac5] px-4 py-2.5 font-extrabold text-[#c9372c]">
+                        Tôn kính ngữ (Nâng đối phương)
+                      </th>
+                      <th className="border-b border-[#e5dac5] px-4 py-2.5 font-extrabold text-[#1e6b52]">
+                        Khiêm nhường ngữ (Hạ mình)
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e5dac5] bg-white">
+                    {KEIGO_MATRIX.map((row) => (
+                      <tr key={row.plain} className="hover:bg-[#fffdf8]">
+                        <td className="px-4 py-2.5 font-bold text-[#1b2228]">
+                          {row.plain}
+                        </td>
+                        <td className="px-4 py-2.5 font-bold text-[#c9372c]">
+                          {row.respect}
+                        </td>
+                        <td className="px-4 py-2.5 font-bold text-[#1e6b52]">
+                          {row.humble}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
+
