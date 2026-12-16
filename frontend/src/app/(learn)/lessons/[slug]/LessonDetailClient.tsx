@@ -240,9 +240,35 @@ export function LessonDetailClient({
     [checkSingleMutation],
   );
 
+  const handleSelectNotebookExercise = useCallback(
+    (exerciseId: string, answer: string) => {
+      setSelectedAnswers((prev) => ({
+        ...prev,
+        [exerciseId]: answer,
+      }));
+    },
+    [],
+  );
+
+  const handleResetExercises = useCallback(() => {
+    setSelectedAnswers({});
+    setExerciseResults({});
+  }, []);
+
+  const switchLessonViewMode = useCallback((nextMode: "notebook" | "scroll") => {
+    setViewMode(nextMode);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("haru-lesson-view-mode", {
+          detail: { mode: nextMode, path: window.location.pathname },
+        }),
+      );
+    }
+  }, []);
+
   if (showLoading) {
     return (
-      <div className="space-y-4">
+      <div className="mx-auto w-full max-w-5xl space-y-4 p-6">
         <div className="rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] p-6">
           <h1 className="text-xl font-extrabold text-[#1a0f08] sm:text-2xl">
             Chi tiết bài học tiếng Nhật JLPT N5 → N1
@@ -320,6 +346,109 @@ export function LessonDetailClient({
     setVisitedTabs((prev) => new Set(prev).add(tab));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const kanjiStudioNode = (
+    <KanjiWritingStudio
+      items={lessonKanji}
+      badgeLabel={`Bài ${String(lesson.order).padStart(2, "0")} · ${lesson.course.level}`}
+      title={`Chữ Hán trong Bài ${String(lesson.order).padStart(2, "0")}`}
+      subtitle="Tập viết trực tiếp từng nét và xem bộ thủ Khang Hi của từng chữ."
+      emptyText="Bài học này chưa có chữ Kanji mở khóa."
+      footerAction={
+        <Link
+          href="/kanji?mode=radical"
+          className="inline-flex w-full items-center justify-center rounded-xl border border-[#e4dfd1] bg-[#fbfaf7] px-3 py-2 text-xs font-semibold text-[#26563e] transition hover:border-[#26563e] hover:bg-[#e9f0e7]"
+        >
+          Luyện thêm Kanji theo Bộ thủ Kangxi →
+        </Link>
+      }
+    />
+  );
+
+  if (viewMode === "notebook") {
+    return (
+      <div className="flex min-h-dvh w-full flex-col items-center justify-center px-2.5 py-2 text-[#f6eedb] sm:px-5 sm:py-3">
+        <div className="mx-auto w-full max-w-[960px] space-y-1.5">
+          {/* Ultra-minimal floating studio header: Back + H1 + Badge + Next Lesson */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Link
+                href={`/courses?level=${lesson.course.level}`}
+                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-bold text-[#e6d7c4] transition hover:bg-white/15 hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Lộ trình
+              </Link>
+              <h1 className="truncate text-sm font-extrabold tracking-tight text-[#fff9eb] sm:text-base">
+                {lesson.title}
+              </h1>
+              {lesson.locked || lesson.isPro ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#e7c782]/40 bg-[#e7c782]/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#f7dca0]">
+                  {lesson.locked ? (
+                    <Lock className="h-3 w-3" />
+                  ) : (
+                    <Crown className="h-3 w-3" />
+                  )}
+                  {lesson.locked ? "KHÓA PRO · XEM TRƯỚC" : "HARU PRO"}
+                </span>
+              ) : (
+                <span className="rounded-full border border-[#6cb88a]/40 bg-[#2a543d]/60 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#d6f5df]">
+                  MIỄN PHÍ
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 text-xs">
+              {feedbackMsg && (
+                <span className="rounded-full border border-[#6cb88a]/40 bg-[#2a543d]/70 px-3 py-0.5 text-[11px] font-bold text-[#e9f7ed]">
+                  {feedbackMsg}
+                </span>
+              )}
+              {lesson.nextLessons &&
+                lesson.nextLessons.length > 0 &&
+                !lesson.locked && (
+                  <Link
+                    href={`/lessons/${lesson.nextLessons[0].slug}`}
+                    className="hidden items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-bold text-[#e6d7c4] transition hover:bg-white/15 hover:text-white sm:inline-flex"
+                  >
+                    Bài tiếp <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
+            </div>
+          </div>
+
+          <LessonNotebook
+            lesson={lesson}
+            lessonKanji={lessonKanji}
+            allExercises={allExercises}
+            totalVocab={totalVocab}
+            totalGrammar={totalGrammar}
+            totalExercises={totalExercises}
+            activeTab={activeTab}
+            vocabMode={vocabMode}
+            setVocabMode={setVocabMode}
+            visitedTabs={visitedTabs}
+            hasToken={Boolean(session?.accessToken)}
+            studentName={session?.user?.name || "Học viên Haru"}
+            isCompleted={isCompleted}
+            enrollSrsPending={enrollSrsMutation.isPending}
+            onEnrollSrs={() => enrollSrsMutation.mutate()}
+            selectedAnswers={selectedAnswers}
+            exerciseResults={exerciseResults}
+            checkAllPending={checkAllMutation.isPending}
+            completePending={completeMutation.isPending}
+            onAnswerExercise={handleSelectNotebookExercise}
+            onResetExercises={handleResetExercises}
+            onCheckAll={() => checkAllMutation.mutate(allExercises)}
+            onCompleteLesson={() => completeMutation.mutate()}
+            onSyncTab={syncTab}
+            onOpenScrollMode={() => switchLessonViewMode("scroll")}
+            kanjiStudio={kanjiStudioNode}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -420,147 +549,7 @@ export function LessonDetailClient({
         </div>
       )}
 
-      {viewMode === "notebook" ? (
-        <div className="space-y-6">
-          <LessonNotebook
-            lesson={lesson}
-            lessonKanji={lessonKanji}
-            allExercises={allExercises}
-            totalVocab={totalVocab}
-            totalGrammar={totalGrammar}
-            totalExercises={totalExercises}
-            activeTab={activeTab}
-            vocabMode={vocabMode}
-            setVocabMode={setVocabMode}
-            visitedTabs={visitedTabs}
-            hasToken={Boolean(session?.accessToken)}
-            isCompleted={isCompleted}
-            enrollSrsPending={enrollSrsMutation.isPending}
-            onEnrollSrs={() => enrollSrsMutation.mutate()}
-            selectedAnswers={selectedAnswers}
-            exerciseResults={exerciseResults}
-            checkAllPending={checkAllMutation.isPending}
-            completePending={completeMutation.isPending}
-            onAnswerExercise={handleAnswerExercise}
-            onCheckAll={() => checkAllMutation.mutate(allExercises)}
-            onCompleteLesson={() => completeMutation.mutate()}
-            onSyncTab={syncTab}
-            onOpenScrollMode={() => setViewMode("scroll")}
-            kanjiStudio={
-              <KanjiWritingStudio
-                items={lessonKanji}
-                badgeLabel={`Bài ${String(lesson.order).padStart(2, "0")} · ${lesson.course.level}`}
-                title={`Chữ Hán trong Bài ${String(lesson.order).padStart(2, "0")}`}
-                subtitle="Tập viết trực tiếp từng nét và xem bộ thủ Khang Hi của từng chữ."
-                emptyText="Bài học này chưa có chữ Kanji mở khóa."
-                footerAction={
-                  <Link
-                    href="/kanji?mode=radical"
-                    className="inline-flex w-full items-center justify-center rounded-xl border border-[#e4dfd1] bg-[#fbfaf7] px-3 py-2 text-xs font-semibold text-[#26563e] transition hover:border-[#26563e] hover:bg-[#e9f0e7]"
-                  >
-                    Luyện thêm Kanji theo Bộ thủ Kangxi →
-                  </Link>
-                }
-              />
-            }
-          />
-
-          {/* Bottom Lesson Nav */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e6e4db] pt-5 text-xs font-semibold">
-            <Link
-              href={`/courses?level=${lesson.course.level}`}
-              className="inline-flex items-center gap-1.5 text-[#586059] hover:text-[#1c241e]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Quay lại lộ trình
-            </Link>
-
-            {lesson.locked ? (
-              <Link
-                href="/pricing"
-                className="inline-flex items-center gap-1.5 text-[#2b5d44] hover:underline"
-              >
-                Xem các gói Pro <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            ) : lesson.nextLessons && lesson.nextLessons.length > 0 ? (
-              <Link
-                href={`/lessons/${lesson.nextLessons[0].slug}`}
-                className="inline-flex items-center gap-1.5 text-[#2b5d44] hover:underline"
-              >
-                Bài tiếp theo <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            ) : (
-              <Link
-                href={`/jlpt/${lesson.course.level}`}
-                className="inline-flex items-center gap-1.5 text-[#2b5d44] hover:underline"
-              >
-                Làm đề JLPT {lesson.course.level}{" "}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            )}
-          </div>
-
-          {/* Comments */}
-          <Card>
-            <CardContent className="space-y-4 p-5">
-              <div className="flex items-center gap-2 text-sm font-bold">
-                <MessageSquare className="h-4 w-4 text-[#2b5d44]" />
-                Thảo luận bài học ({lesson.comments.length})
-              </div>
-              {session?.accessToken ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!commentText.trim()) return;
-                    commentMutation.mutate(commentText.trim());
-                  }}
-                  className="flex gap-2"
-                >
-                  <Input
-                    value={commentText}
-                    onChange={(e) => setCommentText(e.target.value)}
-                    placeholder="Đặt câu hỏi về bài học..."
-                  />
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={commentMutation.isPending || !commentText.trim()}
-                  >
-                    Gửi
-                  </Button>
-                </form>
-              ) : (
-                <p className="text-xs text-[#666e67]">
-                  <Link href="/login" className="font-semibold text-[#2b5d44]">
-                    Đăng nhập
-                  </Link>{" "}
-                  để đặt câu hỏi hoặc lưu tiến độ.
-                </p>
-              )}
-
-              {lesson.comments.map((c) => (
-                <div
-                  key={c.id}
-                  className="rounded-xl border border-[#e6e0d2] bg-[#fbf9f2] p-3.5 text-sm"
-                >
-                  <div className="flex justify-between text-xs text-[#6e776f]">
-                    <span className="font-bold text-[#18211a]">
-                      {c.user.name || "Học viên"}
-                    </span>
-                    <span>
-                      {new Date(c.createdAt).toLocaleDateString("vi-VN")}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 leading-relaxed text-[#384239]">
-                    {c.body}
-                  </p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-      ) : (
-        <>
+      {/* Bamboo Scroll Long-Form View (when switched from Notebook Studio via "Dạng cuộn") */}
           {/* 4-Part Bamboo Slip Notebook Index Switcher + Notebook Switch */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#cbb78c] bg-[#efe3c6]/90 p-1.5 shadow-2xs sm:gap-2">
             <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:gap-2">
@@ -618,7 +607,7 @@ export function LessonDetailClient({
             </div>
             <button
               type="button"
-              onClick={() => setViewMode("notebook")}
+              onClick={() => switchLessonViewMode("notebook")}
               className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#2a543d] bg-[#2a543d] px-3 py-1.5 text-xs font-extrabold text-[#fff9eb] shadow-2xs transition hover:bg-[#1e3e2c] cursor-pointer"
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -1029,16 +1018,9 @@ export function LessonDetailClient({
                                       <button
                                         key={opt}
                                         type="button"
-                                        onClick={() => {
-                                          setSelectedAnswers((prev) => ({
-                                            ...prev,
-                                            [ex.id]: opt,
-                                          }));
-                                          checkSingleMutation.mutate({
-                                            exerciseId: ex.id,
-                                            answer: opt,
-                                          });
-                                        }}
+                                        onClick={() =>
+                                          handleAnswerExercise(ex.id, opt)
+                                        }
                                         className={cn(
                                           "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm transition cursor-pointer",
                                           isCorrectOpt
@@ -1578,8 +1560,6 @@ export function LessonDetailClient({
           )}
         </aside>
       </div>
-        </>
-      )}
     </div>
   );
 }

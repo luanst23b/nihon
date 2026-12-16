@@ -522,6 +522,26 @@ rt {
     0 2px 6px -2px rgba(179, 48, 34, 0.3);
 }
 
+@keyframes haru-border-beam-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.haru-border-beam-spinner {
+  animation: haru-border-beam-rotate 6.5s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .haru-border-beam-spinner {
+    animation: none;
+  }
+}
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;

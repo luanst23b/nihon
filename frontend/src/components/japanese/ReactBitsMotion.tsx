@@ -113,7 +113,7 @@ export function MotionReveal({
     return <div className={className}>{children}</div>;
   }
   return (
-      <motion.div
+    <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
@@ -196,3 +196,45 @@ export function BambooPlaqueSpring({
   );
 }
 
+/**
+ * Animated perimeter border-beam halo inspired by Magic UI BorderBeam,
+ * spotlighting active "Next Step" lesson / PRO scholar plaques without layout shift.
+ */
+export function MagicBorderBeam({
+  className,
+  variant = "vermilion",
+}: {
+  className?: string;
+  variant?: "vermilion" | "matcha" | "gold";
+}) {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) return null;
+
+  const gradient =
+    variant === "matcha"
+      ? "conic-gradient(from 0deg, transparent 0deg, rgba(42,84,61,0.78) 45deg, rgba(212,183,118,0.88) 85deg, transparent 130deg)"
+      : variant === "gold"
+        ? "conic-gradient(from 0deg, transparent 0deg, rgba(212,183,118,0.92) 55deg, rgba(179,48,34,0.74) 95deg, transparent 140deg)"
+        : "conic-gradient(from 0deg, transparent 0deg, rgba(179,48,34,0.84) 50deg, rgba(212,183,118,0.95) 90deg, transparent 135deg)";
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] p-[1.5px]",
+        className,
+      )}
+      style={{
+        WebkitMask:
+          "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+        WebkitMaskComposite: "xor",
+        maskComposite: "exclude",
+      }}
+    >
+      <div
+        className="haru-border-beam-spinner absolute top-1/2 left-1/2 aspect-square w-[220%] -translate-x-1/2 -translate-y-1/2"
+        style={{ background: gradient }}
+      />
+    </div>
+  );
+}

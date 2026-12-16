@@ -41,9 +41,31 @@ import {
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import {
   CountUpMetric,
+  MagicBorderBeam,
   MotionReveal,
   SpotlightBentoCard,
 } from "@/components/japanese/ReactBitsMotion";
+
+const ScholarInkWindShader = dynamic(
+  () =>
+    import("@/components/japanese/ScholarShaders3D").then(
+      (m) => m.ScholarInkWindShader,
+    ),
+  { ssr: false, loading: () => null },
+);
+
+const JapanJourneyGlobe3D = dynamic(
+  () =>
+    import("@/components/japanese/JapanJourneyGlobe3D").then(
+      (m) => m.JapanJourneyGlobe3D,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[285px] animate-pulse rounded-3xl border-[1.5px] border-[#b59256] bg-[#f8eed4]" />
+    ),
+  },
+);
 import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Course, JlptLevel, ProgressSummary } from "@/types";
@@ -322,6 +344,7 @@ export default function HomePage() {
         <BambooScrollEndCap side="left" />
 
         <div className="scholar-scroll-bg relative flex-1 overflow-hidden rounded-2xl px-5 py-6 sm:rounded-md sm:px-8 sm:py-7">
+          <ScholarInkWindShader variant="washi" className="opacity-65" />
           <div className="relative z-10 grid items-center gap-6 md:grid-cols-12">
             <div className="space-y-4 md:col-span-8">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -472,6 +495,7 @@ export default function HomePage() {
                       )}
                     >
                       <BambooCordPins variant="corners" active={isFirst} />
+                      {isFirst && <MagicBorderBeam variant="vermilion" />}
                       {isFirst && (
                         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#b33022] via-[#a88548] to-[#2a543d]" />
                       )}
@@ -677,6 +701,9 @@ export default function HomePage() {
               </Link>
             </CardContent>
           </Card>
+
+          {/* Interactive 3D Japan Archipelago & Cultural Phrases Globe (Cobe WebGL) */}
+          <JapanJourneyGlobe3D />
         </div>
 
         {/* Right 4 cols */}

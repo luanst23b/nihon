@@ -244,3 +244,294 @@ export function useVoiceRecorder(options: UseVoiceRecorderOptions = {}) {
   return { micStatus, start, stop, cancel };
 }
 
+export type LiveMicStatus =
+  | "off"
+  | "requesting"
+  | "listening"
+  | "capturing"
+  | "paused"
+  | "denied"
+  | "unsupported";
+
+export const LIVE_SPEECH_START_RMS = 0.028;
+export const LIVE_SPEECH_CONTINUE_RMS = 0.018;
+export const LIVE_SILENCE_COMMIT_MS = 1200;
+export const LIVE_MAX_UTTERANCE_MS = 35_000;
+
+export function shouldCommitLiveUtterance(
+  durationMs: number,
+  peakLevel: number,
+): boolean {
+  return durationMs >= 650 && peakLevel >= 0.026;
+}
+
+interface UseLiveVoiceStreamOptions {
+  silenceCommitMs?: number;
+  onUtteranceCaptured: (clip: RecordedClip) => void;
+  onWaveFrame?: (data: Uint8Array, rms: number) => void;
+}
+
+/**
+ * Luồng trò chuyện trực tiếp rảnh tay (Voice Activity Detection):
+ * giữ micro hoạt động liên tục, tự động nhận diện khi người dùng bắt đầu nói,
+ * tự chốt và gửi câu sau khoảng im lặng tự nhiên (~1.2s) và tạm nghỉ khi AI đang đáp.
+ */
+export function useLiveVoiceStream(options: UseLiveVoiceStreamOptions) {
+  const {
+    silenceCommitMs = LIVE_SILENCE_COMMIT_MS,
+    onUtteranceCaptured,
+    onWaveFrame,
+  } = options;
+  const [liveStatus, setLiveStatus] = useState<LiveMicStatus>("off");
+
+  const streamRef = useRef<MediaStream | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const activeRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const pausedRef = useRef(false);
+  const stoppingRef = useRef(false);
+  const triggerFramesRef = useRef(0);
+  const startedAtRef = useRef(0);
+  const lastSpeechAtRef = useRef(0);
+  const peakRef = useRef(0);
+
+  const captureCbRef = useRef(onUtteranceCaptured);
+  const waveCbRef = useRef(onWaveFrame);
+  const silenceMsRef = useRef(silenceCommitMs);
+
+  useEffect(() => {
+    captureCbRef.current = onUtteranceCaptured;
+    waveCbRef.current = onWaveFrame;
+    silenceMsRef.current = silenceCommitMs;
+  }, [onUtteranceCaptured, onWaveFrame, silenceCommitMs]);
+
+  const stopActiveUtterance = useCallback((discard: boolean) => {
+    const rec = activeRecorderRef.current;
+    if (!rec) return;
+    activeRecorderRef.current = null;
+    if (rec.state === "inactive") return;
+
+    if (discard) {
+      rec.onstop = null;
+      try {
+        rec.stop();
+      } catch {
+        // ignore
+      }
+      chunksRef.current = [];
+      return;
+    }
+
+    const durationMs = Math.round(performance.now() - startedAtRef.current);
+    const peakLevel = peakRef.current;
+    const type = rec.mimeType || "audio/webm";
+    rec.onstop = () => {
+      const blob = new Blob(chunksRef.current, { type });
+      chunksRef.current = [];
+      if (shouldCommitLiveUtterance(durationMs, peakLevel) && blob.size > 0) {
+        captureCbRef.current({ blob, mimeType: type, durationMs, peakLevel });
+      }
+      if (streamRef.current && !stoppingRef.current) {
+        setLiveStatus(pausedRef.current ? "paused" : "listening");
+      }
+    };
+    try {
+      rec.stop();
+    } catch {
+      chunksRef.current = [];
+    }
+  }, []);
+
+  const teardownAll = useCallback(() => {
+    stoppingRef.current = true;
+    stopActiveUtterance(true);
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.close().catch(() => undefined);
+      audioCtxRef.current = null;
+    }
+  }, [stopActiveUtterance]);
+
+  useEffect(() => teardownAll, [teardownAll]);
+
+  const beginUtteranceCapture = useCallback((initialRms: number) => {
+    const stream = streamRef.current;
+    if (!stream || activeRecorderRef.current || pausedRef.current) return;
+    try {
+      const mimeType = pickRecorderMimeType();
+      const rec = new MediaRecorder(stream, {
+        ...(mimeType ? { mimeType } : {}),
+        audioBitsPerSecond: RECORDER_BITS_PER_SECOND,
+      });
+      chunksRef.current = [];
+      peakRef.current = initialRms;
+      startedAtRef.current = performance.now();
+      lastSpeechAtRef.current = performance.now();
+      rec.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      activeRecorderRef.current = rec;
+      rec.start(200);
+      setLiveStatus("capturing");
+    } catch {
+      activeRecorderRef.current = null;
+    }
+  }, []);
+
+  const startLive = useCallback(async (): Promise<boolean> => {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setLiveStatus("unsupported");
+      return false;
+    }
+    if (streamRef.current) {
+      pausedRef.current = false;
+      setLiveStatus("listening");
+      return true;
+    }
+
+    stoppingRef.current = false;
+    pausedRef.current = false;
+    setLiveStatus("requesting");
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1,
+        },
+      });
+      streamRef.current = stream;
+
+      const Ctx =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!Ctx) {
+        teardownAll();
+        setLiveStatus("unsupported");
+        return false;
+      }
+
+      const ctx = new Ctx();
+      audioCtxRef.current = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.55;
+      source.connect(analyser);
+
+      const buf = new Uint8Array(analyser.fftSize);
+      setLiveStatus("listening");
+
+      const loop = () => {
+        if (stoppingRef.current) return;
+        analyser.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = (buf[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / buf.length);
+        waveCbRef.current?.(buf, rms);
+
+        const now = performance.now();
+        if (!pausedRef.current) {
+          if (!activeRecorderRef.current) {
+            if (rms >= LIVE_SPEECH_START_RMS) {
+              triggerFramesRef.current += 1;
+              if (triggerFramesRef.current >= 2) {
+                triggerFramesRef.current = 0;
+                beginUtteranceCapture(rms);
+              }
+            } else {
+              triggerFramesRef.current = 0;
+            }
+          } else {
+            if (rms > peakRef.current) peakRef.current = rms;
+            if (rms >= LIVE_SPEECH_CONTINUE_RMS) {
+              lastSpeechAtRef.current = now;
+            }
+            const totalMs = now - startedAtRef.current;
+            const silentMs = now - lastSpeechAtRef.current;
+            if (
+              silentMs >= silenceMsRef.current ||
+              totalMs >= LIVE_MAX_UTTERANCE_MS
+            ) {
+              stopActiveUtterance(false);
+            }
+          }
+        }
+
+        rafRef.current = requestAnimationFrame(loop);
+      };
+      rafRef.current = requestAnimationFrame(loop);
+      return true;
+    } catch (err) {
+      teardownAll();
+      const name = err instanceof DOMException ? err.name : "";
+      setLiveStatus(
+        name === "NotAllowedError" ||
+          name === "SecurityError" ||
+          name === "NotFoundError"
+          ? "denied"
+          : "unsupported",
+      );
+      return false;
+    }
+  }, [beginUtteranceCapture, stopActiveUtterance, teardownAll]);
+
+  const pauseLive = useCallback(() => {
+    pausedRef.current = true;
+    triggerFramesRef.current = 0;
+    if (activeRecorderRef.current) {
+      stopActiveUtterance(true);
+    }
+    if (streamRef.current) {
+      setLiveStatus("paused");
+    }
+  }, [stopActiveUtterance]);
+
+  const resumeLive = useCallback(() => {
+    if (!streamRef.current) return;
+    pausedRef.current = false;
+    triggerFramesRef.current = 0;
+    if (!activeRecorderRef.current) {
+      setLiveStatus("listening");
+    }
+  }, []);
+
+  const commitNow = useCallback(() => {
+    if (activeRecorderRef.current) {
+      stopActiveUtterance(false);
+    }
+  }, [stopActiveUtterance]);
+
+  const stopLive = useCallback(() => {
+    teardownAll();
+    pausedRef.current = false;
+    triggerFramesRef.current = 0;
+    setLiveStatus("off");
+  }, [teardownAll]);
+
+  return {
+    liveStatus,
+    startLive,
+    pauseLive,
+    resumeLive,
+    commitNow,
+    stopLive,
+  };
+}
+

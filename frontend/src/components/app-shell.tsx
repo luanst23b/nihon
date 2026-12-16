@@ -49,6 +49,22 @@ const DynamicHaruAiChatbox = dynamic(
   },
 );
 
+const DynamicDeskSakuraEmbers3D = dynamic(
+  () =>
+    import("@/components/japanese/ScholarShaders3D").then(
+      (m) => m.DeskSakuraEmbers3D,
+    ),
+  { ssr: false, loading: () => null },
+);
+
+const DynamicScholarDeskShader = dynamic(
+  () =>
+    import("@/components/japanese/ScholarShaders3D").then(
+      (m) => m.ScholarInkWindShader,
+    ),
+  { ssr: false, loading: () => null },
+);
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -60,10 +76,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isOffline, setIsOffline] = useState(false);
   const [queuedCount, setQueuedCount] = useState(0);
   const [chatMounted, setChatMounted] = useState(false);
+  const [scrollModeLessonPath, setScrollModeLessonPath] = useState<
+    string | null
+  >(null);
   const [pendingChatPrompt, setPendingChatPrompt] = useState<string | undefined>(
     undefined,
   );
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onLessonViewToggle = (ev: Event) => {
+      const detail = (
+        ev as CustomEvent<{ mode?: "notebook" | "scroll"; path?: string }>
+      ).detail;
+      if (detail?.mode === "scroll" && detail.path) {
+        setScrollModeLessonPath(detail.path);
+      } else {
+        setScrollModeLessonPath(null);
+      }
+    };
+    window.addEventListener("haru-lesson-view-mode", onLessonViewToggle);
+    return () =>
+      window.removeEventListener("haru-lesson-view-mode", onLessonViewToggle);
+  }, []);
 
   useEffect(() => {
     const onOpenSenseiPrompt = (ev: Event) => {
@@ -97,12 +132,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isAdmin = session?.user?.role === "ADMIN";
   const isPro = session?.user?.plan === "PRO" || isAdmin;
   const isAuthRoute = pathname === "/login" || pathname === "/register";
+  const isLessonFullscreen =
+    Boolean(pathname?.startsWith("/lessons/")) &&
+    scrollModeLessonPath !== pathname;
 
   const { data: progressRes } = useQuery({
     queryKey: ["shell-progress", session?.accessToken],
     queryFn: () =>
       apiGet<ProgressSummary>("/progress/summary", session?.accessToken),
-    enabled: Boolean(session?.accessToken) && !isAuthRoute,
+    enabled: Boolean(session?.accessToken) && !isAuthRoute && !isLessonFullscreen,
   });
 
   const streakDays = progressRes?.data?.streakDays ?? (session?.user ? 0 : 0);
@@ -134,6 +172,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <div className="relative min-h-dvh w-full text-[#2b1d14]">
         <ScholarStudyInkWashBackdrop />
+        <main className="relative z-10 min-h-dvh w-full">{children}</main>
+      </div>
+    );
+  }
+
+  if (isLessonFullscreen) {
+    return (
+      <div className="relative min-h-dvh w-full overflow-x-hidden bg-[radial-gradient(ellipse_at_top,_#342824_0%,_#1e1716_58%,_#110c0b_100%)] text-[#f6eedb]">
+        <DynamicScholarDeskShader variant="desk" className="fixed inset-0 z-0 opacity-85" />
+        <DynamicDeskSakuraEmbers3D />
         <main className="relative z-10 min-h-dvh w-full">{children}</main>
       </div>
     );

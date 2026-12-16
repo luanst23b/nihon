@@ -47,6 +47,13 @@ export const voiceTutorTurnSchema = z
       .transform((v) => sanitizePlainText(v))
       .optional(),
     durationMs: z.number().int().min(0).max(180_000).optional(),
+    speechPace: z.enum(['slow', 'normal', 'natural']).optional(),
+    coachFocus: z.enum(['conversation', 'pronunciation']).optional(),
+    customInstruction: z
+      .string()
+      .max(200, 'Chỉ dẫn tối đa 200 ký tự')
+      .transform((v) => sanitizePlainText(v))
+      .optional(),
   })
   .refine((d) => d.startNew || d.audioBase64 || d.userSpeech?.trim(), {
     message: 'Cần có âm thanh hoặc văn bản để gửi cho Haru Sensei',
@@ -83,6 +90,8 @@ export interface VoiceTutorTurnResponse {
   levelChange: 'up' | 'down' | 'same';
   replyJa: string;
   replyVi: string;
+  pronunciationScore: number | null;
+  pronunciationTip: string | null;
   correction: VoiceCorrection | null;
   suggestedReply: VoiceSuggestedReply;
   vocabHints: VoiceVocabHint[];
@@ -106,6 +115,8 @@ export const VOICE_TUTOR_RESPONSE_SCHEMA = {
   // nếu không mô hình dễ "chép" lại chính câu trả lời/gợi ý của nó.
   propertyOrdering: [
     'transcript',
+    'pronunciationScore',
+    'pronunciationTip',
     'correction',
     'detectedLevel',
     'proficiencyScore',
@@ -119,6 +130,8 @@ export const VOICE_TUTOR_RESPONSE_SCHEMA = {
     transcript: { type: 'STRING' },
     detectedLevel: { type: 'STRING', enum: VOICE_LEVELS },
     proficiencyScore: { type: 'INTEGER' },
+    pronunciationScore: { type: 'INTEGER' },
+    pronunciationTip: { type: 'STRING' },
     replyJa: { type: 'STRING' },
     replyVi: { type: 'STRING' },
     correction: {
@@ -332,11 +345,12 @@ export function buildVoiceTutorSystemPrompt(): string {
     'NHIỆM VỤ MỖI LƯỢT:',
     '1) transcript: chép ĐÚNG từng âm học viên nói trong đoạn âm thanh CỦA LƯỢT NÀY (giữ nguyên tiếng Nhật/Việt nếu nói xen). TUYỆT ĐỐI không lấy nội dung từ lịch sử hội thoại, không đoán, không tự thêm hay sửa câu cho đúng (lỗi sai phải được giữ nguyên để đưa vào correction). Nếu không nghe rõ hoặc chỉ có tiếng ồn thì để transcript rỗng.',
     '2) Đánh giá trình độ qua trợ từ, chia thể, vốn từ, độ tự nhiên → cập nhật detectedLevel (N5..N1) và proficiencyScore (0-100).',
-    '3) correction: nếu có lỗi, hasError=true, nêu đoạn sai, đoạn đúng, giải thích ngắn bằng tiếng Việt và cách người Nhật bản xứ hay nói (kèm nghĩa Việt). Nếu không lỗi, hasError=false và các trường còn lại là chuỗi rỗng. Chỉ sửa lỗi quan trọng nhất, không liệt kê dồn dập.',
-    '4) replyJa: 1–2 câu tiếng Nhật thuần túy (không romaji, không markdown, không emoji), tự nhiên như người thật, LUÔN kết thúc bằng một câu hỏi gợi mở vừa sức. replyVi: dịch tiếng Việt tự nhiên.',
-    '5) suggestedReply: một câu mẫu để học viên trả lời lượt kế tiếp (ja, reading bằng hiragana, vi).',
-    '6) vocabHints: 0–3 từ hữu ích cho lượt kế (ưu tiên từ đến hạn ôn FSRS nếu hợp ngữ cảnh).',
-    '7) missions: giữ nguyên id và tiêu đề của 3 nhiệm vụ đang theo dõi, cập nhật completed=true khi học viên đã thực sự làm được trong hội thoại.',
+    '3) pronunciationScore (0-100) & pronunciationTip: Khi nhận file ghi âm, lắng nghe trực tiếp phát âm, trường âm (おう/ええ), âm ngắt (っ), âm mũi (ん) và ngữ điệu cao thấp; khen ngắn gọn nếu phát âm tốt hoặc chỉ ra 1 điểm sửa cụ thể dễ bắt chước bằng tiếng Việt (giống gia sư sửa phát âm trực tiếp). Nếu chỉ nhận văn bản, để pronunciationScore=100 và pronunciationTip chuỗi rỗng.',
+    '4) correction: nếu có lỗi, hasError=true, nêu đoạn sai, đoạn đúng, giải thích ngắn bằng tiếng Việt và cách người Nhật bản xứ hay nói (kèm nghĩa Việt). Nếu không lỗi, hasError=false và các trường còn lại là chuỗi rỗng. Chỉ sửa lỗi quan trọng nhất, không liệt kê dồn dập.',
+    '5) replyJa: 1–2 câu tiếng Nhật thuần túy (không romaji, không markdown, không emoji), tự nhiên như người thật, LUÔN kết thúc bằng một câu hỏi gợi mở vừa sức. replyVi: dịch tiếng Việt tự nhiên.',
+    '6) suggestedReply: một câu mẫu để học viên trả lời lượt kế tiếp (ja, reading bằng hiragana, vi).',
+    '7) vocabHints: 0–3 từ hữu ích cho lượt kế (ưu tiên từ đến hạn ôn FSRS nếu hợp ngữ cảnh).',
+    '8) missions: giữ nguyên id và tiêu đề của 3 nhiệm vụ đang theo dõi, cập nhật completed=true khi học viên đã thực sự làm được trong hội thoại.',
     '',
     'THÍCH ỨNG HAI CHIỀU (i+1):',
     '- Học viên trả lời tốt → tăng dần độ tự nhiên và độ dài, thêm từ mới vừa sức.',
@@ -362,11 +376,28 @@ function levelLabelForTurn(session: VoiceSessionState): VoiceLevel {
 export function buildVoiceTurnContext(
   ctx: LessonContext,
   session: VoiceSessionState,
+  prefs?: Pick<
+    VoiceTutorTurnDto,
+    'speechPace' | 'coachFocus' | 'customInstruction'
+  >,
 ): string {
   const targetLevel = levelLabelForTurn(session);
   const lines: string[] = [
     `Cấp độ mục tiêu lượt này: ${targetLevel} (đánh giá hiện tại ${session.detectedLevel}, điểm ${session.proficiencyScore}/100).`,
   ];
+  if (prefs?.speechPace === 'slow') {
+    lines.push(
+      'CHẾ ĐỘ NÓI CHẬM: Học viên muốn câu ngắn gọn, tách cụm rõ ràng, ít chữ ghép khó để nghe chậm và nhại theo từng câu.',
+    );
+  }
+  if (prefs?.coachFocus === 'pronunciation') {
+    lines.push(
+      'TRỌNG TÂM SỬA PHÁT ÂM: Ưu tiên đánh giá phát âm/trường âm/ngắt hơi trong pronunciationTip và gợi ý nói lại sao cho tự nhiên nhất như người Nhật.',
+    );
+  }
+  if (prefs?.customInstruction?.trim()) {
+    lines.push(`Chủ đề / yêu cầu buổi nói: ${prefs.customInstruction.trim()}`);
+  }
   if (session.consecutiveErrors >= 2) {
     lines.push(
       `CẢNH BÁO: học viên sai ${session.consecutiveErrors} lượt liên tiếp → hạ độ khó, giải đáp ngắn bằng tiếng Việt, câu mồi dễ hơn.`,
@@ -468,6 +499,8 @@ export class VoiceTutorService {
         levelChange: 'same',
         replyJa: opening.replyJa,
         replyVi: opening.replyVi,
+        pronunciationScore: null,
+        pronunciationTip: null,
         correction: null,
         suggestedReply: opening.suggestedReply,
         vocabHints: lessonCtx.dueWords.slice(0, 3),
@@ -600,6 +633,15 @@ export class VoiceTutorService {
       await this.quota.consumeOrThrow(user);
       const voiceQuota = await this.quota.commitVoiceUse(user);
 
+      const rawPronScore = Number(raw.pronunciationScore);
+      const pronunciationScore =
+        dto.audioBase64 && Number.isFinite(rawPronScore)
+          ? Math.min(100, Math.max(0, Math.round(rawPronScore)))
+          : null;
+      const pronunciationTip = dto.audioBase64
+        ? asText(raw.pronunciationTip).trim().slice(0, 320) || null
+        : null;
+
       const prevIdx = VOICE_LEVELS.indexOf(previousLevel);
       const nextIdx = VOICE_LEVELS.indexOf(nextLevel);
       return {
@@ -612,6 +654,8 @@ export class VoiceTutorService {
           nextIdx > prevIdx ? 'up' : nextIdx < prevIdx ? 'down' : 'same',
         replyJa,
         replyVi,
+        pronunciationScore,
+        pronunciationTip,
         correction,
         suggestedReply,
         vocabHints,
@@ -766,9 +810,9 @@ export class VoiceTutorService {
       parts.push({
         text: [
           'Bước 1: Nghe đoạn ghi âm trên và chép nguyên văn vào transcript (CHỈ dựa vào âm thanh lượt này, không dùng lịch sử hội thoại để đoán).',
-          'Bước 2: Đánh giá và phản hồi JSON theo schema.',
+          'Bước 2: Đánh giá phát âm và phản hồi JSON theo schema.',
           '',
-          buildVoiceTurnContext(ctx, session),
+          buildVoiceTurnContext(ctx, session, dto),
         ].join('\n'),
       });
     } else {
@@ -776,7 +820,7 @@ export class VoiceTutorService {
         text: [
           `Học viên nhập văn bản: "${dto.userSpeech ?? ''}". Hãy phản hồi và trả về JSON theo schema (transcript = đúng câu học viên nhập).`,
           '',
-          buildVoiceTurnContext(ctx, session),
+          buildVoiceTurnContext(ctx, session, dto),
         ].join('\n'),
       });
     }

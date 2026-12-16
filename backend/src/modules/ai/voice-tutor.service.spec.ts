@@ -381,6 +381,63 @@ describe('VoiceTutorService.processTurn', () => {
     expect(sent.generationConfig.thinkingConfig?.thinkingLevel).toBe('low');
   });
 
+  it('forwards slow/pronunciation coaching prefs and returns bounded pronunciationScore/Tip for audio turns', async () => {
+    process.env.GEMINI_API_KEY = 'test-key';
+    const { svc } = makeService();
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      transcript: 'おはようございます',
+                      pronunciationScore: 92,
+                      pronunciationTip: 'Trường âm う phát âm rõ ràng, rất tự nhiên!',
+                      detectedLevel: 'N5',
+                      proficiencyScore: 55,
+                      replyJa: 'おはようございます。きょうは いい てんきですね。',
+                      replyVi: 'Chào buổi sáng! Hôm nay thời tiết đẹp quá nhỉ.',
+                      correction: { hasError: false },
+                      suggestedReply: {
+                        ja: 'はい、とても あたたかいです。',
+                        reading: 'はい、とても あたたかいです。',
+                        vi: 'Vâng, trời rất ấm.',
+                      },
+                      vocabHints: [],
+                      missions: [{ id: 1, titleVi: 'x', completed: true }],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+    });
+    global.fetch = fetchMock as never;
+
+    const turn = await svc.processTurn(
+      {
+        sessionId: 'abcdefgh2',
+        audioBase64: 'UklGRgAA',
+        speechPace: 'slow',
+        coachFocus: 'pronunciation',
+        customInstruction: 'Giúp tôi sửa phát âm sao cho tự nhiên',
+      },
+      freeUser,
+    );
+
+    expect(turn.pronunciationScore).toBe(92);
+    expect(turn.pronunciationTip).toContain('Trường âm');
+    const calls = fetchMock.mock.calls as unknown as [string, { body: string }][];
+    const promptSent = calls[0]?.[1]?.body ?? '';
+    expect(promptSent).toContain('CHẾ ĐỘ NÓI CHẬM');
+    expect(promptSent).toContain('TRỌNG TÂM SỬA PHÁT ÂM');
+  });
+
   it('rejects FREE user requesting VoiceTutor context for a locked Pro lesson', async () => {
     const prisma = {
       lesson: {

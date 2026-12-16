@@ -1,86 +1,185 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import React, { useEffect, useRef, useState } from "react";
 import { RotateCw, Sparkles, Volume2 } from "lucide-react";
 import { speakJapanese } from "@/lib/japanese";
 import { cn } from "@/lib/utils";
+
+const WebGLKanjiStage3D = dynamic(
+  () =>
+    import("@/components/japanese/WebGLKanjiStage3D").then(
+      (m) => m.WebGLKanjiStage3D,
+    ),
+  { ssr: false },
+);
 
 interface Tilt3DCardProps {
   children: React.ReactNode;
   className?: string;
   maxTilt?: number;
   glare?: boolean;
+  scale?: number;
 }
 
 /**
- * Interactive 3D perspective tilt wrapper with soft dynamic light sheen.
+ * 60fps interpolated 3D perspective tilt wrapper using CSS custom properties
+ * (inspired by Atropos & React Bits TiltedCard) — zero React re-renders on hover.
  */
 export function Tilt3DCard({
   children,
   className,
   maxTilt = 7,
   glare = true,
+  scale = 1.018,
 }: Tilt3DCardProps) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [style, setStyle] = useState({
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const glareRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const reducedMotionRef = useRef(false);
+
+  const motionRef = useRef({
     rx: 0,
     ry: 0,
     gx: 50,
     gy: 50,
-    active: false,
+    sc: 1,
+    op: 0,
+    targetRx: 0,
+    targetRy: 0,
+    targetGx: 50,
+    targetGy: 50,
+    targetSc: 1,
+    targetOp: 0,
   });
 
+  useEffect(() => {
+    reducedMotionRef.current =
+      typeof window !== "undefined" &&
+      (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ??
+        false);
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleTick = () => {
+    if (rafRef.current !== null) return;
+
+    const tick = () => {
+      const m = motionRef.current;
+      const el = cardRef.current;
+      const glEl = glareRef.current;
+      if (!el) {
+        rafRef.current = null;
+        return;
+      }
+
+      const ease = 0.16;
+      m.rx += (m.targetRx - m.rx) * ease;
+      m.ry += (m.targetRy - m.ry) * ease;
+      m.gx += (m.targetGx - m.gx) * ease;
+      m.gy += (m.targetGy - m.gy) * ease;
+      m.sc += (m.targetSc - m.sc) * ease;
+      m.op += (m.targetOp - m.op) * ease;
+
+      el.style.transform = `rotateX(${m.rx.toFixed(2)}deg) rotateY(${m.ry.toFixed(2)}deg) scale3d(${m.sc.toFixed(4)}, ${m.sc.toFixed(4)}, ${m.sc.toFixed(4)})`;
+
+      if (glEl) {
+        glEl.style.opacity = m.op.toFixed(3);
+        glEl.style.background = `radial-gradient(circle at ${m.gx.toFixed(1)}% ${m.gy.toFixed(1)}%, rgba(255,252,238,0.48) 0%, rgba(212,183,118,0.14) 34%, rgba(255,255,255,0) 68%)`;
+      }
+
+      const settled =
+        Math.abs(m.targetRx - m.rx) < 0.02 &&
+        Math.abs(m.targetRy - m.ry) < 0.02 &&
+        Math.abs(m.targetSc - m.sc) < 0.0005 &&
+        Math.abs(m.targetOp - m.op) < 0.005;
+
+      if (settled) {
+        rafRef.current = null;
+      } else {
+        rafRef.current = requestAnimationFrame(tick);
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+  };
+
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "touch") return;
-    const el = ref.current;
+    if (e.pointerType === "touch" || reducedMotionRef.current) return;
+    const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
     const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    const ry = (px - 0.5) * (maxTilt * 2);
-    const rx = (0.5 - py) * (maxTilt * 2);
-    setStyle({
-      rx,
-      ry,
-      gx: Math.round(px * 100),
-      gy: Math.round(py * 100),
-      active: true,
-    });
+    motionRef.current.targetRy = (px - 0.5) * (maxTilt * 2);
+    motionRef.current.targetRx = (0.5 - py) * (maxTilt * 2);
+    motionRef.current.targetGx = px * 100;
+    motionRef.current.targetGy = py * 100;
+    motionRef.current.targetSc = scale;
+    motionRef.current.targetOp = 0.65;
+    scheduleTick();
   };
 
   const reset = () => {
-    setStyle({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+    motionRef.current.targetRx = 0;
+    motionRef.current.targetRy = 0;
+    motionRef.current.targetGx = 50;
+    motionRef.current.targetGy = 50;
+    motionRef.current.targetSc = 1;
+    motionRef.current.targetOp = 0;
+    scheduleTick();
   };
 
   return (
-    <div
-      style={{ perspective: "1100px" }}
-      className={cn("relative", className)}
-    >
+    <div style={{ perspective: "1100px" }} className={cn("relative", className)}>
       <div
-        ref={ref}
+        ref={cardRef}
         onPointerMove={handleMove}
         onPointerLeave={reset}
-        className="relative h-full w-full transition-transform duration-200 ease-out will-change-transform"
-        style={{
-          transformStyle: "preserve-3d",
-          transform: style.active
-            ? `rotateX(${style.rx.toFixed(2)}deg) rotateY(${style.ry.toFixed(2)}deg) scale3d(1.015, 1.015, 1.015)`
-            : "rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)",
-        }}
+        className="relative h-full w-full will-change-transform"
+        style={{ transformStyle: "preserve-3d" }}
       >
         {children}
         {glare && (
           <div
+            ref={glareRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-200"
-            style={{
-              opacity: style.active ? 0.55 : 0,
-              background: `radial-gradient(circle at ${style.gx}% ${style.gy}%, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 62%)`,
-            }}
+            className="pointer-events-none absolute inset-0 rounded-[inherit]"
+            style={{ opacity: 0 }}
           />
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Multi-layer Z-depth wrapper inside Tilt3DCard (inspired by Atropos data-atropos-offset).
+ */
+export function Tilt3DLayer({
+  children,
+  depth = 18,
+  className,
+}: {
+  children: React.ReactNode;
+  depth?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={className}
+      style={{
+        transform: `translateZ(${depth}px)`,
+        transformStyle: "preserve-3d",
+      }}
+    >
+      {children}
     </div>
   );
 }
@@ -106,11 +205,7 @@ const CUBE_FACES = [
   { label: "Số nét", rx: 90, ry: 0 },
 ];
 
-/**
- * Interactive 6-face 3D rotating Japanese Kanji cube supporting pointer drag
- * and quick preset face snapping.
- */
-export function KanjiCube3D({
+function CssKanjiCubeFallback({
   data,
   size = 156,
   compact = false,
@@ -238,7 +333,7 @@ export function KanjiCube3D({
             <span className="text-[10px] font-bold text-[#8a5d19] uppercase">
               {data.sinoVi}
             </span>
-            <span className="mt-1 text-sm font-bold text-[#1c241e] leading-snug">
+            <span className="mt-1 text-sm font-bold leading-snug text-[#1c241e]">
               {data.meaningVi}
             </span>
             <span className="mt-1.5 text-[10px] text-[#666e67]">
@@ -308,7 +403,7 @@ export function KanjiCube3D({
               activeFace === idx
                 ? "bg-[#1c241e] text-white shadow-xs"
                 : compact
-                  ? "bg-white/20 text-white hover:bg-white/30"
+                  ? "bg-white/20 text-[#2b1d14] hover:bg-white/35"
                   : "border border-[#e6e4db] bg-white text-[#586059] hover:bg-[#f4efe2]",
             )}
           >
@@ -322,7 +417,7 @@ export function KanjiCube3D({
           className={cn(
             "inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-bold transition cursor-pointer",
             compact
-              ? "bg-white/25 text-white hover:bg-white/35"
+              ? "bg-[#b33022]/15 text-[#8a2216] hover:bg-[#b33022]/25"
               : "border border-[#d6e2d3] bg-[#e9f0e7] text-[#2b5d44] hover:bg-[#dce8d9]",
           )}
         >
@@ -330,6 +425,41 @@ export function KanjiCube3D({
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Interactive 6-face 3D rotating Japanese Kanji cube powered by Three.js WebGL
+ * with automatic seamless CSS-3D fallback when WebGL isn't available.
+ */
+export function KanjiCube3D({
+  data,
+  size = 156,
+  compact = false,
+  className,
+}: {
+  data: KanjiCubeData;
+  size?: number;
+  compact?: boolean;
+  className?: string;
+}) {
+  const fallback = (
+    <CssKanjiCubeFallback
+      data={data}
+      size={size}
+      compact={compact}
+      className={className}
+    />
+  );
+
+  return (
+    <WebGLKanjiStage3D
+      data={data}
+      size={size}
+      compact={compact}
+      className={className}
+      fallback={fallback}
+    />
   );
 }
 
@@ -354,12 +484,12 @@ export function KanaFlip3DTile({
     <button
       type="button"
       onClick={handleFlipAndSpeak}
-      style={{ perspective: "650px" }}
-      className="h-14 w-full cursor-pointer text-center focus:outline-none"
+      style={{ perspective: "750px" }}
+      className="group h-14 w-full cursor-pointer text-center focus:outline-none"
       title={`Nhấn để nghe & lật thẻ 3D chữ ${kana} (${romaji})`}
     >
       <div
-        className="relative h-full w-full transition-transform duration-500"
+        className="relative h-full w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5"
         style={{
           transformStyle: "preserve-3d",
           transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
@@ -367,7 +497,7 @@ export function KanaFlip3DTile({
       >
         {/* Front: Kana character */}
         <div
-          className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-[#e6e4db] bg-[#fbfaf7] transition hover:border-[#2b5d44] hover:bg-[#e9f0e7]"
+          className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-[#e6e4db] bg-[#fbfaf7] shadow-[0_2px_0_#ded4bc] transition group-hover:border-[#2b5d44] group-hover:bg-[#e9f0e7] group-hover:shadow-[0_4px_10px_-3px_rgba(42,84,61,0.22)]"
           style={{ backfaceVisibility: "hidden" }}
         >
           <span className="text-lg font-bold text-[#1c241e]">{kana}</span>
@@ -378,7 +508,7 @@ export function KanaFlip3DTile({
 
         {/* Back: Phonetic & Audio badge */}
         <div
-          className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border-2 border-[#2b5d44] bg-[#2b5d44] text-white shadow-sm"
+          className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border-2 border-[#2b5d44] bg-gradient-to-br from-[#2b5d44] to-[#1b3d2b] text-white shadow-md"
           style={{
             backfaceVisibility: "hidden",
             transform: "rotateY(180deg)",
@@ -396,4 +526,3 @@ export function KanaFlip3DTile({
     </button>
   );
 }
-

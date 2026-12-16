@@ -148,16 +148,41 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     await page.goto("/lessons/n5-bai-01", { waitUntil: "networkidle" });
 
     await expect(page.locator("h1")).toContainText(/Bài 01/i);
+    await expect(page.getByText(/Sổ học tiếng Nhật của/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /〇一\s*Từ vựng\s*\(46\)/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /〇二\s*Ngữ pháp\s*\(6\)/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /〇三\s*Bài tập/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /〇四\s*Chữ Hán/i })).toBeVisible();
+
+    // Kiểm tra chế độ đóng Bìa trước / mở vở / Bút mực viết tay
+    await page.getByRole("button", { name: "Bìa trước", exact: true }).click();
+    await expect(page.getByText(/Bấm vào bìa để mở vở 2 trang/i)).toBeVisible();
+    await page.getByRole("button", { name: "Đang mở vở (2 trang)", exact: true }).click();
+    await page.getByRole("button", { name: /Bút mực viết tay/i }).click();
+    await expect(page.getByText(/Bút mực đang bật/i)).toBeVisible();
+    await page.getByRole("button", { name: /Đọc & Gõ chữ/i }).click();
+
+    // Lật sang chương Từ vựng và lật trang tiếp theo bằng trang vở
+    await page.getByRole("button", { name: /〇一\s*Từ vựng/i }).click();
+    await expect(page.getByText(/01 · Từ vựng \(1\//)).toBeVisible();
+    await page.getByRole("button", { name: /Lật trang sau/i }).click();
+    await expect(page.getByText(/01 · Từ vựng \(2\//)).toBeVisible();
 
     await page.getByRole("button", { name: /〇二\s*Ngữ pháp/i }).click();
     await expect(page.getByText(/です/).first()).toBeVisible();
     await expect(page.getByText("Cơ bản").first()).toBeVisible();
     await expect(page.getByText("Ứng dụng").first()).toBeVisible();
     await expect(page.getByText("Nâng cao").first()).toBeVisible();
+
+    // Kiểm tra chữ đáp án bài tập đậm rõ (không bị mờ)
+    await page.getByRole("button", { name: /〇三\s*Bài tập/i }).click();
+    await expect(page.getByText(/Câu 1\./)).toBeVisible();
+    const firstOptColor = await page
+      .locator("button")
+      .filter({ hasText: "は" })
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(firstOptColor).not.toBe("rgb(246, 238, 219)");
 
     expect(pageErrors).toEqual([]);
     expect(serverErrors).toEqual([]);

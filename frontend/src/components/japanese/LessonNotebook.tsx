@@ -10,23 +10,17 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
   BookOpen,
   BrainCircuit,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  FileCheck2,
   Gamepad2,
   Layers,
   List,
   Lock,
-  Sparkles,
-  Volume2,
-  VolumeX,
-  XCircle,
+  PencilLine,
 } from "lucide-react";
 import { getGrammarTierMeta } from "@/lib/grammar-tier";
 import { playPaperTurnSound } from "@/lib/paper-sound";
@@ -39,15 +33,30 @@ import {
 import { LessonAudioStudio } from "@/components/japanese/LessonAudioStudio";
 import { PitchAccentBadge } from "@/components/japanese/PitchAccentBadge";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
-import { BambooCordPins, CarvedSealStamp } from "@/components/japanese/BambooMotifs";
+import { CarvedSealStamp } from "@/components/japanese/BambooMotifs";
 import { HankoSeal } from "@/components/japanese/HaruCraftMotifs";
 import { ProPaywallCard } from "@/components/pro-paywall";
 import { VocabFlashcards } from "@/components/vocabulary/VocabFlashcards";
 import { VocabGames } from "@/components/vocabulary/VocabGames";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Grammar, GrammarExercise, Kanji, LessonDetail, Vocabulary } from "@/types";
 import { cn } from "@/lib/utils";
+import {
+  NotebookHardcoverShell,
+  type NotebookChapterId,
+  type NotebookCoverMode,
+} from "./NotebookHardcoverShell";
+import { NotebookInkOverlay } from "./NotebookInkLayer";
+import {
+  FrontInsideCoverPage,
+  GrammarDialogueNoteSide,
+  GrammarOverviewListSide,
+  QuizGradingSheetSide,
+  TableOfContentsPage,
+  VocabWashiFlashcardSide,
+  WritingFreeNoteRightSide,
+  WritingGenkoLeftSide,
+} from "./NotebookInteriorPages";
 
 export type LessonTabKey = "vocab" | "grammar" | "exercise" | "kanji";
 
@@ -63,6 +72,7 @@ interface LessonNotebookProps {
   setVocabMode: (mode: "table" | "flashcard" | "games") => void;
   visitedTabs: Set<string>;
   hasToken: boolean;
+  studentName?: string;
   isCompleted: boolean;
   enrollSrsPending: boolean;
   onEnrollSrs: () => void;
@@ -74,6 +84,7 @@ interface LessonNotebookProps {
   checkAllPending: boolean;
   completePending: boolean;
   onAnswerExercise: (exerciseId: string, option: string) => void;
+  onResetExercises?: () => void;
   onCheckAll: () => void;
   onCompleteLesson: () => void;
   onSyncTab: (tab: LessonTabKey) => void;
@@ -85,11 +96,13 @@ interface SpreadRenderCtx {
   isSnapshot: boolean;
   goSpread: (idx: number, dir?: "next" | "prev") => void;
   goTab: (tab: LessonTabKey) => void;
+  goChapter: (chapter: NotebookChapterId) => void;
   goSpreadById: (id: string, dir?: "next" | "prev") => void;
 }
 
 interface NotebookSpread {
   id: string;
+  chapter: NotebookChapterId;
   tab: LessonTabKey;
   chapterLabel: string;
   leftTitle: string;
@@ -110,10 +123,10 @@ interface FlipSession {
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
-const CLICK_FLIP_MS = 640;
+const CLICK_FLIP_MS = 760;
+const VOCAB_PAGE_SIZE = 7;
 
 function easePaperArc(t: number): number {
-  // Smooth organic page lift & soft deceleration into flat contact
   return 1 - Math.pow(1 - t, 3.1);
 }
 
@@ -143,63 +156,105 @@ function chunkArray<T>(items: T[], size: number): T[][] {
   return res;
 }
 
-function VocabNotebookRow({
+function loadLearnedIds(lessonId: string): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(`haru_learned_vocab_${lessonId}`);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? new Set(parsed as string[]) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveLearnedIds(lessonId: string, set: Set<string>) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      `haru_learned_vocab_${lessonId}`,
+      JSON.stringify(Array.from(set)),
+    );
+  } catch {
+    // ignore storage quota
+  }
+}
+
+function CompactVocabNotebookRow({
   v,
-  index,
-  onOpenKanjiTab,
+  isSelected,
+  isLearned,
+  onSelect,
+  onToggleLearned,
 }: {
   v: Vocabulary;
-  index: number;
-  onOpenKanjiTab: () => void;
+  isSelected: boolean;
+  isLearned: boolean;
+  onSelect: () => void;
+  onToggleLearned: () => void;
 }) {
   return (
-    <div className="group flex items-start justify-between gap-3 rounded-xl border border-[#dfd2b5]/80 bg-[#fffdf7]/90 px-3.5 py-2.5 shadow-[0_1px_0_rgba(140,101,52,0.08)] transition hover:border-[#b99b63] hover:bg-white">
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <span className="text-[11px] font-bold text-[#8c6534]">
-            {String(index + 1).padStart(2, "0")}.
-          </span>
-          <span className="text-base font-extrabold text-[#1a0f08]">
+    <div
+      className={cn(
+        "group flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 transition",
+        isSelected
+          ? "border-[#b33022] bg-[#fff5f2] shadow-2xs"
+          : "border-[#dfd2b5]/80 bg-white/85 hover:border-[#b99b63] hover:bg-white",
+      )}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        className="min-w-0 flex-1 text-left cursor-pointer"
+      >
+        <div className="flex flex-wrap items-baseline gap-1.5">
+          <span className="font-jp text-sm font-extrabold text-[#1a0f08]">
             {v.word}
           </span>
-          <span className="text-xs font-bold text-[#26563e]">{v.reading}</span>
+          <span className="font-jp text-xs font-semibold text-[#6b4f39]">
+            {v.reading}
+          </span>
           <PitchAccentBadge
             reading={v.reading}
             pitchPattern={v.pitchPattern}
             compact
           />
           {v.sinoVi && (
-            <span className="rounded bg-[#f6ebd0] px-1.5 py-0.5 text-[10px] font-extrabold text-[#8c6534]">
+            <span className="rounded bg-[#f6ebd0] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#8c6534]">
               {v.sinoVi}
             </span>
           )}
         </div>
-        <div className="text-sm font-bold text-[#18211a]">{v.meaningVi}</div>
-        {v.exampleJp && (
-          <div className="text-xs leading-relaxed text-[#5c5340]">
-            {v.exampleJp}
-          </div>
-        )}
-        {v.kanji && v.kanji.length > 0 && (
-          <div className="flex flex-wrap gap-1 pt-0.5">
-            {v.kanji.map((k) => (
-              <button
-                key={k.id}
-                type="button"
-                onClick={onOpenKanjiTab}
-                title={`Luyện viết ${k.char} (${k.sinoVi})`}
-                className="rounded border border-[#d6c297] bg-[#fbf5e3] px-1.5 py-0.5 text-[10px] font-bold text-[#2b5d44] hover:border-[#2b5d44] hover:bg-[#e9f0e7] cursor-pointer"
-              >
-                {k.char}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="truncate text-xs font-semibold text-[#2a543d]">
+          {v.meaningVi}
+        </div>
+      </button>
+
+      <div className="flex shrink-0 items-center gap-1">
+        <SpeakButton
+          text={v.reading || v.word}
+          size="sm"
+          className="h-7 w-7 border border-[#e3d6b8] bg-[#faf4e4] text-[#7a6434] hover:bg-[#efe2c2] hover:text-[#1a0f08]"
+        />
+        <button
+          type="button"
+          onClick={onToggleLearned}
+          title={isLearned ? "Bỏ đánh dấu đã thuộc" : "Đánh dấu đã thuộc"}
+          aria-label={isLearned ? "Bỏ đánh dấu đã thuộc" : "Đánh dấu đã thuộc"}
+          className={cn(
+            "flex h-7 w-7 items-center justify-center rounded-lg border transition cursor-pointer",
+            isLearned
+              ? "border-[#2a543d] bg-[#2a543d] text-white"
+              : "border-[#e3d6b8] bg-[#fffdf7] text-[#8c6534] hover:border-[#b33022] hover:text-[#b33022]",
+          )}
+        >
+          {isLearned ? (
+            <Check className="h-3.5 w-3.5" />
+          ) : (
+            <PencilLine className="h-3.5 w-3.5" />
+          )}
+        </button>
       </div>
-      <SpeakButton
-        text={v.reading || v.word}
-        className="mt-0.5 h-8 w-8 shrink-0 border border-[#e3d6b8] bg-[#faf4e4] text-[#7a6434] hover:bg-[#efe2c2] hover:text-[#1c241e]"
-      />
     </div>
   );
 }
@@ -219,7 +274,6 @@ function GrammarSpreadTheoryPage({
 
   return (
     <div className="space-y-4">
-      {/* Editorial Grammar Stamp + Large Readable Pattern Header */}
       <div className="space-y-2 border-b border-[#dfd0ab] pb-3.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-[#b33022] px-1.5 text-[11px] font-extrabold text-[#fff9eb] shadow-2xs">
@@ -250,7 +304,6 @@ function GrammarSpreadTheoryPage({
         {g.structure && <GrammarFormulaRibbon structure={g.structure} />}
       </div>
 
-      {/* Left Page Body: Essence + Formation Steps */}
       {plainFallback !== null ? (
         <div className="border-l-[3px] border-[#c7a563] pl-3.5 text-sm leading-relaxed text-[#2b1d14]">
           <div className="mb-1 text-[11px] font-extrabold tracking-wider text-[#7e541c] uppercase">
@@ -311,10 +364,12 @@ function GrammarSpreadPracticePage({
 }
 
 /**
- * Interactive 2-Page Physical Lesson Notebook ("Cuốn vở bài học lật thật"):
- * - Click buttons, keyboard arrows (← / →), or GRAB & DRAG the curled page corners
- *   to scrub the real-time 3D paper turn angle (0°..180°) with dynamic spine lighting,
- *   paper curl lift, cast shadows onto underlying sheets, and subtle paper rustle sound.
+ * Interactive 3D Hardcover Lesson Notebook ("Vở bài học 3D viết cả 2 bên & 2 bìa"):
+ * - Desk stage with Front Cover / Open 2-Page Spread / Back Cover states.
+ * - Real-time 60-120fps 3D paper turn physics & draggable corners.
+ * - Washi Flashcard taped onto Vocab spread, 4-tier Grammar + Dialogue overview,
+ *   red-stamp Quiz grading sheet, Genko yoshi writing square, free note page,
+ *   and dual-page handwriting ink canvas overlay across any spread.
  */
 export function LessonNotebook({
   lesson,
@@ -328,6 +383,7 @@ export function LessonNotebook({
   setVocabMode,
   visitedTabs,
   hasToken,
+  studentName = "Học viên Haru",
   isCompleted,
   enrollSrsPending,
   onEnrollSrs,
@@ -336,6 +392,7 @@ export function LessonNotebook({
   checkAllPending,
   completePending,
   onAnswerExercise,
+  onResetExercises,
   onCheckAll,
   onCompleteLesson,
   onSyncTab,
@@ -348,12 +405,32 @@ export function LessonNotebook({
     getDesktopServerSnapshot,
   );
 
+  const [coverMode, setCoverMode] = useState<NotebookCoverMode>("open");
+  const [inkMode, setInkMode] = useState(false);
+  const [penColor, setPenColor] = useState("#1a0f08");
+  const [inkUndoSignal, setInkUndoSignal] = useState(0);
+  const [inkClearSignal, setInkClearSignal] = useState(0);
+
+  const [selectedVocabIdx, setSelectedVocabIdx] = useState(0);
+  const [learnedIds, setLearnedIds] = useState<Set<string>>(() =>
+    loadLearnedIds(lesson.id),
+  );
+
+  const toggleLearned = useCallback(
+    (vocabId: string) => {
+      setLearnedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(vocabId)) next.delete(vocabId);
+        else next.add(vocabId);
+        saveLearnedIds(lesson.id, next);
+        return next;
+      });
+    },
+    [lesson.id],
+  );
+
   const answeredCount = allExercises.filter((ex) =>
     Boolean(selectedAnswers[ex.id]),
-  ).length;
-  const checkedCount = Object.keys(exerciseResults).length;
-  const correctExerciseCount = Object.values(exerciseResults).filter(
-    (r) => r.isCorrect,
   ).length;
   const partsDone = isCompleted ? 4 : visitedTabs.size;
 
@@ -361,10 +438,52 @@ export function LessonNotebook({
     const pages: NotebookSpread[] = [];
     const lessonCode = `第${String(lesson.order).padStart(2, "0")}課`;
 
-    // ---------- CHƯƠNG 1: TỪ VỰNG ----------
+    // ---------- MỤC LỤC & MẶT TRONG BÌA TRƯỚC (KHI MỞ KHÓA) ----------
+    if (!lesson.locked) {
+      pages.push({
+        id: "overview",
+        chapter: "overview",
+        tab: "vocab",
+        chapterLabel: "00 · Mặt trong bìa & Mục lục",
+        leftTitle: "Lưu bút · Sổ học tiếng Nhật",
+        rightTitle: `${lessonCode} · Mục lục tương tác`,
+        renderLeft: ({ isSnapshot, goChapter }) => (
+          <FrontInsideCoverPage
+            lesson={lesson}
+            studentName={studentName}
+            totalVocab={totalVocab}
+            totalGrammar={totalGrammar}
+            totalExercises={totalExercises}
+            learnedCount={learnedIds.size}
+            partsDone={partsDone}
+            isCompleted={isCompleted}
+            hasToken={hasToken}
+            enrollSrsPending={enrollSrsPending}
+            completePending={completePending}
+            onEnrollSrs={onEnrollSrs}
+            onCompleteLesson={onCompleteLesson}
+            onJumpChapter={goChapter}
+            readOnlySnapshot={isSnapshot}
+          />
+        ),
+        renderRight: ({ goChapter }) => (
+          <TableOfContentsPage
+            lesson={lesson}
+            totalVocab={totalVocab}
+            totalGrammar={totalGrammar}
+            totalExercises={totalExercises}
+            kanjiCount={lessonKanji.length}
+            onJumpChapter={goChapter}
+          />
+        ),
+      });
+    }
+
+    // ---------- CHƯƠNG 1: TỪ VỰNG & WASHI FLASHCARD ----------
     if (lesson.locked) {
       pages.push({
         id: "vocab-locked",
+        chapter: "vocab",
         tab: "vocab",
         chapterLabel: "01 · Từ vựng (Xem trước)",
         leftTitle: `${lessonCode} · Tổng quan & Xem trước từ vựng`,
@@ -389,14 +508,16 @@ export function LessonNotebook({
             </div>
             <div className="space-y-2.5">
               <div className="text-xs font-extrabold text-[#6b4f39]">
-                Xem trước 2 / {totalVocab} từ vựng đầu bài:
+                Xem trước {lesson.vocabulary.length} / {totalVocab} từ vựng đầu bài:
               </div>
-              {lesson.vocabulary.map((v, i) => (
-                <VocabNotebookRow
+              {lesson.vocabulary.map((v, idx) => (
+                <CompactVocabNotebookRow
                   key={v.id}
                   v={v}
-                  index={i}
-                  onOpenKanjiTab={() => goTab("kanji")}
+                  isSelected={idx === 0}
+                  isLearned={false}
+                  onSelect={() => goTab("vocab")}
+                  onToggleLearned={() => {}}
                 />
               ))}
             </div>
@@ -406,7 +527,7 @@ export function LessonNotebook({
           <div className="flex h-full flex-col justify-between gap-4">
             <ProPaywallCard
               title={`Bài ${String(lesson.order).padStart(2, "0")} thuộc gói Haru Pro`}
-              description={`Tài khoản miễn phí chỉ truy cập đầy đủ 3 bài N5 đầu tiên (Bài 01–03). Bạn đang xem trước 2/${totalVocab} từ — nâng cấp Haru Pro để mở trọn ${totalVocab} từ vựng, ${totalGrammar} mẫu ngữ pháp và ${totalExercises} bài tập của bài này.`}
+              description={`Tài khoản miễn phí chỉ truy cập đầy đủ 3 bài N5 đầu tiên (Bài 01–03). Bạn đang xem trước ${lesson.vocabulary.length}/${totalVocab} từ — nâng cấp Haru Pro để mở trọn ${totalVocab} từ vựng, ${totalGrammar} mẫu ngữ pháp và ${totalExercises} bài tập của bài này.`}
             />
             {lesson.content?.objectives &&
               lesson.content.objectives.length > 0 && (
@@ -430,6 +551,7 @@ export function LessonNotebook({
     } else if (vocabMode !== "table") {
       pages.push({
         id: `vocab-${vocabMode}`,
+        chapter: "vocab",
         tab: "vocab",
         chapterLabel:
           vocabMode === "flashcard"
@@ -476,34 +598,27 @@ export function LessonNotebook({
                   className="border-[#cfe0cb] text-xs font-bold text-[#2b5d44] hover:bg-[#e9f0e7]"
                 >
                   <BrainCircuit className="h-3.5 w-3.5" />
-                  {enrollSrsPending ? "Đang nạp SRS..." : "Nạp toàn bộ vào SRS"}
+                  {enrollSrsPending ? "Đang nạp SRS..." : "Nạp SRS"}
                 </Button>
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <div className="text-xs font-extrabold tracking-wide text-[#8c6534] uppercase">
-                Mục từ nhanh ({lesson.vocabulary.length} từ)
-              </div>
-              <div className="grid max-h-[380px] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
-                {lesson.vocabulary.map((v) => (
-                  <div
-                    key={v.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-[#dfd2b5] bg-white/90 px-2.5 py-1.5 text-xs"
-                  >
-                    <div className="min-w-0 truncate">
-                      <span className="font-extrabold text-[#1a0f08]">
-                        {v.word}
-                      </span>{" "}
-                      <span className="text-[#6b4f39]">· {v.meaningVi}</span>
-                    </div>
-                    <SpeakButton
-                      text={v.reading || v.word}
-                      className="h-6 w-6 shrink-0"
-                    />
+            <div className="grid max-h-[410px] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+              {lesson.vocabulary.map((v) => (
+                <div
+                  key={v.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#dfd2b5] bg-white/90 px-2.5 py-1.5 text-xs"
+                >
+                  <div className="min-w-0 truncate">
+                    <span className="font-extrabold text-[#1a0f08]">{v.word}</span>{" "}
+                    <span className="text-[#6b4f39]">· {v.meaningVi}</span>
                   </div>
-                ))}
-              </div>
+                  <SpeakButton
+                    text={v.reading || v.word}
+                    className="h-6 w-6 shrink-0"
+                  />
+                </div>
+              ))}
             </div>
           </div>
         ),
@@ -522,179 +637,116 @@ export function LessonNotebook({
       });
     } else {
       const vocab = lesson.vocabulary;
-      const firstLeft = vocab.slice(0, 4);
-      const firstRight = vocab.slice(4, 10);
-      const restPairs = chunkArray(vocab.slice(10), 12);
-      const totalVocabSpreads = 1 + restPairs.length;
+      const vocabChunks = chunkArray(vocab, VOCAB_PAGE_SIZE);
+      const totalVocabSpreads = Math.max(1, vocabChunks.length);
 
-      pages.push({
-        id: "vocab-0",
-        tab: "vocab",
-        chapterLabel: `01 · Từ vựng (Tờ 1/${totalVocabSpreads})`,
-        leftTitle: `${lessonCode} · Mục tiêu & Mở đầu từ vựng`,
-        rightTitle: `Từ vựng (${firstRight.length > 0 ? "tiếp theo" : "bài học"})`,
-        renderLeft: ({ goTab }) => (
-          <div className="space-y-3.5">
-            <div className="rounded-2xl border border-[#cbb78c] bg-gradient-to-br from-[#faf1da] to-[#f4e5c0] p-3.5 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex rounded-xl border border-[#dfd2b5] bg-[#f1efe8] p-0.5">
-                  {(
-                    [
-                      { id: "table", label: "Sổ ghi", icon: BookOpen },
-                      { id: "flashcard", label: "Flashcard", icon: Layers },
-                      { id: "games", label: "Trò chơi", icon: Gamepad2 },
-                    ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setVocabMode(m.id)}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer",
-                        vocabMode === m.id
-                          ? "bg-white text-[#1c241e] shadow-xs"
-                          : "text-[#666e67] hover:text-[#1c241e]",
-                      )}
-                    >
-                      <m.icon className="h-3 w-3" />
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-                {hasToken && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={enrollSrsPending}
-                    onClick={onEnrollSrs}
-                    className="h-7 border-[#cfe0cb] px-2.5 text-[11px] font-bold text-[#2b5d44] hover:bg-[#e9f0e7]"
-                  >
-                    <BrainCircuit className="h-3 w-3" />
-                    {enrollSrsPending ? "Đang nạp..." : "Nạp vào SRS"}
-                  </Button>
-                )}
-              </div>
-
-              {lesson.content?.objectives &&
-                lesson.content.objectives.length > 0 && (
-                  <div className="mt-2.5 border-t border-[#d8c498]/70 pt-2">
-                    <div className="text-[10px] font-extrabold tracking-widest text-[#b33022] uppercase">
-                      Sau bài học này, bạn có thể
-                    </div>
-                    <ul className="mt-1 space-y-1 text-xs font-semibold text-[#2b1d14]">
-                      {lesson.content.objectives.slice(0, 3).map((obj, idx) => (
-                        <li key={idx} className="flex items-start gap-1.5">
-                          <span className="text-[#2a543d]">✓</span>
-                          <span>{obj}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-            </div>
-
-            <div className="space-y-2">
-              {firstLeft.map((v, i) => (
-                <VocabNotebookRow
-                  key={v.id}
-                  v={v}
-                  index={i}
-                  onOpenKanjiTab={() => goTab("kanji")}
-                />
-              ))}
-            </div>
-          </div>
-        ),
-        renderRight: ({ goTab }) => (
-          <div className="flex h-full flex-col justify-between gap-3">
-            <div className="space-y-2">
-              {firstRight.length > 0 ? (
-                firstRight.map((v, i) => (
-                  <VocabNotebookRow
-                    key={v.id}
-                    v={v}
-                    index={4 + i}
-                    onOpenKanjiTab={() => goTab("kanji")}
-                  />
-                ))
-              ) : (
-                <p className="py-8 text-center text-xs text-[#6b4f39]">
-                  Đã hết danh sách từ vựng trong bài.
-                </p>
-              )}
-            </div>
-            {restPairs.length === 0 && (
-              <div className="flex justify-end pt-1">
-                <Button size="sm" onClick={() => goTab("grammar")}>
-                  Sang phần 02 Ngữ pháp →
-                </Button>
-              </div>
-            )}
-          </div>
-        ),
-      });
-
-      restPairs.forEach((pair, pIdx) => {
-        const baseWordOffset = 10 + pIdx * 12;
-        const leftBatch = pair.slice(0, 6);
-        const rightBatch = pair.slice(6, 12);
-        const isLastVocabSpread = pIdx === restPairs.length - 1;
-
+      (vocabChunks.length > 0 ? vocabChunks : [[]]).forEach((pageItems, vIdx) => {
+        const sliceStart = vIdx * VOCAB_PAGE_SIZE;
         pages.push({
-          id: `vocab-${pIdx + 1}`,
+          id: `vocab-${vIdx}`,
+          chapter: "vocab",
           tab: "vocab",
-          chapterLabel: `01 · Từ vựng (Tờ ${pIdx + 2}/${totalVocabSpreads})`,
-          leftTitle: `Từ vựng #${baseWordOffset + 1}–${baseWordOffset + leftBatch.length}`,
-          rightTitle:
-            rightBatch.length > 0
-              ? `Từ vựng #${baseWordOffset + 7}–${baseWordOffset + leftBatch.length + rightBatch.length}`
-              : "Ghi chú ôn tập",
-          renderLeft: ({ goTab }) => (
-            <div className="space-y-2">
-              {leftBatch.map((v, i) => (
-                <VocabNotebookRow
-                  key={v.id}
-                  v={v}
-                  index={baseWordOffset + i}
-                  onOpenKanjiTab={() => goTab("kanji")}
-                />
-              ))}
+          chapterLabel: `01 · Từ vựng (${vIdx + 1}/${totalVocabSpreads})`,
+          leftTitle:
+            pageItems.length > 0
+              ? `Từ ${sliceStart + 1}–${sliceStart + pageItems.length} / ${vocab.length}`
+              : `Bài ${String(lesson.order).padStart(2, "0")} — Từ vựng`,
+          rightTitle: "Washi Flashcard & Ghi chú cá nhân",
+          renderLeft: () => (
+            <div className="flex h-full flex-col justify-between gap-2.5">
+              <div className="space-y-2.5">
+                {/* Top Vocab Toolbar */}
+                <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#d9c79c] bg-[#f8efd8]/85 px-2.5 py-2">
+                  <div className="inline-flex rounded-lg border border-[#dfd2b5] bg-white/85 p-0.5">
+                    {(
+                      [
+                        { id: "table", label: "Sổ ghi", icon: BookOpen },
+                        { id: "flashcard", label: "Flashcard", icon: Layers },
+                        { id: "games", label: "Trò chơi", icon: Gamepad2 },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setVocabMode(m.id)}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-bold transition cursor-pointer",
+                          vocabMode === m.id
+                            ? "bg-[#2a543d] text-white shadow-2xs"
+                            : "text-[#5e4124] hover:text-[#1a0f08]",
+                        )}
+                      >
+                        <m.icon className="h-3 w-3" />
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-md bg-[#e6efe5] px-2 py-0.5 text-[10.5px] font-extrabold text-[#2a543d]">
+                      Đã thuộc {learnedIds.size}/{vocab.length}
+                    </span>
+                    {hasToken && (
+                      <button
+                        type="button"
+                        disabled={enrollSrsPending}
+                        onClick={onEnrollSrs}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#2a543d]/40 bg-white px-2 py-0.5 text-[10.5px] font-bold text-[#2a543d] hover:bg-[#e6efe5] cursor-pointer"
+                      >
+                        <BrainCircuit className="h-3 w-3" />
+                        {enrollSrsPending ? "..." : "SRS"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Compact List of Current Physical Spread's 8 Words */}
+                <div className="space-y-1.5">
+                  {pageItems.map((v, idx) => {
+                    const globalIdx = sliceStart + idx;
+                    return (
+                      <CompactVocabNotebookRow
+                        key={v.id}
+                        v={v}
+                        isSelected={globalIdx === selectedVocabIdx}
+                        isLearned={learnedIds.has(v.id)}
+                        onSelect={() => setSelectedVocabIdx(globalIdx)}
+                        onToggleLearned={() => toggleLearned(v.id)}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              {totalVocabSpreads > 1 && (
+                <div className="flex items-center justify-between border-t border-[#dfd0ab] pt-2 text-[11px] font-semibold text-[#6b4f39]">
+                  <span>
+                    Từ {sliceStart + 1}–{sliceStart + pageItems.length} / {vocab.length}
+                  </span>
+                  <span className="font-bold text-[#8c6534]">
+                    {vIdx < totalVocabSpreads - 1
+                      ? "Kéo hoặc lật sang tờ sau để học từ tiếp →"
+                      : "Hết danh sách từ vựng · Lật tiếp sang Ngữ pháp →"}
+                  </span>
+                </div>
+              )}
             </div>
           ),
-          renderRight: ({ goTab }) => (
-            <div className="flex h-full flex-col justify-between gap-3">
-              {rightBatch.length > 0 ? (
-                <div className="space-y-2">
-                  {rightBatch.map((v, i) => (
-                    <VocabNotebookRow
-                      key={v.id}
-                      v={v}
-                      index={baseWordOffset + 6 + i}
-                      onOpenKanjiTab={() => goTab("kanji")}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#cbb78c] bg-[#faf4e4]/75 p-6 text-center">
-                  <Sparkles className="h-6 w-6 text-[#b33022]" />
-                  <div className="mt-2 text-sm font-extrabold text-[#1a0f08]">
-                    Hoàn thành đọc {totalVocab} từ vựng Bài{" "}
-                    {String(lesson.order).padStart(2, "0")}!
-                  </div>
-                  <p className="mt-1 text-xs text-[#6b4f39]">
-                    Lật sang chương 02 để xem ngữ pháp và hội thoại thực tế.
-                  </p>
-                </div>
-              )}
-
-              {isLastVocabSpread && (
-                <div className="flex justify-end pt-1">
-                  <Button size="sm" onClick={() => goTab("grammar")}>
-                    Tiếp tục: 02 Ngữ pháp →
-                  </Button>
-                </div>
-              )}
-            </div>
+          renderRight: ({ goChapter, goSpreadById }) => (
+            <VocabWashiFlashcardSide
+              vocabulary={vocab}
+              selectedIdx={selectedVocabIdx}
+              learnedIds={learnedIds}
+              onSelectIdx={(nextIdx) => {
+                setSelectedVocabIdx(nextIdx);
+                const targetId = `vocab-${Math.floor(nextIdx / VOCAB_PAGE_SIZE)}`;
+                if (targetId !== `vocab-${vIdx}`) {
+                  goSpreadById(targetId);
+                }
+              }}
+              onToggleLearned={toggleLearned}
+              onNextChapter={() => goChapter("grammar")}
+            />
           ),
         });
       });
@@ -704,6 +756,7 @@ export function LessonNotebook({
     if (lesson.locked) {
       pages.push({
         id: "grammar-locked",
+        chapter: "grammar",
         tab: "grammar",
         chapterLabel: "02 · Ngữ pháp (Pro)",
         leftTitle: "Ngữ pháp chi tiết 4 tầng",
@@ -754,116 +807,85 @@ export function LessonNotebook({
         Array.isArray(lesson.content?.dialogue) &&
         lesson.content.dialogue.length > 0;
 
-      if (grammars.length === 0) {
-        pages.push({
-          id: "grammar-empty",
-          tab: "grammar",
-          chapterLabel: "02 · Ngữ pháp",
-          leftTitle: "Ngữ pháp bài học",
-          rightTitle: "Hội thoại mẫu",
-          renderLeft: () => (
+      pages.push({
+        id: "grammar-overview",
+        chapter: "grammar",
+        tab: "grammar",
+        chapterLabel: "02 · Ngữ pháp cốt lõi",
+        leftTitle: `Mẫu câu trọng tâm — ${lessonCode}`,
+        rightTitle: "Hội thoại thực tế & Lưu ý bút đỏ",
+        renderLeft: ({ goSpreadById }) =>
+          grammars.length > 0 ? (
+            <GrammarOverviewListSide
+              lesson={lesson}
+              grammars={grammars}
+              onOpenGrammarDetail={(idx) => goSpreadById(`grammar-${idx}`, "next")}
+            />
+          ) : (
             <p className="py-10 text-center text-sm text-[#6b4f39]">
               Bài học này chưa có mẫu ngữ pháp bổ sung.
             </p>
           ),
-          renderRight: ({ isSnapshot }) =>
-            hasDialogue && lesson.content.dialogue && !isSnapshot ? (
-              <LessonAudioStudio
-                dialogue={lesson.content.dialogue}
-                dialogues={lesson.content.dialogues}
-                passage={lesson.content.passage}
-                mode="both"
-              />
-            ) : (
-              <div />
-            ),
-        });
-      } else {
-        const totalGrammarSpreads = grammars.length + (hasDialogue ? 1 : 0);
-
-        grammars.forEach((gItem, idx) => {
-          const stepStr = String(gItem.orderIndex ?? idx + 1).padStart(2, "0");
-          const isLastGrammarNoDialogue =
-            idx === grammars.length - 1 && !hasDialogue;
-
-          pages.push({
-            id: `grammar-${idx}`,
-            tab: "grammar",
-            chapterLabel: `02 · Ngữ pháp (Tờ ${idx + 1}/${totalGrammarSpreads})`,
-            leftTitle: `Mẫu ${stepStr} · Lý thuyết & Cấu trúc`,
-            rightTitle: `Mẫu ${stepStr} · Phân tích & Ví dụ`,
-            renderLeft: () => (
-              <GrammarSpreadTheoryPage
-                g={gItem}
-                orderFallback={idx + 1}
-                levelLabel={lesson.course.level}
-              />
-            ),
-            renderRight: ({ goTab }) => (
-              <GrammarSpreadPracticePage
-                g={gItem}
-                showExerciseCta={isLastGrammarNoDialogue}
-                onGoExercise={() => goTab("exercise")}
-              />
-            ),
-          });
-        });
-
-        if (hasDialogue && lesson.content.dialogue) {
-          pages.push({
-            id: "grammar-dialogue",
-            tab: "grammar",
-            chapterLabel: `02 · Hội thoại Kaiwa (Tờ ${totalGrammarSpreads}/${totalGrammarSpreads})`,
-            leftTitle: "Hội thoại mẫu theo bài (会話)",
-            rightTitle: "Góc văn hóa & Bước tiếp theo",
-            renderLeft: ({ isSnapshot }) =>
-              isSnapshot ? (
-                <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-[#cbb78c] bg-[#faf4e4]/70 text-xs font-bold text-[#8c6534]">
-                  Trình phát Hội thoại Kaiwa...
-                </div>
-              ) : (
+        renderRight: ({ isSnapshot, goSpreadById, goChapter }) => (
+          <GrammarDialogueNoteSide
+            lesson={lesson}
+            hasDialogue={hasDialogue}
+            isSnapshot={isSnapshot}
+            audioStudioNode={
+              hasDialogue && lesson.content.dialogue ? (
                 <LessonAudioStudio
-                  dialogue={lesson.content.dialogue!}
+                  dialogue={lesson.content.dialogue}
                   dialogues={lesson.content.dialogues}
                   passage={lesson.content.passage}
                   mode="both"
                 />
-              ),
-            renderRight: ({ goTab }) => (
-              <div className="flex h-full flex-col justify-between gap-4">
-                {lesson.content?.cultureTip ? (
-                  <div className="rounded-2xl border border-[#cbb78c] bg-[#f7ecd0]/80 p-5 text-sm leading-relaxed text-[#4f3d26]">
-                    <div className="mb-2 text-xs font-extrabold tracking-widest text-[#b33022] uppercase">
-                      Góc văn hóa Nhật Bản
-                    </div>
-                    {lesson.content.cultureTip}
-                  </div>
-                ) : (
-                  <div className="rounded-2xl border border-[#d6e2d3] bg-[#edf5ec]/80 p-5 text-sm text-[#2b5d44]">
-                    Hãy bấm nghe từng câu hội thoại bên trang trái và nhẩm đọc theo
-                    tốc độ tự nhiên để ghi nhớ phản xạ mẫu câu nhé.
-                  </div>
-                )}
+              ) : null
+            }
+            onOpenFirstDeepGrammar={() =>
+              grammars.length > 0
+                ? goSpreadById("grammar-0", "next")
+                : goChapter("exercise")
+            }
+            onNextChapter={() => goChapter("exercise")}
+          />
+        ),
+      });
 
-                <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#dfd2b5] bg-white/90 p-4">
-                  <div className="text-xs font-bold text-[#5e4124]">
-                    Đã nắm ngữ pháp? Chuyển sang làm {totalExercises} bài tập!
-                  </div>
-                  <Button size="sm" onClick={() => goTab("exercise")}>
-                    Làm 03 Bài tập →
-                  </Button>
-                </div>
-              </div>
-            ),
-          });
-        }
-      }
+      const totalGrammarSpreads = grammars.length;
+      grammars.forEach((gItem, idx) => {
+        const stepStr = String(gItem.orderIndex ?? idx + 1).padStart(2, "0");
+        const isLastGrammar = idx === grammars.length - 1;
+
+        pages.push({
+          id: `grammar-${idx}`,
+          chapter: "grammar",
+          tab: "grammar",
+          chapterLabel: `02 · Ngữ pháp chi tiết (${idx + 1}/${totalGrammarSpreads})`,
+          leftTitle: `Mẫu ${stepStr} · Lý thuyết 4 tầng`,
+          rightTitle: `Mẫu ${stepStr} · Phân tích & Ví dụ`,
+          renderLeft: () => (
+            <GrammarSpreadTheoryPage
+              g={gItem}
+              orderFallback={idx + 1}
+              levelLabel={lesson.course.level}
+            />
+          ),
+          renderRight: ({ goChapter }) => (
+            <GrammarSpreadPracticePage
+              g={gItem}
+              showExerciseCta={isLastGrammar}
+              onGoExercise={() => goChapter("exercise")}
+            />
+          ),
+        });
+      });
     }
 
-    // ---------- CHƯƠNG 3: BÀI TẬP & KIỂM TRA ----------
+    // ---------- CHƯƠNG 3: BÀI TẬP & PHIẾU CHẤM ĐIỂM ĐỎ ----------
     if (lesson.locked) {
       pages.push({
         id: "exercise-locked",
+        chapter: "exercise",
         tab: "exercise",
         chapterLabel: "03 · Bài tập (Pro)",
         leftTitle: `${totalExercises} bài tập tự luyện`,
@@ -898,16 +920,15 @@ export function LessonNotebook({
         return (
           <div
             key={ex.id}
-            className="space-y-2.5 rounded-2xl border border-[#dfd2b5] bg-white/95 p-3.5 shadow-2xs"
+            className="space-y-2 rounded-xl border border-[#dfd2b5] bg-white/92 p-3 shadow-2xs"
           >
-            <div className="text-[10px] font-bold tracking-wider text-[#7a827b] uppercase">
-              CÂU {String(globalIdx + 1).padStart(2, "0")} · CHỌN ĐÁP ÁN
+            <div className="text-xs font-extrabold text-[#1a0f08]">
+              Câu {globalIdx + 1}. {ex.prompt}
             </div>
-            <div className="text-sm font-bold text-[#1c241e]">{ex.prompt}</div>
             {ex.hint && (
-              <div className="text-xs text-[#7a827b]">Gợi ý: {ex.hint}</div>
+              <div className="text-[11px] text-[#7a827b]">Gợi ý: {ex.hint}</div>
             )}
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-1.5 sm:grid-cols-2">
               {(Array.isArray(ex.options) ? ex.options : []).map((opt, optIdx) => {
                 const chosen = selectedAnswers[ex.id] === opt;
                 const isCorrectOpt = res && opt === res.correctAnswer;
@@ -917,22 +938,22 @@ export function LessonNotebook({
                     type="button"
                     onClick={() => onAnswerExercise(ex.id, opt)}
                     className={cn(
-                      "flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition cursor-pointer",
+                      "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition cursor-pointer",
                       isCorrectOpt
-                        ? "border-[#2b5d44] bg-[#e9f0e7] text-[#2b5d44]"
+                        ? "border-[#2a543d] bg-[#e9f0e7] text-[#214531]"
                         : chosen && res && !res.isCorrect
-                          ? "border-red-400 bg-red-50 text-red-700"
+                          ? "border-[#b33022] bg-[#fbeae7] text-[#9b2519]"
                           : chosen
-                            ? "border-[#2b5d44] bg-[#e9f0e7]/60 text-[#1c241e]"
-                            : "border-[#e6e4db] bg-[#fdf9ee]/70 hover:bg-white",
+                            ? "border-[#2a543d] bg-[#e9f0e7]/90 text-[#1a0f08]"
+                            : "border-[#d8cbb0] bg-[#fffdf7] text-[#1a0f08] hover:border-[#b33022] hover:bg-white",
                     )}
                   >
                     <span
                       className={cn(
-                        "flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold",
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-extrabold",
                         chosen
-                          ? "bg-[#2b5d44] text-white"
-                          : "bg-[#efe5c9] text-[#6b4f39]",
+                          ? "bg-[#2a543d] text-white"
+                          : "bg-[#efe3c6] text-[#4e3622]",
                       )}
                     >
                       {OPTION_LETTERS[optIdx] ?? optIdx + 1}
@@ -942,250 +963,88 @@ export function LessonNotebook({
                 );
               })}
             </div>
-            {res && (
-              <div
-                className={cn(
-                  "rounded-xl p-2.5 text-xs",
-                  res.isCorrect
-                    ? "bg-[#e9f0e7] text-[#2b5d44]"
-                    : "bg-red-50 text-red-800",
-                )}
-              >
-                <div className="flex items-center gap-1.5 font-bold">
-                  {res.isCorrect ? (
-                    <>
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Chính xác!
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="h-3.5 w-3.5" /> Đáp án đúng:{" "}
-                      {res.correctAnswer}
-                    </>
-                  )}
-                </div>
-                <p className="mt-1">{res.explanation}</p>
-              </div>
-            )}
           </div>
         );
       };
 
-      const exChunks = chunkArray(allExercises, 6);
+      const exChunks = chunkArray(allExercises, 4);
       const totalExSpreads = Math.max(1, exChunks.length);
 
       (exChunks.length > 0 ? exChunks : [[]]).forEach((batch, bIdx) => {
-        const leftEx = batch.slice(0, 3);
-        const rightEx = batch.slice(3, 6);
-        const baseOffset = bIdx * 6;
-        const isLastEx = bIdx === totalExSpreads - 1;
-
+        const baseOffset = bIdx * 4;
         pages.push({
           id: `exercise-${bIdx}`,
+          chapter: "exercise",
           tab: "exercise",
-          chapterLabel: `03 · Bài tập (Tờ ${bIdx + 1}/${totalExSpreads})`,
+          chapterLabel: `03 · Bài tập thực hành (${bIdx + 1}/${totalExSpreads})`,
           leftTitle:
-            leftEx.length > 0
-              ? `Câu ${baseOffset + 1}–${baseOffset + leftEx.length}`
+            batch.length > 0
+              ? `Câu ${baseOffset + 1}–${baseOffset + batch.length} · Chọn đáp án`
               : "Thực hành tổng hợp",
-          rightTitle: isLastEx
-            ? "Tổng kết & Kiểm tra cuối bài"
-            : `Câu ${baseOffset + 4}–${baseOffset + batch.length}`,
+          rightTitle: "Phiếu chấm điểm & Giải thích",
           renderLeft: () => (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between rounded-xl border border-[#d6e2d3] bg-[#edf5ec]/80 px-3 py-2 text-xs font-bold text-[#2b5d44]">
-                <span>Điểm luyện tập bài học</span>
-                <span>
-                  Đúng {correctExerciseCount} / {checkedCount} đã chấm (
-                  {allExercises.length} câu)
-                </span>
-              </div>
-              {leftEx.length > 0 ? (
-                leftEx.map((ex, i) => renderExCard(ex, baseOffset + i))
+            <div className="space-y-2.5">
+              {batch.length > 0 ? (
+                batch.map((ex, i) => renderExCard(ex, baseOffset + i))
               ) : (
                 <p className="py-6 text-center text-xs text-[#6b4f39]">
-                  Bài học này dùng bài kiểm tra cuối bài bên trang phải.
+                  Bài học này sử dụng bài kiểm tra tổng hợp bên trang phải.
                 </p>
               )}
             </div>
           ),
           renderRight: () => (
-            <div className="flex h-full flex-col justify-between gap-3">
-              {rightEx.length > 0 && (
-                <div className="space-y-3">
-                  {rightEx.map((ex, i) => renderExCard(ex, baseOffset + 3 + i))}
-                </div>
-              )}
-
-              {isLastEx && (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {hasToken && !isCompleted && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={onCompleteLesson}
-                        disabled={completePending}
-                      >
-                        Đánh dấu hoàn thành bài
-                      </Button>
-                    )}
-                    {answeredCount > 0 && (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        disabled={checkAllPending}
-                        onClick={onCheckAll}
-                      >
-                        Chấm lại tất cả ({answeredCount} câu)
-                      </Button>
-                    )}
-                  </div>
-
-                  {lesson.lessonTest && (
-                    <div className="rounded-2xl border-2 border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] to-[#f4e8cd] p-4 shadow-2xs">
-                      <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#b33022]">
-                        <FileCheck2 className="h-4 w-4" />
-                        BÀI KIỂM TRA CUỐI BÀI
-                      </div>
-                      <div className="mt-1 text-base font-extrabold text-[#1a0f08]">
-                        {lesson.lessonTest.title}
-                      </div>
-                      <p className="mt-1 text-xs text-[#6b4f39]">
-                        Gồm {lesson.lessonTest._count.questions} câu hỏi tổng hợp
-                        từ vựng &amp; ngữ pháp của Bài{" "}
-                        {String(lesson.order).padStart(2, "0")}.
-                      </p>
-                      <div className="mt-3">
-                        <Link href={`/quiz/${lesson.lessonTest.id}`}>
-                          <Button size="sm" variant="vermilion">
-                            Làm bài kiểm tra ngay →
-                          </Button>
-                        </Link>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <QuizGradingSheetSide
+              lesson={lesson}
+              exercises={batch.length > 0 ? batch : allExercises}
+              exerciseResults={exerciseResults}
+              answeredCount={answeredCount}
+              checkAllPending={checkAllPending}
+              hasToken={hasToken}
+              isCompleted={isCompleted}
+              completePending={completePending}
+              onCheckAll={onCheckAll}
+              onResetExercises={onResetExercises ?? (() => {})}
+              onCompleteLesson={onCompleteLesson}
+            />
           ),
         });
       });
     }
 
-    // ---------- CHƯƠNG 4: CHỮ HÁN / VIẾT KANJI ----------
+    // ---------- CHƯƠNG 4: TẬP VIẾT GENKŌ YŌSHI & GHI CHÚ TỰ DO ----------
     pages.push({
       id: "kanji-0",
+      chapter: "kanji",
       tab: "kanji",
       chapterLabel:
         lesson.order <= 10
-          ? "04 · Lộ trình Chữ Hán"
+          ? "04 · Tập viết & Ghi chú"
           : `04 · Viết Kanji (${lessonKanji.length} chữ)`,
-      leftTitle:
-        lesson.order <= 10
-          ? "Giai đoạn nhập môn · Bài 01–10"
-          : `Bảng Kanji Bài ${String(lesson.order).padStart(2, "0")}`,
-      rightTitle:
-        lesson.order <= 10
-          ? "Mở khóa dần từ Bài 11"
-          : "Bảng tập viết KanjiVG & 3D",
-      renderLeft: () =>
-        lesson.order <= 10 ? (
-          <div className="space-y-4 rounded-2xl border-2 border-[#ebd8ae] bg-gradient-to-br from-[#fffdf7] to-[#fdf3dc] p-5 shadow-2xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="warning" className="rounded-lg">
-                Giai đoạn nhập môn · Bài 01–10
-              </Badge>
-              <span className="text-xs font-semibold text-[#7b5d24]">
-                Thuần Hiragana &amp; Katakana
-              </span>
-            </div>
-            <h3 className="text-lg font-extrabold text-[#1a231c]">
-              10 bài đầu tập trung đọc thông thạo Hiragana &amp; Katakana
-            </h3>
-            <p className="text-sm leading-relaxed text-[#4b564d]">
-              Để bạn đọc trôi chảy mặt chữ và ghép câu nhanh mà không bị choáng
-              ngợp ngay tuần đầu, toàn bộ từ vựng, hội thoại và bài kiểm tra của
-              Bài 01–10 đều viết thuần Hiragana &amp; Katakana.
-            </p>
-          </div>
-        ) : lesson.locked ? (
+      leftTitle: "Bảng ô vuông Genkō yōshi",
+      rightTitle: "Trang vở ghi chú tự do",
+      renderLeft: ({ isSnapshot }) =>
+        lesson.locked ? (
           <ProPaywallCard
             title={`Luyện viết Kanji Bài ${String(lesson.order).padStart(2, "0")} thuộc gói Haru Pro`}
-            description={`Nâng cấp Haru Pro để mở khóa bảng tập viết từng nét chuẩn KanjiVG và mô hình Kanji 3D cho Bài ${String(lesson.order).padStart(2, "0")}.`}
+            description={`Nâng cấp Haru Pro để mở khóa bảng tập viết Genkō yōshi, thứ tự nét chuẩn KanjiVG và mô hình Kanji 3D cho Bài ${String(lesson.order).padStart(2, "0")}.`}
           />
         ) : (
-          <div className="space-y-3">
-            <div className="text-xs font-extrabold tracking-wider text-[#8c6534] uppercase">
-              {lessonKanji.length} chữ Hán trong Bài{" "}
-              {String(lesson.order).padStart(2, "0")}
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {lessonKanji.map((k) => (
-                <div
-                  key={k.id}
-                  className="rounded-xl border border-[#cbb78c] bg-[#fffdf7]/95 p-3 text-center shadow-2xs"
-                >
-                  <div className="text-3xl font-black text-[#1a0f08]">
-                    {k.char}
-                  </div>
-                  <div className="mt-1 text-xs font-extrabold text-[#b33022]">
-                    {k.sinoVi}
-                  </div>
-                  <div className="text-[11px] font-semibold text-[#5e4124]">
-                    {k.meaningVi}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <Link
-              href={`/kanji?mode=lesson&lessonId=${lesson.id}`}
-              className="inline-block text-xs font-bold text-[#2b5d44] hover:underline"
-            >
-              Mở ở Phòng Luyện Viết Kanji &amp; Bộ thủ →
-            </Link>
-          </div>
+          <WritingGenkoLeftSide
+            lesson={lesson}
+            lessonKanji={lessonKanji}
+            kanjiStudio={kanjiStudio}
+            isSnapshot={isSnapshot}
+            onOpenInkMode={() => setInkMode(true)}
+          />
         ),
-      renderRight: ({ isSnapshot, goSpread }) =>
-        lesson.order <= 10 ? (
-          <div className="flex h-full flex-col justify-between rounded-2xl border border-[#d6c297] bg-[#faf4e4]/80 p-5">
-            <div className="space-y-3">
-              <div className="text-xs font-extrabold tracking-widest text-[#2a543d] uppercase">
-                Từ Bài 11 trở đi
-              </div>
-              <p className="text-sm leading-relaxed text-[#2b1d14]">
-                Haru sẽ mở khóa dần chữ Hán đơn giản (1–4 nét như{" "}
-                <strong>一 二 三 人 日 月 山 川</strong>...) kèm trình tự vẽ nét
-                KanjiVG chuẩn và mô hình khối 3D giúp bạn nhớ sâu mặt chữ.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 pt-4">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => goSpread(0, "prev")}
-                className="bg-[#26563e] text-white hover:bg-[#1e4632]"
-              >
-                Quay lại luyện Từ vựng thuần Kana →
-              </Button>
-              <Link href="/kanji?mode=lesson">
-                <Button size="sm" variant="outline">
-                  Xem lộ trình Kanji
-                </Button>
-              </Link>
-            </div>
-          </div>
-        ) : lesson.locked ? (
-          <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-[#cbb78c] bg-[#faf4e4]/70 p-6 text-center text-xs font-bold text-[#8c6534]">
-            Mở khóa gói Haru Pro để luyện viết từng nét Kanji bằng chuột hoặc cảm
-            ứng.
-          </div>
-        ) : isSnapshot ? (
-          <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-[#cbb78c] bg-[#faf4e4]/70 text-xs font-bold text-[#8c6534]">
-            Bảng tập viết KanjiVG 3D...
-          </div>
-        ) : (
-          kanjiStudio
-        ),
+      renderRight: () => (
+        <WritingFreeNoteRightSide
+          lesson={lesson}
+          onOpenInkMode={() => setInkMode(true)}
+          onBackCover={() => setCoverMode("back")}
+        />
+      ),
     });
 
     return pages;
@@ -1193,32 +1052,33 @@ export function LessonNotebook({
     allExercises,
     answeredCount,
     checkAllPending,
-    checkedCount,
     completePending,
-    correctExerciseCount,
     enrollSrsPending,
     exerciseResults,
     hasToken,
     isCompleted,
     kanjiStudio,
+    learnedIds,
     lesson,
     lessonKanji,
     onAnswerExercise,
     onCheckAll,
     onCompleteLesson,
     onEnrollSrs,
+    onResetExercises,
+    partsDone,
     selectedAnswers,
+    selectedVocabIdx,
     setVocabMode,
+    studentName,
+    toggleLearned,
     totalExercises,
     totalGrammar,
     totalVocab,
     vocabMode,
   ]);
 
-  const [spreadIdx, setSpreadIdx] = useState(() => {
-    const idx = spreads.findIndex((s) => s.tab === activeTab);
-    return idx >= 0 ? idx : 0;
-  });
+  const [spreadIdx, setSpreadIdx] = useState(0);
   const [mobileHalf, setMobileHalf] = useState<"left" | "right">("left");
   const [mobileAnimDir, setMobileAnimDir] = useState<"next" | "prev" | null>(
     null,
@@ -1227,7 +1087,6 @@ export function LessonNotebook({
   const [flipSession, setFlipSession] = useState<FlipSession | null>(null);
   const [hoverCorner, setHoverCorner] = useState<"left" | "right" | null>(null);
 
-  // Refs touched only inside effects / event handlers (never read during render!)
   const spreadAreaRef = useRef<HTMLDivElement>(null);
   const leafRef = useRef<HTMLDivElement>(null);
   const frontShadeRef = useRef<HTMLDivElement>(null);
@@ -1259,7 +1118,9 @@ export function LessonNotebook({
       const liftScale = 1 - arch * 0.055;
 
       if (leafRef.current) {
-        leafRef.current.style.transform = `rotateY(${angle.toFixed(2)}deg) scale(${liftScale.toFixed(4)})`;
+        const zLift = arch * 22;
+        leafRef.current.style.transform = `translateZ(${zLift.toFixed(1)}px) rotateY(${angle.toFixed(2)}deg) scale(${liftScale.toFixed(4)})`;
+        leafRef.current.style.boxShadow = `0 ${Math.round(14 + arch * 30)}px ${Math.round(28 + arch * 54)}px -10px rgba(15, 8, 4, ${(0.18 + arch * 0.36).toFixed(2)})`;
       }
       if (frontShadeRef.current) {
         frontShadeRef.current.style.opacity = String(
@@ -1299,7 +1160,6 @@ export function LessonNotebook({
     [],
   );
 
-  // Clean 60-120fps requestAnimationFrame curve driver during automated / release flip
   useEffect(() => {
     if (!flipSession || flipSession.phase !== "animate") return;
 
@@ -1347,9 +1207,21 @@ export function LessonNotebook({
 
   const startAutomatedFlip = useCallback(
     (targetIdx: number, explicitDir?: "next" | "prev") => {
+      setCoverMode("open");
       const baseIdx = flipSession ? flipSession.toIdx : safeIdx;
       const clamped = Math.max(0, Math.min(spreads.length - 1, targetIdx));
       if (clamped === baseIdx && !flipSession) return;
+
+      const targetId = spreads[clamped]?.id ?? "";
+      const vocabMatch = /^vocab-(\d+)$/.exec(targetId);
+      if (vocabMatch) {
+        const pageIdx = Number(vocabMatch[1]);
+        const targetStart = pageIdx * VOCAB_PAGE_SIZE;
+        const targetEnd = targetStart + VOCAB_PAGE_SIZE - 1;
+        setSelectedVocabIdx((curr) =>
+          curr >= targetStart && curr <= targetEnd ? curr : targetStart,
+        );
+      }
 
       const targetTab = spreads[clamped]?.tab;
       if (targetTab) onSyncTab(targetTab);
@@ -1361,7 +1233,7 @@ export function LessonNotebook({
 
       if (!isDesktop) {
         setSpreadIdx(clamped);
-        setMobileHalf(dir === "prev" ? "right" : "left");
+        setMobileHalf("left");
         setMobileAnimDir(dir);
         return;
       }
@@ -1377,7 +1249,7 @@ export function LessonNotebook({
         durationMs: CLICK_FLIP_MS,
         seq: (prev?.seq ?? 0) + 1,
       }));
-      setMobileHalf(dir === "prev" ? "right" : "left");
+      setMobileHalf("left");
       setMobileAnimDir(dir);
     },
     [flipSession, isDesktop, onSyncTab, paperSoundOn, safeIdx, spreads],
@@ -1386,12 +1258,27 @@ export function LessonNotebook({
   const goTab = useCallback(
     (tab: LessonTabKey) => {
       onSyncTab(tab);
-      const firstOfTab = spreads.findIndex((s) => s.tab === tab);
+      const firstOfTab = spreads.findIndex(
+        (s) => s.chapter === tab && s.tab === tab,
+      );
       if (firstOfTab >= 0) {
         startAutomatedFlip(firstOfTab);
+      } else {
+        const anyOfTab = spreads.findIndex((s) => s.tab === tab);
+        if (anyOfTab >= 0) startAutomatedFlip(anyOfTab);
       }
     },
     [onSyncTab, spreads, startAutomatedFlip],
+  );
+
+  const goChapter = useCallback(
+    (chapter: NotebookChapterId) => {
+      const idx = spreads.findIndex((s) => s.chapter === chapter);
+      if (idx >= 0) {
+        startAutomatedFlip(idx);
+      }
+    },
+    [spreads, startAutomatedFlip],
   );
 
   const goSpreadById = useCallback(
@@ -1423,7 +1310,10 @@ export function LessonNotebook({
       setMobileAnimDir("prev");
       return;
     }
-    if (safeIdx > 0) startAutomatedFlip(safeIdx - 1, "prev");
+    if (safeIdx > 0) {
+      startAutomatedFlip(safeIdx - 1, "prev");
+      setMobileHalf("right");
+    }
   }, [mobileHalf, paperSoundOn, safeIdx, startAutomatedFlip]);
 
   const handleMobileNext = useCallback(() => {
@@ -1433,11 +1323,14 @@ export function LessonNotebook({
       setMobileAnimDir("next");
       return;
     }
-    if (safeIdx < spreads.length - 1) startAutomatedFlip(safeIdx + 1, "next");
+    if (safeIdx < spreads.length - 1) {
+      startAutomatedFlip(safeIdx + 1, "next");
+    }
   }, [mobileHalf, paperSoundOn, safeIdx, spreads.length, startAutomatedFlip]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (coverMode !== "open") return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "ArrowRight") {
@@ -1451,6 +1344,7 @@ export function LessonNotebook({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [
+    coverMode,
     handleDesktopNext,
     handleDesktopPrev,
     handleMobileNext,
@@ -1458,12 +1352,11 @@ export function LessonNotebook({
     isDesktop,
   ]);
 
-  // Interactive Corner Peel & Horizontal Page-Drag scrubbing (1:1 paper curl under finger/cursor)
   const beginCornerDrag = (
     e: React.PointerEvent<HTMLElement>,
     dir: "next" | "prev",
   ) => {
-    if (!isDesktop || flipSession?.phase === "animate") return;
+    if (!isDesktop || inkMode || flipSession?.phase === "animate") return;
     const targetIdx = dir === "next" ? safeIdx + 1 : safeIdx - 1;
     if (targetIdx < 0 || targetIdx >= spreads.length) return;
 
@@ -1476,7 +1369,7 @@ export function LessonNotebook({
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
-      // ignore if synthetic event
+      // ignore synthetic events
     }
 
     dragStateRef.current = {
@@ -1540,7 +1433,6 @@ export function LessonNotebook({
       // ignore
     }
 
-    // Simple click/tap on the curled corner (< 6px drag) completes a full turn
     if (!drag.moved && !cancelled) {
       if (paperSoundOn) playPaperTurnSound(drag.dir);
       setFlipSession((prev) =>
@@ -1584,9 +1476,10 @@ export function LessonNotebook({
       isSnapshot: false,
       goSpread: startAutomatedFlip,
       goTab,
+      goChapter,
       goSpreadById,
     }),
-    [goSpreadById, goTab, startAutomatedFlip],
+    [goChapter, goSpreadById, goTab, startAutomatedFlip],
   );
 
   const snapshotCtx: SpreadRenderCtx = useMemo(
@@ -1594,12 +1487,12 @@ export function LessonNotebook({
       isSnapshot: true,
       goSpread: startAutomatedFlip,
       goTab,
+      goChapter,
       goSpreadById,
     }),
-    [goSpreadById, goTab, startAutomatedFlip],
+    [goChapter, goSpreadById, goTab, startAutomatedFlip],
   );
 
-  // Underlying pages exposed during a physical turn (kept flat on z-0 layer)
   const activeLeftIdx =
     flipSession?.dir === "prev" ? flipSession.toIdx : safeIdx;
   const activeRightIdx =
@@ -1611,6 +1504,7 @@ export function LessonNotebook({
     flipSession?.phase === "animate" && flipSession.targetProgress === 1
       ? flipSession.toIdx
       : safeIdx;
+  const displaySpread = spreads[displayIdx] ?? currentSpread;
 
   const leftEdgeCount = Math.min(
     5,
@@ -1622,15 +1516,15 @@ export function LessonNotebook({
   );
 
   const showHoverRightPeel =
-    !flipSession && hoverCorner === "right" && safeIdx < spreads.length - 1;
+    !inkMode && !flipSession && hoverCorner === "right" && safeIdx < spreads.length - 1;
   const showHoverLeftPeel =
-    !flipSession && hoverCorner === "left" && safeIdx > 0;
+    !inkMode && !flipSession && hoverCorner === "left" && safeIdx > 0;
 
   return (
-    <div className="space-y-4">
-      {/* Top 4-Part Bamboo Slip Notebook Index Switcher + View Mode & Sound Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#cbb78c] bg-[#efe3c6]/95 p-1.5 shadow-2xs sm:px-2.5">
-        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap">
+    <div className="space-y-1.5">
+      {/* Compact Whisper-Quiet Chapter Pill Strip (preserves E2E controls without boxy clutter) */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5 px-1">
+        <div className="no-scrollbar flex flex-nowrap items-center gap-1 overflow-x-auto sm:flex-wrap">
           {(
             [
               { key: "vocab", jpNum: "〇一", label: `Từ vựng (${totalVocab})` },
@@ -1651,74 +1545,73 @@ export function LessonNotebook({
               type="button"
               onClick={() => goTab(t.key)}
               className={cn(
-                "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold whitespace-nowrap transition cursor-pointer active:scale-[0.98] sm:gap-2 sm:px-3.5 sm:text-sm",
+                "inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap transition cursor-pointer active:scale-[0.98]",
                 activeTab === t.key
-                  ? "bamboo-slat-active text-[#1a0f08]"
-                  : "text-[#6b4f39] hover:bg-[#fdf9ee]/80 hover:text-[#1a0f08]",
+                  ? "border-[#e7c782]/60 bg-[#efe2c2] text-[#1a0f08] shadow-xs"
+                  : "border-white/10 bg-white/[0.04] text-[#d5c7b4] hover:bg-white/10 hover:text-white",
               )}
             >
               <span
                 className={cn(
-                  "rounded px-1.5 py-0.5 text-[11px] font-extrabold",
+                  "rounded px-1 py-0.5 text-[10px] font-extrabold",
                   activeTab === t.key
                     ? "bg-[#b33022] text-[#fff9eb]"
-                    : "bg-[#e3d2ab] text-[#6b4f39]",
+                    : "bg-white/10 text-[#f3dfb7]",
                 )}
               >
                 {t.jpNum}
               </span>
               {t.label}
               {visitedTabs.has(t.key) && (
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#2a543d]" />
+                <CheckCircle2
+                  className={cn(
+                    "h-3 w-3",
+                    activeTab === t.key ? "text-[#2a543d]" : "text-[#79c996]",
+                  )}
+                />
               )}
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 pr-1">
-          <span className="hidden rounded-lg border border-[#d9c79c] bg-[#fdf9ee] px-2.5 py-1 text-[11px] font-extrabold text-[#2a543d] sm:inline-flex">
-            Khám phá {partsDone}/4 phần
+        <div className="flex items-center gap-1.5">
+          <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10.5px] font-bold text-[#bde8ca] sm:inline-flex">
+            {partsDone}/4 phần
           </span>
-          <button
-            type="button"
-            onClick={() => setPaperSoundOn((v) => !v)}
-            title={paperSoundOn ? "Tắt tiếng sột soạt khi lật trang" : "Bật tiếng lật giấy"}
-            aria-label={paperSoundOn ? "Tắt tiếng lật giấy" : "Bật tiếng lật giấy"}
-            className={cn(
-              "inline-flex min-h-9 items-center gap-1 rounded-xl border px-2 py-1 text-xs font-bold transition cursor-pointer",
-              paperSoundOn
-                ? "border-[#a8c0a8] bg-[#e6efe5] text-[#2a543d]"
-                : "border-[#d9c79c] bg-[#fdf9ee] text-[#8c6534]",
-            )}
-          >
-            {paperSoundOn ? (
-              <Volume2 className="h-3.5 w-3.5" />
-            ) : (
-              <VolumeX className="h-3.5 w-3.5" />
-            )}
-          </button>
           <button
             type="button"
             onClick={onOpenScrollMode}
             title="Chuyển sang dạng cuộn dài truyền thống"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#b99b63] bg-[#fdf9ee] px-2.5 py-1 text-xs font-extrabold text-[#5e4124] shadow-2xs transition hover:bg-white hover:text-[#1a0f08] cursor-pointer"
+            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold text-[#ded0bd] transition hover:bg-white/10 hover:text-white cursor-pointer"
           >
-            <List className="h-3.5 w-3.5" />
+            <List className="h-3 w-3" />
             Dạng cuộn
           </button>
         </div>
       </div>
 
-      {/* Grammar Quick-Jump Index Ribbon (visible in chapter 02 -> keeps book pages balanced & crisp) */}
+      {/* Grammar Quick-Jump Ribbon */}
       {activeTab === "grammar" && !lesson.locked && lesson.grammar.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#cbb78c] bg-[#faf3e0]/95 px-3 py-2 shadow-2xs">
-          <span className="mr-1 text-[10px] font-extrabold tracking-wider text-[#8c6534] uppercase">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-black/25 px-3 py-2 backdrop-blur-sm">
+          <span className="mr-1 text-[10px] font-extrabold tracking-wider text-[#d9c4a3] uppercase">
             Lộ trình {totalGrammar} mẫu (Dễ → Khó):
           </span>
+          <button
+            type="button"
+            onClick={() => goSpreadById("grammar-overview")}
+            className={cn(
+              "rounded-xl border px-2.5 py-1 text-xs font-extrabold transition cursor-pointer",
+              displaySpread?.id === "grammar-overview"
+                ? "border-[#2a543d] bg-[#2a543d] text-white"
+                : "border-white/15 bg-white/[0.06] text-[#e8dccb] hover:bg-white/15",
+            )}
+          >
+            Tổng quan &amp; Hội thoại
+          </button>
           {lesson.grammar.map((gItem, idx) => {
             const tierMeta = getGrammarTierMeta(gItem.difficulty);
             const targetId = `grammar-${idx}`;
-            const isActive = spreads[displayIdx]?.id === targetId;
+            const isActive = displaySpread?.id === targetId;
             return (
               <button
                 key={gItem.id}
@@ -1727,14 +1620,14 @@ export function LessonNotebook({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-xl border px-2 py-1 text-left text-xs font-bold transition cursor-pointer",
                   isActive
-                    ? "border-[#b33022] bg-[#fae8d6] text-[#1a0f08] shadow-2xs"
-                    : "border-[#d6c297] bg-white/90 text-[#4b3828] hover:border-[#2a543d] hover:bg-[#edf5ec]",
+                    ? "border-[#e7c782] bg-[#efe2c2] text-[#1a0f08] shadow-xs"
+                    : "border-white/15 bg-white/[0.06] text-[#f3eadc] hover:bg-white/15",
                 )}
               >
                 <span
                   className={cn(
                     "font-mono text-[10px] font-extrabold",
-                    isActive ? "text-[#b33022]" : "text-[#8c6534]",
+                    isActive ? "text-[#b33022]" : "text-[#e7c782]",
                   )}
                 >
                   {String(gItem.orderIndex ?? idx + 1).padStart(2, "0")}
@@ -1747,43 +1640,48 @@ export function LessonNotebook({
                 >
                   {tierMeta.label}
                 </span>
-                <span className="max-w-[165px] truncate font-jp">
+                <span className="max-w-[140px] truncate font-jp">
                   {gItem.pattern}
                 </span>
               </button>
             );
           })}
-          {Array.isArray(lesson.content?.dialogue) &&
-            lesson.content.dialogue.length > 0 && (
-              <button
-                type="button"
-                onClick={() => goSpreadById("grammar-dialogue")}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold transition cursor-pointer",
-                  spreads[displayIdx]?.id === "grammar-dialogue"
-                    ? "border-[#2a543d] bg-[#e5efe4] text-[#1d462e] shadow-2xs"
-                    : "border-[#d6c297] bg-[#f8efd9] text-[#5e4124] hover:border-[#2a543d] hover:bg-[#e5efe4]",
-                )}
-              >
-                会話 Hội thoại mẫu
-              </button>
-            )}
         </div>
       )}
 
-      {isDesktop ? (
-        /* DESKTOP & LAPTOP REALISTIC 2-PAGE PHYSICAL BOOK (>= 1024px) */
-        <div className="animate-notebook-open relative">
-          <div
-            style={{ perspective: "2400px" }}
-            className="bamboo-column-mat relative rounded-[28px] border-2 border-[#8c6534] p-3 shadow-[0_28px_64px_-18px_rgba(43,29,20,0.42)]"
-          >
-            <BambooCordPins variant="corners" />
-
-            {/* Multi-sheet physical stacked paper block thickness on left & right */}
+      {/* DESK HARDCOVER NOTEBOOK STUDIO */}
+      <NotebookHardcoverShell
+        lesson={lesson}
+        studentName={studentName}
+        coverMode={coverMode}
+        onChangeCoverMode={(mode) => {
+          if (paperSoundOn) playPaperTurnSound(mode === "back" ? "next" : "prev");
+          setCoverMode(mode);
+        }}
+        inkMode={inkMode}
+        onToggleInkMode={setInkMode}
+        penColor={penColor}
+        onChangePenColor={setPenColor}
+        onUndoInk={() => setInkUndoSignal((s) => s + 1)}
+        onClearInk={() => setInkClearSignal((s) => s + 1)}
+        paperSoundOn={paperSoundOn}
+        onTogglePaperSound={() => setPaperSoundOn((v) => !v)}
+        activeChapter={displaySpread?.chapter ?? "vocab"}
+        onSelectChapter={goChapter}
+        isCompleted={isCompleted}
+        partsDone={partsDone}
+        hasToken={hasToken}
+        completePending={completePending}
+        onCompleteLesson={onCompleteLesson}
+        showEdgeTabs={!lesson.locked}
+      >
+        {isDesktop ? (
+          /* DESKTOP & LAPTOP 2-PAGE PHYSICAL SPREAD + INK OVERLAY + 3D PAGE TURN */
+          <div className="relative" style={{ perspective: "2400px" }}>
+            {/* Stacked Paper Edge Layers */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-4 left-1.5 flex items-stretch gap-0.5"
+              className="pointer-events-none absolute inset-y-2 left-0 flex items-stretch gap-0.5"
             >
               {Array.from({ length: leftEdgeCount }).map((_, idx) => (
                 <span
@@ -1794,7 +1692,7 @@ export function LessonNotebook({
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-4 right-1.5 flex items-stretch gap-0.5"
+              className="pointer-events-none absolute inset-y-2 right-0 flex items-stretch gap-0.5"
             >
               {Array.from({ length: rightEdgeCount }).map((_, idx) => (
                 <span
@@ -1804,23 +1702,19 @@ export function LessonNotebook({
               ))}
             </div>
 
-            {/* Open 2-Page Spread Surface (base spreads in flat z-0 stacking context so leaf NEVER Z-intersects) */}
             <div
               ref={spreadAreaRef}
-              className="relative flex min-h-[650px] w-full items-stretch select-text"
+              className="relative flex w-full items-stretch select-text lg:h-[min(560px,calc(100dvh-132px))] lg:min-h-[450px]"
             >
-              {/* LEFT FOLIO BASE */}
+              {/* LEFT PAGE */}
               <section
                 aria-label="Trang trái cuốn vở bài học"
-                className="haru-page-curve-left relative flex w-1/2 flex-col justify-between overflow-hidden rounded-l-2xl border border-r-0 border-[#b99b63] p-6"
+                className="haru-page-curve-left relative flex w-1/2 flex-col justify-between overflow-hidden rounded-l-xl border border-r-0 border-[#b99b63] p-3.5 text-[#1a0f08] sm:p-4"
               >
-                {/* Vertical Japanese notebook margin rule */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-9 w-px bg-[#b33022]/15"
+                  className="pointer-events-none absolute inset-y-0 left-8 w-px bg-[#b33022]/15"
                 />
-
-                {/* Real-time sweeping cast shadow on Left page during turn */}
                 <div
                   ref={underLeftShadowRef}
                   aria-hidden="true"
@@ -1828,25 +1722,33 @@ export function LessonNotebook({
                   className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-l from-[#1a0f08]/45 via-[#1a0f08]/16 to-transparent"
                 />
 
-                <div className="relative z-10 flex items-center justify-between border-b border-[#d9c79c]/90 pb-2.5 pl-4">
-                  <span className="text-[11px] font-extrabold tracking-[0.14em] text-[#b33022] uppercase">
+                <NotebookInkOverlay
+                  storageKey={`haru_ink_${lesson.id}_${activeLeftSpread.id}_left`}
+                  active={inkMode}
+                  penColor={penColor}
+                  undoSignal={inkUndoSignal}
+                  clearSignal={inkClearSignal}
+                />
+
+                <div className="relative z-10 flex items-center justify-between border-b border-[#d9c79c]/90 pb-1.5 pl-4">
+                  <span className="text-[10px] font-extrabold tracking-[0.14em] text-[#b33022] uppercase">
                     {activeLeftSpread.chapterLabel}
                   </span>
-                  <span className="text-xs font-extrabold text-[#5e4124]">
+                  <span className="text-[11px] font-extrabold text-[#5e4124]">
                     {activeLeftSpread.leftTitle}
                   </span>
                 </div>
 
-                <div className="relative z-10 my-4 flex-1 pl-4">
+                <div className="relative z-10 my-2.5 min-h-0 flex-1 overflow-y-auto pr-1 pl-4">
                   {activeLeftSpread.renderLeft(liveCtx)}
                 </div>
 
-                <div className="relative z-10 flex items-center justify-between border-t border-[#d9c79c]/80 pt-2.5 pl-10 text-xs font-bold text-[#7a5b35]">
+                <div className="relative z-10 flex items-center justify-between border-t border-[#d9c79c]/80 pt-1.5 pl-8 text-[11px] font-bold text-[#7a5b35]">
                   <button
                     type="button"
                     disabled={displayIdx === 0}
                     onClick={handleDesktopPrev}
-                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition hover:bg-[#efe2c4] hover:text-[#1a0f08] disabled:opacity-35 cursor-pointer disabled:cursor-default"
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 transition hover:bg-[#efe2c4] hover:text-[#1a0f08] disabled:opacity-35 cursor-pointer disabled:cursor-default"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     Trang trước
@@ -1856,83 +1758,100 @@ export function LessonNotebook({
                   </span>
                 </div>
 
-                {/* Interactive Draggable Left Paper Corner Curl */}
-                {safeIdx > 0 && (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    aria-label="Kéo hoặc bấm góc để lật về trang trước"
-                    title="Kéo sang phải để lật về trang trước (hoặc bấm / phím ←)"
-                    onMouseEnter={() => setHoverCorner("left")}
-                    onMouseLeave={() =>
-                      setHoverCorner((c) => (c === "left" ? null : c))
-                    }
-                    onPointerDown={(e) => beginCornerDrag(e, "prev")}
-                    onPointerMove={moveCornerDrag}
-                    onPointerUp={(e) => endCornerDrag(e, false)}
-                    onPointerCancel={(e) => endCornerDrag(e, true)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        handleDesktopPrev();
+                {safeIdx > 0 && !inkMode && (
+                  <>
+                    {/* Full-height outer left edge grab handle for effortless mouse flip */}
+                    <div
+                      aria-hidden="true"
+                      title="Kéo hoặc bấm mép giấy để lật về trang trước"
+                      onPointerDown={(e) => beginCornerDrag(e, "prev")}
+                      onPointerMove={moveCornerDrag}
+                      onPointerUp={(e) => endCornerDrag(e, false)}
+                      onPointerCancel={(e) => endCornerDrag(e, true)}
+                      className={cn(
+                        "group/edgeL absolute inset-y-0 left-0 z-29 w-7 touch-none cursor-grab active:cursor-grabbing",
+                        flipSession && "pointer-events-none opacity-0",
+                      )}
+                    >
+                      <span className="pointer-events-none absolute top-1/2 left-1 flex h-8 w-5 -translate-y-1/2 items-center justify-center rounded-r-full bg-[#1a0f08]/0 text-[#6b4f39]/0 transition group-hover/edgeL:bg-[#1a0f08]/10 group-hover/edgeL:text-[#1a0f08]">
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+
+                    {/* Enlarged Interactive Draggable Bottom-Left Paper Curl */}
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Kéo hoặc bấm góc để lật về trang trước"
+                      title="Cầm và kéo sang phải bằng chuột (hoặc bấm) để lật trang"
+                      onMouseEnter={() => setHoverCorner("left")}
+                      onMouseLeave={() =>
+                        setHoverCorner((c) => (c === "left" ? null : c))
                       }
-                    }}
-                    className={cn(
-                      "absolute bottom-0 left-0 z-30 h-16 w-16 touch-none cursor-grab active:cursor-grabbing transition-opacity duration-150",
-                      flipSession && "opacity-0",
-                    )}
-                  >
-                    {/* Under-corner shadow revealing underlying page */}
-                    <span
-                      className={cn(
-                        "pointer-events-none absolute bottom-0 left-0 h-full w-full rounded-bl-2xl transition-all duration-200",
-                        showHoverLeftPeel
-                          ? "scale-125 bg-gradient-to-tr from-[#d9c597] via-[#f6ebd0]/90 to-transparent shadow-[4px_-4px_10px_rgba(26,15,8,0.28)]"
-                          : "scale-100 bg-gradient-to-tr from-[#e6d6ae] via-[#f7eed4]/80 to-transparent shadow-[2px_-2px_5px_rgba(26,15,8,0.16)]",
-                      )}
-                      style={{
-                        clipPath: "polygon(0 28%, 72% 100%, 0 100%)",
+                      onPointerDown={(e) => beginCornerDrag(e, "prev")}
+                      onPointerMove={moveCornerDrag}
+                      onPointerUp={(e) => endCornerDrag(e, false)}
+                      onPointerCancel={(e) => endCornerDrag(e, true)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleDesktopPrev();
+                        }
                       }}
-                    />
-                    {/* Folded paper triangle flap */}
-                    <span
                       className={cn(
-                        "pointer-events-none absolute bottom-0 left-0 h-full w-full transition-all duration-200",
-                        showHoverLeftPeel ? "scale-125" : "scale-100",
+                        "absolute bottom-0 left-0 z-30 h-24 w-24 touch-none cursor-grab active:cursor-grabbing transition-opacity duration-150",
+                        flipSession && "opacity-0",
                       )}
-                      style={{
-                        clipPath: "polygon(0 28%, 72% 28%, 72% 100%)",
-                        background:
-                          "linear-gradient(225deg, #fffdf7 0%, #f1e3bf 62%, #d4ba81 100%)",
-                        filter: "drop-shadow(2px -2px 4px rgba(43,29,20,0.24))",
-                      }}
-                    />
-                  </div>
+                    >
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute bottom-0 left-0 h-full w-full rounded-bl-xl transition-all duration-200",
+                          showHoverLeftPeel
+                            ? "scale-125 bg-gradient-to-tr from-[#d9c597] via-[#f6ebd0]/90 to-transparent shadow-[6px_-6px_14px_rgba(26,15,8,0.3)]"
+                            : "scale-100 bg-gradient-to-tr from-[#e6d6ae] via-[#f7eed4]/80 to-transparent shadow-[2px_-2px_6px_rgba(26,15,8,0.16)]",
+                        )}
+                        style={{
+                          clipPath: "polygon(0 38%, 62% 100%, 0 100%)",
+                        }}
+                      />
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute bottom-0 left-0 h-full w-full transition-all duration-200",
+                          showHoverLeftPeel ? "scale-125" : "scale-100",
+                        )}
+                        style={{
+                          clipPath: "polygon(0 38%, 62% 38%, 62% 100%)",
+                          background:
+                            "linear-gradient(225deg, #fffdf7 0%, #f1e3bf 62%, #d4ba81 100%)",
+                          filter: "drop-shadow(3px -3px 5px rgba(43,29,20,0.28))",
+                        }}
+                      />
+                    </div>
+                  </>
                 )}
               </section>
 
-              {/* CENTER STITCHED SPINE GUTTER (0px flex seam) */}
+              {/* STITCHED CENTER SPINE GUTTER */}
               <div className="pointer-events-none relative z-25 flex w-0 shrink-0 items-stretch justify-center overflow-visible">
-                <div className="relative flex h-full w-8 shrink-0 items-stretch">
-                  <div className="w-3 bg-gradient-to-l from-[#1a0f08]/32 via-[#6b4f39]/12 to-transparent" />
+                <div className="relative flex h-full w-7 shrink-0 items-stretch">
+                  <div className="w-2.5 bg-gradient-to-l from-[#1a0f08]/32 via-[#6b4f39]/12 to-transparent" />
                   <div className="flex w-2 flex-col items-center justify-between border-x border-[#6b4f39]/60 bg-gradient-to-r from-[#9d773e] via-[#e2d4a8] to-[#8c6534] py-8 shadow-[inset_0_0_8px_rgba(26,15,8,0.4)]">
                     {[0, 1, 2, 3, 4, 5].map((dot) => (
                       <span
                         key={dot}
-                        className="h-2 w-2.5 rounded-full border border-[#5d3d1b] bg-[#b33022]/90 shadow-2xs"
+                        className="h-2 w-2 rounded-full border border-[#5d3d1b] bg-[#b33022]/90 shadow-2xs"
                       />
                     ))}
                   </div>
-                  <div className="w-3 bg-gradient-to-r from-[#1a0f08]/32 via-[#6b4f39]/12 to-transparent" />
+                  <div className="w-2.5 bg-gradient-to-r from-[#1a0f08]/32 via-[#6b4f39]/12 to-transparent" />
                 </div>
               </div>
 
-              {/* RIGHT FOLIO BASE */}
+              {/* RIGHT PAGE */}
               <section
                 aria-label="Trang phải cuốn vở bài học"
-                className="haru-page-curve-right relative flex w-1/2 flex-col justify-between overflow-hidden rounded-r-2xl border border-l-0 border-[#b99b63] p-6"
+                className="haru-page-curve-right relative flex w-1/2 flex-col justify-between overflow-hidden rounded-r-xl border border-l-0 border-[#b99b63] p-3.5 text-[#1a0f08] sm:p-4"
               >
-                {/* Real-time sweeping cast shadow on Right page as upper leaf lifts */}
                 <div
                   ref={underRightShadowRef}
                   aria-hidden="true"
@@ -1940,92 +1859,123 @@ export function LessonNotebook({
                   className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-r from-[#1a0f08]/45 via-[#1a0f08]/16 to-transparent"
                 />
 
-                <div className="relative z-10 flex items-center justify-between border-b border-[#d9c79c]/90 pb-2.5">
-                  <span className="text-xs font-extrabold text-[#5e4124]">
+                <NotebookInkOverlay
+                  storageKey={`haru_ink_${lesson.id}_${activeRightSpread.id}_right`}
+                  active={inkMode}
+                  penColor={penColor}
+                  undoSignal={inkUndoSignal}
+                  clearSignal={inkClearSignal}
+                />
+
+                <div className="relative z-10 flex items-center justify-between border-b border-[#d9c79c]/90 pb-1.5">
+                  <span className="text-[11px] font-extrabold text-[#5e4124]">
                     {activeRightSpread.rightTitle}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#8c6534]">
+                  <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-[#8c6534]">
                     <CarvedSealStamp kanji="学" tone="vermilion" size="xs" />
                     Tờ {displayIdx + 1}/{spreads.length}
                   </span>
                 </div>
 
-                <div className="relative z-10 my-4 flex-1">
+                <div className="relative z-10 my-2.5 min-h-0 flex-1 overflow-y-auto pr-1">
                   {activeRightSpread.renderRight(liveCtx)}
                 </div>
 
-                <div className="relative z-10 flex items-center justify-between border-t border-[#d9c79c]/80 pt-2.5 pr-12 text-xs font-bold text-[#7a5b35]">
+                <div className="relative z-10 flex items-center justify-between border-t border-[#d9c79c]/80 pt-1.5 pr-8 text-[11px] font-bold text-[#7a5b35]">
                   <span>
                     Trang {String(activeRightIdx * 2 + 2).padStart(2, "0")}
                   </span>
                   <button
                     type="button"
-                    disabled={displayIdx >= spreads.length - 1}
-                    onClick={handleDesktopNext}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#2a543d] px-3 py-1 text-white shadow-2xs transition hover:bg-[#1f412f] disabled:bg-[#d8cbb0] disabled:text-[#7a6434] cursor-pointer disabled:cursor-default"
+                    onClick={
+                      displayIdx >= spreads.length - 1
+                        ? () => setCoverMode("back")
+                        : handleDesktopNext
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#2a543d] px-3 py-1 text-white shadow-2xs transition hover:bg-[#1f412f] cursor-pointer"
                   >
-                    Lật trang sau
+                    {displayIdx >= spreads.length - 1
+                      ? "Lật xem Bìa sau"
+                      : "Lật trang sau"}
                     <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>
 
-                {/* Interactive Draggable Right Paper Corner Curl */}
-                {safeIdx < spreads.length - 1 && (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    aria-label="Kéo hoặc bấm góc để lật sang trang sau"
-                    title="Kéo sang trái để lật sang trang sau (hoặc bấm / phím →)"
-                    onMouseEnter={() => setHoverCorner("right")}
-                    onMouseLeave={() =>
-                      setHoverCorner((c) => (c === "right" ? null : c))
-                    }
-                    onPointerDown={(e) => beginCornerDrag(e, "next")}
-                    onPointerMove={moveCornerDrag}
-                    onPointerUp={(e) => endCornerDrag(e, false)}
-                    onPointerCancel={(e) => endCornerDrag(e, true)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        handleDesktopNext();
+                {safeIdx < spreads.length - 1 && !inkMode && (
+                  <>
+                    {/* Full-height outer right edge grab handle for natural mouse flip */}
+                    <div
+                      aria-hidden="true"
+                      title="Kéo hoặc bấm mép giấy để lật sang trang sau"
+                      onPointerDown={(e) => beginCornerDrag(e, "next")}
+                      onPointerMove={moveCornerDrag}
+                      onPointerUp={(e) => endCornerDrag(e, false)}
+                      onPointerCancel={(e) => endCornerDrag(e, true)}
+                      className={cn(
+                        "group/edgeR absolute inset-y-0 right-0 z-29 w-7 touch-none cursor-grab active:cursor-grabbing",
+                        flipSession && "pointer-events-none opacity-0",
+                      )}
+                    >
+                      <span className="pointer-events-none absolute top-1/2 right-1 flex h-8 w-5 -translate-y-1/2 items-center justify-center rounded-l-full bg-[#1a0f08]/0 text-[#6b4f39]/0 transition group-hover/edgeR:bg-[#1a0f08]/10 group-hover/edgeR:text-[#1a0f08]">
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+
+                    {/* Enlarged Interactive Draggable Bottom-Right Paper Curl */}
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Kéo hoặc bấm góc để lật sang trang sau"
+                      title="Cầm và kéo sang trái bằng chuột (hoặc bấm) để lật trang"
+                      onMouseEnter={() => setHoverCorner("right")}
+                      onMouseLeave={() =>
+                        setHoverCorner((c) => (c === "right" ? null : c))
                       }
-                    }}
-                    className={cn(
-                      "absolute right-0 bottom-0 z-30 h-16 w-16 touch-none cursor-grab active:cursor-grabbing transition-opacity duration-150",
-                      flipSession && "opacity-0",
-                    )}
-                  >
-                    {/* Peeking crease shadow */}
-                    <span
-                      className={cn(
-                        "pointer-events-none absolute right-0 bottom-0 h-full w-full rounded-br-2xl transition-all duration-200",
-                        showHoverRightPeel
-                          ? "scale-125 bg-gradient-to-tl from-[#d5bf8f] via-[#f6ebd0]/90 to-transparent shadow-[-4px_-4px_10px_rgba(26,15,8,0.28)]"
-                          : "scale-100 bg-gradient-to-tl from-[#e6d6ae] via-[#f7eed4]/80 to-transparent shadow-[-2px_-2px_5px_rgba(26,15,8,0.16)]",
-                      )}
-                      style={{
-                        clipPath: "polygon(100% 28%, 28% 100%, 100% 100%)",
+                      onPointerDown={(e) => beginCornerDrag(e, "next")}
+                      onPointerMove={moveCornerDrag}
+                      onPointerUp={(e) => endCornerDrag(e, false)}
+                      onPointerCancel={(e) => endCornerDrag(e, true)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleDesktopNext();
+                        }
                       }}
-                    />
-                    {/* Folded curled paper triangle */}
-                    <span
                       className={cn(
-                        "pointer-events-none absolute right-0 bottom-0 h-full w-full transition-all duration-200",
-                        showHoverRightPeel ? "scale-125" : "scale-100",
+                        "absolute right-0 bottom-0 z-30 h-24 w-24 touch-none cursor-grab active:cursor-grabbing transition-opacity duration-150",
+                        flipSession && "opacity-0",
                       )}
-                      style={{
-                        clipPath: "polygon(100% 28%, 28% 28%, 28% 100%)",
-                        background:
-                          "linear-gradient(135deg, #fffdf7 0%, #f1e3bf 62%, #d4ba81 100%)",
-                        filter:
-                          "drop-shadow(-2px -2px 4px rgba(43,29,20,0.26))",
-                      }}
-                    />
-                  </div>
+                    >
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute right-0 bottom-0 h-full w-full rounded-br-xl transition-all duration-200",
+                          showHoverRightPeel
+                            ? "scale-125 bg-gradient-to-tl from-[#d5bf8f] via-[#f6ebd0]/90 to-transparent shadow-[-6px_-6px_14px_rgba(26,15,8,0.3)]"
+                            : "scale-100 bg-gradient-to-tl from-[#e6d6ae] via-[#f7eed4]/80 to-transparent shadow-[-2px_-2px_6px_rgba(26,15,8,0.16)]",
+                        )}
+                        style={{
+                          clipPath: "polygon(100% 38%, 38% 100%, 100% 100%)",
+                        }}
+                      />
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute right-0 bottom-0 h-full w-full transition-all duration-200",
+                          showHoverRightPeel ? "scale-125" : "scale-100",
+                        )}
+                        style={{
+                          clipPath: "polygon(100% 38%, 38% 38%, 38% 100%)",
+                          background:
+                            "linear-gradient(135deg, #fffdf7 0%, #f1e3bf 62%, #d4ba81 100%)",
+                          filter:
+                            "drop-shadow(-3px -3px 5px rgba(43,29,20,0.3))",
+                        }}
+                      />
+                    </div>
+                  </>
                 )}
               </section>
 
-              {/* REAL-TIME 3D PHYSICAL TURNING LEAF (isolated z-35 stacking context -> zero Z-clipping!) */}
+              {/* REAL-TIME 3D TURNING LEAF */}
               {flipSession && (
                 <div
                   aria-hidden="true"
@@ -2049,203 +1999,68 @@ export function LessonNotebook({
                     }}
                     className="absolute"
                   >
-                    {/* Front side of turning sheet */}
                     <div
                       style={{ backfaceVisibility: "hidden" }}
                       className={cn(
-                        "absolute inset-0 flex flex-col justify-between overflow-hidden border border-[#b99b63] p-6 shadow-[0_22px_50px_-14px_rgba(26,15,8,0.38)]",
+                        "absolute inset-0 flex flex-col justify-between overflow-hidden border border-[#b99b63] p-3.5 text-[#1a0f08] shadow-[0_26px_55px_-14px_rgba(26,15,8,0.42)] sm:p-4",
                         flipSession.dir === "next"
-                          ? "haru-page-curve-right rounded-r-2xl border-l-0"
-                          : "haru-page-curve-left rounded-l-2xl border-r-0",
+                          ? "haru-page-curve-right rounded-r-xl border-l-0"
+                          : "haru-page-curve-left rounded-l-xl border-r-0",
                       )}
                     >
-                      {flipSession.dir === "prev" && (
-                        <div className="pointer-events-none absolute inset-y-0 left-9 w-px bg-[#b33022]/15" />
-                      )}
-                      {/* Dynamic bend lighting overlay across page */}
                       <div
                         ref={frontShadeRef}
                         style={{ opacity: 0 }}
-                        className={cn(
-                          "pointer-events-none absolute inset-0 z-20",
-                          flipSession.dir === "next"
-                            ? "bg-gradient-to-l from-[#1a0f08]/32 via-white/28 to-[#1a0f08]/16"
-                            : "bg-gradient-to-r from-[#1a0f08]/32 via-white/28 to-[#1a0f08]/16",
-                        )}
+                        className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-l from-[#1a0f08]/30 via-white/25 to-[#1a0f08]/14"
                       />
-                      <div
-                        className={cn(
-                          "relative z-10 flex items-center justify-between border-b border-[#d9c79c]/90 pb-2.5",
-                          flipSession.dir === "prev" && "pl-4",
-                        )}
-                      >
-                        {flipSession.dir === "next" ? (
-                          <>
-                            <span className="text-xs font-extrabold text-[#5e4124]">
-                              {spreads[flipSession.fromIdx]?.rightTitle}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#8c6534]">
-                              <CarvedSealStamp kanji="学" tone="vermilion" size="xs" />
-                              Tờ {flipSession.fromIdx + 1}/{spreads.length}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="text-[11px] font-extrabold tracking-[0.14em] text-[#b33022] uppercase">
-                              {spreads[flipSession.fromIdx]?.chapterLabel}
-                            </span>
-                            <span className="text-xs font-extrabold text-[#5e4124]">
-                              {spreads[flipSession.fromIdx]?.leftTitle}
-                            </span>
-                          </>
-                        )}
+                      <div className="relative z-10 flex items-center justify-between border-b border-[#d9c79c]/90 pb-2">
+                        <span className="text-[11px] font-extrabold text-[#b33022] uppercase">
+                          {flipSession.dir === "next"
+                            ? spreads[flipSession.fromIdx]?.rightTitle
+                            : spreads[flipSession.fromIdx]?.chapterLabel}
+                        </span>
+                        <span className="text-xs font-extrabold text-[#5e4124]">
+                          Tờ {flipSession.fromIdx + 1}/{spreads.length}
+                        </span>
                       </div>
-                      <div
-                        className={cn(
-                          "relative z-10 my-4 flex-1",
-                          flipSession.dir === "prev" && "pl-4",
-                        )}
-                      >
+                      <div className="relative z-10 my-3.5 flex-1">
                         {flipSession.dir === "next"
                           ? spreads[flipSession.fromIdx]?.renderRight(snapshotCtx)
                           : spreads[flipSession.fromIdx]?.renderLeft(snapshotCtx)}
                       </div>
-                      <div
-                        className={cn(
-                          "relative z-10 flex items-center justify-between border-t border-[#d9c79c]/80 pt-2.5 text-xs font-bold text-[#7a5b35]",
-                          flipSession.dir === "next" ? "pr-12" : "pl-10",
-                        )}
-                      >
-                        {flipSession.dir === "next" ? (
-                          <>
-                            <span>
-                              Trang{" "}
-                              {String(flipSession.fromIdx * 2 + 2).padStart(
-                                2,
-                                "0",
-                              )}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-lg bg-[#2a543d] px-3 py-1 text-white opacity-90">
-                              Lật trang sau
-                              <ChevronRight className="h-4 w-4" />
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 opacity-75">
-                              <ChevronLeft className="h-4 w-4" />
-                              Trang trước
-                            </span>
-                            <span>
-                              Trang{" "}
-                              {String(flipSession.fromIdx * 2 + 1).padStart(
-                                2,
-                                "0",
-                              )}
-                            </span>
-                          </>
-                        )}
-                      </div>
                     </div>
 
-                    {/* Back side of turning sheet (revealed smoothly past 90deg) */}
                     <div
                       style={{
                         backfaceVisibility: "hidden",
                         transform: "rotateY(180deg) translateZ(1px)",
                       }}
                       className={cn(
-                        "absolute inset-0 flex flex-col justify-between overflow-hidden border border-[#b99b63] p-6 shadow-[0_22px_50px_-14px_rgba(26,15,8,0.38)]",
+                        "absolute inset-0 flex flex-col justify-between overflow-hidden border border-[#b99b63] p-3.5 text-[#1a0f08] shadow-[0_26px_55px_-14px_rgba(26,15,8,0.42)] sm:p-4",
                         flipSession.dir === "next"
-                          ? "haru-page-curve-left rounded-l-2xl border-r-0"
-                          : "haru-page-curve-right rounded-r-2xl border-l-0",
+                          ? "haru-page-curve-left rounded-l-xl border-r-0"
+                          : "haru-page-curve-right rounded-r-xl border-l-0",
                       )}
                     >
-                      {flipSession.dir === "next" && (
-                        <div className="pointer-events-none absolute inset-y-0 left-9 w-px bg-[#b33022]/15" />
-                      )}
                       <div
                         ref={backShadeRef}
                         style={{ opacity: 0 }}
-                        className={cn(
-                          "pointer-events-none absolute inset-0 z-20",
-                          flipSession.dir === "next"
-                            ? "bg-gradient-to-r from-[#1a0f08]/28 via-white/22 to-[#1a0f08]/14"
-                            : "bg-gradient-to-l from-[#1a0f08]/28 via-white/22 to-[#1a0f08]/14",
-                        )}
+                        className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-r from-[#1a0f08]/25 via-white/22 to-[#1a0f08]/14"
                       />
-                      <div
-                        className={cn(
-                          "relative z-10 flex items-center justify-between border-b border-[#d9c79c]/90 pb-2.5",
-                          flipSession.dir === "next" && "pl-4",
-                        )}
-                      >
-                        {flipSession.dir === "next" ? (
-                          <>
-                            <span className="text-[11px] font-extrabold tracking-[0.14em] text-[#b33022] uppercase">
-                              {spreads[flipSession.toIdx]?.chapterLabel}
-                            </span>
-                            <span className="text-xs font-extrabold text-[#5e4124]">
-                              {spreads[flipSession.toIdx]?.leftTitle}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="text-xs font-extrabold text-[#5e4124]">
-                              {spreads[flipSession.toIdx]?.rightTitle}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#8c6534]">
-                              <CarvedSealStamp kanji="学" tone="vermilion" size="xs" />
-                              Tờ {flipSession.toIdx + 1}/{spreads.length}
-                            </span>
-                          </>
-                        )}
+                      <div className="relative z-10 flex items-center justify-between border-b border-[#d9c79c]/90 pb-2">
+                        <span className="text-[11px] font-extrabold text-[#b33022] uppercase">
+                          {flipSession.dir === "next"
+                            ? spreads[flipSession.toIdx]?.chapterLabel
+                            : spreads[flipSession.toIdx]?.rightTitle}
+                        </span>
+                        <span className="text-xs font-extrabold text-[#5e4124]">
+                          Tờ {flipSession.toIdx + 1}/{spreads.length}
+                        </span>
                       </div>
-                      <div
-                        className={cn(
-                          "relative z-10 my-4 flex-1",
-                          flipSession.dir === "next" && "pl-4",
-                        )}
-                      >
+                      <div className="relative z-10 my-3.5 flex-1">
                         {flipSession.dir === "next"
                           ? spreads[flipSession.toIdx]?.renderLeft(snapshotCtx)
                           : spreads[flipSession.toIdx]?.renderRight(snapshotCtx)}
-                      </div>
-                      <div
-                        className={cn(
-                          "relative z-10 flex items-center justify-between border-t border-[#d9c79c]/80 pt-2.5 text-xs font-bold text-[#7a5b35]",
-                          flipSession.dir === "next" ? "pl-10" : "pr-12",
-                        )}
-                      >
-                        {flipSession.dir === "next" ? (
-                          <>
-                            <span className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 opacity-75">
-                              <ChevronLeft className="h-4 w-4" />
-                              Trang trước
-                            </span>
-                            <span>
-                              Trang{" "}
-                              {String(flipSession.toIdx * 2 + 1).padStart(
-                                2,
-                                "0",
-                              )}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <span>
-                              Trang{" "}
-                              {String(flipSession.toIdx * 2 + 2).padStart(
-                                2,
-                                "0",
-                              )}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-lg bg-[#2a543d] px-3 py-1 text-white opacity-90">
-                              Lật trang sau
-                              <ChevronRight className="h-4 w-4" />
-                            </span>
-                          </>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -2253,116 +2068,96 @@ export function LessonNotebook({
               )}
             </div>
           </div>
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
-            <span className="text-[11px] font-semibold text-[#7a5b35]">
-              Mẹo: Cầm góc dưới trang kéo sang để lật như vở thật, hoặc bấm{" "}
-              <kbd className="rounded border border-[#cbb78c] bg-[#fdf9ee] px-1">
-                ←
-              </kbd>{" "}
-              <kbd className="rounded border border-[#cbb78c] bg-[#fdf9ee] px-1">
-                →
-              </kbd>
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {spreads.map((sp, idx) => (
-                <button
-                  key={sp.id}
-                  type="button"
-                  onClick={() => startAutomatedFlip(idx)}
-                  title={sp.chapterLabel}
-                  className={cn(
-                    "rounded-full px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer",
-                    idx === displayIdx
-                      ? "bg-[#2a543d] text-[#fff9eb] shadow-xs"
-                      : "border border-[#cbb78c] bg-[#fdf9ee] text-[#6b4f39] hover:bg-[#f2e5c6]",
-                  )}
-                >
-                  Tờ {idx + 1}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : (
-        /* MOBILE / TABLET SINGLE-PAGE SWIPE & FLIP NOTEBOOK (< 1024px) */
-        <div
-          className="space-y-3"
-          onTouchStart={(e) => {
-            touchSwipeRef.current = {
-              x: e.touches[0].clientX,
-              y: e.touches[0].clientY,
-            };
-          }}
-          onTouchEnd={(e) => {
-            const start = touchSwipeRef.current;
-            touchSwipeRef.current = null;
-            if (!start || !e.changedTouches[0]) return;
-            const dx = e.changedTouches[0].clientX - start.x;
-            const dy = e.changedTouches[0].clientY - start.y;
-            if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-              if (dx < 0) handleMobileNext();
-              else handleMobilePrev();
-            }
-          }}
-        >
+        ) : (
+          /* MOBILE SINGLE-PAGE SWIPE + INK NOTEBOOK (< 1024px) */
           <div
-            key={`${currentSpread.id}-${mobileHalf}`}
-            className={cn(
-              "haru-page-curve-right overflow-hidden rounded-3xl border-2 border-[#a88548] p-4 shadow-[0_14px_32px_-16px_rgba(43,29,20,0.3)] sm:p-5",
-              mobileAnimDir === "next" && "animate-notebook-sheet-next",
-              mobileAnimDir === "prev" && "animate-notebook-sheet-prev",
-            )}
+            className="space-y-2.5"
+            onTouchStart={(e) => {
+              if (inkMode) return;
+              touchSwipeRef.current = {
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY,
+              };
+            }}
+            onTouchEnd={(e) => {
+              if (inkMode) return;
+              const start = touchSwipeRef.current;
+              touchSwipeRef.current = null;
+              if (!start || !e.changedTouches[0]) return;
+              const dx = e.changedTouches[0].clientX - start.x;
+              const dy = e.changedTouches[0].clientY - start.y;
+              if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                if (dx < 0) handleMobileNext();
+                else handleMobilePrev();
+              }
+            }}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d9c79c] pb-2.5">
-              <div>
-                <div className="text-[10px] font-extrabold tracking-widest text-[#b33022] uppercase">
-                  {currentSpread.chapterLabel}
+            <div
+              key={`${currentSpread.id}-${mobileHalf}`}
+              className={cn(
+                "haru-page-curve-right relative overflow-hidden rounded-2xl border border-[#b99b63] p-4 text-[#1a0f08] shadow-md sm:p-5",
+                mobileAnimDir === "next" && "animate-notebook-sheet-next",
+                mobileAnimDir === "prev" && "animate-notebook-sheet-prev",
+              )}
+            >
+              <NotebookInkOverlay
+                storageKey={`haru_ink_${lesson.id}_${currentSpread.id}_${mobileHalf}`}
+                active={inkMode}
+                penColor={penColor}
+                undoSignal={inkUndoSignal}
+                clearSignal={inkClearSignal}
+              />
+
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[#d9c79c] pb-2">
+                <div>
+                  <div className="text-[10px] font-extrabold tracking-widest text-[#b33022] uppercase">
+                    {currentSpread.chapterLabel}
+                  </div>
+                  <div className="text-sm font-extrabold text-[#1a0f08]">
+                    {mobileHalf === "left"
+                      ? currentSpread.leftTitle
+                      : currentSpread.rightTitle}
+                  </div>
                 </div>
-                <div className="text-sm font-extrabold text-[#1a0f08]">
-                  {mobileHalf === "left"
-                    ? currentSpread.leftTitle
-                    : currentSpread.rightTitle}
-                </div>
+                <span className="rounded-lg bg-[#f6ebd0] px-2 py-0.5 text-[11px] font-extrabold text-[#7e541c]">
+                  Trang {safeIdx * 2 + (mobileHalf === "left" ? 1 : 2)} /{" "}
+                  {spreads.length * 2}
+                </span>
               </div>
-              <span className="rounded-lg bg-[#f6ebd0] px-2 py-0.5 text-[11px] font-extrabold text-[#7e541c]">
-                Trang {safeIdx * 2 + (mobileHalf === "left" ? 1 : 2)} /{" "}
-                {spreads.length * 2}
-              </span>
-            </div>
 
-            <div className="py-3.5">
-              {mobileHalf === "left"
-                ? currentSpread.renderLeft(liveCtx)
-                : currentSpread.renderRight(liveCtx)}
-            </div>
+              <div className="relative z-10 py-3">
+                {mobileHalf === "left"
+                  ? currentSpread.renderLeft(liveCtx)
+                  : currentSpread.renderRight(liveCtx)}
+              </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-[#d9c79c] pt-3">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={safeIdx === 0 && mobileHalf === "left"}
-                onClick={handleMobilePrev}
-                className="min-h-10"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Trang trước
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={safeIdx >= spreads.length - 1 && mobileHalf === "right"}
-                onClick={handleMobileNext}
-                className="min-h-10"
-              >
-                Lật trang sau
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+              <div className="relative z-10 flex items-center justify-between gap-2 border-t border-[#d9c79c] pt-2.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={safeIdx === 0 && mobileHalf === "left"}
+                  onClick={handleMobilePrev}
+                  className="min-h-9"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Trang trước
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={safeIdx >= spreads.length - 1 && mobileHalf === "right"}
+                  onClick={handleMobileNext}
+                  className="min-h-9"
+                >
+                  Lật trang sau
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </NotebookHardcoverShell>
     </div>
   );
 }

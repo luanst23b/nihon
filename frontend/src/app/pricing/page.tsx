@@ -21,6 +21,7 @@ import { HARU_STATS } from "@/lib/curriculum-meta";
 import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import { Tilt3DCard } from "@/components/japanese/Interactive3D";
+import { MagicBorderBeam } from "@/components/japanese/ReactBitsMotion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -476,7 +477,8 @@ export default function PricingPage() {
 
           {/* Pro Yearly - Recommended */}
           <Tilt3DCard maxTilt={4}>
-            <Card className="relative flex h-full flex-col justify-between border-2 border-b-[6px] border-[#b33022] border-b-[#7b1f15] bg-gradient-to-b from-[#fdf6dc] via-[#f7e7b8] to-[#eed696] shadow-[0_16px_38px_-18px_rgba(179,48,34,0.35)]">
+            <Card className="relative flex h-full flex-col justify-between overflow-hidden border-2 border-b-[6px] border-[#b33022] border-b-[#7b1f15] bg-gradient-to-b from-[#fdf6dc] via-[#f7e7b8] to-[#eed696] shadow-[0_16px_38px_-18px_rgba(179,48,34,0.35)]">
+              <MagicBorderBeam variant="gold" />
               <CardContent className="flex h-full flex-col justify-between space-y-5 p-6">
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-2">

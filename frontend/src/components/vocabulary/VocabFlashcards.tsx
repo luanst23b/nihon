@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Check,
   ChevronLeft,
@@ -10,8 +10,10 @@ import {
   RotateCw,
   Shuffle,
 } from "lucide-react";
+import { Tilt3DCard } from "@/components/japanese/Interactive3D";
 import { PitchAccentBadge } from "@/components/japanese/PitchAccentBadge";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
+import { celebrateBambooSakura } from "@/lib/celebrate-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -28,6 +30,47 @@ export function VocabFlashcards({ items }: { items: Vocabulary[] }) {
   const activeList = cards.length > 0 && cards[0]?.id === items[0]?.id ? cards : items;
   const safeIndex = Math.min(index, Math.max(0, activeList.length - 1));
   const current = activeList[safeIndex];
+
+  const nextCard = useCallback(() => {
+    setFlipped(false);
+    setIndex((prev) => (prev + 1) % Math.max(1, activeList.length));
+  }, [activeList.length]);
+
+  const prevCard = useCallback(() => {
+    setFlipped(false);
+    setIndex(
+      (prev) =>
+        (prev - 1 + Math.max(1, activeList.length)) %
+        Math.max(1, activeList.length),
+    );
+  }, [activeList.length]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.code === "Space") {
+        e.preventDefault();
+        setFlipped((p) => !p);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        nextCard();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prevCard();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [nextCard, prevCard]);
 
   if (!current) {
     return (
@@ -50,22 +93,17 @@ export function VocabFlashcards({ items }: { items: Vocabulary[] }) {
     setFlipped(false);
   };
 
-  const nextCard = () => {
-    setFlipped(false);
-    setIndex((prev) => (prev + 1) % activeList.length);
-  };
-
-  const prevCard = () => {
-    setFlipped(false);
-    setIndex((prev) => (prev - 1 + activeList.length) % activeList.length);
-  };
-
   const markRemembered = () => {
+    const alreadyHad = rememberedIds.has(current.id);
+    const nextSize = alreadyHad ? rememberedIds.size : rememberedIds.size + 1;
     setRememberedIds((prev) => {
       const next = new Set(prev);
       next.add(current.id);
       return next;
     });
+    if (!alreadyHad && nextSize > 0 && nextSize % 5 === 0) {
+      void celebrateBambooSakura("soft");
+    }
     nextCard();
   };
 
@@ -101,20 +139,23 @@ export function VocabFlashcards({ items }: { items: Vocabulary[] }) {
         </div>
       </div>
 
-      <div style={{ perspective: "1200px" }}>
-        <div
-          onClick={() => setFlipped((p) => !p)}
-          className="relative min-h-[270px] w-full cursor-pointer transition-transform duration-500 sm:min-h-[300px]"
-          style={{
-            transformStyle: "preserve-3d",
-            transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-          }}
-        >
-          {/* Mặt trước 3D */}
-          <Card
-            className="absolute inset-0 min-h-[270px] border-2 border-[#d6e2d3] bg-white shadow-sm transition hover:border-[#2b5d44] sm:min-h-[300px]"
-            style={{ backfaceVisibility: "hidden" }}
+      <Tilt3DCard maxTilt={5} scale={1.01}>
+        <div style={{ perspective: "1350px" }} className="rounded-2xl">
+          <div
+            onClick={() => setFlipped((p) => !p)}
+            className="relative min-h-[270px] w-full cursor-pointer transition-transform duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] sm:min-h-[300px]"
+            style={{
+              transformStyle: "preserve-3d",
+              transform: flipped
+                ? "rotateY(180deg) scale(1.006)"
+                : "rotateY(0deg) scale(1)",
+            }}
           >
+            {/* Mặt trước 3D */}
+            <Card
+              className="absolute inset-0 min-h-[270px] border-2 border-[#c9b282] border-b-[5px] border-b-[#9d773e] bg-gradient-to-br from-[#fffdf7] via-[#fdf9ee] to-[#f4ead1] shadow-[0_18px_36px_-18px_rgba(43,29,20,0.28)] transition hover:border-[#2a543d] sm:min-h-[300px]"
+              style={{ backfaceVisibility: "hidden" }}
+            >
             <CardContent className="flex min-h-[270px] flex-col items-center justify-between p-5 text-center sm:min-h-[300px] sm:p-7">
               <div className="flex w-full items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -211,12 +252,13 @@ export function VocabFlashcards({ items }: { items: Vocabulary[] }) {
 
               <div className="flex items-center gap-1.5 text-xs text-[#7a827b]">
                 <RotateCw className="h-3.5 w-3.5" />
-                Nhấn để lật 3D về mặt chữ Nhật
+                Nhấn thẻ hoặc phím Space để lật 3D về mặt chữ Nhật
               </div>
             </CardContent>
           </Card>
+          </div>
         </div>
-      </div>
+      </Tilt3DCard>
 
       <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:justify-between sm:gap-3">
         <Button variant="outline" onClick={prevCard} className="h-10.5 sm:h-10">

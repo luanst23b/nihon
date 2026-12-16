@@ -925,10 +925,15 @@ export function CoursesClient({
                                         >
                                           {String(lesson.order).padStart(2, "0")}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#2b1d14]">
-                                          <BookOpen className="h-3.5 w-3.5 text-[#2a543d]" />
-                                          Bài {String(lesson.order).padStart(2, "0")}
-                                        </span>
+                                        <div>
+                                          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#2b1d14]">
+                                            <BookOpen className="h-3.5 w-3.5 text-[#2a543d]" />
+                                            Bài {String(lesson.order).padStart(2, "0")}
+                                          </span>
+                                          <div className="text-[10px] font-bold text-[#8c6534]">
+                                            Vở bìa cứng 3D
+                                          </div>
+                                        </div>
                                       </div>
 
                                       {!isLessonPro ? (
@@ -982,16 +987,22 @@ export function CoursesClient({
                                             : "Mở vở bài học để lật từng trang"
                                         }
                                         className={cn(
-                                          "flex h-6 w-6 items-center justify-center rounded-full border shadow-2xs transition",
+                                          "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-extrabold shadow-2xs transition",
                                           isLessonLocked
                                             ? "border-[#d1b479] bg-[#f6ebd0] text-[#8c6534] group-hover:border-[#b33022] group-hover:bg-[#b33022] group-hover:text-[#fff9eb]"
                                             : "border-[#cbb78c] bg-[#fdf9ee] text-[#2a543d] group-hover:translate-x-0.5 group-hover:border-[#1d3a29] group-hover:bg-[#2a543d] group-hover:text-[#fff9eb]",
                                         )}
                                       >
                                         {isLessonLocked ? (
-                                          <Lock className="h-3 w-3" />
+                                          <>
+                                            <Lock className="h-3 w-3" />
+                                            <span>Xem trước</span>
+                                          </>
                                         ) : (
-                                          <ArrowRight className="h-3.5 w-3.5" />
+                                          <>
+                                            <span>Mở vở</span>
+                                            <ArrowRight className="h-3 w-3" />
+                                          </>
                                         )}
                                       </span>
                                     </div>
