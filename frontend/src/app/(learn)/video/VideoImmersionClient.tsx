@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Captions,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -12,12 +13,14 @@ import {
   EyeOff,
   Film,
   Layers,
+  Mic,
   Pause,
   Play,
   Repeat,
   Sparkles,
   Tv,
   Volume2,
+  XCircle,
 } from "lucide-react";
 import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { RubyText, stripRubyTags } from "@/components/japanese/RubyText";
@@ -71,11 +74,15 @@ export function VideoImmersionClient() {
   const [showFuri, setShowFuri] = useState(true);
   const [showRomaji, setShowRomaji] = useState(true);
   const [focusCurrentOnly, setFocusCurrentOnly] = useState(false);
+  const [roleplayMode, setRoleplayMode] = useState<"all" | "mute-minh" | "mute-partner">("all");
+  const [rightTab, setRightTab] = useState<"transcript" | "quiz">("transcript");
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
 
   const playGenRef = useRef(0);
   const isPlayingRef = useRef(false);
   const loopRef = useRef(false);
   const speedRef = useRef<number>(1.0);
+  const roleplayRef = useRef<"all" | "mute-minh" | "mute-partner">("all");
   const waitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lineRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -86,6 +93,10 @@ export function VideoImmersionClient() {
   useEffect(() => {
     speedRef.current = speed;
   }, [speed]);
+
+  useEffect(() => {
+    roleplayRef.current = roleplayMode;
+  }, [roleplayMode]);
 
   const stopPlayback = useCallback(() => {
     playGenRef.current += 1;
@@ -128,8 +139,22 @@ export function VideoImmersionClient() {
             block: "nearest",
           });
           const line = lines[i];
-          const plainJp = stripRubyTags(line.jpRuby);
-          await speakJapanese(plainJp, speedRef.current, { gender: line.gender });
+          const isMinhLine = line.speaker.toLowerCase().includes("minh");
+          const isMutedForRoleplay =
+            (roleplayRef.current === "mute-minh" && isMinhLine) ||
+            (roleplayRef.current === "mute-partner" && !isMinhLine);
+
+          if (isMutedForRoleplay) {
+            await new Promise<void>((resolve) => {
+              waitTimerRef.current = setTimeout(() => {
+                waitTimerRef.current = null;
+                resolve();
+              }, Math.round(3400 / speedRef.current));
+            });
+          } else {
+            const plainJp = stripRubyTags(line.jpRuby);
+            await speakJapanese(plainJp, speedRef.current, { gender: line.gender });
+          }
           if (!isPlayingRef.current || playGenRef.current !== myGen) break;
 
           await new Promise<void>((resolve) => {
@@ -171,6 +196,8 @@ export function VideoImmersionClient() {
     stopPlayback();
     setEpisodeIdx(idx);
     setActiveLineIdx(0);
+    setQuizAnswers({});
+    setRightTab("transcript");
   };
 
   const handleSelectSentence = (idx: number, autoPlay = true) => {
@@ -182,6 +209,16 @@ export function VideoImmersionClient() {
 
   const activeLine =
     activeEpisode.lines[activeLineIdx] ?? activeEpisode.lines[0];
+  const partnerSpeaker =
+    activeEpisode.lines.find((l) => !l.speaker.toLowerCase().includes("minh"))
+      ?.speaker ?? "Đối phương";
+  const activeIsMinh = Boolean(
+    activeLine?.speaker.toLowerCase().includes("minh"),
+  );
+  const isRoleplayTurn =
+    (roleplayMode === "mute-minh" && activeIsMinh) ||
+    (roleplayMode === "mute-partner" && !activeIsMinh);
+
   const progressPct = Math.round(
     ((activeLineIdx + 1) / Math.max(1, activeEpisode.lines.length)) * 100,
   );
@@ -333,6 +370,69 @@ export function VideoImmersionClient() {
                     <span className="rounded-full bg-black/45 px-2.5 py-0.5 text-[11px] font-extrabold backdrop-blur-md">
                       {activeLine.timeLabel} · Câu {activeLineIdx + 1}/{activeEpisode.lines.length}
                     </span>
+                  </div>
+
+                  {/* Animated Dual-Speaker Character Stage */}
+                  <div className="relative z-10 mt-2 flex items-center justify-between gap-3 px-4 sm:px-7">
+                    {/* Left Character: Minh */}
+                    <div
+                      className={cn(
+                        "flex items-center gap-2 rounded-2xl border px-2.5 py-1.5 backdrop-blur-md transition-all duration-300",
+                        activeIsMinh
+                          ? "scale-105 border-[#4ade80] bg-[#0f2b22]/85 text-white shadow-[0_0_20px_rgba(74,222,128,0.35)]"
+                          : "border-white/15 bg-black/35 text-white/65 opacity-75",
+                      )}
+                    >
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1e6b52] text-sm font-black text-white">
+                        M
+                      </span>
+                      <div className="hidden sm:block text-left">
+                        <div className="text-[11px] font-extrabold leading-tight">Minh</div>
+                        <div className="text-[9.5px] text-emerald-200">
+                          {activeIsMinh
+                            ? isRoleplayTurn
+                              ? "Tới lượt bạn nói!"
+                              : isPlaying
+                                ? "Đang nói..."
+                                : "Đang chọn"
+                            : "Đang nghe"}
+                        </div>
+                      </div>
+                    </div>
+
+                    {isRoleplayTurn && (
+                      <div className="pointer-events-none hidden sm:inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-500/90 px-3 py-1 text-[11px] font-black text-white shadow-lg animate-pulse">
+                        <Mic className="h-3.5 w-3.5" /> TỚI LƯỢT BẠN ĐỌC CÂU NÀY!
+                      </div>
+                    )}
+
+                    {/* Right Character: Partner */}
+                    <div
+                      className={cn(
+                        "flex items-center gap-2 rounded-2xl border px-2.5 py-1.5 backdrop-blur-md transition-all duration-300",
+                        !activeIsMinh
+                          ? "scale-105 border-[#fb7185] bg-[#3b1219]/85 text-white shadow-[0_0_20px_rgba(251,113,133,0.35)]"
+                          : "border-white/15 bg-black/35 text-white/65 opacity-75",
+                      )}
+                    >
+                      <div className="hidden sm:block text-right">
+                        <div className="text-[11px] font-extrabold leading-tight truncate max-w-[100px]">
+                          {partnerSpeaker}
+                        </div>
+                        <div className="text-[9.5px] text-rose-200">
+                          {!activeIsMinh
+                            ? isRoleplayTurn
+                              ? "Tới lượt bạn nói!"
+                              : isPlaying
+                                ? "Đang nói..."
+                                : "Đang chọn"
+                            : "Đang nghe"}
+                        </div>
+                      </div>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#c9372c] text-sm font-black text-white">
+                        日
+                      </span>
+                    </div>
                   </div>
 
                   {/* Center Speaker Stage & Play Toggle */}
@@ -536,6 +636,36 @@ export function VideoImmersionClient() {
                       </button>
                     </div>
                   </div>
+
+                  {/* Roleplay Shadowing Mode Switcher */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e5dac5] bg-[#fffdf9] px-3 py-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-extrabold text-[#1b2228]">
+                      <Mic className="h-3.5 w-3.5 text-[#c9372c]" /> Đóng vai Nhập vai (Shadowing):
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {(
+                        [
+                          { id: "all", label: "Nghe cả 2" },
+                          { id: "mute-minh", label: "Bạn nói vai Minh" },
+                          { id: "mute-partner", label: `Bạn nói vai ${partnerSpeaker}` },
+                        ] as const
+                      ).map((rp) => (
+                        <button
+                          key={rp.id}
+                          type="button"
+                          onClick={() => setRoleplayMode(rp.id)}
+                          className={cn(
+                            "rounded-lg border px-2 py-1 text-[11px] font-bold transition cursor-pointer",
+                            roleplayMode === rp.id
+                              ? "border-[#1e6b52] bg-[#e9f5ef] text-[#1e6b52]"
+                              : "border-[#e5dac5] bg-white text-[#5c636a] hover:text-[#1b2228]",
+                          )}
+                        >
+                          {rp.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -564,45 +694,143 @@ export function VideoImmersionClient() {
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setShowFuri((v) => !v)}
+                onClick={() => setRightTab("transcript")}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer",
-                  showFuri
-                    ? "border-[#b5d8c9] bg-[#e9f5ef] text-[#1e6b52]"
+                  "rounded-xl border px-2.5 py-1 text-xs font-extrabold cursor-pointer",
+                  rightTab === "transcript"
+                    ? "border-[#1e6b52] bg-[#1e6b52] text-white"
                     : "border-[#e5dac5] bg-white text-[#5c636a]",
                 )}
               >
-                {showFuri ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                Furigana
+                Kịch bản ({activeEpisode.lines.length} câu)
               </button>
               <button
                 type="button"
-                onClick={() => setShowRomaji((v) => !v)}
+                onClick={() => setRightTab("quiz")}
                 className={cn(
-                  "rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer",
-                  showRomaji
-                    ? "border-[#e3cfa9] bg-[#faf5ea] text-[#9f7944]"
+                  "rounded-xl border px-2.5 py-1 text-xs font-extrabold cursor-pointer",
+                  rightTab === "quiz"
+                    ? "border-[#c9372c] bg-[#c9372c] text-white"
                     : "border-[#e5dac5] bg-white text-[#5c636a]",
                 )}
               >
-                Romaji
+                Kiểm tra Nghe hiểu ({activeEpisode.comprehensionQuiz.length})
               </button>
-              <button
-                type="button"
-                onClick={() => setFocusCurrentOnly((v) => !v)}
-                className={cn(
-                  "rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer",
-                  focusCurrentOnly
-                    ? "border-[#c9372c] bg-[#fff2f0] text-[#c9372c]"
-                    : "border-[#e5dac5] bg-white text-[#5c636a]",
-                )}
-              >
-                {focusCurrentOnly ? "Xem cả bài" : "Chỉ câu đang phát"}
-              </button>
+              {rightTab === "transcript" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowFuri((v) => !v)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer",
+                      showFuri
+                        ? "border-[#b5d8c9] bg-[#e9f5ef] text-[#1e6b52]"
+                        : "border-[#e5dac5] bg-white text-[#5c636a]",
+                    )}
+                  >
+                    {showFuri ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                    Furigana
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowRomaji((v) => !v)}
+                    className={cn(
+                      "rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer",
+                      showRomaji
+                        ? "border-[#e3cfa9] bg-[#faf5ea] text-[#9f7944]"
+                        : "border-[#e5dac5] bg-white text-[#5c636a]",
+                    )}
+                  >
+                    Romaji
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFocusCurrentOnly((v) => !v)}
+                    className={cn(
+                      "rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer",
+                      focusCurrentOnly
+                        ? "border-[#c9372c] bg-[#fff2f0] text-[#c9372c]"
+                        : "border-[#e5dac5] bg-white text-[#5c636a]",
+                    )}
+                  >
+                    {focusCurrentOnly ? "Xem cả bài" : "Chỉ câu đang phát"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Sentence-by-sentence Breakdown Cards */}
+          {rightTab === "quiz" ? (
+            <div className="space-y-3" data-testid="video-comprehension-quiz">
+              {activeEpisode.comprehensionQuiz.map((q, qIdx) => {
+                const picked = quizAnswers[q.id];
+                const answered = typeof picked === "number";
+                const isCorrect = picked === q.correctIndex;
+                return (
+                  <Card key={q.id} className="border-[#e5dac5] bg-white">
+                    <CardContent className="space-y-3 p-4">
+                      <div className="text-xs font-extrabold text-[#c9372c] uppercase">
+                        Câu hỏi 0{qIdx + 1} / 0{activeEpisode.comprehensionQuiz.length}
+                      </div>
+                      <div className="text-sm font-extrabold text-[#1b2228]">
+                        {q.questionVi}
+                      </div>
+                      <div className="grid gap-2">
+                        {q.options.map((opt, optIdx) => {
+                          const selectedThis = picked === optIdx;
+                          const rightOpt = optIdx === q.correctIndex;
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              disabled={answered}
+                              onClick={() =>
+                                setQuizAnswers((prev) => ({
+                                  ...prev,
+                                  [q.id]: optIdx,
+                                }))
+                              }
+                              className={cn(
+                                "flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold transition cursor-pointer disabled:cursor-default",
+                                answered && rightOpt
+                                  ? "border-[#1e6b52] bg-[#e9f5ef] text-[#15523e]"
+                                  : answered && selectedThis && !rightOpt
+                                    ? "border-[#c9372c] bg-[#fff2f0] text-[#c9372c]"
+                                    : "border-[#e5dac5] bg-[#fffdf9] text-[#1b2228] hover:border-[#cfa96b]",
+                              )}
+                            >
+                              <span className="font-jp">{opt}</span>
+                              {answered && rightOpt && (
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1e6b52]" />
+                              )}
+                              {answered && selectedThis && !rightOpt && (
+                                <XCircle className="h-4 w-4 shrink-0 text-[#c9372c]" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {answered && (
+                        <div
+                          className={cn(
+                            "rounded-xl px-3 py-2 text-xs font-medium",
+                            isCorrect
+                              ? "bg-[#eef7f2] text-[#15523e]"
+                              : "bg-[#fff2f0] text-[#9e221b]",
+                          )}
+                        >
+                          <strong>{isCorrect ? "Chính xác!" : "Chưa đúng:"}</strong>{" "}
+                          {q.explanationVi}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          ) : (
+            <>
+              {/* Sentence-by-sentence Breakdown Cards */}
           <div className="space-y-4">
             {visibleLines.map(({ line, index }) => {
               const isActive = index === activeLineIdx;
@@ -731,7 +959,9 @@ export function VideoImmersionClient() {
                 </div>
               );
             })}
-          </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

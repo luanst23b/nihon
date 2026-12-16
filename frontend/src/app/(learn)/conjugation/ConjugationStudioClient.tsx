@@ -11,6 +11,7 @@ import {
   Gamepad2,
   Layers,
   RefreshCw,
+  RotateCw,
   Search,
   Sparkles,
   Volume2,
@@ -26,6 +27,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import {
   conjugateJapaneseWord,
   detectWordPos,
+  getGodanFiveRowBreakdown,
   JAPANESE_COUNTERS,
   KEIGO_MATRIX,
   PARTICLE_COMPARISONS,
@@ -124,6 +126,9 @@ export function ConjugationStudioClient() {
   const [tab, setTab] = useState<StudioTab>("table");
   const [posFilter, setPosFilter] = useState<PosFilter>("ALL");
   const [tierFilter, setTierFilter] = useState<TierFilter>(0);
+  const [tableViewMode, setTableViewMode] = useState<"grid" | "flip3d">("grid");
+  const [flippedCardIds, setFlippedCardIds] = useState<Record<string, boolean>>({});
+  const [showGroupCheat, setShowGroupCheat] = useState(false);
   const [wordSearch, setWordSearch] = useState("");
 
   // Selected or custom word state
@@ -187,6 +192,11 @@ export function ConjugationStudioClient() {
         pos: activePos,
       }),
     [activeInputWord, activeInputReading, activePos],
+  );
+
+  const godanRows = useMemo(
+    () => getGodanFiveRowBreakdown(conjugated.word, conjugated.pos),
+    [conjugated.word, conjugated.pos],
   );
 
   const visibleForms = useMemo(
@@ -255,7 +265,7 @@ export function ConjugationStudioClient() {
               {[
                 { val: "14 thể", label: "Động từ N5–N1" },
                 { val: "9 dạng", label: "Tính từ い / な" },
-                { val: "50+ từ", label: "Mẫu hay thi JLPT" },
+                { val: `${PRESET_WORDS.length} từ`, label: "Mẫu & Ngoại lệ" },
               ].map((s) => (
                 <div key={s.label} className="bamboo-slat rounded-xl px-2.5 py-2 text-center">
                   <div className="text-sm font-extrabold text-[#1b2228]">{s.val}</div>
@@ -372,7 +382,7 @@ export function ConjugationStudioClient() {
                 <div className="space-y-2 lg:col-span-7">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-extrabold tracking-wide text-[#1b2228] uppercase">
-                      Hoặc chọn nhanh 52 từ cốt lõi (có ngoại lệ JLPT)
+                      Hoặc chọn nhanh {PRESET_WORDS.length} từ cốt lõi (có ngoại lệ JLPT)
                     </span>
                     <div className="relative w-full sm:w-48">
                       <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#5c636a]" />
@@ -485,99 +495,333 @@ export function ConjugationStudioClient() {
               </p>
             </div>
 
-            {/* Tier Filter */}
-            <div className="flex flex-wrap gap-1 rounded-2xl border border-[#e5dac5] bg-white p-1">
-              {(
-                [
-                  { id: 0, label: `Tất cả (${conjugated.forms.length})` },
-                  { id: 1, label: "Cơ bản N5" },
-                  { id: 2, label: "Ứng dụng N4" },
-                  { id: 3, label: "Nâng cao N3+" },
-                ] as const
-              ).map((t) => (
+            {/* Tier Filter + 3D View Toggle */}
+            <div className="flex flex-col gap-2 sm:items-end">
+              <div className="flex flex-wrap gap-1 rounded-2xl border border-[#e5dac5] bg-white p-1">
+                {(
+                  [
+                    { id: 0, label: `Tất cả (${conjugated.forms.length})` },
+                    { id: 1, label: "Cơ bản N5" },
+                    { id: 2, label: "Ứng dụng N4" },
+                    { id: 3, label: "Nâng cao N3+" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTierFilter(t.id)}
+                    className={cn(
+                      "rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
+                      tierFilter === t.id
+                        ? "bg-[#c9372c] text-white"
+                        : "text-[#5c636a] hover:text-[#1b2228]",
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
-                  key={t.id}
                   type="button"
-                  onClick={() => setTierFilter(t.id)}
+                  onClick={() => {
+                    setTableViewMode((m) => (m === "grid" ? "flip3d" : "grid"));
+                    setFlippedCardIds({});
+                  }}
                   className={cn(
-                    "rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
-                    tierFilter === t.id
-                      ? "bg-[#c9372c] text-white"
-                      : "text-[#5c636a] hover:text-[#1b2228]",
+                    "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
+                    tableViewMode === "flip3d"
+                      ? "border-[#5b3b9c] bg-[#f2effb] text-[#5b3b9c] shadow-2xs"
+                      : "border-[#e5dac5] bg-white text-[#1b2228] hover:border-[#5b3b9c]",
                   )}
                 >
-                  {t.label}
+                  <RotateCw className="h-3.5 w-3.5" />
+                  {tableViewMode === "flip3d" ? "Đang bật Lật Thẻ 3D" : "Chế độ Lật Thẻ 3D"}
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setShowGroupCheat((s) => !s)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#e5dac5] bg-[#faf5ea] px-3 py-1.5 text-xs font-bold text-[#1e6b52] transition hover:border-[#1e6b52] cursor-pointer"
+                >
+                  {showGroupCheat ? "Ẩn mẹo chia nhóm" : "Mẹo Nhóm I / II / III"}
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Conjugated Forms Grid */}
-          <div className="grid gap-4 md:grid-cols-2">
-            {visibleForms.map((f) => (
-              <Card key={f.id} className="overflow-hidden border-[#e5dac5] bg-white/95">
-                <CardContent className="space-y-3 p-5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-md bg-[#faf5ea] px-2 py-0.5 text-[11px] font-black text-[#9f7944]">
-                          {f.labelJp}
-                        </span>
-                        <span className="text-xs font-bold text-[#1b2228]">
-                          {f.labelVi}
-                        </span>
-                      </div>
-                    </div>
-                    <Badge
-                      variant={
-                        f.tier === 1
-                          ? "primary"
-                          : f.tier === 2
-                            ? "warning"
-                            : "default"
-                      }
-                    >
-                      {f.tierLabel} · {f.level}
-                    </Badge>
-                  </div>
+          {/* Mẹo phân biệt Nhóm I / II / III khi cần */}
+          {showGroupCheat && (
+            <div className="grid gap-3 rounded-2xl border border-[#d6e2d3] bg-[#f6faf7] p-4 sm:grid-cols-3 text-xs">
+              <div className="rounded-xl border border-[#b5d8c9] bg-white p-3 space-y-1">
+                <div className="font-extrabold text-[#1e6b52]">Nhóm I (Godan · 五段)</div>
+                <p className="text-[#5c636a]">
+                  Đuôi kết thúc ở hàng <b>う</b> (う・く・ぐ・す・つ・ぬ・ぶ・む) hoặc <b>〜る</b> có nguyên âm trước là a / u / o. Nhớ thêm 12 từ &ldquo;-iru/-eru giả&rdquo; (帰る・走る・切る・知る・入る・要る...).
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#c4d5e8] bg-white p-3 space-y-1">
+                <div className="font-extrabold text-[#1f3a5f]">Nhóm II (Ichidan · 一段)</div>
+                <p className="text-[#5c636a]">
+                  Kết thúc bằng <b>〜いる</b> hoặc <b>〜える</b> (食べる・見る・起きる・教える). Dễ nhất: <b>chỉ cần bỏ る</b> rồi gắn trực tiếp ます / て / た / ない / られる!
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#f2c4be] bg-white p-3 space-y-1">
+                <div className="font-extrabold text-[#c9372c]">Nhóm III (Bất quy tắc · 不規則)</div>
+                <p className="text-[#5c636a]">
+                  Chỉ gồm 2 gốc: <b>する</b> (làm → して・しない・できる) và <b>来る（くる）</b> (đến → きて・こない・こられる), cùng tất cả danh-động từ ghép <b>〜する</b>!
+                </p>
+              </div>
+            </div>
+          )}
 
-                  {/* Result with Stem + Highlighted Ending */}
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#e5dac5] bg-[#fffdf9] px-4 py-3">
-                    <div>
-                      <div className="text-2xl font-black tracking-tight sm:text-[26px]">
-                        <span className="text-[#1b2228]">{f.stem}</span>
-                        <span className="text-[#c9372c] underline decoration-[#c9372c]/35 decoration-2 underline-offset-4">
-                          {f.ending}
-                        </span>
-                      </div>
-                      <div className="text-xs font-semibold text-[#1e6b52]">
-                        Đọc: {f.reading}
-                      </div>
-                    </div>
-                    <SpeakButton text={f.reading} size="sm" />
-                  </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    <div className="rounded-xl bg-[#faf5ea]/80 px-3 py-2 text-[#1b2228]">
-                      <strong className="text-[#9f7944]">Cách chia:</strong>{" "}
-                      {f.ruleStepVi}
-                    </div>
-                    <p className="text-[#5c636a]">
-                      <strong>Dùng khi:</strong> {f.usageVi}
+          {/* Sơ đồ 5 Hàng Ngũ Âm Động từ (あ・い・う・え・お) */}
+          {godanRows && (
+            <Card className="border-[#e5dac5] bg-white/95">
+              <CardContent className="space-y-3 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#1b2228]">
+                      Sơ đồ Trục Biến Âm 5 Hàng Ngũ Âm (五十音 · あ い う え お)
+                    </h3>
+                    <p className="text-xs text-[#5c636a]">
+                      Nhìn 1 lần biết ngay gốc từ trượt qua âm nào cho từng thể chia của{" "}
+                      <strong className="text-[#1b2228]">{conjugated.word}</strong>.
                     </p>
                   </div>
+                  <Badge variant="primary">{activePosMeta.label}</Badge>
+                </div>
 
-                  <div className="flex items-center justify-between gap-2 border-t border-[#e5dac5]/80 pt-2.5 text-xs">
-                    <div className="min-w-0">
-                      <div className="font-bold text-[#1b2228]">{f.exampleJp}</div>
-                      <div className="text-[#5c636a]">{f.exampleVi}</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                  {godanRows.map((slot) => (
+                    <button
+                      key={slot.dan}
+                      type="button"
+                      onClick={() => void speakJapanese(slot.fullResult.split("/")[0].trim())}
+                      className="group flex flex-col justify-between rounded-2xl border border-[#e5dac5] bg-[#fffdf9] p-3 text-left transition hover:-translate-y-0.5 hover:border-[#1e6b52] hover:shadow-sm cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black text-white"
+                          style={{ backgroundColor: slot.highlightColor }}
+                        >
+                          {slot.dan}
+                        </span>
+                        <span className="text-[10px] font-bold text-[#5c636a]">
+                          {slot.danLabel}
+                        </span>
+                      </div>
+                      <div className="my-2 font-jp text-base font-black text-[#1b2228] truncate">
+                        <span>{slot.stem}</span>
+                        <span style={{ color: slot.highlightColor }}>{slot.pivotKana}</span>
+                        <span className="text-xs font-semibold text-[#5c636a]">{slot.suffix}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-1 text-[10.5px] font-bold text-[#5c636a]">
+                        <span className="truncate">{slot.roleVi}</span>
+                        <Volume2 className="h-3 w-3 shrink-0 text-[#1e6b52] opacity-70 group-hover:opacity-100" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Conjugated Forms Grid (Standard vs 3D Flip Mode) */}
+          {tableViewMode === "flip3d" ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5c636a]">
+                <span>
+                  Bấm vào từng thẻ để lật 3D tự kiểm tra cách chia trước khi xem đáp án ({visibleForms.length} thẻ).
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const allOpen: Record<string, boolean> = {};
+                      visibleForms.forEach((f) => {
+                        allOpen[f.id] = true;
+                      });
+                      setFlippedCardIds(allOpen);
+                    }}
+                    className="rounded-lg border border-[#e5dac5] bg-white px-2.5 py-1 font-bold text-[#1b2228] hover:border-[#1e6b52] cursor-pointer"
+                  >
+                    Lật tất cả
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFlippedCardIds({})}
+                    className="rounded-lg border border-[#e5dac5] bg-[#faf5ea] px-2.5 py-1 font-bold text-[#5c636a] hover:text-[#1b2228] cursor-pointer"
+                  >
+                    Úp lại tất cả
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {visibleForms.map((f) => {
+                  const flipped = Boolean(flippedCardIds[f.id]);
+                  return (
+                    <div
+                      key={f.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() =>
+                        setFlippedCardIds((prev) => ({
+                          ...prev,
+                          [f.id]: !prev[f.id],
+                        }))
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setFlippedCardIds((prev) => ({
+                            ...prev,
+                            [f.id]: !prev[f.id],
+                          }));
+                        }
+                      }}
+                      className="group h-56 cursor-pointer [perspective:1200px] focus:outline-none"
+                    >
+                      <div
+                        className="relative h-full w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d]"
+                        style={{
+                          transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
+                        }}
+                      >
+                        {/* Front: Prompt Challenge */}
+                        <div className="absolute inset-0 flex flex-col justify-between rounded-3xl border-2 border-[#e5dac5] bg-gradient-to-br from-[#ffffff] via-[#fffdf8] to-[#faf3e2] p-5 shadow-sm [backface-visibility:hidden] group-hover:border-[#cfa96b]">
+                          <div className="flex items-center justify-between gap-2">
+                            <Badge
+                              variant={
+                                f.tier === 1 ? "primary" : f.tier === 2 ? "warning" : "default"
+                              }
+                            >
+                              {f.labelJp} · {f.level}
+                            </Badge>
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#9f7944]">
+                              <RotateCw className="h-3 w-3" /> Bấm để lật 3D
+                            </span>
+                          </div>
+                          <div className="text-center space-y-1.5">
+                            <div className="text-xs font-bold tracking-wide text-[#5c636a] uppercase">
+                              Hãy chia sang: <span className="text-[#c9372c]">{f.labelVi}</span>
+                            </div>
+                            <div className="font-jp text-3xl font-black text-[#1b2228]">
+                              {conjugated.word}
+                            </div>
+                            <div className="font-jp text-xs text-[#1e6b52]">
+                              ({conjugated.reading})
+                            </div>
+                          </div>
+                          <div className="text-center text-[11px] text-[#5c636a] truncate">
+                            Dùng khi: {f.usageVi}
+                          </div>
+                        </div>
+
+                        {/* Back: Revealed Conjugation + Audio */}
+                        <div
+                          className="absolute inset-0 flex flex-col justify-between rounded-3xl border-2 border-[#1e6b52] bg-gradient-to-br from-[#f2faf5] to-[#ffffff] p-5 shadow-md [backface-visibility:hidden]"
+                          style={{ transform: "rotateY(180deg)" }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="rounded-lg bg-[#1e6b52] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                              {f.labelVi}
+                            </span>
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1"
+                            >
+                              <SpeakButton text={f.reading} size="sm" />
+                            </div>
+                          </div>
+                          <div className="text-center space-y-1">
+                            <div className="font-jp text-3xl font-black tracking-tight">
+                              <span className="text-[#1b2228]">{f.stem}</span>
+                              <span className="text-[#c9372c] underline decoration-[#c9372c]/40 decoration-2 underline-offset-4">
+                                {f.ending}
+                              </span>
+                            </div>
+                            <div className="font-jp text-xs font-bold text-[#1e6b52]">
+                              Đọc: {f.reading}
+                            </div>
+                          </div>
+                          <div className="rounded-xl bg-white/90 border border-[#d6e2d3] px-3 py-2 text-[11px] leading-snug text-[#2c3e35] line-clamp-2">
+                            {f.ruleStepVi}
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <SpeakButton text={f.exampleJp} size="sm" />
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {visibleForms.map((f) => (
+                <Card key={f.id} className="overflow-hidden border-[#e5dac5] bg-white/95">
+                  <CardContent className="space-y-3 p-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-md bg-[#faf5ea] px-2 py-0.5 text-[11px] font-black text-[#9f7944]">
+                            {f.labelJp}
+                          </span>
+                          <span className="text-xs font-bold text-[#1b2228]">
+                            {f.labelVi}
+                          </span>
+                        </div>
+                      </div>
+                      <Badge
+                        variant={
+                          f.tier === 1
+                            ? "primary"
+                            : f.tier === 2
+                              ? "warning"
+                              : "default"
+                        }
+                      >
+                        {f.tierLabel} · {f.level}
+                      </Badge>
+                    </div>
+
+                    {/* Result with Stem + Highlighted Ending */}
+                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#e5dac5] bg-[#fffdf9] px-4 py-3">
+                      <div>
+                        <div className="text-2xl font-black tracking-tight sm:text-[26px]">
+                          <span className="text-[#1b2228]">{f.stem}</span>
+                          <span className="text-[#c9372c] underline decoration-[#c9372c]/35 decoration-2 underline-offset-4">
+                            {f.ending}
+                          </span>
+                        </div>
+                        <div className="text-xs font-semibold text-[#1e6b52]">
+                          Đọc: {f.reading}
+                        </div>
+                      </div>
+                      <SpeakButton text={f.reading} size="sm" />
+                    </div>
+
+                    <div className="space-y-1.5 text-xs">
+                      <div className="rounded-xl bg-[#faf5ea]/80 px-3 py-2 text-[#1b2228]">
+                        <strong className="text-[#9f7944]">Cách chia:</strong>{" "}
+                        {f.ruleStepVi}
+                      </div>
+                      <p className="text-[#5c636a]">
+                        <strong>Dùng khi:</strong> {f.usageVi}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-[#e5dac5]/80 pt-2.5 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#1b2228]">{f.exampleJp}</div>
+                        <div className="text-[#5c636a]">{f.exampleVi}</div>
+                      </div>
+                      <SpeakButton text={f.exampleJp} size="sm" />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -840,10 +1084,10 @@ export function ConjugationStudioClient() {
                   Bảng Đối Chiếu Kính Ngữ (尊敬語 · 謙譲語) — Trọng tâm N4–N2
                 </h2>
                 <Link
-                  href="/grammar?level=N4"
+                  href="/search?type=grammar&q=%E6%95%AC%E8%AA%9E"
                   className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1e6b52] hover:underline"
                 >
-                  Học chi tiết ngữ pháp N4 <ArrowRight className="h-3.5 w-3.5" />
+                  Tra cứu ngữ pháp kính ngữ <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
               <div className="overflow-x-auto rounded-2xl border border-[#e5dac5]">

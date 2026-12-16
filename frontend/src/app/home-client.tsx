@@ -599,14 +599,14 @@ export default function HomePage() {
             <div className="grid gap-4 sm:grid-cols-2">
               {[
                 {
-                  badge: "Aa",
+                  badge: "探",
                   badgeCls: "bg-[#fff8e6] text-[#9f6a16] border-[#ecd49c]",
                   glowCls: "from-[#fff3d1]/90",
-                  title: "Từ vựng",
-                  desc: `${HARU_STATS.vocabularyFormatted} từ vựng N5 → N1 đầy đủ ${HARU_STATS.lessons} bài học`,
-                  cta: `Ôn ${progress?.dueVocab ?? 12} thẻ đến hạn`,
+                  title: "Tra cứu Từ & Ngữ pháp",
+                  desc: `Tra mọi từ vựng (kể cả đã chia thể), Kanji & ngữ pháp bất kỳ + lưu lịch sử`,
+                  cta: "Mở Từ điển Tra cứu",
                   ctaCls: "text-[#9f6a16]",
-                  href: `/vocabulary?level=${activeLevel}`,
+                  href: "/search",
                 },
                 {
                   badge: "文",

@@ -8,6 +8,7 @@ import {
   HelpCircle,
   RefreshCw,
   RotateCcw,
+  RotateCw,
   Sparkles,
   Timer,
   Trophy,
@@ -21,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { celebrateBambooSakura } from "@/lib/celebrate-motion";
+import { playGameSfx } from "@/lib/game-sfx";
 import { speakJapanese } from "@/lib/japanese";
 import { cn } from "@/lib/utils";
 import type { Grammar, Vocabulary } from "@/types";
@@ -116,6 +118,7 @@ export function SpeedRushGame({
         }
       }
       if (finalScore >= 40) {
+        playGameSfx("win");
         void celebrateBambooSakura("soft");
       }
     },
@@ -160,6 +163,7 @@ export function SpeedRushGame({
         setBestCombo((b) => Math.max(b, nextCombo));
         setCorrectCount((c) => c + 1);
         onEarnXp?.(gained);
+        playGameSfx(nextCombo >= 3 ? "combo" : "correct");
         if (autoSpeak && direction === "vi-jp") {
           void speakJapanese(round.target.reading || round.target.word);
         }
@@ -167,6 +171,7 @@ export function SpeedRushGame({
         nextHearts = hearts - 1;
         setHearts(nextHearts);
         setCombo(0);
+        playGameSfx("wrong");
       }
 
       if (nextTimerRef.current) clearTimeout(nextTimerRef.current);
@@ -331,42 +336,62 @@ export function SpeedRushGame({
               </div>
             </div>
 
-            {/* Prompt Box */}
-            <div className="relative overflow-hidden rounded-3xl border border-[#e5dac5] bg-gradient-to-br from-white via-[#fffcf6] to-[#fff4f2] p-6 text-center shadow-sm">
-              <div className="flex items-center justify-center gap-2 text-[11px] font-extrabold tracking-widest text-[#5c636a] uppercase">
-                <span>{round.target.level}</span>
-                {direction === "jp-vi" && (
-                  <SpeakButton
-                    text={round.target.reading || round.target.word}
-                    size="sm"
-                  />
+            {/* 3D Interactive Stage Prompt Box + Mascot Cheer */}
+            <div className="[perspective:1200px]">
+              <div
+                className={cn(
+                  "relative overflow-hidden rounded-3xl border border-b-[5px] p-6 text-center transition-all duration-300 [transform-style:preserve-3d] hover:[transform:rotateX(3deg)_rotateY(-2deg)]",
+                  combo >= 3
+                    ? "border-[#c9372c] border-b-[#9a2319] bg-gradient-to-br from-[#fffdf8] via-[#fff2f0] to-[#fde5e1] shadow-[0_18px_36px_-14px_rgba(201,55,44,0.35)]"
+                    : "border-[#e5dac5] border-b-[#cfa96b] bg-gradient-to-br from-white via-[#fffcf6] to-[#fff4f2] shadow-[0_14px_28px_-14px_rgba(27,34,40,0.18)]",
+                )}
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e5dac5] bg-white/90 px-2.5 py-0.5 text-[10.5px] font-black text-[#1e6b52]">
+                    <span>{combo >= 5 ? "FEVER x3!" : combo >= 3 ? "COMBO x2!" : `Cấp ${round.target.level}`}</span>
+                  </div>
+                  {combo >= 2 && (
+                    <span className="animate-bounce rounded-full bg-[#c9372c] px-2.5 py-0.5 text-[10px] font-black text-white shadow-xs">
+                      Chuỗi {combo} siêu đỉnh!
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-center gap-2 text-[11px] font-extrabold tracking-widest text-[#5c636a] uppercase">
+                  <span>{round.target.level}</span>
+                  {direction === "jp-vi" && (
+                    <SpeakButton
+                      text={round.target.reading || round.target.word}
+                      size="sm"
+                    />
+                  )}
+                </div>
+
+                {direction === "jp-vi" ? (
+                  <div className="mt-2 space-y-1">
+                    <div className="text-3xl font-black text-[#1b2228] sm:text-4xl">
+                      {round.target.word}
+                    </div>
+                    {round.target.reading && round.target.reading !== round.target.word && (
+                      <div className="text-sm font-semibold text-[#1e6b52]">
+                        {round.target.reading}
+                      </div>
+                    )}
+                    {round.target.sinoVi && (
+                      <div className="text-xs font-bold text-[#8d5c16]">
+                        Hán Việt: {round.target.sinoVi}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-3 text-2xl font-black text-[#1b2228] sm:text-3xl">
+                    {round.target.meaningVi}
+                  </div>
                 )}
               </div>
-
-              {direction === "jp-vi" ? (
-                <div className="mt-2 space-y-1">
-                  <div className="text-3xl font-black text-[#1b2228] sm:text-4xl">
-                    {round.target.word}
-                  </div>
-                  {round.target.reading && round.target.reading !== round.target.word && (
-                    <div className="text-sm font-semibold text-[#1e6b52]">
-                      {round.target.reading}
-                    </div>
-                  )}
-                  {round.target.sinoVi && (
-                    <div className="text-xs font-bold text-[#8d5c16]">
-                      Hán Việt: {round.target.sinoVi}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="mt-3 text-2xl font-black text-[#1b2228] sm:text-3xl">
-                  {round.target.meaningVi}
-                </div>
-              )}
             </div>
 
-            {/* 4 Options Grid */}
+            {/* 4 Options 3D Arcade Keycaps */}
             <div className="grid gap-3 sm:grid-cols-2">
               {round.options.map((opt, idx) => {
                 const isTarget = opt.id === round.target.id;
@@ -380,12 +405,12 @@ export function SpeedRushGame({
                     disabled={Boolean(pickedId)}
                     onClick={() => handleChoose(opt)}
                     className={cn(
-                      "flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition cursor-pointer shadow-[0_3px_0_#e8dfd0] active:translate-y-0.5 active:shadow-none",
+                      "flex items-center justify-between gap-3 rounded-2xl border border-b-[5px] px-4 py-3.5 text-left transition-all duration-150 cursor-pointer active:translate-y-1 active:border-b",
                       isHighlightedCorrect
-                        ? "border-[#1e6b52] bg-[#e9f5ef] text-[#15523e] shadow-[0_3px_0_#a7d4bf]"
+                        ? "border-[#1e6b52] border-b-[#124534] bg-[#e9f5ef] text-[#15523e] -translate-y-0.5 shadow-md"
                         : isSelectedWrong
-                          ? "border-[#c9372c] bg-[#fff2f0] text-[#9e261d] shadow-[0_3px_0_#f2c4be]"
-                          : "border-[#e5dac5] bg-white hover:border-[#cfa96b] hover:bg-[#fffdf8]",
+                          ? "border-[#c9372c] border-b-[#8b1f17] bg-[#fff2f0] text-[#9e261d]"
+                          : "border-[#e5dac5] border-b-[#d2bf9f] bg-white hover:-translate-y-0.5 hover:border-[#cfa96b] hover:bg-[#fffdf8] hover:shadow-sm",
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
@@ -527,6 +552,9 @@ export function AudioCatchGame({
     if (opt.id === current.target.id) {
       setScore((s) => s + 1);
       onEarnXp?.(15);
+      playGameSfx("correct");
+    } else {
+      playGameSfx("wrong");
     }
   };
 
@@ -637,6 +665,7 @@ export function AudioCatchGame({
               onClick={() => {
                 if (qIdx + 1 >= rounds.length) {
                   setDone(true);
+                  playGameSfx("win");
                   void celebrateBambooSakura("soft");
                 } else {
                   const nextIdx = qIdx + 1;
@@ -789,6 +818,7 @@ export function SentenceBridgeGame({
   const handlePickTile = (tile: { id: number; text: string }) => {
     if (status === "correct") return;
     setStatus("idle");
+    playGameSfx("pop");
     setPool((prev) => prev.filter((x) => x.id !== tile.id));
     setPicked((prev) => [...prev, tile]);
   };
@@ -796,6 +826,7 @@ export function SentenceBridgeGame({
   const handleRemoveTile = (tile: { id: number; text: string }) => {
     if (status === "correct") return;
     setStatus("idle");
+    playGameSfx("pop");
     setPicked((prev) => prev.filter((x) => x.id !== tile.id));
     setPool((prev) => [...prev, tile]);
   };
@@ -806,10 +837,12 @@ export function SentenceBridgeGame({
       setStatus("correct");
       setSolvedCount((c) => c + 1);
       onEarnXp?.(20);
+      playGameSfx("combo");
       void speakJapanese(current.fullJp);
       void celebrateBambooSakura("soft");
     } else {
       setStatus("wrong");
+      playGameSfx("wrong");
     }
   };
 
@@ -1006,6 +1039,8 @@ function nextKanaRound(excludeRomaji?: string) {
 
 export function KanaDojoGame({ onEarnXp }: { onEarnXp?: (xp: number) => void }) {
   const [script, setScript] = useState<"hira" | "kata" | "both">("hira");
+  const [playStyle, setPlayStyle] = useState<"quiz" | "flip3d">("quiz");
+  const [cardFlipped, setCardFlipped] = useState(false);
   const [round, setRound] = useState(() => nextKanaRound());
   const [pickedRomaji, setPickedRomaji] = useState<string | null>(null);
   const [streak, setStreak] = useState(0);
@@ -1023,10 +1058,13 @@ export function KanaDojoGame({ onEarnXp }: { onEarnXp?: (xp: number) => void }) 
     const glyph = script === "kata" ? round.target.kata : round.target.hira;
     void speakJapanese(glyph);
     if (opt.romaji === round.target.romaji) {
-      setStreak((s) => s + 1);
+      const next = streak + 1;
+      setStreak(next);
       onEarnXp?.(10);
+      playGameSfx(next >= 4 ? "combo" : "correct");
     } else {
       setStreak(0);
+      playGameSfx("wrong");
     }
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
@@ -1041,10 +1079,10 @@ export function KanaDojoGame({ onEarnXp }: { onEarnXp?: (xp: number) => void }) 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-extrabold text-[#1b2228]">
-              Dojo 46 Ký tự Hiragana &amp; Katakana
+              Dojo 46 Ký tự Hiragana &amp; Katakana 3D
             </h2>
             <p className="text-xs text-[#5c636a]">
-              Phản xạ nhanh mặt chữ Kana &amp; âm đọc cho người mới bắt đầu.
+              Phản xạ nhanh mặt chữ Kana hoặc bật chế độ Lật Thẻ 3D 360°.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1069,58 +1107,172 @@ export function KanaDojoGame({ onEarnXp }: { onEarnXp?: (xp: number) => void }) 
                 {m.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                playGameSfx("flip");
+                setPlayStyle((s) => (s === "quiz" ? "flip3d" : "quiz"));
+                setCardFlipped(false);
+              }}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
+                playStyle === "flip3d"
+                  ? "border-[#5b3b9c] bg-[#f2effb] text-[#5b3b9c]"
+                  : "border-[#e5dac5] bg-[#faf5ea] text-[#1b2228]",
+              )}
+            >
+              <RotateCw className="h-3.5 w-3.5" />
+              {playStyle === "flip3d" ? "Đang bật Thẻ 3D" : "Lật Thẻ 3D"}
+            </button>
             <Badge variant="warning" className="ml-1">
               Chuỗi đúng: {streak}
             </Badge>
           </div>
         </div>
 
-        <div className="rounded-3xl border border-[#e5dac5] bg-gradient-to-br from-white via-[#fffdf9] to-[#fff5f6] py-8 text-center">
-          <div className="flex items-center justify-center gap-4">
-            {(script === "hira" || script === "both") && (
-              <span className="text-6xl font-black text-[#1b2228] sm:text-7xl">
-                {round.target.hira}
-              </span>
-            )}
-            {script === "both" && (
-              <span className="text-2xl font-bold text-[#cfa96b]">/</span>
-            )}
-            {(script === "kata" || script === "both") && (
-              <span className="text-6xl font-black text-[#1e6b52] sm:text-7xl">
-                {round.target.kata}
-              </span>
-            )}
-          </div>
-          <div className="mt-3 flex justify-center">
-            <SpeakButton text={round.target.hira} size="sm" />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {round.options.map((opt) => {
-            const isCorrect = pickedRomaji && opt.romaji === round.target.romaji;
-            const isWrong =
-              pickedRomaji === opt.romaji && opt.romaji !== round.target.romaji;
-            return (
-              <button
-                key={opt.romaji}
-                type="button"
-                disabled={Boolean(pickedRomaji)}
-                onClick={() => choose(opt)}
-                className={cn(
-                  "rounded-2xl border py-4 text-center text-lg font-black transition cursor-pointer shadow-[0_3px_0_#e8dfd0] active:translate-y-0.5 active:shadow-none",
-                  isCorrect
-                    ? "border-[#1e6b52] bg-[#e9f5ef] text-[#15523e] shadow-[0_3px_0_#a7d4bf]"
-                    : isWrong
-                      ? "border-[#c9372c] bg-[#fff2f0] text-[#9e261d] shadow-[0_3px_0_#f2c4be]"
-                      : "border-[#e5dac5] bg-white text-[#1b2228] hover:border-[#cfa96b]",
-                )}
+        {playStyle === "flip3d" ? (
+          <div className="space-y-4">
+            <div className="mx-auto max-w-sm [perspective:1200px]">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  const next = !cardFlipped;
+                  setCardFlipped(next);
+                  playGameSfx("flip");
+                  if (next) void speakJapanese(round.target.hira);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    const next = !cardFlipped;
+                    setCardFlipped(next);
+                    playGameSfx("flip");
+                  }
+                }}
+                className="relative h-64 w-full cursor-pointer transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d] focus:outline-none"
+                style={{
+                  transform: cardFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
+                }}
               >
-                {opt.romaji}
-              </button>
-            );
-          })}
-        </div>
+                {/* Front Kana Face */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-[#e5dac5] bg-gradient-to-br from-[#ffffff] via-[#fffdf8] to-[#fff4f2] p-6 shadow-md [backface-visibility:hidden]">
+                  <span className="text-[11px] font-extrabold tracking-widest text-[#9f7944] uppercase">
+                    Bấm để lật 3D xem âm đọc
+                  </span>
+                  <div className="flex items-center justify-center gap-4">
+                    {(script === "hira" || script === "both") && (
+                      <span className="text-7xl font-black text-[#1b2228]">
+                        {round.target.hira}
+                      </span>
+                    )}
+                    {script === "both" && (
+                      <span className="text-2xl font-bold text-[#cfa96b]">/</span>
+                    )}
+                    {(script === "kata" || script === "both") && (
+                      <span className="text-7xl font-black text-[#1e6b52]">
+                        {round.target.kata}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Back Romaji Answer Face */}
+                <div
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-[#1e6b52] bg-gradient-to-br from-[#f2faf5] to-[#ffffff] p-6 shadow-lg [backface-visibility:hidden]"
+                  style={{ transform: "rotateY(180deg)" }}
+                >
+                  <span className="rounded-full bg-[#1e6b52] px-3 py-0.5 text-xs font-extrabold text-white">
+                    Đáp án Romaji
+                  </span>
+                  <div className="text-5xl font-black text-[#c9372c]">
+                    {round.target.romaji}
+                  </div>
+                  <div className="text-sm font-bold text-[#1b2228]">
+                    Hiragana: {round.target.hira} · Katakana: {round.target.kata}
+                  </div>
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <SpeakButton text={round.target.hira} size="sm" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-center gap-3">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  playGameSfx("pop");
+                  setCardFlipped(false);
+                  setRound(nextKanaRound(round.target.romaji));
+                }}
+              >
+                <RefreshCw className="h-4 w-4" /> Ký tự tiếp theo (+5 XP)
+              </Button>
+              <Button
+                variant="vermilion"
+                onClick={() => {
+                  playGameSfx("correct");
+                  onEarnXp?.(5);
+                  setStreak((s) => s + 1);
+                  setCardFlipped(false);
+                  setRound(nextKanaRound(round.target.romaji));
+                }}
+              >
+                <CheckCircle2 className="h-4 w-4" /> Đã thuộc chữ này!
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="rounded-3xl border border-[#e5dac5] bg-gradient-to-br from-white via-[#fffdf9] to-[#fff5f6] py-8 text-center">
+              <div className="flex items-center justify-center gap-4">
+                {(script === "hira" || script === "both") && (
+                  <span className="text-6xl font-black text-[#1b2228] sm:text-7xl">
+                    {round.target.hira}
+                  </span>
+                )}
+                {script === "both" && (
+                  <span className="text-2xl font-bold text-[#cfa96b]">/</span>
+                )}
+                {(script === "kata" || script === "both") && (
+                  <span className="text-6xl font-black text-[#1e6b52] sm:text-7xl">
+                    {round.target.kata}
+                  </span>
+                )}
+              </div>
+              <div className="mt-3 flex justify-center">
+                <SpeakButton text={round.target.hira} size="sm" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {round.options.map((opt) => {
+                const isCorrect = pickedRomaji && opt.romaji === round.target.romaji;
+                const isWrong =
+                  pickedRomaji === opt.romaji && opt.romaji !== round.target.romaji;
+                return (
+                  <button
+                    key={opt.romaji}
+                    type="button"
+                    disabled={Boolean(pickedRomaji)}
+                    onClick={() => choose(opt)}
+                    className={cn(
+                      "rounded-2xl border border-b-[5px] py-4 text-center text-lg font-black transition-all duration-150 cursor-pointer active:translate-y-1 active:border-b",
+                      isCorrect
+                        ? "border-[#1e6b52] border-b-[#124534] bg-[#e9f5ef] text-[#15523e] -translate-y-0.5"
+                        : isWrong
+                          ? "border-[#c9372c] border-b-[#8b1f17] bg-[#fff2f0] text-[#9e261d]"
+                          : "border-[#e5dac5] border-b-[#d2bf9f] bg-white text-[#1b2228] hover:-translate-y-0.5 hover:border-[#cfa96b]",
+                    )}
+                  >
+                    {opt.romaji}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
       </CardContent>
     </Card>
   );

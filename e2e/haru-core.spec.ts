@@ -130,28 +130,66 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     expect(serverErrors).toEqual([]);
   });
 
-  test("4. Kho học liệu mở rộng (/vocabulary, /grammar, /kanji) tải mượt và lọc cấp độ JLPT ổn định", async ({
+  test("4. Tra cứu Từ vựng & Ngữ pháp (/search) với lịch sử, tách thể & trang Chia thể / Video / Game 3D / Kanji", async ({
     page,
   }) => {
     const { pageErrors, serverErrors } = trackHealthErrors(page);
 
-    // 4a. /vocabulary + Kho mở rộng JLPT + lọc N4
-    await page.goto("/vocabulary", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "Kho mở rộng JLPT" }).click();
-    await expect(page.getByText(/Kho mở rộng JLPT/i).first()).toBeVisible();
-    await page.getByRole("button", { name: "N4", exact: true }).click();
-    await expect(page.getByText(/Đang hiển thị/i)).toBeVisible();
+    // 4a. Lần đầu truy cập /search (chưa có lịch sử): chỉ hiển thị thanh tra cứu, không có mục lịch sử
+    await page.goto("/search", { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("h1")).toContainText(/Tra cứu Từ vựng/i);
+    await expect(page.getByTestId("search-history-section")).toHaveCount(0);
 
-    // 4b. /grammar + Kho mở rộng JLPT + lọc N4 + nhãn phân tầng Dễ -> Khó
-    await page.goto("/grammar", { waitUntil: "networkidle" });
-    await expect(page.getByText(/Mẫu 01/).first()).toBeVisible();
-    await expect(page.getByText("Cơ bản").first()).toBeVisible();
-    await page.getByRole("button", { name: "Kho mở rộng JLPT" }).click();
-    await page.getByRole("button", { name: "N4", exact: true }).click();
-    await expect(page.getByText(/mẫu ngữ pháp|Đang hiển thị/i).first()).toBeVisible();
+    // 4b. /vocabulary và /grammar tự chuyển hướng về /search
+    await page.goto("/vocabulary", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/search\?type=vocab/);
+    await page.goto("/grammar", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/search\?type=grammar/);
 
-    // 4c. /kanji + chuyển tab Kho tra cứu + lọc N3
-    await page.goto("/kanji", { waitUntil: "networkidle" });
+    // 4c. Tra động từ đã chia thể ("食べて") -> ra gốc "食べる" và nhận diện dạng chia
+    await page.goto("/search", { waitUntil: "domcontentloaded" });
+    const searchInput = page
+      .locator('main input[placeholder*="Nhập từ vựng"]')
+      .first();
+    await searchInput.fill("食べて");
+    await page.getByRole("button", { name: "Tra cứu", exact: true }).click();
+    await expect(page.getByText("食べる").first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Phân tích hình thái/i)).toBeVisible();
+
+    // 4d. Tra ngữ pháp mở rộng ngoài bài học cơ bản ("〜ざるを得ない")
+    await searchInput.fill("〜ざるを得ない");
+    await page.getByRole("button", { name: "Tra cứu", exact: true }).click();
+    await expect(page.getByTestId("universal-dictionary-card")).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByText(/Đành phải làm/i).first()).toBeVisible();
+
+    // 4e. Quay lại /search rỗng -> hiển thị Lịch sử tra cứu đã lưu
+    await page.goto("/search", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("search-history-section")).toBeVisible();
+    await expect(page.getByTestId("search-history-section")).toContainText("食べて");
+
+    // 4f. /conjugation + Sơ đồ 5 hàng ngũ âm + Lật Thẻ 3D
+    await page.goto("/conjugation", { waitUntil: "domcontentloaded" });
+    await expect(page.getByText(/Sơ đồ Trục Biến Âm 5 Hàng Ngũ Âm/i)).toBeVisible();
+    await page.getByRole("button", { name: /Chế độ Lật Thẻ 3D/i }).click();
+    await expect(page.getByText(/Bấm để lật 3D/i).first()).toBeVisible();
+
+    // 4g. /video + Roleplay shadowing + Tab Kiểm tra Nghe hiểu
+    await page.goto("/video", { waitUntil: "domcontentloaded" });
+    await expect(page.getByText(/Đóng vai Nhập vai/i)).toBeVisible();
+    await page.getByRole("button", { name: /Kiểm tra Nghe hiểu/i }).click();
+    await expect(page.getByTestId("video-comprehension-quiz")).toBeVisible();
+
+    // 4h. /games + Dojo Kana Lật Thẻ 3D
+    await page.goto("/games?mode=kana", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /Lật Thẻ 3D/i }).click();
+    await expect(page.getByText(/Bấm để lật 3D xem âm đọc/i)).toBeVisible();
+
+    // 4i. /kanji + chuyển tab Kho tra cứu + lọc N3
+    await page.goto("/kanji", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Kho tra cứu" }).click();
     await page.getByRole("button", { name: "N3", exact: true }).click();
     await expect(page.getByText(/N3/).first()).toBeVisible();
@@ -212,12 +250,12 @@ test.describe("Haru Japanese Core E2E Suite", () => {
 test.describe("Mobile Viewport Layout Check (390x844)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("6. Trang chủ, Từ vựng, Ngữ pháp và Bài học không tràn khung ngang trên màn hình điện thoại", async ({
+  test("6. Trang chủ, Tra cứu, Kanji, Chia thể, Video, Game và Bài học không tràn khung ngang trên màn hình điện thoại", async ({
     page,
   }) => {
     const { pageErrors, serverErrors } = trackHealthErrors(page);
 
-    for (const route of ["/", "/vocabulary", "/grammar", "/lessons/n5-bai-01", "/games", "/conjugation", "/video"]) {
+    for (const route of ["/", "/search", "/kanji", "/lessons/n5-bai-01", "/games", "/conjugation", "/video"]) {
       await page.goto(route, { waitUntil: "networkidle" });
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -279,8 +317,8 @@ test.describe("SEO Routes & Structured Data", () => {
     expect(sitemapXml).toContain("<urlset");
     for (const expectedPath of [
       "/courses",
-      "/vocabulary",
-      "/grammar",
+      "/search",
+      "/grammar/practice",
       "/conjugation",
       "/video",
       "/kanji",

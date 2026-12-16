@@ -201,10 +201,10 @@ export default function AboutPage() {
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
-              href="/vocabulary"
+              href="/search"
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#d6e2d3] bg-[#f4f7f2] px-4 py-2 text-xs font-bold text-[#26563e] transition hover:bg-[#e9f0e7]"
             >
-              Mở kho từ vựng JLPT
+              Mở Từ điển Tra cứu JLPT
             </Link>
           </div>
         </CardContent>

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useState, useSyncExternalStore } from "react";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -14,12 +14,19 @@ import {
   Layers,
   Sparkles,
   Trophy,
+  Volume2,
+  VolumeX,
   Zap,
 } from "lucide-react";
 import { SearchParamsSync } from "@/components/common/SearchParamsSync";
 import { Badge } from "@/components/ui/badge";
 import { apiGet } from "@/lib/api-client";
 import { ALL_JLPT_LEVELS, JLPT_LEVEL_FIRST_LESSON } from "@/lib/curriculum-meta";
+import {
+  isGameSfxMuted,
+  playGameSfx,
+  setGameSfxMuted,
+} from "@/lib/game-sfx";
 import type { ApiEnvelope, Grammar, JlptLevel, Vocabulary } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -219,6 +226,19 @@ export function GamesArcadeClient({
   const [mode, setMode] = useState<GameMode>("rush");
   const [level, setLevel] = useState<JlptLevel>("N5");
   const [sessionXp, setSessionXp] = useState(0);
+  const sfxMuted = useSyncExternalStore(
+    (onStoreChange) => {
+      if (typeof window === "undefined") return () => undefined;
+      window.addEventListener("haru-sfx-updated", onStoreChange);
+      window.addEventListener("storage", onStoreChange);
+      return () => {
+        window.removeEventListener("haru-sfx-updated", onStoreChange);
+        window.removeEventListener("storage", onStoreChange);
+      };
+    },
+    () => isGameSfxMuted(),
+    () => false,
+  );
 
   const syncFromParams = useCallback((params: URLSearchParams) => {
     const m = params.get("mode");
@@ -339,12 +359,36 @@ export function GamesArcadeClient({
                 </div>
               </div>
             </div>
-            <Link
-              href={`/vocabulary?level=${level}`}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#e5dac5] bg-[#faf5ea] px-3 py-1.5 text-xs font-extrabold text-[#1e6b52] transition hover:border-[#1e6b52]"
-            >
-              <BookOpen className="h-3.5 w-3.5" /> Mở bảng {vocabItems.length} từ {level} →
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !sfxMuted;
+                  setGameSfxMuted(next);
+                  window.dispatchEvent(new Event("haru-sfx-updated"));
+                  if (!next) playGameSfx("pop");
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer",
+                  sfxMuted
+                    ? "border-[#e5dac5] bg-white text-[#5c636a]"
+                    : "border-[#b5d8c9] bg-[#e9f5ef] text-[#1e6b52]",
+                )}
+              >
+                {sfxMuted ? (
+                  <VolumeX className="h-3.5 w-3.5" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5" />
+                )}
+                SFX: {sfxMuted ? "Tắt" : "Bật"}
+              </button>
+              <Link
+                href="/search"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#e5dac5] bg-[#faf5ea] px-3 py-1.5 text-xs font-extrabold text-[#1e6b52] transition hover:border-[#1e6b52]"
+              >
+                <BookOpen className="h-3.5 w-3.5" /> Mở Từ điển Tra cứu →
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -357,12 +401,15 @@ export function GamesArcadeClient({
             <button
               key={g.id}
               type="button"
-              onClick={() => setMode(g.id)}
+              onClick={() => {
+                playGameSfx("pop");
+                setMode(g.id);
+              }}
               className={cn(
-                "flex flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition cursor-pointer",
+                "flex flex-col justify-between gap-2 rounded-2xl border border-b-[4px] p-3.5 text-left transition-all duration-150 cursor-pointer active:translate-y-0.5 active:border-b",
                 active
-                  ? "border-[#c9372c] bg-gradient-to-br from-white via-[#fff5f4] to-[#fdeae7] shadow-[0_6px_16px_-6px_rgba(201,55,44,0.28)] ring-1 ring-[#c9372c]/25"
-                  : "border-[#e5dac5] bg-white/92 hover:border-[#cfa96b] hover:-translate-y-0.5",
+                  ? "border-[#c9372c] border-b-[#9a2319] bg-gradient-to-br from-white via-[#fff5f4] to-[#fdeae7] shadow-[0_10px_20px_-8px_rgba(201,55,44,0.3)] -translate-y-0.5 ring-1 ring-[#c9372c]/25"
+                  : "border-[#e5dac5] border-b-[#d2bf9f] bg-white/95 hover:border-[#cfa96b] hover:-translate-y-1 hover:shadow-md",
               )}
             >
               <div className="flex items-center justify-between gap-2">

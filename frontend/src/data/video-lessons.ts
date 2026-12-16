@@ -24,6 +24,14 @@ export interface VideoSentenceLine {
   };
 }
 
+export interface VideoQuizQuestion {
+  id: string;
+  questionVi: string;
+  options: string[];
+  correctIndex: number;
+  explanationVi: string;
+}
+
 export interface VideoEpisode {
   id: string;
   slug: string;
@@ -37,6 +45,7 @@ export interface VideoEpisode {
   summaryVi: string;
   sampleYoutubeNote: string;
   lines: VideoSentenceLine[];
+  comprehensionQuiz: VideoQuizQuestion[];
 }
 
 export const ROLE_META: Record<
@@ -228,6 +237,29 @@ export const VIDEO_EPISODES: VideoEpisode[] = [
         },
       },
     ],
+    comprehensionQuiz: [
+      {
+        id: "rq-1",
+        questionVi: "Nhân viên dùng từ nào để hỏi số lượng khách một cách lịch sự?",
+        options: ["何人ですか", "何名様ですか", "いくらですか"],
+        correctIndex: 1,
+        explanationVi: "「何名様 (なんめいさま)」 là kính ngữ chuyên dùng trong nhà hàng Nhật.",
+      },
+      {
+        id: "rq-2",
+        questionVi: "Mẫu câu chốt món ăn ngay tại bàn là mẫu nào?",
+        options: ["N + にします", "N + をあげます", "N + にあります"],
+        correctIndex: 0,
+        explanationVi: "「〜にします」 diễn tả quyết định chọn món (tôi chọn món này).",
+      },
+      {
+        id: "rq-3",
+        questionVi: "Khi muốn thanh toán tại quầy/bàn, Minh nói câu nào?",
+        options: ["お会計をお願いします", "いらっしゃいませ", "ごちそうさまでした"],
+        correctIndex: 0,
+        explanationVi: "「お会計をお願いします」 là câu gọi tính tiền tự nhiên, chuẩn phép lịch sự.",
+      },
+    ],
   },
   {
     id: "vid-shinjuku-train",
@@ -339,6 +371,75 @@ export const VIDEO_EPISODES: VideoEpisode[] = [
           tipVi: "Ghi nhớ nhanh: 切符を買う (mua vé) → 切符が買える (có thể mua vé).",
         },
       },
+      {
+        id: "s-5",
+        timeLabel: "00:31",
+        timeSec: 31,
+        speaker: "Minh",
+        gender: "male",
+        jpRuby: "Suicaカードも使[つか]うことができますか。",
+        romaji: "Suica kādo mo tsukau koto ga dekimasu ka.",
+        vi: "Thẻ Suica cũng có thể dùng được chứ ạ?",
+        tokens: [
+          { text: "Suicaカード", role: "N", meaningVi: "Thẻ tàu điện từ Suica" },
+          { text: "も", role: "Part", meaningVi: "Cũng (thay cho を/が)" },
+          { text: "使う", reading: "つかう", role: "V", meaningVi: "Sử dụng", conjugatableWord: "使う" },
+          { text: "ことができますか", role: "Expr", meaningVi: "Có thể làm ... không?" },
+        ],
+        grammarPoint: {
+          pattern: "Vる + ことができますか (N5 nâng cao hỏi khả năng)",
+          formulaVi: "Động từ thể từ điển (V-る) + ことができます + か",
+          explanationVi:
+            "Nếu chưa thạo chia thể khả năng ngắn (使えます), bạn luôn có thể dùng 「Vる + ことができます」 với trợ từ 「も」 (cũng) thay thế cho が/を.",
+          tipVi: "Khi hỏi tại quầy vé, 「Suicaは使えますか」 nghe càng gọn hơn nữa.",
+        },
+      },
+      {
+        id: "s-6",
+        timeLabel: "00:39",
+        timeSec: 39,
+        speaker: "Nhân viên ga",
+        gender: "female",
+        jpRuby: "はい、改札口[かいさつぐち]でそのままタッチして通[とお]ってください。",
+        romaji: "Hai, kaisatsuguchi de sono mama tatchi shite tōtte kudasai.",
+        vi: "Vâng, bạn cứ chạm thẻ thẳng vào cổng soát vé để đi qua nhé.",
+        tokens: [
+          { text: "改札口", reading: "かいさつぐち", role: "N", meaningVi: "Cổng soát vé tự động" },
+          { text: "そのまま", role: "Expr", meaningVi: "Cứ giữ nguyên như thế" },
+          { text: "タッチして", role: "V", meaningVi: "Chạm thẻ (タッチする)" },
+          { text: "通ってください", reading: "とおってください", role: "V", meaningVi: "Hãy đi qua" },
+        ],
+        grammarPoint: {
+          pattern: "V1て + V2て ください (Chuỗi hai hành động liên tiếp)",
+          formulaVi: "Động từ 1 thể て + Động từ 2 thể て + ください",
+          explanationVi:
+            "「そのまま」 nghĩa là giữ nguyên không cần mua vé giấy. Sau đó ghép hai động từ thể て: chạm thẻ (タッチして) rồi đi qua (通って).",
+          tipVi: "Lưu ý 通る (とおる) tuy kết thúc る nhưng là Nhóm I → 通って!",
+        },
+      },
+    ],
+    comprehensionQuiz: [
+      {
+        id: "sq-1",
+        questionVi: "Để đến tuyến Yamanote, nhân viên bảo Minh làm gì trước rồi rẽ trái?",
+        options: ["Mua báo ở quầy", "Xuống cầu thang đằng kia", "Đi thẳng qua cổng phía Đông"],
+        correctIndex: 1,
+        explanationVi: "「階段を下りてから、左へ曲がってください」= Sau khi xuống cầu thang rồi rẽ trái.",
+      },
+      {
+        id: "sq-2",
+        questionVi: "Từ đây đi tàu đến Shibuya mất khoảng bao lâu?",
+        options: ["Khoảng 7 phút", "Khoảng 17 phút", "Khoảng 25 phút"],
+        correctIndex: 0,
+        explanationVi: "Nhân viên trả lời 「７分ぐらいですよ」 (khoảng 7 phút).",
+      },
+      {
+        id: "sq-3",
+        questionVi: "Khi dùng thẻ Suica qua cổng soát vé, hành khách cần làm gì?",
+        options: ["Đổi sang vé giấy ở quầy", "Chạm thẳng thẻ ở cổng soát vé", "Nộp phí tiền mặt cho tài xế"],
+        correctIndex: 1,
+        explanationVi: "「そのままタッチして通ってください」= Cứ chạm thẳng vào cổng và đi qua.",
+      },
     ],
   },
   {
@@ -426,6 +527,96 @@ export const VIDEO_EPISODES: VideoEpisode[] = [
           tipVi: "Trong hội thoại thân mật với bạn bè, 「てしまう」 thường rút gọn thành 「ちゃう」, ví dụ 間違えちゃった!",
         },
       },
+      {
+        id: "k-4",
+        timeLabel: "00:24",
+        timeSec: 24,
+        speaker: "Cửa hàng trưởng",
+        gender: "female",
+        jpRuby: "大丈夫[だいじょうぶ]ですよ。次[つぎ]からはバーコードをゆっくり確認[かくにん]しましょう。",
+        romaji: "Daijōbu desu yo. Tsugi kara wa bākōdo o yukkuri kakunin shimashō.",
+        vi: "Không sao đâu. Từ lần sau em hãy kiểm tra mã vạch từ từ cẩn thận hơn nhé.",
+        tokens: [
+          { text: "大丈夫ですよ", reading: "だいじょうぶですよ", role: "Expr", meaningVi: "Không sao đâu ạ" },
+          { text: "次から", reading: "つぎから", role: "Part", meaningVi: "Từ lần tiếp theo" },
+          { text: "ゆっくり", role: "Expr", meaningVi: "Chậm rãi, cẩn thận" },
+          { text: "確認しましょう", reading: "かくにんしましょう", role: "V", meaningVi: "Hãy cùng xác nhận (V-ましょう)", conjugatableWord: "確認する" },
+        ],
+        grammarPoint: {
+          pattern: "Vましょう (Đề nghị nhẹ nhàng / Nhắc nhở mang tính đồng hành)",
+          formulaVi: "Động từ gốc ます bỏ ます + ましょう",
+          explanationVi:
+            "Quản lý Nhật rất hay dùng 「〜ましょう」 thay vì ra lệnh trực tiếp để tạo cảm giác đồng đội, giúp nhân viên mới bớt áp lực khi lỡ sai.",
+          tipVi: "「次からは」 nhấn mạnh từ lần này trở đi sẽ cải thiện.",
+        },
+      },
+      {
+        id: "k-5",
+        timeLabel: "00:31",
+        timeSec: 31,
+        speaker: "Minh",
+        gender: "male",
+        jpRuby: "はい、お箸[はし]と袋[ふくろ]も忘[わす]れずに入[い]れておきます。",
+        romaji: "Hai, ohashi to fukuro mo wasurezu ni irete okimasu.",
+        vi: "Vâng, em cũng sẽ bỏ sẵn đũa và túi vào luôn mà không quên đâu ạ.",
+        tokens: [
+          { text: "お箸", reading: "おはし", role: "N", meaningVi: "Đôi đũa" },
+          { text: "忘れずに", reading: "わすれずに", role: "V", meaningVi: "Mà không quên (V-ずに)" },
+          { text: "入れておきます", reading: "いれておきます", role: "V", meaningVi: "Bỏ sẵn vào trước (V-ておく)" },
+        ],
+        grammarPoint: {
+          pattern: "Vない bỏ ない + ずに (Làm B mà không làm A) & Vて + おきます (Chuẩn bị trước)",
+          formulaVi: "忘れない → 忘れずに / 入れる → 入れておきます",
+          explanationVi:
+            "Mẫu N4 cực xịn: 「V-ずに」 lịch sự và súc tích hơn 「ないで」; kết hợp 「〜ておきます」 thể hiện tác phong chuẩn bị sẵn sàng cho khách.",
+          tipVi: "Bất quy tắc: する → せず(に).",
+        },
+      },
+      {
+        id: "k-6",
+        timeLabel: "00:38",
+        timeSec: 38,
+        speaker: "Cửa hàng trưởng",
+        gender: "female",
+        jpRuby: "その調子[ちょうし]です！今日[きょう]も一緒[いっしょ]に頑張[がんば]りましょう。",
+        romaji: "Sono chōshi desu! Kyō mo issho ni ganbarimashō.",
+        vi: "Đúng tinh thần đó rồi! Hôm nay chúng ta cùng cố gắng nhé.",
+        tokens: [
+          { text: "その調子", reading: "そのちょうし", role: "Expr", meaningVi: "Đúng phong độ / nhịp độ đó" },
+          { text: "一緒に", reading: "いっしょに", role: "Expr", meaningVi: "Cùng nhau" },
+          { text: "頑張りましょう", reading: "がんばりましょう", role: "V", meaningVi: "Hãy cùng cố gắng nào", conjugatableWord: "頑張る" },
+        ],
+        grammarPoint: {
+          pattern: "その調子です (Khích lệ đúng phong độ)",
+          formulaVi: "Cụm khích lệ chuẩn Nhật tại nơi làm việc / thể thao",
+          explanationVi:
+            "「調子 (ちょうし)」 nghĩa là tình trạng, nhịp điệu. Khen ai đó làm tốt tiến bộ nhanh bằng 「その調子！」 rất tự nhiên.",
+          tipVi: "Động từ 頑張る (がんばる) kết thúc る nhưng thuộc Nhóm I → 頑張って!",
+        },
+      },
+    ],
+    comprehensionQuiz: [
+      {
+        id: "kq-1",
+        questionVi: "Câu nào thể hiện thái độ hối tiếc vì Minh lỡ in nhầm hóa đơn?",
+        options: ["温めてもいいですか", "間違えてしまいました", "確認しましょう"],
+        correctIndex: 1,
+        explanationVi: "「Vて + しまいました」 diễn tả sự hối tiếc khi lỡ làm sai.",
+      },
+      {
+        id: "kq-2",
+        questionVi: "Để nhớ bỏ đũa và túi sẵn mà không quên, Minh dùng 2 cấu trúc nào?",
+        options: ["〜ずに + 〜ておきます", "〜たばかり + 〜すぎる", "〜かもしれない + 〜はず"],
+        correctIndex: 0,
+        explanationVi: "「忘れずに」(không quên) và 「入れておきます」(bỏ sẵn chuẩn bị trước).",
+      },
+      {
+        id: "kq-3",
+        questionVi: "Cửa hàng trưởng khuyên Minh điều gì khi xử lý lỗi?",
+        options: ["Nghỉ việc ngay lập tức", "Kiểm tra mã vạch từ từ ở lần sau", "Trừ vào lương"],
+        correctIndex: 1,
+        explanationVi: "「次からはバーコードをゆっくり確認しましょう」.",
+      },
     ],
   },
   {
@@ -507,6 +698,96 @@ export const VIDEO_EPISODES: VideoEpisode[] = [
             "Hai mẫu N4–N3 cực kỳ đắt giá: 「～のおかげで」 tri ân nguyên nhân mang lại kết quả tốt (ngược với ～のせいで đổ lỗi kết quả xấu). 「V-khả năng + ようになる」 chỉ từ chỗ trước kia chưa làm được nay đã làm được!",
           tipVi: "Tự luyện chia 話せる → 話せるように bằng cách nhấn vào nút Từ vựng/Chia thể bên dưới!",
         },
+      },
+      {
+        id: "ky-4",
+        timeLabel: "00:23",
+        timeSec: 23,
+        speaker: "Bạn Nhật (Aoi)",
+        gender: "female",
+        jpRuby: "そう言[い]ってもらえると嬉[うれ]しいです。ちなみに、京都[きょうと]で驚[おどろ]いたことはありますか。",
+        romaji: "Sō itte moraeru to ureshii desu. Chinami ni, Kyōto de odoroita koto wa arimasu ka.",
+        vi: "Nghe Minh nói vậy mình vui lắm. Nhân tiện thì có điều gì khiến bạn ngạc nhiên ở Kyoto không?",
+        tokens: [
+          { text: "言ってもらえると", reading: "いってもらえると", role: "V", meaningVi: "Nếu được bạn nói vậy (Khả năng của もらう)" },
+          { text: "ちなみに", role: "Expr", meaningVi: "Nhân tiện đây (chuyển mạch câu chuyện)" },
+          { text: "驚いたこと", reading: "おどろいたこと", role: "V", meaningVi: "Điều làm bản thân ngạc nhiên" },
+        ],
+        grammarPoint: {
+          pattern: "Vて + もらえる + と ＆ ちなみに (Liên từ chuyển ý N3)",
+          formulaVi: "Vて + もらえる (nhận được thiện ý từ ai đó) + と (hễ/nếu)",
+          explanationVi:
+            "Thay vì nói 直 nói thẳng「うれしい」, người Nhật lồng 「言ってもらえると」(nhờ được bạn nói cho nghe như thế) rất mềm mại và lịch thiệp.",
+          tipVi: "「ちなみに」 là từ nối N3 tuyệt hay để hỏi thêm chi tiết liên quan mà không bị cụt.",
+        },
+      },
+      {
+        id: "ky-5",
+        timeLabel: "00:31",
+        timeSec: 31,
+        speaker: "Minh",
+        gender: "male",
+        jpRuby: "ええ、はっきり断[ことわ]らずに、優[やさ]しく遠回[とおまわ]しに表現[ひょうげん]するところですね。",
+        romaji: "Ē, hakkiri kotowarazu ni, yasashiku tōmawashi ni hyōgen suru tokoro desu ne.",
+        vi: "Có chứ, đó là việc mọi người không từ chối thẳng thừng mà diễn đạt khéo léo vòng vo nhẹ nhàng.",
+        tokens: [
+          { text: "はっきり", role: "Expr", meaningVi: "Rõ ràng, thẳng thắn" },
+          { text: "断らずに", reading: "ことわらずに", role: "V", meaningVi: "Mà không từ chối" },
+          { text: "遠回しに", reading: "とおまわしに", role: "Expr", meaningVi: "Một cách vòng vo, gián tiếp" },
+          { text: "ところですね", role: "Part", meaningVi: "Chính điểm đó đấy" },
+        ],
+        grammarPoint: {
+          pattern: "Vない bỏ ない + ずに ＆ ～ところ (Điểm / Khía cạnh N3)",
+          formulaVi: "Mệnh đề bổ nghĩa danh từ + ところですね (Cái điểm/khía cạnh đó nhỉ)",
+          explanationVi:
+            "「遠回しに言う」 (nói vòng vo) là đặc trưng văn hóa Kyoto & 本音・建前 (Honne–Tatemae): tránh làm mất lòng người nghe.",
+          tipVi: "Tính từ 優しい (dịu dàng) chuyển thành phó từ 優しく trước động từ.",
+        },
+      },
+      {
+        id: "ky-6",
+        timeLabel: "00:37",
+        timeSec: 37,
+        speaker: "Bạn Nhật (Aoi)",
+        gender: "female",
+        jpRuby: "なるほど。日本[にほん]の空気[くうき]を読[よ]む文化[ぶんか]をよく理解[りかい]していますね！",
+        romaji: "Naruhodo. Nihon no kūki o yomu bunka o yoku rikai shite imasu ne!",
+        vi: "Ra vậy! Minh hiểu rất sâu sắc văn hóa 'đọc bầu không khí' của Nhật Bản rồi đấy!",
+        tokens: [
+          { text: "空気を読む", reading: "くうきをよむ", role: "Expr", meaningVi: "'Đọc bầu không khí' / tinh tế cảm nhận ngữ cảnh" },
+          { text: "よく", role: "Expr", meaningVi: "Rất rõ / kỹ" },
+          { text: "理解しています", reading: "りかいしています", role: "V", meaningVi: "Đang hiểu rõ (trạng thái tiếp diễn)" },
+        ],
+        grammarPoint: {
+          pattern: "空気を読む (Thành ngữ văn hóa N3) ＆ Vて + いる (Trạng thái nhận thức)",
+          formulaVi: "Động từ nhận thức (知る, 理解する, 覚える) luôn dùng ở thể ています!",
+          explanationVi:
+            "Ở Nhật, động từ chỉ tri thức ('hiểu', 'biết') khi muốn nói hiện đang biết/hiểu bắt buộc phải chia 「理解しています / 知っています」 chứ không dùng dạng 理解します.",
+          tipVi: "Từ khóa văn hóa KY = 空気読めない (người không biết nhìn sắc mặt hoàn cảnh).",
+        },
+      },
+    ],
+    comprehensionQuiz: [
+      {
+        id: "kyq-1",
+        questionVi: "Minh đã cảm nhận ngôi chùa ở Kyoto năm ngoái như thế nào?",
+        options: ["Đông đúc và đắt đỏ", "Yên tĩnh và rất đẹp", "Ồn ào vào buổi sáng"],
+        correctIndex: 1,
+        explanationVi: "「とても静かで綺麗でしたよ」 — chú ý cả 静か và 綺麗 đều là Tính từ đuôi な.",
+      },
+      {
+        id: "kyq-2",
+        questionVi: "Điều gì làm Minh ấn tượng nhất về văn hóa giao tiếp của người Kyoto?",
+        options: ["Nói thẳng không kiêng nể", "Không từ chối thẳng mà diễn đạt khéo léo vòng vo", "Luôn nói bằng tiếng Anh"],
+        correctIndex: 1,
+        explanationVi: "「はっきり断らずに、優しく遠回しに表現するところですね」.",
+      },
+      {
+        id: "kyq-3",
+        questionVi: "Cụm thành ngữ 「空気を読む」 trong bài mang nghĩa gì?",
+        options: ["Dự báo thời tiết", "Tinh tế đọc hiểu bầu không khí & tâm ý đối phương", "Luyện thở trước khi phát biểu"],
+        correctIndex: 1,
+        explanationVi: "Đây là nét văn hóa Honne–Tatemae nổi tiếng tại Nhật Bản.",
       },
     ],
   },
@@ -591,6 +872,95 @@ export const VIDEO_EPISODES: VideoEpisode[] = [
             "Trong môi trường công ty, khi nhắc lại lời của khách hàng hoặc ứng viên/cấp trên, ta đổi 言う thành tôn kính ngữ 「おっしゃる」 rồi ghép 「通り」 (theo đúng như).",
           tipVi: "Tra cứu thêm loạt động từ Tôn kính & Khiêm nhường tại tab Cẩm nang ở Phòng Chia Thể!",
         },
+      },
+      {
+        id: "i-4",
+        timeLabel: "00:25",
+        timeSec: 25,
+        speaker: "Minh",
+        gender: "male",
+        jpRuby: "前職[ぜんしょく]では意見[いけん]を交換[こうかん]した上[うえ]で、最善[さいぜん]の解決策[かいけつさく]を見[み]つけてまいりました。",
+        romaji: "Zenshoku de wa iken o kōkan shita ue de, saizen no kaiketsusaku o mitsukete mairimashita.",
+        vi: "Ở công việc trước, sau khi trao đổi kỹ ý kiến với mọi người, em đã luôn tìm ra giải pháp tối ưu nhất ạ.",
+        tokens: [
+          { text: "交換した上で", reading: "こうかんしたうえで", role: "Expr", meaningVi: "Sau khi đã trao đổi kỹ... (N2)" },
+          { text: "最善", reading: "さいぜん", role: "N", meaningVi: "Tốt nhất, tối ưu" },
+          { text: "見つけてまいりました", reading: "みつけてまいりました", role: "V", meaningVi: "Đã liên tục tìm ra (Khiêm nhường của てきました)" },
+        ],
+        grammarPoint: {
+          pattern: "Vた + 上で ＆ Vて + まいりました (Kính ngữ N2)",
+          formulaVi: "V-た + 上で (trên cơ sở làm V rồi mới bước tiếp) / V-て + まいる (= てくる trang trọng)",
+          explanationVi:
+            "Thay vì nói 「見つけてきました」, ứng viên dùng 「見つけてまいりました」 giúp giọng văn phỏng vấn đẳng cấp hẳn lên trình độ N2 business.",
+          tipVi: "Ghi nhớ: 行く・来る khi biến thành phó động từ lịch sự đổi sang まいる!",
+        },
+      },
+      {
+        id: "i-5",
+        timeLabel: "00:32",
+        timeSec: 32,
+        speaker: "Nhà tuyển dụng",
+        gender: "female",
+        jpRuby: "では、弊社[へいしゃ]に入社[にゅうしゃ]された際[さい]に挑戦[ちょうせん]したいことは何[なん]ですか。",
+        romaji: "Dewa, heisha ni nyūsha sareta sai ni chōsen shitai koto wa nan desu ka.",
+        vi: "Vậy khi gia nhập quý công ty chúng tôi, điều bạn muốn thử sức là gì?",
+        tokens: [
+          { text: "弊社", reading: "へいしゃ", role: "N", meaningVi: "Công ty chúng tôi (khiêm nhường)" },
+          { text: "入社された際に", reading: "にゅうしゃされたさいに", role: "Expr", meaningVi: "Vào dịp được tuyển vào công ty (Tôn kính 〜れる + 際に)" },
+          { text: "挑戦したい", reading: "ちょうせんしたい", role: "V", meaningVi: "Muốn thử thách" },
+        ],
+        grammarPoint: {
+          pattern: "V-bị động trang trọng (〜された) + 際に (Vào dịp... — N2)",
+          formulaVi: "V-ru / V-ta / N の + 際に (= ときに, trang trọng)",
+          explanationVi:
+            "Nhà tuyển dụng vừa dùng thể bị động tôn kính nhẹ 「入社された」(bạn vào làm) ghép cùng 「際に」 thay thế cho 「とき」 văn nói.",
+          tipVi: "Khi bạn nói về công ty người nghe, đổi 弊社 thành 貴社 (きしゃ — khi viết) hoặc 御社 (おんしゃ — khi nói)!",
+        },
+      },
+      {
+        id: "i-6",
+        timeLabel: "00:36",
+        timeSec: 36,
+        speaker: "Minh",
+        gender: "male",
+        jpRuby: "AI技術[ぎじゅつ]を活[い]かした学習[がくしゅう]サービスの改善[かいぜん]に全力[ぜんりょく]で取[と]り組[く]ませていただきたいです。",
+        romaji: "AI gijutsu o ikashita gakushū sābisu no kaizen ni zenryoku de torikumasete itadakitai desu.",
+        vi: "Em rất mong được phép dốc toàn lực tham gia cải tiến dịch vụ học tập ứng dụng công nghệ AI ạ.",
+        tokens: [
+          { text: "活かした", reading: "いかした", role: "V", meaningVi: "Tận dụng / phát huy" },
+          { text: "改善", reading: "かいぜん", role: "N", meaningVi: "Cải tiến (Kaizen)" },
+          { text: "取り組ませていただきたい", reading: "とりくませていただきたい", role: "V", meaningVi: "Rất mong được phép đảm nhận (Sai khiến + いただきたい)" },
+        ],
+        grammarPoint: {
+          pattern: "V-(s)asete itadakitai desu (Tôi rất mong được phép làm... — Đỉnh cao N2)",
+          formulaVi: "Động từ thể Sai khiến chia て + いただきたいです",
+          explanationVi:
+            "Câu chốt phòng phỏng vấn hoàn hảo tại Nhật: kết hợp thể Sai khiến 「取り組ませる」 + khiêm nhường ngữ 「いただく」 + mong muốn 「たい」, vừa nhiệt huyết vừa rất lễ phép.",
+          tipVi: "Luyện biến âm Sai khiến + いただく với mọi động từ tại Phòng Chia Thể!",
+        },
+      },
+    ],
+    comprehensionQuiz: [
+      {
+        id: "iq-1",
+        questionVi: "Mẫu N2 nào giúp Minh khiêm tốn thừa nhận tiếng Nhật chưa hoàn hảo?",
+        options: ["〜というわけではありません", "〜に違いありません", "〜ざるを得ません"],
+        correctIndex: 0,
+        explanationVi: "「完璧というわけではありませんが...」 = Không hẳn là hoàn hảo, nhưng...",
+      },
+      {
+        id: "iq-2",
+        questionVi: "Khi nói với nhà tuyển dụng về công ty đối phương, bạn phải dùng từ nào thay 弊社?",
+        options: ["貴社 / 御社 (おんしゃ)", "会社員", "こちら"],
+        correctIndex: 0,
+        explanationVi: "「弊社」(công ty mình) chỉ phía người nói dùng; nói chuyện trực tiếp với đối tác/nhà tuyển dụng dùng 「御社 (おんしゃ)」!",
+      },
+      {
+        id: "iq-3",
+        questionVi: "Câu chốt 「取り組ませていただきたいです」 dùng cấu trúc gì?",
+        options: ["Thể Bị động + たい", "Thể Sai khiến (て) + いただきたい", "Thể Điều kiện + ほしい"],
+        correctIndex: 1,
+        explanationVi: "Sai khiến + いただきたい mang sắc thái 'xin phép được vinh hạnh đảm nhiệm việc...'.",
       },
     ],
   },

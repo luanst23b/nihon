@@ -99,6 +99,18 @@ export const PRESET_WORDS: PresetConjugationWord[] = [
   { id: "v-tsukau", word: "使う", reading: "つかう", romaji: "tsukau", meaningVi: "sử dụng", sinoVi: "SỬ", pos: "verb-g1", level: "N5" },
   { id: "v-omou", word: "思う", reading: "おもう", romaji: "omou", meaningVi: "nghĩ", sinoVi: "TƯ", pos: "verb-g1", level: "N4" },
   { id: "v-ganbaru", word: "頑張る", reading: "がんばる", romaji: "ganbaru", meaningVi: "cố gắng", sinoVi: "NGOAN TRƯƠNG", pos: "verb-g1", level: "N4" },
+  { id: "v-shinu", word: "死ぬ", reading: "しぬ", romaji: "shinu", meaningVi: "chết (duy nhất đuôi ぬ)", sinoVi: "TỬ", pos: "verb-g1", level: "N5", noteVi: "Động từ duy nhất trong tiếng Nhật hiện đại kết thúc bằng ぬ → 死んで・死んだ・死なない." },
+  { id: "v-eru-need", word: "要る", reading: "いる", romaji: "iru", meaningVi: "cần thiết", sinoVi: "YẾU", pos: "verb-g1", level: "N4", noteVi: "Phân biệt với いる (ở/tồn tại - Nhóm II): 要る (cần) thuộc Nhóm I → 要って / 要らない!" },
+  { id: "v-heru", word: "減る", reading: "へる", romaji: "heru", meaningVi: "giảm xuống", sinoVi: "GIẢM", pos: "verb-g1", level: "N3", noteVi: "Nhóm I đặc biệt → 減って / 減らない." },
+  { id: "v-suberu", word: "滑る", reading: "すべる", romaji: "suberu", meaningVi: "trượt chân, trơn trượt", sinoVi: "HOẠT", pos: "verb-g1", level: "N4", noteVi: "Nhóm I đặc biệt → 滑って / 滑らない." },
+  { id: "v-chiru", word: "散る", reading: "ちる", romaji: "chiru", meaningVi: "rụng (hoa đào), tản ra", sinoVi: "TÁN", pos: "verb-g1", level: "N3", noteVi: "Nhóm I đặc biệt → 散って / 散らない (thường dùng cho 桜が散る)." },
+  { id: "v-kagiru", word: "限る", reading: "かぎる", romaji: "kagiru", meaningVi: "giới hạn, chỉ riêng", sinoVi: "HẠN", pos: "verb-g1", level: "N3", noteVi: "Nhóm I đặc biệt → 限って / 限らない." },
+  { id: "v-aseru", word: "焦る", reading: "あせる", romaji: "aseru", meaningVi: "sốt ruột, vội vàng", sinoVi: "TIÊU", pos: "verb-g1", level: "N2", noteVi: "Nhóm I đặc biệt → 焦って / 焦らない." },
+  { id: "v-narau", word: "習う", reading: "ならう", romaji: "narau", meaningVi: "học tập (từ thầy/ai đó)", sinoVi: "TẬP", pos: "verb-g1", level: "N5" },
+  { id: "v-hataraku", word: "働く", reading: "はたらく", romaji: "hataraku", meaningVi: "làm việc", sinoVi: "ĐỘNG", pos: "verb-g1", level: "N5" },
+  { id: "v-isogu", word: "急ぐ", reading: "いそぐ", romaji: "isogu", meaningVi: "vội vã", sinoVi: "CẤP", pos: "verb-g1", level: "N4" },
+  { id: "v-daigaku-naosu", word: "直す", reading: "なおす", romaji: "naosu", meaningVi: "sửa chữa", sinoVi: "TRỰC", pos: "verb-g1", level: "N4" },
+  { id: "v-erabu", word: "選ぶ", reading: "えらぶ", romaji: "erabu", meaningVi: "chọn lựa", sinoVi: "TUYỂN", pos: "verb-g1", level: "N4" },
 
   // Verb Group 2 (Ichidan)
   { id: "v-taberu", word: "食べる", reading: "たべる", romaji: "taberu", meaningVi: "ăn", sinoVi: "THỰC", pos: "verb-g2", level: "N5" },
@@ -109,8 +121,16 @@ export const PRESET_WORDS: PresetConjugationWord[] = [
   { id: "v-oboeru", word: "覚える", reading: "おぼえる", romaji: "oboeru", meaningVi: "ghi nhớ", sinoVi: "GIÁC", pos: "verb-g2", level: "N5" },
   { id: "v-akeru", word: "開ける", reading: "あける", romaji: "akeru", meaningVi: "mở ra", sinoVi: "KHAI", pos: "verb-g2", level: "N5" },
   { id: "v-deru", word: "出る", reading: "でる", romaji: "deru", meaningVi: "ra ngoài, tham gia", sinoVi: "XUẤT", pos: "verb-g2", level: "N5" },
+  { id: "v-kariru", word: "借りる", reading: "かりる", romaji: "kariru", meaningVi: "mượn, vay", sinoVi: "TÁ", pos: "verb-g2", level: "N5", noteVi: "Tuy đọc giống りる nhưng 借りる thuộc Nhóm II → 借りて / 借りない!" },
+  { id: "v-abiru", word: "浴びる", reading: "あびる", romaji: "abiru", meaningVi: "tắm, dội nước", sinoVi: "DỤC", pos: "verb-g2", level: "N5" },
+  { id: "v-tariru", word: "足りる", reading: "たりる", romaji: "tariru", meaningVi: "đủ dùng", sinoVi: "TÚC", pos: "verb-g2", level: "N4" },
   { id: "v-shiraberu", word: "調べる", reading: "しらべる", romaji: "shiraberu", meaningVi: "tra cứu, điều tra", sinoVi: "ĐIỀU", pos: "verb-g2", level: "N4" },
   { id: "v-tsudzukeru", word: "続ける", reading: "つづける", romaji: "tsudzukeru", meaningVi: "tiếp tục", sinoVi: "TỤC", pos: "verb-g2", level: "N4" },
+  { id: "v-kangaeru", word: "考える", reading: "かんがえる", romaji: "kangaeru", meaningVi: "suy nghĩ, cân nhắc", sinoVi: "KHẢO", pos: "verb-g2", level: "N4" },
+  { id: "v-shinjiru", word: "信じる", reading: "しんじる", romaji: "shinjiru", meaningVi: "tin tưởng", sinoVi: "TÍN", pos: "verb-g2", level: "N3" },
+  { id: "v-akirameru", word: "諦める", reading: "あきらめる", romaji: "akirameru", meaningVi: "từ bỏ", sinoVi: "ĐẾ", pos: "verb-g2", level: "N3" },
+  { id: "v-mitomeru", word: "認める", reading: "みとめる", romaji: "mitomeru", meaningVi: "công nhận, thừa nhận", sinoVi: "NHẬN", pos: "verb-g2", level: "N2" },
+  { id: "v-kuraberu", word: "比べる", reading: "くらべる", romaji: "kuraberu", meaningVi: "so sánh", sinoVi: "TỶ", pos: "verb-g2", level: "N4" },
 
   // Verb Group 3 (Irregular)
   { id: "v-suru", word: "する", reading: "する", romaji: "suru", meaningVi: "làm", pos: "verb-g3", level: "N5" },
@@ -118,6 +138,9 @@ export const PRESET_WORDS: PresetConjugationWord[] = [
   { id: "v-benkyo", word: "勉強する", reading: "べんきょうする", romaji: "benkyousuru", meaningVi: "học tập", sinoVi: "MIỄN CƯỜNG", pos: "verb-g3", level: "N5" },
   { id: "v-renshu", word: "練習する", reading: "れんしゅうする", romaji: "renshuusuru", meaningVi: "luyện tập", sinoVi: "LUYỆN TẬP", pos: "verb-g3", level: "N4" },
   { id: "v-yoyaku", word: "予約する", reading: "よやくする", romaji: "yoyakusuru", meaningVi: "đặt trước", sinoVi: "DỰ ƯỚC", pos: "verb-g3", level: "N4" },
+  { id: "v-kakunin", word: "確認する", reading: "かくにんする", romaji: "kakuninsuru", meaningVi: "xác nhận", sinoVi: "XÁC NHẬN", pos: "verb-g3", level: "N4" },
+  { id: "v-soudan", word: "相談する", reading: "そうだんする", romaji: "soudansuru", meaningVi: "thảo luận, hỏi ý kiến", sinoVi: "TƯƠNG ĐÀM", pos: "verb-g3", level: "N3" },
+  { id: "v-setsumei", word: "説明する", reading: "せつめいする", romaji: "setsumeisuru", meaningVi: "giải thích", sinoVi: "THUYẾT MINH", pos: "verb-g3", level: "N4" },
 
   // i-Adjectives
   { id: "ai-takai", word: "高い", reading: "たかい", romaji: "takai", meaningVi: "cao, đắt", sinoVi: "CAO", pos: "adj-i", level: "N5" },
@@ -127,6 +150,9 @@ export const PRESET_WORDS: PresetConjugationWord[] = [
   { id: "ai-tanoshii", word: "楽しい", reading: "たのしい", romaji: "tanoshii", meaningVi: "vui vẻ", sinoVi: "LẠC", pos: "adj-i", level: "N5" },
   { id: "ai-muzukashii", word: "難しい", reading: "むずかしい", romaji: "muzukashii", meaningVi: "khó", sinoVi: "NAN", pos: "adj-i", level: "N5" },
   { id: "ai-yasashii", word: "優しい", reading: "やさしい", romaji: "yasashii", meaningVi: "hiền lành, dịu dàng", sinoVi: "ƯU", pos: "adj-i", level: "N4" },
+  { id: "ai-warui", word: "悪い", reading: "わるい", romaji: "warui", meaningVi: "xấu, tệ", sinoVi: "ÁC", pos: "adj-i", level: "N5" },
+  { id: "ai-isogashii", word: "忙しい", reading: "いそがしい", romaji: "isogashii", meaningVi: "bận rộn", sinoVi: "MANG", pos: "adj-i", level: "N5" },
+  { id: "ai-natsukashii", word: "懐かしい", reading: "なつかしい", romaji: "natsukashii", meaningVi: "nhớ nhung, hoài niệm", sinoVi: "HOÀI", pos: "adj-i", level: "N3" },
   { id: "ai-ii", word: "いい", reading: "いい", romaji: "ii", meaningVi: "tốt, đẹp, được", pos: "adj-i", level: "N5", noteVi: "Khi chia biến âm quay về gốc よい → よくない / よかった / よくて!" },
 
   // na-Adjectives
@@ -136,12 +162,17 @@ export const PRESET_WORDS: PresetConjugationWord[] = [
   { id: "ana-benri", word: "便利", reading: "べんり", romaji: "benri", meaningVi: "tiện lợi", sinoVi: "TIỆN LỢI", pos: "adj-na", level: "N5" },
   { id: "ana-yuumei", word: "有名", reading: "ゆうめい", romaji: "yuumei", meaningVi: "nổi tiếng", sinoVi: "HỮU DANH", pos: "adj-na", level: "N5", noteVi: "Đuôi い nằm trong âm Hán 名(めい), thuộc Tính từ な!" },
   { id: "ana-jouzu", word: "上手", reading: "じょうず", romaji: "jouzu", meaningVi: "giỏi, khéo", sinoVi: "THƯỢNG THỦ", pos: "adj-na", level: "N5" },
+  { id: "ana-shinsetsu", word: "親切", reading: "しんせつ", romaji: "shinsetsu", meaningVi: "tử tế, thân thiện", sinoVi: "THÂN THIẾT", pos: "adj-na", level: "N5" },
+  { id: "ana-majime", word: "真面目", reading: "まじめ", romaji: "majime", meaningVi: "nghiêm túc, chăm chỉ", sinoVi: "CHÂN DIỆN MỤC", pos: "adj-na", level: "N4" },
+  { id: "ana-hitsuyou", word: "必要", reading: "ひつよう", romaji: "hitsuyou", meaningVi: "cần thiết", sinoVi: "TẤT YẾU", pos: "adj-na", level: "N4" },
   { id: "ana-fukuzatsu", word: "複雑", reading: "ふくざつ", romaji: "fukuzatsu", meaningVi: "phức tạp", sinoVi: "PHỨC TẠP", pos: "adj-na", level: "N4" },
 
   // Nouns
   { id: "n-gakusei", word: "学生", reading: "がくせい", romaji: "gakusei", meaningVi: "học sinh, sinh viên", sinoVi: "HỌC SINH", pos: "noun", level: "N5" },
   { id: "n-ame", word: "雨", reading: "あめ", romaji: "ame", meaningVi: "cơn mưa", sinoVi: "VŨ", pos: "noun", level: "N5" },
   { id: "n-kaishain", word: "会社員", reading: "かいしゃいん", romaji: "kaishain", meaningVi: "nhân viên công ty", sinoVi: "HỘI XÃ VIÊN", pos: "noun", level: "N5" },
+  { id: "n-yakusoku", word: "約束", reading: "やくそく", romaji: "yakusoku", meaningVi: "lời hứa, cuộc hẹn", sinoVi: "ƯỚC THÚC", pos: "noun", level: "N4" },
+  { id: "n-keiken", word: "経験", reading: "けいけん", romaji: "keiken", meaningVi: "kinh nghiệm", sinoVi: "KINH NGHIỆM", pos: "noun", level: "N4" },
 ];
 
 interface GodanRow {
@@ -171,7 +202,129 @@ const GODAN_SPECIAL_RU = new Set([
   "帰る", "かえる", "走る", "はしる", "知る", "しる", "入る", "はいる",
   "切る", "きる", "要る", "いる", "滑る", "すべる", "減る", "へる",
   "しゃべる", "蹴る", "ける", "焦る", "あせる", "限る", "かぎる",
+  "散る", "ちる", "参る", "まいる",
 ]);
+
+export interface GojuonRowSlot {
+  dan: "あ" | "い" | "う" | "え" | "お" | "て";
+  danLabel: string;
+  roleVi: string;
+  stem: string;
+  pivotKana: string;
+  suffix: string;
+  fullResult: string;
+  highlightColor: string;
+}
+
+export function getGodanFiveRowBreakdown(
+  word: string,
+  pos: WordPos,
+): GojuonRowSlot[] | null {
+  if (!pos.startsWith("verb")) return null;
+  if (pos === "verb-g3") {
+    const isKuru = word === "来る" || word === "くる";
+    const prefix = word.endsWith("する") ? word.slice(0, -2) : isKuru ? "" : word;
+    if (isKuru) {
+      return [
+        { dan: "あ", danLabel: "Hàng こ", roleVi: "Phủ định / Bị động", stem: "", pivotKana: "こ", suffix: "ない / られる", fullResult: "こない / こられる", highlightColor: "#c9372c" },
+        { dan: "い", danLabel: "Hàng き", roleVi: "Lịch sự ます", stem: "", pivotKana: "き", suffix: "ます / たい", fullResult: "きます / きたい", highlightColor: "#1e6b52" },
+        { dan: "う", danLabel: "Nguyên mẫu", roleVi: "Từ điển", stem: "", pivotKana: "く", suffix: "る", fullResult: "くる (来る)", highlightColor: "#1f3a5f" },
+        { dan: "え", danLabel: "Điều kiện", roleVi: "Mệnh lệnh / ば", stem: "", pivotKana: "く", suffix: "れば / こい", fullResult: "くれば / こい", highlightColor: "#5b3b9c" },
+        { dan: "お", danLabel: "Ý chí", roleVi: "Rủ rê / Dự định", stem: "", pivotKana: "こ", suffix: "よう", fullResult: "こよう", highlightColor: "#b47b2b" },
+        { dan: "て", danLabel: "Âm き", roleVi: "Te / Ta", stem: "", pivotKana: "き", suffix: "て / た", fullResult: "きて / きた", highlightColor: "#0f5c7a" },
+      ];
+    }
+    return [
+      { dan: "あ", danLabel: "Biến し", roleVi: "Phủ định ない", stem: prefix, pivotKana: "し", suffix: "ない / させる", fullResult: `${prefix}しない`, highlightColor: "#c9372c" },
+      { dan: "い", danLabel: "Biến し", roleVi: "Lịch sự ます", stem: prefix, pivotKana: "し", suffix: "ます / たい", fullResult: `${prefix}します`, highlightColor: "#1e6b52" },
+      { dan: "う", danLabel: "Nguyên mẫu", roleVi: "Từ điển", stem: prefix, pivotKana: "す", suffix: "る", fullResult: `${prefix}する`, highlightColor: "#1f3a5f" },
+      { dan: "え", danLabel: "Khả năng", roleVi: "Tự động thành できる", stem: prefix, pivotKana: "でき", suffix: "る / れば", fullResult: `${prefix}できる`, highlightColor: "#5b3b9c" },
+      { dan: "お", danLabel: "Ý chí", roleVi: "Rủ rê", stem: prefix, pivotKana: "し", suffix: "よう", fullResult: `${prefix}しよう`, highlightColor: "#b47b2b" },
+      { dan: "て", danLabel: "Nối câu", roleVi: "Te / Ta", stem: prefix, pivotKana: "し", suffix: "て / た", fullResult: `${prefix}して`, highlightColor: "#0f5c7a" },
+    ];
+  }
+
+  if (pos === "verb-g2") {
+    const stem = word.endsWith("る") ? word.slice(0, -1) : word;
+    return [
+      { dan: "あ", danLabel: "Bỏ る", roleVi: "Phủ định ない", stem, pivotKana: "×", suffix: "ない", fullResult: `${stem}ない`, highlightColor: "#c9372c" },
+      { dan: "い", danLabel: "Bỏ る", roleVi: "Lịch sự ます", stem, pivotKana: "×", suffix: "ます", fullResult: `${stem}ます`, highlightColor: "#1e6b52" },
+      { dan: "う", danLabel: "Nguyên mẫu", roleVi: "Giữ đuôi る", stem, pivotKana: "る", suffix: "", fullResult: `${stem}る`, highlightColor: "#1f3a5f" },
+      { dan: "え", danLabel: "Bỏ る", roleVi: "Khả năng / れば", stem, pivotKana: "×", suffix: "られる / れば", fullResult: `${stem}られる`, highlightColor: "#5b3b9c" },
+      { dan: "お", danLabel: "Bỏ る", roleVi: "Ý chí よう", stem, pivotKana: "×", suffix: "よう", fullResult: `${stem}よう`, highlightColor: "#b47b2b" },
+      { dan: "て", danLabel: "Bỏ る", roleVi: "Te / Ta", stem, pivotKana: "×", suffix: "て / た", fullResult: `${stem}て`, highlightColor: "#0f5c7a" },
+    ];
+  }
+
+  const last = word.slice(-1);
+  const row = GODAN_TABLE[last];
+  if (!row) return null;
+  const stem = word.slice(0, -1);
+  const isIku = word === "行く" || word === "いく";
+  const isAru = word === "ある";
+  return [
+    {
+      dan: "あ",
+      danLabel: `Cột あ (${row.a})`,
+      roleVi: "Phủ định / Bị động / Sai khiến",
+      stem: isAru ? "" : stem,
+      pivotKana: isAru ? "ない" : row.a,
+      suffix: isAru ? "(bất quy tắc)" : "ない / れる",
+      fullResult: isAru ? "ない" : `${stem}${row.a}ない`,
+      highlightColor: "#c9372c",
+    },
+    {
+      dan: "い",
+      danLabel: `Cột い (${row.i})`,
+      roleVi: "Lịch sự ます / たい",
+      stem,
+      pivotKana: row.i,
+      suffix: "ます / たい",
+      fullResult: `${stem}${row.i}ます`,
+      highlightColor: "#1e6b52",
+    },
+    {
+      dan: "う",
+      danLabel: `Cột う (${row.u})`,
+      roleVi: "Nguyên mẫu Từ điển",
+      stem,
+      pivotKana: row.u,
+      suffix: "",
+      fullResult: `${stem}${row.u}`,
+      highlightColor: "#1f3a5f",
+    },
+    {
+      dan: "え",
+      danLabel: `Cột え (${row.e})`,
+      roleVi: "Khả năng / Điều kiện ば",
+      stem,
+      pivotKana: row.e,
+      suffix: "る / ば",
+      fullResult: `${stem}${row.e}る`,
+      highlightColor: "#5b3b9c",
+    },
+    {
+      dan: "お",
+      danLabel: `Cột お (${row.o})`,
+      roleVi: "Ý chí / Rủ rê 〜う",
+      stem,
+      pivotKana: row.o,
+      suffix: "う",
+      fullResult: `${stem}${row.o}う`,
+      highlightColor: "#b47b2b",
+    },
+    {
+      dan: "て",
+      danLabel: "Âm biến Te",
+      roleVi: "Thể て / Quá khứ た",
+      stem,
+      pivotKana: isIku ? "って" : row.te,
+      suffix: isIku ? "/ った (đặc biệt)" : `/ ${row.ta}`,
+      fullResult: `${stem}${isIku ? "って" : row.te}`,
+      highlightColor: "#0f5c7a",
+    },
+  ];
+}
 
 export function detectWordPos(rawWord: string, rawReading?: string): WordPos {
   const w = rawWord.trim();

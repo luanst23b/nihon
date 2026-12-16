@@ -1,12 +1,20 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import type { AuthUser } from '../../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  type AuthUser,
+} from '../../common/decorators/current-user.decorator';
 import { OptionalJwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { SearchService } from './search.service';
 
 @Controller('search')
 export class SearchController {
   constructor(private readonly searchService: SearchService) {}
+
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get('universal')
+  universal(@Query('q') q = '', @Query('type') type = 'all') {
+    return this.searchService.universalLookup(q, type);
+  }
 
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
