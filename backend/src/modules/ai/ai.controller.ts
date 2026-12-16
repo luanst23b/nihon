@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Optional,
   Patch,
   Post,
   Req,
@@ -27,6 +28,11 @@ import {
   updateAiProfileSchema,
 } from './ai.service';
 import {
+  PlacementTestService,
+  submitPlacementTestSchema,
+  type SubmitPlacementTestDto,
+} from './placement-test.service';
+import {
   voiceTutorTurnSchema,
   VoiceTutorService,
   type VoiceTutorTurnDto,
@@ -44,7 +50,36 @@ export class AiController {
   constructor(
     private readonly aiService: AiService,
     private readonly voiceTutor: VoiceTutorService,
+    @Optional() private readonly placementTest?: PlacementTestService,
   ) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Get('placement-test/questions')
+  placementQuestions() {
+    return this.placementTest?.getQuestions();
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('placement-test/status')
+  placementStatus(@CurrentUser() user: AuthUser) {
+    return this.placementTest?.getStatus(user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('placement-test/dismiss')
+  placementDismiss(@CurrentUser() user: AuthUser) {
+    return this.placementTest?.dismissPrompt(user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('placement-test/submit')
+  placementSubmit(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(submitPlacementTestSchema))
+    dto: SubmitPlacementTestDto,
+  ) {
+    return this.placementTest?.submitAssessment(user.id, dto);
+  }
 
   @UseGuards(JwtAuthGuard)
   @Get('voice-tutor/quota')

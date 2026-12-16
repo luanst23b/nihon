@@ -103,6 +103,7 @@ export interface VoiceTutorTurnResponse {
 interface LessonContext {
   lessonTitle: string | null;
   courseLevel: VoiceLevel | null;
+  userJlptLevel?: VoiceLevel | null;
   vocab: VoiceVocabHint[];
   grammar: { pattern: string; meaningVi: string }[];
   dueWords: VoiceVocabHint[];
@@ -312,28 +313,41 @@ function buildOpening(level: VoiceLevel): {
   replyVi: string;
   suggestedReply: VoiceSuggestedReply;
 } {
-  if (level === 'N5' || level === 'N4') {
+  if (level === 'N5') {
     return {
       replyJa:
         'こんにちは！ハルせんせいです。きょうは いっしょに はなしましょう。おなまえは なんですか。',
       replyVi:
         'Xin chào! Haru Sensei đây. Hôm nay mình cùng trò chuyện nhé. Bạn tên là gì?',
       suggestedReply: {
-        ja: 'わたしは ミンです。',
-        reading: 'わたしは ミンです。',
-        vi: 'Tôi là Minh. (hãy thay bằng tên của bạn)',
+        ja: 'わたしは ミンです。よろしくおねがいします。',
+        reading: 'わたしは ミンです。よろしくおねがいします。',
+        vi: 'Tôi là Minh. Rất vui được gặp Sensei (thay bằng tên bạn).',
+      },
+    };
+  }
+  if (level === 'N4') {
+    return {
+      replyJa:
+        'こんにちは！ハル先生ですよ。最近、休みの日に何かしてみましたか。',
+      replyVi:
+        'Xin chào, Haru Sensei đây! Gần đây ngày nghỉ bạn đã thử làm việc gì mới chưa?',
+      suggestedReply: {
+        ja: '先週、友だちと日本の料理を作ってみました。',
+        reading: 'せんしゅう、ともだちとにほんのりょうりをつくってみました。',
+        vi: 'Tuần trước tôi đã thử nấu món Nhật cùng bạn.',
       },
     };
   }
   return {
     replyJa:
-      'こんにちは。ハルせんせいです。今日は最近の出来事について話しましょう。最近、何か楽しいことはありましたか。',
+      'こんにちは。ハルせんせいです。今日は最近の出来事や目標について話しましょう。最近、何か印象に残ったことはありましたか。',
     replyVi:
-      'Xin chào, Haru Sensei đây. Hôm nay mình trò chuyện về chuyện gần đây nhé. Gần đây bạn có chuyện gì vui không?',
+      'Xin chào, Haru Sensei đây. Hôm nay mình trò chuyện về chuyện gần đây hoặc mục tiêu của bạn nhé. Gần đây có điều gì khiến bạn ấn tượng không?',
     suggestedReply: {
-      ja: '先週、友達と旅行に行きました。',
-      reading: 'せんしゅう、ともだちとりょこうにいきました。',
-      vi: 'Tuần trước tôi đã đi du lịch với bạn.',
+      ja: '最近、日本語でニュースが読めるようになってきました。',
+      reading: 'さいきん、にほんごでニュースがよめるようになってきました。',
+      vi: 'Gần đây tôi đã bắt đầu đọc được tin tức bằng tiếng Nhật rồi.',
     },
   };
 }
@@ -479,7 +493,7 @@ export class VoiceTutorService {
       createEmptyVoiceSession(
         dto.sessionId,
         dto.lessonId,
-        lessonCtx.courseLevel ?? 'N5',
+        lessonCtx.courseLevel ?? lessonCtx.userJlptLevel ?? 'N5',
       );
 
     if (dto.startNew || !existing) {
@@ -677,10 +691,23 @@ export class VoiceTutorService {
     const ctx: LessonContext = {
       lessonTitle: null,
       courseLevel: null,
+      userJlptLevel: null,
       vocab: [],
       grammar: [],
       dueWords: [],
     };
+
+    const userLevelPromise = this.prisma?.user?.findUnique
+      ? this.prisma.user
+          .findUnique({
+            where: { id: userId },
+            select: { jlptLevel: true },
+          })
+          .then((u) =>
+            u?.jlptLevel ? normalizeVoiceLevel(u.jlptLevel, 'N5') : null,
+          )
+          .catch(() => null)
+      : Promise.resolve(null);
 
     const dueWordsPromise = this.prisma?.srsCard?.findMany
       ? this.prisma.srsCard
@@ -700,6 +727,8 @@ export class VoiceTutorService {
             return [] as LessonContext['dueWords'];
           })
       : Promise.resolve([] as LessonContext['dueWords']);
+
+    ctx.userJlptLevel = await userLevelPromise;
 
     if (lessonRef && this.prisma?.lesson?.findFirst) {
       let lesson: {

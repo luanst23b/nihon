@@ -245,7 +245,9 @@ function getTimeGreeting(hour: number) {
 
 export default function HomePage() {
   const { data: session } = useSession();
-  const [activeLevel, setActiveLevel] = useState<JlptLevel>("N5");
+  const [manualLevel, setManualLevel] = useState<JlptLevel | null>(null);
+  const activeLevel: JlptLevel = manualLevel ?? session?.user?.jlptLevel ?? "N5";
+  const setActiveLevel = (lvl: JlptLevel) => setManualLevel(lvl);
   const [savedWord, setSavedWord] = useState(false);
   const [greeting, setGreeting] = useState({
     vi: "Xin chào",

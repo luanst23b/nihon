@@ -137,8 +137,14 @@ export default function ListeningAndSrsPage() {
     }, 0);
     return () => clearTimeout(t);
   }, []);
-  const [selectedLevel, setSelectedLevel] = useState<JlptLevel>("N5");
-  const [selectedLessonOrder, setSelectedLessonOrder] = useState<number>(1);
+  const [manualLevel, setSelectedLevel] = useState<JlptLevel | null>(null);
+  const selectedLevel: JlptLevel =
+    manualLevel ?? session?.user?.jlptLevel ?? "N5";
+  const [manualLessonOrder, setSelectedLessonOrder] = useState<number | null>(
+    null,
+  );
+  const selectedLessonOrder =
+    manualLessonOrder ?? JLPT_LEVEL_FIRST_LESSON[selectedLevel] ?? 1;
 
   // Listening Quiz states
   const [listenDrill, setListenDrill] = useState<

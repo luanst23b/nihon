@@ -163,18 +163,24 @@ export function BambooSidebarContent({
   pathname,
   isAdmin = false,
   isPro = false,
+  userJlptLevel = "N5",
   isPreview = false,
   onNavigate,
 }: {
   pathname: string;
   isAdmin?: boolean;
   isPro?: boolean;
+  userJlptLevel?: string;
   isPreview?: boolean;
   onNavigate?: () => void;
 }) {
   const renderSlip = (item: BambooNavItem) => {
-    const active = isBambooNavItemActive(item, pathname);
-    const isProSlip = item.href === "/pricing";
+    const resolvedItem =
+      item.href === "/jlpt/N5"
+        ? { ...item, href: `/jlpt/${userJlptLevel || "N5"}` }
+        : item;
+    const active = isBambooNavItemActive(resolvedItem, pathname);
+    const isProSlip = resolvedItem.href === "/pricing";
 
     const rowBody = (
       <div
@@ -189,23 +195,23 @@ export function BambooSidebarContent({
       >
         <div className="flex min-w-0 items-center gap-1.5">
           <HempCordTie active={active} />
-          <item.icon
+          <resolvedItem.icon
             className={cn(
               "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105",
               active || isProSlip
                 ? "text-[#c9372c]"
-                : item.href === "/games"
+                : resolvedItem.href === "/games"
                   ? "text-[#d44d73]"
                   : "text-[#1e6b52]",
             )}
             strokeWidth={2.2}
           />
-          <span className="truncate tracking-tight">{item.label}</span>
+          <span className="truncate tracking-tight">{resolvedItem.label}</span>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
           {active ? (
-            <CarvedSealStamp kanji={item.kanji} tone="vermilion" size="xs" />
+            <CarvedSealStamp kanji={resolvedItem.kanji} tone="vermilion" size="xs" />
           ) : isProSlip ? (
             <span className="rounded border border-[#7b1f15] bg-[#b33022] px-1.5 py-0.5 text-[9px] leading-none font-black tracking-wider text-[#fff9eb] shadow-2xs">
               PRO
@@ -217,14 +223,14 @@ export function BambooSidebarContent({
     );
 
     if (isPreview) {
-      return <div key={item.href}>{rowBody}</div>;
+      return <div key={resolvedItem.href}>{rowBody}</div>;
     }
 
     return (
-      <BambooSlipSpring key={item.href} active={active} slideX={6}>
+      <BambooSlipSpring key={resolvedItem.href} active={active} slideX={6}>
         <Link
-          href={item.href}
-          prefetch={item.prefetch}
+          href={resolvedItem.href}
+          prefetch={resolvedItem.prefetch}
           onClick={onNavigate}
           className="block"
         >

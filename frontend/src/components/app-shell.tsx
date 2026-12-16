@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Bell,
   ChevronRight,
   Film,
   Flame,
@@ -20,7 +21,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { apiGet } from "@/lib/api-client";
+import { apiGet, apiPost } from "@/lib/api-client";
 import { getQueuedSrsReviews } from "@/lib/offline-sync";
 import { useAuthBookTransition } from "@/components/auth/AuthBookTransitionContext";
 import {
@@ -133,6 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isAdmin = session?.user?.role === "ADMIN";
   const isPro = session?.user?.plan === "PRO" || isAdmin;
+  const userJlptLevel = session?.user?.jlptLevel ?? "N5";
   const isAuthRoute = pathname === "/login" || pathname === "/register";
   const isLessonFullscreen =
     Boolean(pathname?.startsWith("/lessons/")) &&
@@ -144,6 +146,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       apiGet<ProgressSummary>("/progress/summary", session?.accessToken),
     enabled: Boolean(session?.accessToken) && !isAuthRoute && !isLessonFullscreen,
   });
+
+  const [placementBannerHidden, setPlacementBannerHidden] = useState(false);
+  const { data: placementStatusRes, refetch: refetchPlacement } = useQuery({
+    queryKey: ["placement-status", session?.accessToken],
+    queryFn: () =>
+      apiGet<{
+        completed: boolean;
+        dismissed: boolean;
+        needsPlacementPrompt: boolean;
+        currentLevel: string;
+      }>("/ai/placement-test/status", session?.accessToken),
+    enabled:
+      Boolean(session?.accessToken) &&
+      !isAuthRoute &&
+      !isLessonFullscreen &&
+      pathname !== "/placement-test",
+  });
+
+  const needsPlacement = Boolean(
+    placementStatusRes?.data?.needsPlacementPrompt && !placementBannerHidden,
+  );
+
+  const dismissPlacementNotice = async () => {
+    setPlacementBannerHidden(true);
+    if (session?.accessToken) {
+      await apiPost("/ai/placement-test/dismiss", {}, session.accessToken).catch(
+        () => undefined,
+      );
+      void refetchPlacement();
+    }
+  };
 
   const streakDays = progressRes?.data?.streakDays ?? (session?.user ? 0 : 0);
 
@@ -198,6 +231,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             pathname={pathname}
             isAdmin={isAdmin}
             isPro={isPro}
+            userJlptLevel={userJlptLevel}
           />
         </div>
       </aside>
@@ -222,6 +256,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               pathname={pathname}
               isAdmin={isAdmin}
               isPro={isPro}
+              userJlptLevel={userJlptLevel}
               onNavigate={() => setMobileMenu(false)}
             />
           </div>
@@ -333,6 +368,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Headphones className="h-4.5 w-4.5" />
             </Link>
 
+            {/* Placement Test Bell Notification Shortcut */}
+            {session?.user && (
+              <Link
+                href="/placement-test"
+                title="Kiểm tra Đầu vào 4 Kỹ năng AI & Đồng bộ trình độ"
+                aria-label="Thông báo Test Đầu vào 4 Kỹ năng"
+                className="relative inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#e5dac5] bg-[#fffdf9] text-[#8c6534] transition hover:border-[#c9372c] hover:text-[#c9372c]"
+              >
+                <Bell className="h-4.5 w-4.5" />
+                {placementStatusRes?.data?.needsPlacementPrompt && (
+                  <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#c9372c] opacity-75" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#c9372c]" />
+                  </span>
+                )}
+              </Link>
+            )}
+
             {/* Scholar Profile Wooden Tag */}
             {session?.user ? (
               <div className="relative">
@@ -434,6 +487,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="relative z-10 mx-auto w-full max-w-[1600px] flex-1 px-3.5 pt-4 pb-6 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
+          {/* Thông báo chào mừng làm bài Test Đầu vào 4 Kỹ năng cho học viên mới */}
+          {needsPlacement && pathname !== "/placement-test" && (
+            <div
+              data-testid="placement-test-notification"
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[#c9372c]/70 bg-gradient-to-r from-[#fff5f2] via-[#fffdf8] to-[#fdf3dc] px-4 py-3.5 shadow-[0_10px_26px_-12px_rgba(201,55,44,0.3)]"
+            >
+              <Link
+                href="/placement-test"
+                className="flex min-w-0 flex-1 items-start gap-3 sm:items-center"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#c9372c] text-white shadow-xs">
+                  <Sparkles className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-[#c9372c] px-2 py-0.5 text-[10px] font-black text-white uppercase">
+                      Thông báo học viên mới
+                    </span>
+                    <span className="text-xs font-extrabold text-[#1b2228] sm:text-sm">
+                      Làm bài Test Đầu vào 4 Kỹ năng (Nghe · Nói · Đọc · Viết) ngay!
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#5c636a]">
+                    Bấm vào đây để AI phân tích trình độ chuẩn xác (N5 → N1) và tự động đồng bộ toàn bộ lộ trình học, bài nghe &amp; AI Sensei khớp với bạn.
+                  </p>
+                </div>
+              </Link>
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href="/placement-test"
+                  className="rounded-xl bg-[#c9372c] px-3.5 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-[#ad2b21]"
+                >
+                  Làm Test 4 Kỹ năng →
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void dismissPlacementNotice()}
+                  aria-label="Đóng thông báo"
+                  className="rounded-xl border border-[#e5dac5] bg-white px-2.5 py-2 text-xs font-bold text-[#5c636a] hover:border-[#cfa96b] hover:text-[#1b2228] cursor-pointer"
+                >
+                  Để sau
+                </button>
+              </div>
+            </div>
+          )}
+
           <div key={pathname} className="animate-page-enter">
             {children}
           </div>
@@ -473,12 +572,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Điều hướng nhanh trên điện thoại"
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#e5dac5] bg-white/95 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] backdrop-blur-xl shadow-[0_-8px_24px_-8px_rgba(27,34,40,0.12)] lg:hidden"
       >
-        {UPPER_BAMBOO_ITEMS.slice(0, 5).map((item) => {
-          const active = isBambooNavItemActive(item, pathname);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
+          {UPPER_BAMBOO_ITEMS.slice(0, 5).map((item) => {
+            const href =
+              item.href === "/jlpt/N5" ? `/jlpt/${userJlptLevel}` : item.href;
+            const resolvedItem = { ...item, href };
+            const active = isBambooNavItemActive(resolvedItem, pathname);
+            return (
+              <Link
+                key={href}
+                href={href}
               className={cn(
                 "flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] transition",
                 active

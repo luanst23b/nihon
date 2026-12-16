@@ -175,7 +175,7 @@ export type AiVoiceRoleplayDto = z.infer<typeof aiVoiceRoleplaySchema>;
 export type { RoleplayScenario };
 
 export const aiListeningGenerateSchema = z.object({
-  level: z.nativeEnum(JlptLevel).default(JlptLevel.N5),
+  level: z.nativeEnum(JlptLevel).optional(),
   topic: z.string().trim().max(120).optional(),
   includeWeakWords: z.boolean().optional().default(true),
 });
@@ -2396,7 +2396,7 @@ export class AiService {
       const weaknessNote = formatWeaknessContextNote(weaknessSummary);
       return [
         formatMemoryForSystemPrompt(effectiveMem),
-        `Tiến độ học hiện tại: Mục tiêu JLPT ${u.jlptLevel}, gói ${isPro ? 'Haru Pro' : 'Miễn phí'}, đã xong ${completed}/80 bài (N5–N1), thuộc ${srsLearned} từ SRS${srsDue > 0 ? ` (${srsDue} thẻ đến hạn ôn)` : ''}, chuỗi ${u.streakDays} ngày liên tiếp.`,
+        `Tiến độ học hiện tại: Trình độ đồng bộ JLPT ${u.jlptLevel} (hãy điều chỉnh độ khó từ vựng, ngữ pháp và giải thích sát theo mức ${u.jlptLevel}), gói ${isPro ? 'Haru Pro' : 'Miễn phí'}, đã xong ${completed}/80 bài (N5–N1), thuộc ${srsLearned} từ SRS${srsDue > 0 ? ` (${srsDue} thẻ đến hạn ôn)` : ''}, chuỗi ${u.streakDays} ngày liên tiếp.`,
         weaknessNote,
       ]
         .filter(Boolean)
@@ -4289,10 +4289,23 @@ export class AiService {
 
     await this.aiQuota?.consumeOrThrow(user);
 
+    let effectiveLevel: JlptLevel = dto.level ?? JlptLevel.N5;
+    if (!dto.level && user?.id && this.prisma?.user?.findUnique) {
+      const uRow = await this.prisma.user
+        .findUnique({
+          where: { id: user.id },
+          select: { jlptLevel: true },
+        })
+        .catch(() => null);
+      if (uRow?.jlptLevel) {
+        effectiveLevel = uRow.jlptLevel;
+      }
+    }
+
     const topicLabel = dto.topic?.trim() || '日常生活・職場での会話';
     const { usedVocab, dbGrammar } = await gatherListeningSourceMaterial(
       this.prisma,
-      dto.level,
+      effectiveLevel,
       dto.topic,
       user?.id,
       dto.includeWeakWords ?? true,
@@ -4306,11 +4319,11 @@ export class AiService {
     try {
       const llm = await this.callLlmChain({
         systemPrompt: [
-          `あなたは日本語教育（JLPT ${dto.level} 聴解対策）のプロの作問者です。`,
+          `あなたは日本語教育（JLPT ${effectiveLevel} 聴解対策）のプロの作問者です。`,
           '【絶対ルール：100%日本語のみ】',
           '• `title`、`speakers`、`dialogue[].jp`、`questions[].prompt`、`questions[].options`、`questions[].explanation` はすべて100%自然な日本語（ひらがな・カタカナ・漢字）だけで書いてください。ベトナム語や英語、ローマ字は問題・選択肢・解説に一切含めないでください。',
-          dto.level === 'N5' || dto.level === 'N4'
-            ? `• JLPT ${dto.level} 学習者向けなので、短い自然な文を使い、難しい漢字はなるべくひらがなで書いて読みやすくしてください。`
+          effectiveLevel === 'N5' || effectiveLevel === 'N4'
+            ? `• JLPT ${effectiveLevel} 学習者向けなので、短い自然な文を使い、難しい漢字はなるべくひらがなで書いて読みやすくしてください。`
             : '',
           '• 2人の日本人話者（gender: "female" | "male"）による4〜5ターンの自然な会話を創作してください。',
           '• 聴解確認問題（`questions`）を3〜4問作成し、各問の4つの選択肢は互いに明確に異なる内容にし、`correctAnswer` は `options` 内の1つと完全一致させてください。',
@@ -4321,7 +4334,7 @@ export class AiService {
           .join('\n'),
         history: [],
         userText: [
-          `レベル: JLPT ${dto.level}`,
+          `レベル: JLPT ${effectiveLevel}`,
           `テーマ: ${topicLabel}`,
           vocabPromptList
             ? `優先して会話に組み込む語彙: ${vocabPromptList}`
@@ -4403,13 +4416,13 @@ export class AiService {
 
         if (validDialogue.length >= 2 && validQuestions.length >= 2) {
           return {
-            id: `listen-${dto.level}-${Date.now()}`,
+            id: `listen-${effectiveLevel}-${Date.now()}`,
             title:
               parsed.title?.trim() &&
               /[\u3040-\u30ff\u4e00-\u9faf]/.test(parsed.title)
                 ? parsed.title.trim()
-                : `JLPT ${dto.level} 聴解演習`,
-            level: dto.level,
+                : `JLPT ${effectiveLevel} 聴解演習`,
+            level: effectiveLevel,
             topic: topicLabel,
             speakers: Array.from(new Set(validDialogue.map((d) => d.speaker))),
             dialogue: validDialogue,
@@ -4424,7 +4437,7 @@ export class AiService {
     }
 
     return buildFallbackListeningExercise(
-      dto.level,
+      effectiveLevel,
       topicLabel,
       usedVocab,
       dbGrammar,

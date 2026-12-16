@@ -5,17 +5,23 @@ import { useSession } from "next-auth/react";
 import { Suspense, useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowLeft,
   ArrowRight,
   Award,
   BookOpen,
+  BookText,
   ChevronDown,
   ChevronUp,
+  Compass,
   Crown,
   FileCheck2,
   Flame,
+  Gamepad2,
   Headphones,
   Lock,
+  Mic,
   Search,
+  Sparkles,
   Volume2,
   X,
 } from "lucide-react";
@@ -36,6 +42,70 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const LEVELS: (JlptLevel | "ALL")[] = ["ALL", "N5", "N4", "N3", "N2", "N1"];
+
+const LEVEL_PAVILION_META: Record<
+  JlptLevel,
+  {
+    jpRank: string;
+    kanjiSeal: string;
+    tagline: string;
+    milestoneVi: string;
+    vocabEstimate: string;
+    grammarEstimate: string;
+    gradientCard: string;
+  }
+> = {
+  N5: {
+    jpRank: "入門・初級",
+    kanjiSeal: "初",
+    tagline: "Nền tảng vững chắc · Bảng chữ cái & Giao tiếp sinh hoạt",
+    milestoneVi: "Đọc thông Kana, tự giới thiệu, hỏi đường, mua sắm & chia thể cơ bản.",
+    vocabEstimate: "1.200+ từ",
+    grammarEstimate: "150 mẫu",
+    gradientCard:
+      "from-[#f4fbf6] via-[#fffdf9] to-[#e9f5ed] border-[#9ec3ae] hover:border-[#1e6b52]",
+  },
+  N4: {
+    jpRank: "初中級",
+    kanjiSeal: "基",
+    tagline: "Phản xạ hội thoại đời sống & Chia thể nâng cao",
+    milestoneVi: "Làm chủ Khả năng, Bị động, Sai khiến, Kính ngữ sơ cấp & kể trải nghiệm.",
+    vocabEstimate: "1.300+ từ",
+    grammarEstimate: "180 mẫu",
+    gradientCard:
+      "from-[#fffaf0] via-[#fffdf9] to-[#f8ebd0] border-[#d6b779] hover:border-[#8c6534]",
+  },
+  N3: {
+    jpRank: "中級",
+    kanjiSeal: "中",
+    tagline: "Cầu nối trung cấp · Đọc báo, phim ảnh & Công sở",
+    milestoneVi: "Diễn đạt sắc thái nguyên nhân, suy đoán, văn hóa Honne–Tatemae tự nhiên.",
+    vocabEstimate: "1.800+ từ",
+    grammarEstimate: "210 mẫu",
+    gradientCard:
+      "from-[#eef7f6] via-[#fffdf9] to-[#dfeeec] border-[#8bbab3] hover:border-[#1f5c55]",
+  },
+  N2: {
+    jpRank: "上級",
+    kanjiSeal: "上",
+    tagline: "Chinh phục doanh nghiệp Nhật · Tin tức & Lập luận",
+    milestoneVi: "Phỏng vấn công ty Nhật, đọc văn bản hành chính, phân biệt mẫu đồng nghĩa.",
+    vocabEstimate: "2.100+ từ",
+    grammarEstimate: "220 mẫu",
+    gradientCard:
+      "from-[#f5f3fb] via-[#fffdf9] to-[#eae4f7] border-[#b7a5dc] hover:border-[#5b3b9c]",
+  },
+  N1: {
+    jpRank: "最上級",
+    kanjiSeal: "極",
+    tagline: "Đỉnh cao bản xứ · Nghị luận học thuật & Văn chương",
+    milestoneVi: "Đọc hiểu trường văn phức tạp, sắc thái cổ ngữ trang trọng & diễn đạt như người Nhật.",
+    vocabEstimate: "2.200+ từ",
+    grammarEstimate: "190 mẫu",
+    gradientCard:
+      "from-[#fff3f2] via-[#fffdf9] to-[#fde2df] border-[#e0a9a2] hover:border-[#c9372c]",
+  },
+};
 
 const LEVEL_STYLES: Record<
   JlptLevel,
@@ -381,6 +451,7 @@ export function CoursesClient({
   initialEnvelope: ApiEnvelope<Course[]> | null;
 }) {
   const { data: session } = useSession();
+  const [viewMode, setViewMode] = useState<"pavilion" | "roadmap">("pavilion");
   const [level, setLevel] = useState<JlptLevel | "ALL">("ALL");
   const [lessonSearch, setLessonSearch] = useState("");
   const [showIntro, setShowIntro] = useState(false);
@@ -391,12 +462,39 @@ export function CoursesClient({
     Record<string, boolean>
   >({});
 
+  const userSyncedLevel: JlptLevel = session?.user?.jlptLevel ?? "N5";
+
   const syncFromParams = useCallback((sp: URLSearchParams) => {
     const lvl = sp.get("level") as JlptLevel | null;
     if (lvl && ["N5", "N4", "N3", "N2", "N1"].includes(lvl)) {
       setLevel(lvl);
+      setViewMode("roadmap");
+    } else if (sp.get("view") === "all") {
+      setLevel("ALL");
+      setViewMode("roadmap");
     }
   }, []);
+
+  const enterLevelRoadmap = (target: JlptLevel | "ALL") => {
+    setLevel(target);
+    setViewMode("roadmap");
+    setLessonSearch("");
+    if (typeof window !== "undefined") {
+      const nextUrl = target === "ALL" ? "/courses?view=all" : `/courses?level=${target}`;
+      window.history.replaceState(null, "", nextUrl);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const returnToPavilion = () => {
+    setViewMode("pavilion");
+    setLevel("ALL");
+    setLessonSearch("");
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", "/courses");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const isDefaultFilter = level === "ALL";
 
@@ -487,17 +585,34 @@ export function CoursesClient({
               href={
                 firstLesson
                   ? `/lessons/${firstLesson.slug}`
-                  : "/lessons/n5-bai-01"
+                  : `/courses?level=${userSyncedLevel}`
               }
+              onClick={(e) => {
+                if (viewMode === "pavilion" && !firstLesson) return;
+                if (viewMode === "pavilion") {
+                  e.preventDefault();
+                  enterLevelRoadmap(userSyncedLevel);
+                }
+              }}
               className="inline-flex items-center gap-2 rounded-xl border border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] via-[#2a543d] to-[#1d3e2b] px-4 py-2.5 text-xs font-extrabold text-[#fff9eb] shadow-xs transition hover:-translate-y-0.5 sm:text-sm"
             >
-              Vào học ngay <ArrowRight className="h-4 w-4" />
+              {viewMode === "pavilion"
+                ? `Vào lộ trình ${userSyncedLevel} của bạn`
+                : "Vào học ngay"}{" "}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/placement-test"
+              className="bamboo-slat inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold text-[#2b1d14] transition hover:-translate-y-0.5 sm:text-sm"
+            >
+              <Sparkles className="h-4 w-4 text-[#b33022]" />
+              Test trình độ 4 Kỹ năng
             </Link>
             <Link
               href="/flashcard"
               className="bamboo-slat inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold text-[#2b1d14] transition hover:-translate-y-0.5 sm:text-sm"
             >
-              <Headphones className="h-4 w-4 text-[#b33022]" />
+              <Headphones className="h-4 w-4 text-[#1e6b52]" />
               Luyện nghe
             </Link>
           </>
@@ -530,73 +645,6 @@ export function CoursesClient({
         }
       />
 
-      {/* Filter Bar: Level Tabs + Quick Lesson Search + Jump Chips */}
-      <div className="space-y-3 rounded-2xl border-[1.5px] border-[#e5dac5] bg-white/95 p-3.5 shadow-2xs sm:p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="no-scrollbar flex w-full overflow-x-auto rounded-xl border border-[#e5dac5] bg-[#faf5ea] p-1 sm:inline-flex sm:w-auto">
-            {LEVELS.map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => setLevel(lvl)}
-                className={cn(
-                  "flex-1 rounded-lg px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap transition sm:flex-none cursor-pointer",
-                  level === lvl
-                    ? "bamboo-slat-active text-[#1b2228]"
-                    : "text-[#5c636a] hover:text-[#1b2228]",
-                )}
-              >
-                {lvl === "ALL" ? "Trọn bộ 80 bài" : LEVEL_STYLES[lvl].shortLabel}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#9f7944]" />
-            <input
-              type="text"
-              value={lessonSearch}
-              onChange={(e) => setLessonSearch(e.target.value)}
-              placeholder="Tìm nhanh bài, ngữ pháp (vd: thể て, bài 14)..."
-              className="h-10 w-full rounded-xl border border-[#e5dac5] bg-[#fffdf9] pr-8 pl-9 text-base text-[#1b2228] placeholder:text-xs placeholder:text-[#7c838a] focus:border-[#1e6b52] focus:outline-none sm:text-sm sm:placeholder:text-sm"
-            />
-            {lessonSearch && (
-              <button
-                type="button"
-                onClick={() => setLessonSearch("")}
-                aria-label="Xóa tìm kiếm"
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#5c636a] hover:bg-[#faf5ea] cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Horizontal Chapter Jump Bar */}
-        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-[#f0eee6] pt-2.5">
-          <span className="shrink-0 text-[10px] font-bold tracking-wider text-[#7a827b] uppercase">
-            Đi nhanh:
-          </span>
-          {visibleChapters.map((ch) => (
-            <a
-              key={ch.id}
-              href={`#${ch.id}`}
-              onClick={() =>
-                setCollapsedChapters((prev) => ({ ...prev, [ch.id]: false }))
-              }
-              className={cn(
-                "shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition",
-                LEVEL_STYLES[ch.level].chipClass,
-              )}
-            >
-              Chặng {ch.stageNo} ({String(ch.minOrder).padStart(2, "0")}–
-              {String(ch.maxOrder).padStart(2, "0")})
-            </a>
-          ))}
-        </div>
-      </div>
-
       {!isProUser && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[#b99b63] bg-gradient-to-r from-[#f7ecd0] via-[#fdf9ee] to-[#f4e8cd] px-4 py-3.5 shadow-2xs sm:px-5">
           <div className="flex items-start gap-2.5 sm:items-center">
@@ -619,6 +667,279 @@ export function CoursesClient({
           </Link>
         </div>
       )}
+
+      {/* TẦNG 1: ĐẠI SẢNH CHỌN CẤP ĐỘ N5 -> N1 ĐỈNH CAO */}
+      {viewMode === "pavilion" && (
+        <section className="space-y-5" data-testid="courses-level-pavilion">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e5dac5] bg-white px-3 py-0.5 text-[11px] font-extrabold text-[#1e6b52]">
+                <Compass className="h-3.5 w-3.5 text-[#c9372c]" />
+                CHỌN CẤP ĐỘ HỌC TẬP (N5 → N1)
+              </div>
+              <h2 className="mt-1.5 text-xl font-black tracking-tight text-[#1b2228] sm:text-2xl">
+                Bạn muốn chinh phục cấp độ nào hôm nay?
+              </h2>
+              <p className="text-xs text-[#5c636a] sm:text-sm">
+                Bấm vào từng ngôi đền JLPT để mở trọn lộ trình bài giảng vở 3D, luyện nghe, đọc hiểu và đề thi chuyên biệt của cấp độ đó.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => enterLevelRoadmap("ALL")}
+              className="rounded-xl border border-[#e5dac5] bg-white px-3.5 py-2 text-xs font-extrabold text-[#1b2228] shadow-2xs transition hover:border-[#cfa96b] cursor-pointer"
+            >
+              Xem toàn bộ 80 bài (N5 → N1) →
+            </button>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {(["N5", "N4", "N3", "N2", "N1"] as JlptLevel[]).map((lvl) => {
+              const style = LEVEL_STYLES[lvl];
+              const pMeta = LEVEL_PAVILION_META[lvl];
+              const courseMatch = courses.find((c) => c.level === lvl);
+              const levelLessons = courseMatch?.lessons ?? [];
+              const levelChapters = CHAPTERS.filter((c) => c.level === lvl);
+              const isSyncedHere = Boolean(session?.user) && userSyncedLevel === lvl;
+
+              return (
+                <div
+                  key={lvl}
+                  className="[perspective:1100px]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => enterLevelRoadmap(lvl)}
+                    data-testid={`level-pavilion-${lvl}`}
+                    className={cn(
+                      "group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-3xl border-2 border-b-[6px] bg-gradient-to-br p-5 text-left shadow-sm transition-all duration-300 cursor-pointer",
+                      "hover:-translate-y-1.5 hover:[transform:rotateX(2deg)_rotateY(-2deg)] hover:shadow-[0_18px_36px_-14px_rgba(43,29,20,0.24)] active:translate-y-0.5",
+                      pMeta.gradientCard,
+                      isSyncedHere && "ring-2 ring-[#c9372c]/35",
+                    )}
+                  >
+                    {/* Calligraphic JLPT Watermark */}
+                    <span
+                      aria-hidden="true"
+                      className="font-jp pointer-events-none absolute -right-3 -bottom-5 text-[96px] font-black opacity-[0.06] transition-transform duration-300 group-hover:scale-110"
+                    >
+                      {pMeta.kanjiSeal}
+                    </span>
+
+                    <div className="relative z-10 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={cn(
+                              "flex h-12 w-12 items-center justify-center rounded-2xl border border-white/50 text-lg font-black text-white shadow-md transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3",
+                              style.ctaClass,
+                            )}
+                          >
+                            {lvl}
+                          </span>
+                          <div>
+                            <div className="font-jp text-[11px] font-extrabold text-[#8c6534]">
+                              {pMeta.jpRank} · Con dấu「{pMeta.kanjiSeal}」
+                            </div>
+                            <div className="text-lg font-black text-[#1a0f08]">
+                              {style.shortLabel}
+                            </div>
+                          </div>
+                        </div>
+                        <HaruSticker id={style.sticker} size="sm" />
+                      </div>
+
+                      {isSyncedHere && (
+                        <div className="inline-flex items-center gap-1 rounded-full bg-[#c9372c] px-2.5 py-0.5 text-[10.5px] font-black text-white shadow-2xs">
+                          <Sparkles className="h-3 w-3" /> Đang đồng bộ với trình độ của bạn
+                        </div>
+                      )}
+
+                      <div className="space-y-1">
+                        <div className="text-xs font-extrabold text-[#1b2228]">
+                          {pMeta.tagline}
+                        </div>
+                        <p className="text-xs leading-relaxed text-[#5c636a]">
+                          {pMeta.milestoneVi}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="relative z-10 mt-5 space-y-3 border-t border-black/10 pt-3.5">
+                      <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                        <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[#1b2228] shadow-2xs">
+                          {levelLessons.length || (lvl === "N5" || lvl === "N4" ? 25 : 10)} bài · {levelChapters.length} chặng
+                        </span>
+                        <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[#1e6b52] shadow-2xs">
+                          {pMeta.vocabEstimate}
+                        </span>
+                        <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[#8c6534] shadow-2xs">
+                          {pMeta.grammarEstimate}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs font-extrabold">
+                        <span className="text-[#5c636a]">
+                          Đề thi {lvl}: {style.examQuestions} câu chuẩn
+                        </span>
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-white shadow-xs transition group-hover:translate-x-0.5",
+                            style.ctaClass,
+                          )}
+                        >
+                          Vào học {lvl} <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
+
+            {/* Card thứ 6 cân đối lưới 3x2: Thư viện Test đầu vào AI 4 Kỹ năng */}
+            <Link
+              href="/placement-test"
+              className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-dashed border-[#c9372c]/55 bg-gradient-to-br from-[#fffdf8] via-[#fff6f2] to-[#fbeae5] p-5 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#c9372c] hover:shadow-md"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#c9372c] text-white shadow-md">
+                    <Sparkles className="h-6 w-6" />
+                  </span>
+                  <Badge variant="warning">CHƯA BIẾT BẮT ĐẦU TỪ ĐÂU?</Badge>
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-lg font-black text-[#1a0f08] group-hover:text-[#c9372c]">
+                    Test Đầu vào 4 Kỹ năng AI
+                  </h3>
+                  <p className="text-xs leading-relaxed text-[#5c636a]">
+                    Kiểm tra nhanh Nghe · Nói · Đọc · Viết trong 3 phút để AI đánh giá chính xác trình độ và tự động đồng bộ toàn bộ lộ trình khớp với bạn.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 flex items-center justify-between border-t border-[#e5dac5] pt-3.5 text-xs font-extrabold text-[#c9372c]">
+                <span>Phân tích năng lực N5–N1</span>
+                <span className="inline-flex items-center gap-1 rounded-xl bg-[#c9372c] px-3 py-1.5 text-white">
+                  Làm bài Test ngay <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </div>
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* TẦNG 2: KHÔNG GIAN HỌC TẬP CHI TIẾT CỦA CẤP ĐỘ ĐÃ CHỌN */}
+      {viewMode === "roadmap" && (
+        <>
+          {/* Level Bar + Back to Pavilion */}
+          <div className="space-y-3 rounded-2xl border-[1.5px] border-[#e5dac5] bg-white/95 p-3.5 shadow-2xs sm:p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={returnToPavilion}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#e5dac5] bg-[#faf5ea] px-3 py-1.5 text-xs font-extrabold text-[#1b2228] transition hover:border-[#c9372c] hover:text-[#c9372c] cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" /> Chọn cấp độ khác
+                </button>
+                <div className="no-scrollbar flex overflow-x-auto rounded-xl border border-[#e5dac5] bg-[#faf5ea] p-1">
+                  {LEVELS.map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => enterLevelRoadmap(lvl)}
+                      className={cn(
+                        "rounded-lg px-3 py-1 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
+                        level === lvl
+                          ? "bamboo-slat-active text-[#1b2228]"
+                          : "text-[#5c636a] hover:text-[#1b2228]",
+                      )}
+                    >
+                      {lvl === "ALL" ? "Trọn bộ 80" : lvl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="relative w-full sm:max-w-xs">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#9f7944]" />
+                <input
+                  type="text"
+                  value={lessonSearch}
+                  onChange={(e) => setLessonSearch(e.target.value)}
+                  placeholder="Tìm nhanh bài, ngữ pháp (vd: thể て, bài 14)..."
+                  className="h-10 w-full rounded-xl border border-[#e5dac5] bg-[#fffdf9] pr-8 pl-9 text-base text-[#1b2228] placeholder:text-xs placeholder:text-[#7c838a] focus:border-[#1e6b52] focus:outline-none sm:text-sm sm:placeholder:text-sm"
+                />
+                {lessonSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setLessonSearch("")}
+                    aria-label="Xóa tìm kiếm"
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#5c636a] hover:bg-[#faf5ea] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Thanh công cụ 4 kỹ năng đồng bộ theo cấp độ đang mở */}
+            {level !== "ALL" && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-[#f0eee6] pt-2.5">
+                <span className="text-[10.5px] font-extrabold tracking-wider text-[#6b4f39] uppercase">
+                  Khu thực hành {level}:
+                </span>
+                <Link
+                  href={`/reading?level=${level}`}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#b5d8c9] bg-[#eef7f2] px-2.5 py-1 text-[11px] font-extrabold text-[#1e6b52] hover:bg-[#dff0e7]"
+                >
+                  <BookText className="h-3 w-3" /> Đọc &amp; Dịch {level}
+                </Link>
+                <Link
+                  href="/flashcard"
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#c4d5e8] bg-[#eef4fa] px-2.5 py-1 text-[11px] font-extrabold text-[#1f3a5f] hover:bg-[#e1ebf6]"
+                >
+                  <Headphones className="h-3 w-3" /> Nghe &amp; FSRS {level}
+                </Link>
+                <Link
+                  href={`/games?level=${level}`}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#f2c4be] bg-[#fff2f0] px-2.5 py-1 text-[11px] font-extrabold text-[#c9372c] hover:bg-[#fde3df]"
+                >
+                  <Gamepad2 className="h-3 w-3" /> Game 3D {level}
+                </Link>
+                <Link
+                  href="/ai-tutor"
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#d1b479] bg-[#faf3e0] px-2.5 py-1 text-[11px] font-extrabold text-[#8c6534] hover:bg-[#f4e8cd]"
+                >
+                  <Mic className="h-3 w-3" /> Luyện nói Sensei {level}
+                </Link>
+              </div>
+            )}
+
+            {/* Horizontal Chapter Jump Bar */}
+            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-[#f0eee6] pt-2.5">
+              <span className="shrink-0 text-[10px] font-bold tracking-wider text-[#7a827b] uppercase">
+                Đi nhanh:
+              </span>
+              {visibleChapters.map((ch) => (
+                <a
+                  key={ch.id}
+                  href={`#${ch.id}`}
+                  onClick={() =>
+                    setCollapsedChapters((prev) => ({ ...prev, [ch.id]: false }))
+                  }
+                  className={cn(
+                    "shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition",
+                    LEVEL_STYLES[ch.level].chipClass,
+                  )}
+                >
+                  Chặng {ch.stageNo} ({String(ch.minOrder).padStart(2, "0")}–
+                  {String(ch.maxOrder).padStart(2, "0")})
+                </a>
+              ))}
+            </div>
+          </div>
 
       {/* Bài 00: Phần Mở đầu Nhập môn trước Bài 01 */}
       {(level === "ALL" || level === "N5") && !normalizedQuery && (
@@ -1036,6 +1357,9 @@ export function CoursesClient({
           );
         })}
       </div>
+      {/* Closing wrapper for viewMode === 'roadmap' */}
+        </>
+      )}
     </div>
   );
 }

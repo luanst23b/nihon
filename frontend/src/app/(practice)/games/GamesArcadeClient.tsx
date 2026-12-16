@@ -224,7 +224,9 @@ export function GamesArcadeClient({
 }) {
   const { data: session } = useSession();
   const [mode, setMode] = useState<GameMode>("rush");
-  const [level, setLevel] = useState<JlptLevel>("N5");
+  const [manualLevel, setManualLevel] = useState<JlptLevel | null>(null);
+  const level: JlptLevel = manualLevel ?? session?.user?.jlptLevel ?? "N5";
+  const setLevel = (lvl: JlptLevel) => setManualLevel(lvl);
   const [sessionXp, setSessionXp] = useState(0);
   const sfxMuted = useSyncExternalStore(
     (onStoreChange) => {
@@ -253,7 +255,7 @@ export function GamesArcadeClient({
     }
     const lvl = params.get("level");
     if (lvl && ALL_JLPT_LEVELS.includes(lvl as JlptLevel)) {
-      setLevel(lvl as JlptLevel);
+      setManualLevel(lvl as JlptLevel);
     }
   }, []);
 

@@ -255,7 +255,7 @@ test.describe("Mobile Viewport Layout Check (390x844)", () => {
   }) => {
     const { pageErrors, serverErrors } = trackHealthErrors(page);
 
-    for (const route of ["/", "/search", "/kanji", "/lessons/n5-bai-01", "/games", "/conjugation", "/video"]) {
+    for (const route of ["/", "/courses", "/placement-test", "/search", "/kanji", "/lessons/n5-bai-01", "/games", "/conjugation", "/video"]) {
       await page.goto(route, { waitUntil: "networkidle" });
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -450,6 +450,78 @@ test.describe("Pro Sales & Lesson Gating E2E", () => {
     await expect(
       page.getByRole("button", { name: /Nâng cấp Haru Pro/i }).first(),
     ).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+    expect(serverErrors).toEqual([]);
+  });
+
+  test("11. Học viên mới thấy thông báo Test 4 Kỹ năng, làm bài đồng bộ sang N4 và Sảnh 5 cấp độ /courses hoạt động mượt", async ({
+    page,
+  }) => {
+    const { pageErrors, serverErrors } = trackHealthErrors(page);
+    const ts = Date.now();
+    const email = `e2e-test-place-${ts}@test.local`;
+
+    await page.goto("/register", { waitUntil: "domcontentloaded" });
+    await page.getByPlaceholder("Minh Anh").fill("E2E Placement User");
+    await page.getByPlaceholder("email@example.com").fill(email);
+    await page
+      .getByPlaceholder("Ít nhất 8 ký tự (gồm chữ cái và số)")
+      .fill("E2ePlace123!");
+    await page.locator('input[type="checkbox"]').check();
+    await page.getByRole("button", { name: /Đăng ký miễn phí/i }).click();
+
+    await expect(page).toHaveURL(/\/courses/, { timeout: 20_000 });
+
+    // Sảnh 5 cấp độ N5..N1 hiển thị ngay trên /courses
+    await expect(page.getByTestId("courses-level-pavilion")).toBeVisible();
+    await expect(page.getByTestId("level-pavilion-N5")).toBeVisible();
+    await expect(page.getByTestId("level-pavilion-N4")).toBeVisible();
+    await expect(page.getByTestId("level-pavilion-N1")).toBeVisible();
+
+    // Thông báo Test Đầu vào 4 Kỹ năng hiện lên & bấm chuyển sang /placement-test
+    const notice = page.getByTestId("placement-test-notification");
+    await expect(notice).toBeVisible({ timeout: 10_000 });
+    await notice.getByRole("link", { name: /Làm Test 4 Kỹ năng/i }).click();
+    await expect(page).toHaveURL(/\/placement-test/);
+
+    // Chọn các câu N5 + N4 ở 3 phần rồi nộp phần Viết/Nói
+    await expect(
+      page.getByRole("heading", { name: /Kiểm tra Trình độ Tiếng Nhật 4 Kỹ năng/i }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "で", exact: true }).click();
+    await page.getByRole("button", { name: "食べませんでした", exact: true }).click();
+    await page.getByRole("button", { name: "みよう", exact: true }).click();
+    await page.getByRole("button", { name: "が 話せる", exact: true }).click();
+
+    await page.getByRole("button", { name: /2\. Đọc hiểu/i }).first().click();
+    await page.getByRole("button", { name: /Không cần mua cơm trưa/i }).click();
+    await page.getByRole("button", { name: /Đổi sang Thứ Năm hoặc Thứ Sáu/i }).click();
+
+    await page.getByRole("button", { name: /3\. Nghe hiểu/i }).first().click();
+    await page.getByRole("button", { name: "450 yên", exact: true }).click();
+    await page.getByRole("button", { name: "Chủ nhật tuần sau", exact: true }).click();
+
+    await page.getByRole("button", { name: /4\. Viết & Nói AI/i }).first().click();
+    await page
+      .locator("textarea")
+      .fill("先月、京都へ行ってみました。日本語の勉強はとても楽しいです。");
+    await page
+      .getByPlaceholder(/Gõ tiếng Nhật \/ Romaji thay thế lời nói/i)
+      .fill("毎日日本語を勉強しています。N4の文法を頑張ります。");
+
+    await page.getByRole("button", { name: /Hoàn thành & Đồng bộ Lộ trình/i }).click();
+
+    await expect(page.getByTestId("placement-report-view")).toBeVisible({
+      timeout: 25_000,
+    });
+    await expect(
+      page.getByText(/Đã tự động đồng bộ toàn bộ website sang cấp độ N4/i),
+    ).toBeVisible();
+
+    await page.getByRole("link", { name: /Vào Lộ trình N4 ngay/i }).click();
+    await expect(page).toHaveURL(/\/courses\?level=N4/);
+    await expect(page.getByText(/Khu thực hành N4:/i)).toBeVisible();
 
     expect(pageErrors).toEqual([]);
     expect(serverErrors).toEqual([]);

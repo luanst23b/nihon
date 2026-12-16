@@ -71,7 +71,8 @@ export function AiListeningStudio() {
     };
   }, [session?.accessToken, status]);
   const canUseListeningPro = isPro || !proBillingEnabled;
-  const [level, setLevel] = useState<JlptLevel>("N5");
+  const [manualLevel, setManualLevel] = useState<JlptLevel | null>(null);
+  const level: JlptLevel = manualLevel ?? session?.user?.jlptLevel ?? "N5";
   const [topic, setTopic] = useState("日常生活・職場での会話");
   const [includeWeakWords, setIncludeWeakWords] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -235,7 +236,7 @@ export function AiListeningStudio() {
               <button
                 key={lv}
                 type="button"
-                onClick={() => setLevel(lv)}
+                onClick={() => setManualLevel(lv)}
                 className={cn(
                   "rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer",
                   level === lv
