@@ -8,6 +8,7 @@ import {
   Bot,
   ClipboardCheck,
   Crown,
+  Gamepad2,
   GraduationCap,
   Headphones,
   HelpCircle,
@@ -98,6 +99,14 @@ export const UPPER_BAMBOO_ITEMS: BambooNavItem[] = [
     prefixes: ["/ai-tutor"],
   },
   {
+    href: "/games",
+    label: "Game học",
+    mobileLabel: "Trò chơi",
+    kanji: "遊",
+    icon: Gamepad2,
+    prefixes: ["/games"],
+  },
+  {
     href: "/flashcard",
     label: "Flashcard & Nghe",
     mobileLabel: "Flashcard",
@@ -163,10 +172,10 @@ export function BambooSidebarContent({
         className={cn(
           "group relative flex items-center justify-between gap-1.5 rounded-[11px] px-1.5 py-1.5 text-[13px] transition-[border-color,box-shadow] duration-150",
           active
-            ? "bamboo-slat-active z-10 font-extrabold text-[#1a0f08]"
+            ? "bamboo-slat-active z-10 font-extrabold text-[#1b2228]"
             : isProSlip
-              ? "bamboo-slat border-[#b99b63] bg-gradient-to-b from-[#faeec9] via-[#f2db9b] to-[#e4c170] font-extrabold text-[#5d330e] hover:border-[#b33022] hover:shadow-[0_5px_12px_-3px_rgba(179,48,34,0.28)]"
-              : "bamboo-slat font-bold text-[#2b1d14] hover:border-[#8c6534] hover:shadow-[0_5px_12px_-3px_rgba(43,29,20,0.28)]",
+              ? "bamboo-slat border-[#e5c98c] bg-gradient-to-b from-[#fffdf7] via-[#fdf3d7] to-[#f7e5b4] font-extrabold text-[#6b4310] hover:border-[#c9372c] hover:shadow-[0_5px_14px_-3px_rgba(201,55,44,0.22)]"
+              : "bamboo-slat font-bold text-[#1b2228] hover:border-[#cfa96b] hover:shadow-[0_5px_12px_-3px_rgba(27,34,40,0.12)]",
         )}
       >
         <div className="flex min-w-0 items-center gap-1.5">
@@ -174,7 +183,11 @@ export function BambooSidebarContent({
           <item.icon
             className={cn(
               "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105",
-              active || isProSlip ? "text-[#b33022]" : "text-[#4e3622]",
+              active || isProSlip
+                ? "text-[#c9372c]"
+                : item.href === "/games"
+                  ? "text-[#d44d73]"
+                  : "text-[#1e6b52]",
             )}
             strokeWidth={2.2}
           />
@@ -217,11 +230,11 @@ export function BambooSidebarContent({
       {/* Continuous background vertical hemp ropes linking the bamboo slips */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-20 left-[23px] w-0 border-l-2 border-dashed border-[#6b4f39]/60"
+        className="pointer-events-none absolute inset-y-20 left-[23px] w-0 border-l-2 border-dashed border-[#cfa96b]/45"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-20 right-[23px] w-0 border-l-2 border-dashed border-[#6b4f39]/60"
+        className="pointer-events-none absolute inset-y-20 right-[23px] w-0 border-l-2 border-dashed border-[#cfa96b]/45"
       />
 
       <div className="relative z-10 space-y-2.5">
@@ -263,11 +276,11 @@ export function BambooSidebarContent({
 
         {/* Hanging Cord Divider */}
         <div className="mx-auto flex w-4/5 items-center justify-between px-2">
-          <span className="h-2.5 w-0 border-l-2 border-dashed border-[#6b4f39]" />
-          <span className="text-[9px] font-bold tracking-[0.2em] text-[#5e4124]/80 uppercase">
-            Trúc Giản
+          <span className="h-2.5 w-0 border-l-2 border-dashed border-[#cfa96b]" />
+          <span className="text-[9px] font-bold tracking-[0.2em] text-[#7c5f32] uppercase">
+            Haru · 春風
           </span>
-          <span className="h-2.5 w-0 border-l-2 border-dashed border-[#6b4f39]" />
+          <span className="h-2.5 w-0 border-l-2 border-dashed border-[#cfa96b]" />
         </div>
 
         {/* Main Navigation Bamboo Slips */}
@@ -318,32 +331,32 @@ export function BambooSidebarContent({
             )}
           </div>
         ) : (
-          <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#342216] via-[#26180f] to-[#1a0f08] p-2.5 text-[#fff9eb] shadow-[inset_0_1px_0_rgba(255,235,190,0.22),0_8px_18px_-6px_rgba(26,15,8,0.45)]">
-            <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#d4b776]/75" />
-            <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#d4b776]/75" />
+          <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#c4d5e8] bg-gradient-to-br from-[#1e3a5f] via-[#264b77] to-[#1a314e] p-2.5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_18px_-6px_rgba(30,58,95,0.35)]">
+            <span className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#f5d284]/80" />
+            <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#f5d284]/80" />
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider text-[#f4cf88] uppercase">
+              <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider text-[#f8db95] uppercase">
                 <Crown className="h-3 w-3" /> Đặc quyền Pro
               </span>
-              <span className="rounded border border-[#f5d7a3]/40 bg-[#b33022] px-1.5 py-0.5 text-[9px] leading-none font-black text-[#fff9eb]">
+              <span className="rounded border border-white/30 bg-[#c9372c] px-1.5 py-0.5 text-[9px] leading-none font-black text-white">
                 VIP
               </span>
             </div>
-            <div className="mt-0.5 text-xs font-extrabold leading-snug text-[#fff9eb]">
+            <div className="mt-0.5 text-xs font-extrabold leading-snug text-white">
               Nâng cấp Haru Pro
             </div>
-            <p className="mt-0.5 text-[10px] leading-snug text-[#e6d6b0]/85">
+            <p className="mt-0.5 text-[10px] leading-snug text-slate-200">
               Mở trọn lộ trình N5 → N1, Voice AI &amp; 95 đề JLPT.
             </p>
             {isPreview ? (
-              <div className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-[#7b1f15] bg-gradient-to-b from-[#eed08c] to-[#d6ae5c] py-1.5 text-[11px] font-black text-[#1a0f08] shadow-xs">
+              <div className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-[#e5c271] bg-gradient-to-b from-[#fff2c6] to-[#f2ce78] py-1.5 text-[11px] font-black text-[#1b2228] shadow-xs">
                 Nâng cấp ngay <ArrowRight className="h-3 w-3" />
               </div>
             ) : (
               <Link
                 href="/pricing"
                 onClick={onNavigate}
-                className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-[#7b1f15] bg-gradient-to-b from-[#eed08c] to-[#d6ae5c] py-1.5 text-[11px] font-black text-[#1a0f08] shadow-xs transition hover:brightness-105"
+                className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-[#e5c271] bg-gradient-to-b from-[#fff2c6] to-[#f2ce78] py-1.5 text-[11px] font-black text-[#1b2228] shadow-xs transition hover:brightness-105"
               >
                 Nâng cấp ngay <ArrowRight className="h-3 w-3" />
               </Link>

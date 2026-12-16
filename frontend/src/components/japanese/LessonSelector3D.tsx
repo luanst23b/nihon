@@ -34,91 +34,91 @@ interface PigmentStyle {
 const PIGMENT_MAP: Record<Selector3DPigment, PigmentStyle> = {
   amber: {
     shell:
-      "border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.22)]",
-    headerIcon: "text-[#8c6534]",
+      "border-[1.5px] border-[#e6dac6] bg-gradient-to-br from-white via-[#fffdf9] to-[#faf4e8] shadow-[0_10px_28px_-12px_rgba(27,34,40,0.10)]",
+    headerIcon: "text-[#9f7944]",
     allActive:
-      "border border-[#7b1f15] border-b-[3px] bg-gradient-to-b from-[#cc4030] to-[#9c2519] text-[#fff9eb] shadow-sm",
+      "border border-[#9e261d] border-b-[3px] bg-gradient-to-b from-[#de4b3f] to-[#c9372c] text-white shadow-sm",
     allIdle:
-      "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#6b4f39] hover:border-[#8c6534] hover:bg-[#f4ebd3]",
+      "border border-[#e5dac5] border-b-[3px] bg-white text-[#5c636a] hover:border-[#cfa96b] hover:bg-[#faf4e8]",
     tileIdle:
-      "bamboo-slat border-[#c9b282] border-b-[#9d773e] hover:border-[#8c6534] hover:border-b-[#5d3d1b] hover:shadow-[0_10px_20px_-10px_rgba(43,29,20,0.28)]",
+      "bamboo-slat border-[#e5dac5] border-b-[#d4c2a1] hover:border-[#cfa96b] hover:border-b-[#9f7944] hover:shadow-[0_10px_20px_-10px_rgba(27,34,40,0.12)]",
     tileActive:
-      "bamboo-slat-active border-[#b33022] border-b-[#7b1f15] text-[#1a0f08] shadow-[0_10px_20px_-10px_rgba(179,48,34,0.42)] ring-1 ring-[#b33022]/30",
-    numIdle: "bg-[#fdf6e2] text-[#6b4f39] border border-[#c9b282]",
-    numActive: "bg-[#b33022] text-[#fff9eb] border border-[#f5d7a3]/60",
-    countIdle: "bg-[#fdf9ee]/90 text-[#6b4f39] border border-[#d6c297]",
-    countActive: "bg-[#b33022]/15 text-[#7b1f15] border border-[#b33022]/35",
+      "bamboo-slat-active border-[#c9372c] border-b-[#9e261d] text-[#1b2228] shadow-[0_10px_20px_-10px_rgba(201,55,44,0.28)] ring-1 ring-[#c9372c]/25",
+    numIdle: "bg-[#faf5ea] text-[#5c636a] border border-[#e5dac5]",
+    numActive: "bg-[#c9372c] text-white border border-white/40",
+    countIdle: "bg-white text-[#5c636a] border border-[#e5dac5]",
+    countActive: "bg-[#c9372c]/12 text-[#9e261d] border border-[#c9372c]/25",
     triggerBtn:
-      "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#8c6534]",
-    popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
-    titleTextIdle: "text-[#1a0f08]",
-    subTextIdle: "text-[#6b4f39]",
+      "border-[#e3cfa9] border-b-[#cfa96b] bg-gradient-to-b from-white to-[#faf3e4] text-[#1b2228] hover:border-[#9f7944]",
+    popoverBorder: "border-[#e5dac5] bg-white",
+    titleTextIdle: "text-[#1b2228]",
+    subTextIdle: "text-[#5c636a]",
   },
   vermilion: {
     shell:
-      "border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.22)]",
-    headerIcon: "text-[#b33022]",
+      "border-[1.5px] border-[#e6dac6] bg-gradient-to-br from-white via-[#fffdf9] to-[#fff4f3] shadow-[0_10px_28px_-12px_rgba(27,34,40,0.10)]",
+    headerIcon: "text-[#c9372c]",
     allActive:
-      "border border-[#7b1f15] border-b-[3px] bg-gradient-to-b from-[#cc4030] to-[#9c2519] text-[#fff9eb] shadow-sm",
+      "border border-[#9e261d] border-b-[3px] bg-gradient-to-b from-[#de4b3f] to-[#c9372c] text-white shadow-sm",
     allIdle:
-      "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#b33022] hover:border-[#b33022] hover:bg-[#fae8e3]",
+      "border border-[#e5dac5] border-b-[3px] bg-white text-[#c9372c] hover:border-[#c9372c] hover:bg-[#fff2f0]",
     tileIdle:
-      "bamboo-slat border-[#c9b282] border-b-[#9d773e] hover:border-[#b33022] hover:border-b-[#872116] hover:shadow-[0_10px_20px_-10px_rgba(179,48,34,0.28)]",
+      "bamboo-slat border-[#e5dac5] border-b-[#d4c2a1] hover:border-[#c9372c] hover:border-b-[#9e261d] hover:shadow-[0_10px_20px_-10px_rgba(201,55,44,0.18)]",
     tileActive:
-      "bamboo-slat-active border-[#b33022] border-b-[#7b1f15] text-[#1a0f08] shadow-[0_10px_20px_-10px_rgba(179,48,34,0.45)] ring-1 ring-[#b33022]/35",
-    numIdle: "bg-[#fae8e3] text-[#b33022] border border-[#e2b3aa]",
-    numActive: "bg-[#b33022] text-[#fff9eb] border border-[#f5d7a3]/60",
-    countIdle: "bg-[#fdf9ee]/90 text-[#872116] border border-[#dec198]",
-    countActive: "bg-[#b33022]/15 text-[#7b1f15] border border-[#b33022]/35",
+      "bamboo-slat-active border-[#c9372c] border-b-[#9e261d] text-[#1b2228] shadow-[0_10px_20px_-10px_rgba(201,55,44,0.28)] ring-1 ring-[#c9372c]/25",
+    numIdle: "bg-[#fff2f0] text-[#c9372c] border border-[#f2c4be]",
+    numActive: "bg-[#c9372c] text-white border border-white/40",
+    countIdle: "bg-white text-[#9e261d] border border-[#f2d6d0]",
+    countActive: "bg-[#c9372c]/12 text-[#9e261d] border border-[#c9372c]/25",
     triggerBtn:
-      "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#b33022]",
-    popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
-    titleTextIdle: "text-[#1a0f08]",
-    subTextIdle: "text-[#6b4f39]",
+      "border-[#e3cfa9] border-b-[#cfa96b] bg-gradient-to-b from-white to-[#fff5f3] text-[#1b2228] hover:border-[#c9372c]",
+    popoverBorder: "border-[#e5dac5] bg-white",
+    titleTextIdle: "text-[#1b2228]",
+    subTextIdle: "text-[#5c636a]",
   },
   indigo: {
     shell:
-      "border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.22)]",
-    headerIcon: "text-[#2a543d]",
+      "border-[1.5px] border-[#e6dac6] bg-gradient-to-br from-white via-[#fffdf9] to-[#f4faf7] shadow-[0_10px_28px_-12px_rgba(27,34,40,0.10)]",
+    headerIcon: "text-[#1e6b52]",
     allActive:
-      "border border-[#1d3a29] border-b-[3px] bg-gradient-to-b from-[#3d6e50] to-[#234833] text-[#fff9eb] shadow-sm",
+      "border border-[#15523e] border-b-[3px] bg-gradient-to-b from-[#2b8467] to-[#1e6b52] text-white shadow-sm",
     allIdle:
-      "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#2a543d] hover:border-[#2a543d] hover:bg-[#e8efe5]",
+      "border border-[#e5dac5] border-b-[3px] bg-white text-[#1e6b52] hover:border-[#1e6b52] hover:bg-[#e9f5ef]",
     tileIdle:
-      "bamboo-slat border-[#c9b282] border-b-[#9d773e] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_10px_20px_-10px_rgba(42,84,61,0.28)]",
+      "bamboo-slat border-[#e5dac5] border-b-[#d4c2a1] hover:border-[#1e6b52] hover:border-b-[#15523e] hover:shadow-[0_10px_20px_-10px_rgba(30,107,82,0.18)]",
     tileActive:
-      "bamboo-slat-active border-[#2a543d] border-b-[#1b3a29] text-[#1a0f08] shadow-[0_10px_20px_-10px_rgba(42,84,61,0.4)] ring-1 ring-[#2a543d]/30",
-    numIdle: "bg-[#e6efe5] text-[#2a543d] border border-[#a8c0a8]",
-    numActive: "bg-[#2a543d] text-[#fff9eb] border border-[#f5d7a3]/60",
-    countIdle: "bg-[#fdf9ee]/90 text-[#2a543d] border border-[#c9d6be]",
-    countActive: "bg-[#2a543d]/15 text-[#1b3a29] border border-[#2a543d]/30",
+      "bamboo-slat-active border-[#1e6b52] border-b-[#15523e] text-[#1b2228] shadow-[0_10px_20px_-10px_rgba(30,107,82,0.25)] ring-1 ring-[#1e6b52]/25",
+    numIdle: "bg-[#e9f5ef] text-[#1e6b52] border border-[#b5d8c9]",
+    numActive: "bg-[#1e6b52] text-white border border-white/40",
+    countIdle: "bg-white text-[#1e6b52] border border-[#cfe3d8]",
+    countActive: "bg-[#1e6b52]/12 text-[#15523e] border border-[#1e6b52]/25",
     triggerBtn:
-      "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#2a543d]",
-    popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
-    titleTextIdle: "text-[#1a0f08]",
-    subTextIdle: "text-[#6b4f39]",
+      "border-[#e3cfa9] border-b-[#cfa96b] bg-gradient-to-b from-white to-[#f4faf7] text-[#1b2228] hover:border-[#1e6b52]",
+    popoverBorder: "border-[#e5dac5] bg-white",
+    titleTextIdle: "text-[#1b2228]",
+    subTextIdle: "text-[#5c636a]",
   },
   teal: {
     shell:
-      "border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.22)]",
-    headerIcon: "text-[#2a543d]",
+      "border-[1.5px] border-[#e6dac6] bg-gradient-to-br from-white via-[#fffdf9] to-[#f4faf7] shadow-[0_10px_28px_-12px_rgba(27,34,40,0.10)]",
+    headerIcon: "text-[#1e6b52]",
     allActive:
-      "border border-[#1d3a29] border-b-[3px] bg-gradient-to-b from-[#3d6e50] to-[#234833] text-[#fff9eb] shadow-sm",
+      "border border-[#15523e] border-b-[3px] bg-gradient-to-b from-[#2b8467] to-[#1e6b52] text-white shadow-sm",
     allIdle:
-      "border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] text-[#2a543d] hover:border-[#2a543d] hover:bg-[#e8efe5]",
+      "border border-[#e5dac5] border-b-[3px] bg-white text-[#1e6b52] hover:border-[#1e6b52] hover:bg-[#e9f5ef]",
     tileIdle:
-      "bamboo-slat border-[#c9b282] border-b-[#9d773e] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_10px_20px_-10px_rgba(42,84,61,0.28)]",
+      "bamboo-slat border-[#e5dac5] border-b-[#d4c2a1] hover:border-[#1e6b52] hover:border-b-[#15523e] hover:shadow-[0_10px_20px_-10px_rgba(30,107,82,0.18)]",
     tileActive:
-      "bamboo-slat-active border-[#2a543d] border-b-[#1b3a29] text-[#1a0f08] shadow-[0_10px_20px_-10px_rgba(42,84,61,0.4)] ring-1 ring-[#2a543d]/30",
-    numIdle: "bg-[#e6efe5] text-[#2a543d] border border-[#a8c0a8]",
-    numActive: "bg-[#2a543d] text-[#fff9eb] border border-[#f5d7a3]/60",
-    countIdle: "bg-[#fdf9ee]/90 text-[#2a543d] border border-[#c9d6be]",
-    countActive: "bg-[#2a543d]/15 text-[#1b3a29] border border-[#2a543d]/30",
+      "bamboo-slat-active border-[#1e6b52] border-b-[#15523e] text-[#1b2228] shadow-[0_10px_20px_-10px_rgba(30,107,82,0.25)] ring-1 ring-[#1e6b52]/25",
+    numIdle: "bg-[#e9f5ef] text-[#1e6b52] border border-[#b5d8c9]",
+    numActive: "bg-[#1e6b52] text-white border border-white/40",
+    countIdle: "bg-white text-[#1e6b52] border border-[#cfe3d8]",
+    countActive: "bg-[#1e6b52]/12 text-[#15523e] border border-[#1e6b52]/25",
     triggerBtn:
-      "border-[#a88548] border-b-[#7d5d2d] bg-gradient-to-b from-[#f5e7c2] to-[#e4cb90] text-[#2b1d14] hover:border-[#2a543d]",
-    popoverBorder: "border-[#b99b63] bg-[#fdf9ee]",
-    titleTextIdle: "text-[#1a0f08]",
-    subTextIdle: "text-[#6b4f39]",
+      "border-[#e3cfa9] border-b-[#cfa96b] bg-gradient-to-b from-white to-[#f4faf7] text-[#1b2228] hover:border-[#1e6b52]",
+    popoverBorder: "border-[#e5dac5] bg-white",
+    titleTextIdle: "text-[#1b2228]",
+    subTextIdle: "text-[#5c636a]",
   },
 };
 

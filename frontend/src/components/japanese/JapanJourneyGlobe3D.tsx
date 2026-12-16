@@ -213,15 +213,15 @@ export function JapanJourneyGlobe3D({ className }: { className?: string }) {
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold tracking-widest text-[#b33022] uppercase">
+          <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold tracking-widest text-[#c9372c] uppercase">
             <Compass className="h-3.5 w-3.5" />
             Địa cầu 3D · Việt → Nhật
           </span>
-          <h4 className="text-base font-extrabold text-[#1a0f08]">
+          <h4 className="text-base font-extrabold text-[#1b2228]">
             Hành trình chạm tới Nhật Bản
           </h4>
         </div>
-        <span className="shrink-0 whitespace-nowrap rounded-full border border-[#cbb78c] bg-[#fdf9ee] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#2a543d]">
+        <span className="shrink-0 whitespace-nowrap rounded-full border border-[#e5dac5] bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#1e6b52]">
           Cobe WebGL
         </span>
       </div>
@@ -229,7 +229,7 @@ export function JapanJourneyGlobe3D({ className }: { className?: string }) {
       {/* Fixed height container prevents CLS during client mount */}
       <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row sm:items-center">
         <div
-          className="relative flex h-[216px] w-[216px] shrink-0 touch-none items-center justify-center rounded-full border border-[#cbb78c]/70 bg-[radial-gradient(circle_at_35%_30%,#fffdf5_0%,#f1e1ba_65%,#dec48a_100%)] shadow-[inset_0_2px_12px_rgba(43,29,20,0.12)] cursor-grab active:cursor-grabbing"
+          className="relative flex h-[216px] w-[216px] shrink-0 touch-none items-center justify-center rounded-full border border-[#e5dac5] bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#f6f0e2_65%,#eae0ca_100%)] shadow-[inset_0_2px_12px_rgba(27,34,40,0.08)] cursor-grab active:cursor-grabbing"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             animStateRef.current.dragging = true;

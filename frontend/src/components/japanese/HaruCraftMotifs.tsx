@@ -84,7 +84,7 @@ export function SakuraDriftLayer({ className }: { className?: string }) {
             height: p.size,
             animationDelay: p.delay,
           }}
-          className="animate-sakura-drift absolute text-[#b33022]/18"
+          className="animate-sakura-drift absolute text-[#e87996]/40"
           fill="currentColor"
         >
           <path d="M12 2C9.5 6.5 5 9.5 5 14.5C5 18.2 8 21 12 21C16 21 19 18.2 19 14.5C19 9.5 14.5 6.5 12 2ZM12 6.5L13.5 10.5L12 12L10.5 10.5L12 6.5Z" />
@@ -113,22 +113,22 @@ export function EditorialSectionHeader({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-end justify-between gap-3 border-b border-[#cbb78c] pb-2.5",
+        "flex flex-wrap items-end justify-between gap-3 border-b border-[#e5dac5] pb-2.5",
         className,
       )}
     >
       <div className="flex items-center gap-3">
         {kanjiNum && (
-          <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border-2 border-[#b33022] bg-[#b33022]/[0.08] px-2 text-xs font-extrabold tracking-widest text-[#b33022] shadow-2xs">
+          <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border-2 border-[#c9372c] bg-[#fff2f0] px-2 text-xs font-extrabold tracking-widest text-[#c9372c] shadow-2xs">
             {kanjiNum}
           </span>
         )}
         <div>
-          <h3 className="text-lg font-extrabold tracking-tight text-[#1a0f08] sm:text-xl">
+          <h3 className="text-lg font-extrabold tracking-tight text-[#1b2228] sm:text-xl">
             {title}
           </h3>
           {subtitle && (
-            <p className="text-xs font-medium text-[#6b4f39] sm:text-sm">
+            <p className="text-xs font-medium text-[#5c636a] sm:text-sm">
               {subtitle}
             </p>
           )}

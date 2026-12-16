@@ -29,6 +29,12 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     await expect(page.getByText(/956\s*ngữ pháp/).first()).toBeVisible();
     await expect(page.getByText(/2\.161\s*KanjiVG/).first()).toBeVisible();
     await expect(page.getByText("Lộ trình của bạn")).toBeVisible();
+    await expect(page.getByText("Đấu trường Game Học Tiếng Nhật")).toBeVisible();
+
+    await page.goto("/games", { waitUntil: "networkidle" });
+    await expect(page.locator("h1")).toContainText(/Đấu trường Game Học Tiếng Nhật/i);
+    await page.getByRole("button", { name: /Dojo Kana 46 chữ/i }).click();
+    await expect(page.getByText(/Dojo 46 Ký tự Hiragana/i)).toBeVisible();
 
     expect(pageErrors, `Unexpected page errors: ${pageErrors.join("; ")}`).toEqual([]);
     expect(
@@ -46,7 +52,7 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     const password = "E2eStudent123!";
 
     // 2a. Sai mật khẩu trên /login phải hiển thị thông báo lỗi và giữ nguyên trang /login
-    await page.goto("/login", { waitUntil: "domcontentloaded" });
+    await page.goto("/login", { waitUntil: "networkidle" });
     await page.locator("#login-email").fill("e2e-test-nonexistent@test.local");
     await page.locator("#login-password").fill("WrongPassword999!");
     await page.getByRole("button", { name: /Đăng nhập ngay/i }).click();
@@ -55,7 +61,7 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     await expect(page).toHaveURL(/\/login/);
 
     // 2b. Đăng ký tài khoản STUDENT tạm (prefix e2e-test-) và tự chuyển vào /dashboard
-    await page.goto("/register", { waitUntil: "domcontentloaded" });
+    await page.goto("/register", { waitUntil: "networkidle" });
     await page.getByPlaceholder("Minh Anh").fill("E2E Hoc Vien");
     await page.getByPlaceholder("email@example.com").fill(email);
     await page
@@ -79,7 +85,7 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     const email = `e2e-test-rbac-${ts}@test.local`;
     const password = "E2eRbacPass123!";
 
-    await page.goto("/register", { waitUntil: "domcontentloaded" });
+    await page.goto("/register", { waitUntil: "networkidle" });
     await page.getByPlaceholder("Minh Anh").fill("E2E Student RBAC");
     await page.getByPlaceholder("email@example.com").fill(email);
     await page
@@ -197,7 +203,7 @@ test.describe("Mobile Viewport Layout Check (390x844)", () => {
   }) => {
     const { pageErrors, serverErrors } = trackHealthErrors(page);
 
-    for (const route of ["/", "/vocabulary", "/grammar", "/lessons/n5-bai-01"]) {
+    for (const route of ["/", "/vocabulary", "/grammar", "/lessons/n5-bai-01", "/games"]) {
       await page.goto(route, { waitUntil: "networkidle" });
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -262,6 +268,7 @@ test.describe("SEO Routes & Structured Data", () => {
       "/vocabulary",
       "/grammar",
       "/kanji",
+      "/games",
       "/about",
       "/contact",
       "/privacy",
@@ -308,7 +315,7 @@ test.describe("Pro Sales & Lesson Gating E2E", () => {
     const ts = Date.now();
     const email = `e2e-test-pricing-${ts}@test.local`;
     await page.goto("/register?callbackUrl=%2Fpricing", {
-      waitUntil: "domcontentloaded",
+      waitUntil: "networkidle",
     });
     await page.getByPlaceholder("Minh Anh").fill("E2E Pricing User");
     await page.getByPlaceholder("email@example.com").fill(email);
@@ -356,7 +363,7 @@ test.describe("Pro Sales & Lesson Gating E2E", () => {
     const ts = Date.now();
     const email = `e2e-test-gate-${ts}@test.local`;
 
-    await page.goto("/register", { waitUntil: "domcontentloaded" });
+    await page.goto("/register", { waitUntil: "networkidle" });
     await page.getByPlaceholder("Minh Anh").fill("E2E Free Gate");
     await page.getByPlaceholder("email@example.com").fill(email);
     await page

@@ -1,0 +1,445 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { Suspense, useCallback, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  BookOpen,
+  Box,
+  Gamepad2,
+  Grid2x2,
+  Headphones,
+  Layers,
+  Sparkles,
+  Trophy,
+  Zap,
+} from "lucide-react";
+import { SearchParamsSync } from "@/components/common/SearchParamsSync";
+import { Badge } from "@/components/ui/badge";
+import { apiGet } from "@/lib/api-client";
+import { ALL_JLPT_LEVELS, JLPT_LEVEL_FIRST_LESSON } from "@/lib/curriculum-meta";
+import type { ApiEnvelope, Grammar, JlptLevel, Vocabulary } from "@/types";
+import { cn } from "@/lib/utils";
+
+const SpeedRushGame = dynamic(
+  () => import("@/components/games/MatsuriGames").then((m) => m.SpeedRushGame),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[360px] animate-pulse rounded-3xl border border-[#e5dac5] bg-white/80" />
+    ),
+  },
+);
+
+const AudioCatchGame = dynamic(
+  () => import("@/components/games/MatsuriGames").then((m) => m.AudioCatchGame),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[360px] animate-pulse rounded-3xl border border-[#e5dac5] bg-white/80" />
+    ),
+  },
+);
+
+const SentenceBridgeGame = dynamic(
+  () =>
+    import("@/components/games/MatsuriGames").then((m) => m.SentenceBridgeGame),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[360px] animate-pulse rounded-3xl border border-[#e5dac5] bg-white/80" />
+    ),
+  },
+);
+
+const KanaDojoGame = dynamic(
+  () => import("@/components/games/MatsuriGames").then((m) => m.KanaDojoGame),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[320px] animate-pulse rounded-3xl border border-[#e5dac5] bg-white/80" />
+    ),
+  },
+);
+
+const VocabGames = dynamic(
+  () =>
+    import("@/components/vocabulary/VocabGames").then((m) => m.VocabGames),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[360px] animate-pulse rounded-3xl border border-[#e5dac5] bg-white/80" />
+    ),
+  },
+);
+
+type GameMode = "rush" | "audio" | "sentence" | "arena3d" | "kana";
+
+const GAME_MODES: {
+  id: GameMode;
+  title: string;
+  jp: string;
+  desc: string;
+  icon: typeof Zap;
+  accent: string;
+}[] = [
+  {
+    id: "rush",
+    title: "Săn chữ tốc độ",
+    jp: "速答",
+    desc: "45s phản xạ combo x2/x3",
+    icon: Zap,
+    accent: "text-[#c9372c]",
+  },
+  {
+    id: "audio",
+    title: "Nghe & Bắt chữ",
+    jp: "聴解",
+    desc: "Nghe chuẩn Tokyo chọn thẻ",
+    icon: Headphones,
+    accent: "text-[#1e6b52]",
+  },
+  {
+    id: "sentence",
+    title: "Ghép câu trợ từ",
+    jp: "文法",
+    desc: "Sắp xếp thẻ thành câu đúng",
+    icon: Sparkles,
+    accent: "text-[#1f3a5f]",
+  },
+  {
+    id: "arena3d",
+    title: "Thẻ 3D & Kanji Cube",
+    jp: "立体",
+    desc: "Lật cặp 3D & Gõ phím Kana",
+    icon: Box,
+    accent: "text-[#9f7944]",
+  },
+  {
+    id: "kana",
+    title: "Dojo Kana 46 chữ",
+    jp: "仮名",
+    desc: "Hiragana & Katakana nhập môn",
+    icon: Grid2x2,
+    accent: "text-[#d44d73]",
+  },
+];
+
+const STARTER_VOCAB_FALLBACK: Vocabulary[] = [
+  {
+    id: "g-fallback-1",
+    word: "日本語",
+    reading: "にほんご",
+    romaji: "nihongo",
+    sinoVi: "NHẬT BẢN NGỮ",
+    meaningVi: "tiếng Nhật",
+    exampleJp: "毎日日本語を勉強します。",
+    exampleVi: "Tôi học tiếng Nhật mỗi ngày.",
+    audioUrl: null,
+    level: "N5",
+    lessonId: null,
+  },
+  {
+    id: "g-fallback-2",
+    word: "桜",
+    reading: "さくら",
+    romaji: "sakura",
+    sinoVi: "ANH",
+    meaningVi: "hoa anh đào",
+    exampleJp: "春に桜が咲きます。",
+    exampleVi: "Mùa xuân hoa anh đào nở.",
+    audioUrl: null,
+    level: "N5",
+    lessonId: null,
+  },
+  {
+    id: "g-fallback-3",
+    word: "図書館",
+    reading: "としょかん",
+    romaji: "toshokan",
+    sinoVi: "ĐỒ THƯ QUÁN",
+    meaningVi: "thư viện",
+    exampleJp: "図書館で本を読みます。",
+    exampleVi: "Tôi đọc sách ở thư viện.",
+    audioUrl: null,
+    level: "N5",
+    lessonId: null,
+  },
+  {
+    id: "g-fallback-4",
+    word: "約束",
+    reading: "やくそく",
+    romaji: "yakusoku",
+    sinoVi: "ƯỚC THÚC",
+    meaningVi: "lời hứa, cuộc hẹn",
+    exampleJp: "友達と約束をしました。",
+    exampleVi: "Tôi đã hẹn với bạn.",
+    audioUrl: null,
+    level: "N4",
+    lessonId: null,
+  },
+  {
+    id: "g-fallback-5",
+    word: "新幹線",
+    reading: "しんかんせん",
+    romaji: "shinkansen",
+    sinoVi: "TÂN CÁN TUYẾN",
+    meaningVi: "tàu cao tốc Shinkansen",
+    exampleJp: "新幹線で京都へ行きます。",
+    exampleVi: "Tôi đi Kyoto bằng Shinkansen.",
+    audioUrl: null,
+    level: "N4",
+    lessonId: null,
+  },
+  {
+    id: "g-fallback-6",
+    word: "頑張る",
+    reading: "がんばる",
+    romaji: "ganbaru",
+    sinoVi: "NGOAN TRƯƠNG",
+    meaningVi: "cố gắng, nỗ lực",
+    exampleJp: "試験のために頑張ります。",
+    exampleVi: "Tôi sẽ cố gắng vì kỳ thi.",
+    audioUrl: null,
+    level: "N4",
+    lessonId: null,
+  },
+];
+
+export function GamesArcadeClient({
+  initialVocabulary,
+  initialGrammar,
+}: {
+  initialVocabulary?: ApiEnvelope<Vocabulary[]> | null;
+  initialGrammar?: ApiEnvelope<Grammar[]> | null;
+}) {
+  const { data: session } = useSession();
+  const [mode, setMode] = useState<GameMode>("rush");
+  const [level, setLevel] = useState<JlptLevel>("N5");
+  const [sessionXp, setSessionXp] = useState(0);
+
+  const syncFromParams = useCallback((params: URLSearchParams) => {
+    const m = params.get("mode");
+    if (
+      m === "rush" ||
+      m === "audio" ||
+      m === "sentence" ||
+      m === "arena3d" ||
+      m === "kana"
+    ) {
+      setMode(m);
+    }
+    const lvl = params.get("level");
+    if (lvl && ALL_JLPT_LEVELS.includes(lvl as JlptLevel)) {
+      setLevel(lvl as JlptLevel);
+    }
+  }, []);
+
+  const { data: vocabRes } = useQuery({
+    queryKey: ["games-vocab", level, session?.accessToken],
+    queryFn: () => {
+      const lessonOrder = JLPT_LEVEL_FIRST_LESSON[level];
+      return apiGet<Vocabulary[]>(
+        `/vocabulary?level=${level}&lessonOrder=${lessonOrder}&page=1&limit=40`,
+        session?.accessToken,
+      );
+    },
+    initialData: level === "N5" ? (initialVocabulary ?? undefined) : undefined,
+  });
+
+  const { data: grammarRes } = useQuery({
+    queryKey: ["games-grammar", level, session?.accessToken],
+    queryFn: () =>
+      apiGet<Grammar[]>(
+        `/grammar?level=${level}&page=1&limit=24`,
+        session?.accessToken,
+      ),
+    initialData: level === "N5" ? (initialGrammar ?? undefined) : undefined,
+  });
+
+  const vocabItems =
+    vocabRes?.data && vocabRes.data.length >= 4
+      ? vocabRes.data
+      : STARTER_VOCAB_FALLBACK;
+  const grammarItems = grammarRes?.data ?? [];
+
+  const handleEarnXp = useCallback((delta: number) => {
+    setSessionXp((x) => x + delta);
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={null}>
+        <SearchParamsSync onSync={syncFromParams} />
+      </Suspense>
+
+      {/* Matsuri Banner Header */}
+      <div className="relative overflow-hidden rounded-3xl border border-[#e5dac5] bg-white shadow-[0_12px_30px_-14px_rgba(27,34,40,0.12)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-85 md:w-2/3"
+          style={{ backgroundImage: "url('/images/japan-matsuri-games.webp')" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/92 to-white/35"
+        />
+
+        <div className="relative z-10 flex flex-col justify-between gap-4 p-5 sm:p-7 lg:flex-row lg:items-center">
+          <div className="max-w-2xl space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="warning" className="border-[#f2c4be] bg-[#fff2f0] text-[#c9372c]">
+                <Gamepad2 className="mr-1 h-3 w-3" /> HARU MATSURI ARCADE
+              </Badge>
+              <Badge variant="primary">5 mini-game · Vừa chơi vừa nhớ JLPT</Badge>
+            </div>
+
+            <h1 className="text-2xl font-black tracking-tight text-[#1b2228] sm:text-3xl">
+              Đấu trường Game Học Tiếng Nhật
+            </h1>
+            <p className="text-xs leading-relaxed text-[#5c636a] sm:text-sm">
+              Luyện phản xạ đọc – nghe – ghép trợ từ – lật thẻ 3D và gõ Kana ngay trên dữ liệu giáo trình chuẩn N5 → N1.
+            </p>
+
+            {/* Level Pills */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs font-extrabold text-[#5c636a]">Cấp độ bộ câu hỏi:</span>
+              <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[#e5dac5] bg-white/90 p-1 shadow-2xs">
+                {ALL_JLPT_LEVELS.map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setLevel(lvl)}
+                    className={cn(
+                      "rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer",
+                      level === lvl
+                        ? "bg-[#c9372c] text-white shadow-xs"
+                        : "text-[#5c636a] hover:bg-[#faf5ea] hover:text-[#1b2228]",
+                    )}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Live Session Score Card */}
+          <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-2xl border border-[#e5dac5] bg-white/92 p-4 backdrop-blur-md shadow-sm lg:flex-col lg:items-end">
+            <div className="flex items-center gap-2">
+              <Trophy className="h-6 w-6 text-[#c6973c]" />
+              <div>
+                <div className="text-[11px] font-bold tracking-wider text-[#5c636a] uppercase">
+                  XP phiên chơi
+                </div>
+                <div className="text-xl font-black text-[#1b2228]">
+                  +{sessionXp} XP
+                </div>
+              </div>
+            </div>
+            <Link
+              href={`/vocabulary?level=${level}`}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#e5dac5] bg-[#faf5ea] px-3 py-1.5 text-xs font-extrabold text-[#1e6b52] transition hover:border-[#1e6b52]"
+            >
+              <BookOpen className="h-3.5 w-3.5" /> Mở bảng {vocabItems.length} từ {level} →
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* 5 Game Mode Switcher */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+        {GAME_MODES.map((g) => {
+          const active = mode === g.id;
+          return (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => setMode(g.id)}
+              className={cn(
+                "flex flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition cursor-pointer",
+                active
+                  ? "border-[#c9372c] bg-gradient-to-br from-white via-[#fff5f4] to-[#fdeae7] shadow-[0_6px_16px_-6px_rgba(201,55,44,0.28)] ring-1 ring-[#c9372c]/25"
+                  : "border-[#e5dac5] bg-white/92 hover:border-[#cfa96b] hover:-translate-y-0.5",
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <g.icon className={cn("h-5 w-5", g.accent)} />
+                <span className="rounded-md border border-[#e5dac5] bg-[#faf5ea] px-1.5 py-0.5 text-[10px] font-black text-[#5c636a]">
+                  {g.jp}
+                </span>
+              </div>
+              <div>
+                <div className="text-sm font-extrabold text-[#1b2228]">
+                  {g.title}
+                </div>
+                <div className="mt-0.5 line-clamp-1 text-[11px] text-[#5c636a]">
+                  {g.desc}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Active Game Arena */}
+      {mode === "rush" && (
+        <SpeedRushGame
+          key={`rush-${level}-${vocabItems.length}`}
+          items={vocabItems}
+          onEarnXp={handleEarnXp}
+        />
+      )}
+      {mode === "audio" && (
+        <AudioCatchGame
+          key={`audio-${level}-${vocabItems.length}`}
+          items={vocabItems}
+          onEarnXp={handleEarnXp}
+        />
+      )}
+      {mode === "sentence" && (
+        <SentenceBridgeGame
+          key={`sent-${level}-${grammarItems.length}`}
+          grammarItems={grammarItems}
+          onEarnXp={handleEarnXp}
+        />
+      )}
+      {mode === "arena3d" && (
+        <VocabGames items={vocabItems} />
+      )}
+      {mode === "kana" && <KanaDojoGame onEarnXp={handleEarnXp} />}
+
+      {/* Cross-links for rich learning depth */}
+      <div className="bamboo-plaque flex flex-col justify-between gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:p-6">
+        <div className="space-y-1">
+          <div className="text-[11px] font-extrabold tracking-widest text-[#c9372c] uppercase">
+            HỌC SÂU CÙNG LỘ TRÌNH CHÍNH THỨC
+          </div>
+          <h2 className="text-lg font-extrabold text-[#1b2228] sm:text-xl">
+            Muốn ôn thẻ FSRS hoặc viết nét Kanji 3D?
+          </h2>
+          <p className="max-w-2xl text-xs leading-relaxed text-[#5c636a] sm:text-sm">
+            Kết hợp chơi minigame mỗi ngày cùng chuỗi 80 bài học chi tiết, 50 bài Đọc hiểu Trường văn và Haru AI Sensei nói chuyện trực tiếp.
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Link
+            href={`/courses?level=${level}`}
+            className="rounded-xl border border-[#1e6b52] bg-[#1e6b52] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-[#15523e]"
+          >
+            Mở Lộ trình {level} →
+          </Link>
+          <Link
+            href="/flashcard"
+            className="rounded-xl border border-[#e5dac5] bg-white px-4 py-2 text-xs font-extrabold text-[#1b2228] transition hover:border-[#cfa96b]"
+          >
+            <Layers className="mr-1 inline h-3.5 w-3.5 text-[#1e6b52]" />
+            Flashcard FSRS
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

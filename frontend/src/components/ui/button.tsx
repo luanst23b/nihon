@@ -3,20 +3,20 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a543d]/40 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e6b52]/40 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "border border-[#1f3f2d] bg-gradient-to-b from-[#3d6e50] via-[#2a543d] to-[#1e3e2c] text-[#fff9eb] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_5px_rgba(43,29,20,0.24)] hover:from-[#346146] hover:to-[#183324]",
+          "border border-[#15523e] bg-gradient-to-b from-[#2b8467] via-[#1e6b52] to-[#15523e] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_4px_12px_-3px_rgba(30,107,82,0.38)] hover:from-[#24765b] hover:to-[#114232]",
         vermilion:
-          "border border-[#7b1f15] bg-gradient-to-b from-[#cc4030] via-[#b33022] to-[#872116] text-[#fff9eb] shadow-[inset_0_1px_0_rgba(255,244,230,0.28),0_2px_5px_rgba(43,29,20,0.24)] hover:from-[#bf3728] hover:to-[#701910]",
+          "border border-[#9e261d] bg-gradient-to-b from-[#de4b3f] via-[#c9372c] to-[#a82920] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_12px_-3px_rgba(201,55,44,0.35)] hover:from-[#d14034] hover:to-[#912119]",
         secondary:
-          "border border-[#a88548] bg-gradient-to-b from-[#f0e0b2] to-[#dfd09f] text-[#2b1d14] shadow-[inset_0_1px_0_rgba(255,251,236,0.75),0_2px_4px_rgba(43,29,20,0.14)] hover:from-[#ead49a] hover:to-[#d4be7d]",
+          "border border-[#e4d5b7] bg-gradient-to-b from-[#fffdf7] to-[#f8eedb] text-[#1b2228] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_6px_-2px_rgba(27,34,40,0.1)] hover:border-[#cfa96b] hover:from-[#fffaf0] hover:to-[#f3e3c4]",
         outline:
-          "border-[1.5px] border-[#a88548] bg-[#fcf8ec] text-[#2b1d14] shadow-[0_2px_4px_rgba(43,29,20,0.1)] hover:border-[#8c6534] hover:bg-[#f4ebd3]",
-        ghost: "hover:bg-[#efe3c6]/70 text-[#6b4f39] hover:text-[#2b1d14]",
-        destructive: "bg-[#b33022] text-white shadow-xs hover:bg-[#99261a]",
+          "border-[1.5px] border-[#dfd3bc] bg-white text-[#1b2228] shadow-[0_2px_6px_-2px_rgba(27,34,40,0.08)] hover:border-[#c9372c]/50 hover:bg-[#fff9f7]",
+        ghost: "hover:bg-[#f6efe2]/80 text-[#5c636a] hover:text-[#1b2228]",
+        destructive: "bg-[#c9372c] text-white shadow-xs hover:bg-[#a82920]",
       },
       size: {
         default: "h-10 px-4 py-2",

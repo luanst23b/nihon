@@ -248,7 +248,7 @@ export function DailyStudyPlanCard({
   return (
     <Card
       className={cn(
-        "haru-genkou-grid relative overflow-hidden border-[1.5px] border-b-[4px] border-[#b99b63] border-b-[#8c6534] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd] shadow-[0_10px_24px_-12px_rgba(43,29,20,0.24)]",
+        "haru-genkou-grid relative overflow-hidden border-[1.5px] border-b-[3px] border-[#e6dac6] border-b-[#cfa96b] bg-gradient-to-br from-white via-[#fffdf9] to-[#faf4e8] shadow-[0_10px_28px_-12px_rgba(27,34,40,0.10)]",
         className,
       )}
     >
@@ -294,7 +294,7 @@ export function DailyStudyPlanCard({
 
         <div className="grid gap-5 lg:grid-cols-12">
           {/* Left Column: Yesterday Recap + Mini Bamboo Slats + 2-Hour Rhythm */}
-          <div className="flex flex-col justify-between space-y-3.5 rounded-2xl border-[1.5px] border-[#cbb78c] bg-[#f8f1dd]/90 p-4 shadow-[inset_0_1px_0_rgba(255,252,242,0.75)] lg:col-span-4">
+          <div className="flex flex-col justify-between space-y-3.5 rounded-2xl border-[1.5px] border-[#e6dac6] bg-white/90 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] lg:col-span-4">
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-xs font-extrabold text-[#1a0f08]">
                 <History className="h-4 w-4 text-[#8c6534]" />
@@ -362,31 +362,31 @@ export function DailyStudyPlanCard({
             </div>
 
             {/* 2-hour allocation summary */}
-            <div className="space-y-2 rounded-xl border border-[#cbb78c] bg-[#f4e9cf]/80 p-3">
-              <div className="flex items-center justify-between text-[11px] font-extrabold text-[#2b1d14]">
+            <div className="space-y-2 rounded-xl border border-[#e6dac6] bg-[#fcf8f0] p-3">
+              <div className="flex items-center justify-between text-[11px] font-extrabold text-[#1b2228]">
                 <span>Phân bổ 2 tiếng ({dailyTargetMinutes} phút)</span>
-                <span className="rounded border border-[#a88548] bg-[#fdf9ee] px-1.5 py-0.5 text-[10px] text-[#8c6534]">
+                <span className="rounded border border-[#e3cfa9] bg-white px-1.5 py-0.5 text-[10px] text-[#8d5c16]">
                   {todayTasks.length} chặng chuẩn
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-                <div className="rounded-lg border border-[#d6c49e] bg-[#fdf9ee] px-2 py-1.5">
-                  <div className="font-extrabold text-[#2a543d]">
+                <div className="rounded-lg border border-[#e5dac5] bg-white px-2 py-1.5">
+                  <div className="font-extrabold text-[#1e6b52]">
                     {groupMinutes.vocabAndLesson} phút
                   </div>
-                  <div className="text-[10px] text-[#6b4f39]">Từ vựng &amp; Bài</div>
+                  <div className="text-[10px] text-[#5c636a]">Từ vựng &amp; Bài</div>
                 </div>
-                <div className="rounded-lg border border-[#d6c49e] bg-[#fdf9ee] px-2 py-1.5">
-                  <div className="font-extrabold text-[#b33022]">
+                <div className="rounded-lg border border-[#e5dac5] bg-white px-2 py-1.5">
+                  <div className="font-extrabold text-[#c9372c]">
                     {groupMinutes.kanjiAndListen} phút
                   </div>
-                  <div className="text-[10px] text-[#6b4f39]">Kanji &amp; Nghe</div>
+                  <div className="text-[10px] text-[#5c636a]">Kanji &amp; Nghe</div>
                 </div>
-                <div className="rounded-lg border border-[#d6c49e] bg-[#fdf9ee] px-2 py-1.5">
-                  <div className="font-extrabold text-[#6b4f39]">
+                <div className="rounded-lg border border-[#e5dac5] bg-white px-2 py-1.5">
+                  <div className="font-extrabold text-[#5c636a]">
                     {groupMinutes.practiceAndQuiz} phút
                   </div>
-                  <div className="text-[10px] text-[#6b4f39]">Chia thể &amp; Test</div>
+                  <div className="text-[10px] text-[#5c636a]">Chia thể &amp; Test</div>
                 </div>
               </div>
               <p className="text-[10.5px] leading-snug text-[#6b4f39]">

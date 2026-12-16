@@ -531,9 +531,9 @@ export function CoursesClient({
       />
 
       {/* Filter Bar: Level Tabs + Quick Lesson Search + Jump Chips */}
-      <div className="space-y-3 rounded-2xl border-[1.5px] border-[#cbb78c] bg-[#fdf9ee] p-3.5 shadow-2xs sm:p-4">
+      <div className="space-y-3 rounded-2xl border-[1.5px] border-[#e5dac5] bg-white/95 p-3.5 shadow-2xs sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="no-scrollbar flex w-full overflow-x-auto rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1 sm:inline-flex sm:w-auto">
+          <div className="no-scrollbar flex w-full overflow-x-auto rounded-xl border border-[#e5dac5] bg-[#faf5ea] p-1 sm:inline-flex sm:w-auto">
             {LEVELS.map((lvl) => (
               <button
                 key={lvl}
@@ -542,8 +542,8 @@ export function CoursesClient({
                 className={cn(
                   "flex-1 rounded-lg px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap transition sm:flex-none cursor-pointer",
                   level === lvl
-                    ? "bamboo-slat-active text-[#1a0f08]"
-                    : "text-[#6b4f39] hover:text-[#1a0f08]",
+                    ? "bamboo-slat-active text-[#1b2228]"
+                    : "text-[#5c636a] hover:text-[#1b2228]",
                 )}
               >
                 {lvl === "ALL" ? "Trọn bộ 80 bài" : LEVEL_STYLES[lvl].shortLabel}
@@ -552,20 +552,20 @@ export function CoursesClient({
           </div>
 
           <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8c6534]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#9f7944]" />
             <input
               type="text"
               value={lessonSearch}
               onChange={(e) => setLessonSearch(e.target.value)}
               placeholder="Tìm nhanh bài, ngữ pháp (vd: thể て, bài 14)..."
-              className="h-10 w-full rounded-xl border border-[#cbb78c] bg-[#fffdf7] pr-8 pl-9 text-base text-[#2b1d14] placeholder:text-xs placeholder:text-[#8d745a] focus:border-[#2a543d] focus:outline-none sm:text-sm sm:placeholder:text-sm"
+              className="h-10 w-full rounded-xl border border-[#e5dac5] bg-[#fffdf9] pr-8 pl-9 text-base text-[#1b2228] placeholder:text-xs placeholder:text-[#7c838a] focus:border-[#1e6b52] focus:outline-none sm:text-sm sm:placeholder:text-sm"
             />
             {lessonSearch && (
               <button
                 type="button"
                 onClick={() => setLessonSearch("")}
                 aria-label="Xóa tìm kiếm"
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#6b4f39] hover:bg-[#efe3c6] cursor-pointer"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#5c636a] hover:bg-[#faf5ea] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

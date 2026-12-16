@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ChevronRight,
   Flame,
+  Gamepad2,
   Headphones,
   LogOut,
   Menu,
@@ -188,10 +189,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen text-[#2b1d14]">
-      {/* Desktop Persistent Hanging Bamboo Scroll Sidebar */}
+    <div className="flex min-h-screen text-[#1b2228]">
+      {/* Desktop Persistent Bright Shoji & Hinoki Sidebar */}
       <aside className="relative z-40 hidden w-[228px] shrink-0 lg:block">
-        <div className="fixed top-0 left-0 z-40 h-screen w-[228px] overflow-y-auto border-r-2 border-[#8c6534] shadow-[4px_0_18px_-4px_rgba(43,29,20,0.22)]">
+        <div className="fixed top-0 left-0 z-40 h-screen w-[228px] overflow-y-auto border-r border-[#e5dac5] shadow-[4px_0_24px_-8px_rgba(27,34,40,0.08)]">
           <BambooSidebarContent
             pathname={pathname}
             isAdmin={isAdmin}
@@ -235,43 +236,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <ScholarStudyInkWashBackdrop />
 
-        {/* Antique Top Bar */}
-        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-2 border-b border-[#c9b385]/85 bg-[#f7f2e5]/92 px-3 backdrop-blur-md sm:h-[68px] sm:gap-3.5 sm:px-6 lg:px-8">
+        {/* Bright Japanese Washi Top Bar */}
+        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-2 border-b border-[#e5dac5]/90 bg-[#fffdf9]/88 px-3 backdrop-blur-xl sm:h-[68px] sm:gap-3.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenu(true)}
               aria-label="Mở menu"
-              className="bamboo-slat flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#2b1d14] transition hover:border-[#8c6534] lg:hidden cursor-pointer"
+              className="bamboo-slat flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#1b2228] transition hover:border-[#cfa96b] lg:hidden cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            {/* Bamboo-Tube Search Bar */}
+            {/* Bright Ivory Search Pill */}
             <form
               onSubmit={handleSearch}
               className="relative flex min-w-0 flex-1 items-center sm:max-w-md"
             >
-              {/* Left & right bamboo tube end caps + hemp wraps on >= sm */}
               <div className="bamboo-tube-grain relative flex h-10 w-full items-center rounded-2xl px-1.5">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none mr-1.5 hidden h-6 w-1 rounded-full border-x border-[#6b4f39]/60 bg-[#b89253] sm:block"
+                  className="pointer-events-none mr-1.5 hidden h-5 w-1 rounded-full bg-[#e3cfa9] sm:block"
                 />
-                <Search className="pointer-events-none ml-1.5 h-4 w-4 shrink-0 text-[#6b4f39]" />
+                <Search className="pointer-events-none ml-1.5 h-4 w-4 shrink-0 text-[#5c636a]" />
                 <input
                   ref={searchInputRef}
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   placeholder="Tìm từ vựng, ngữ pháp, kanji..."
-                  className="h-full min-w-0 flex-1 bg-transparent px-2 text-base font-medium text-[#2b1d14] placeholder:text-xs placeholder:text-[#7c5d41] focus:outline-none sm:text-sm sm:placeholder:text-sm"
+                  className="h-full min-w-0 flex-1 bg-transparent px-2 text-base font-medium text-[#1b2228] placeholder:text-xs placeholder:text-[#7c838a] focus:outline-none sm:text-sm sm:placeholder:text-sm"
                 />
-                <span className="pointer-events-none hidden shrink-0 rounded border border-[#a88548] bg-[#f7f2e5]/90 px-1.5 py-0.5 text-[10px] font-bold text-[#6b4f39] sm:inline-block">
+                <span className="pointer-events-none hidden shrink-0 rounded border border-[#e5dac5] bg-[#faf5ea] px-1.5 py-0.5 text-[10px] font-bold text-[#5c636a] sm:inline-block">
                   ⌘K
                 </span>
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none ml-1.5 hidden h-6 w-1 rounded-full border-x border-[#6b4f39]/60 bg-[#b89253] sm:block"
+                  className="pointer-events-none ml-1.5 hidden h-5 w-1 rounded-full bg-[#e3cfa9] sm:block"
                 />
               </div>
             </form>
@@ -302,12 +302,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="h-3.5 w-[2px] rounded-full bg-[#b33022]/80" />
             </Link>
 
+            {/* Matsuri Game Arcade Shortcut */}
+            <Link
+              href="/games"
+              title="Đấu trường Game học tiếng Nhật"
+              aria-label="Đấu trường Game học tiếng Nhật"
+              className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#f2c6d1] bg-[#fff3f6] text-[#c9372c] transition hover:border-[#c9372c] hover:bg-[#fde4ea]"
+            >
+              <Gamepad2 className="h-4.5 w-4.5" />
+            </Link>
+
             {/* Flashcard & Listening Practice Shortcut */}
             <Link
               href="/flashcard"
               title="Thẻ Flashcard FSRS & Luyện nghe"
               aria-label="Thẻ Flashcard FSRS và Luyện nghe"
-              className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#cbb78c] bg-[#f5ebd2]/80 text-[#5e4124] transition hover:border-[#8c6534] hover:bg-[#ebd7a8] hover:text-[#b33022]"
+              className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#e5dac5] bg-white text-[#1e6b52] transition hover:border-[#1e6b52] hover:bg-[#e9f5ef]"
             >
               <Headphones className="h-4.5 w-4.5" />
             </Link>
@@ -418,25 +428,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </main>
 
-        <footer className="relative z-10 border-t border-[#c9b385]/80 bg-[#f1e7cf]/75 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-xs text-[#6b4f39] sm:px-6 lg:px-8 lg:py-4 lg:pb-5">
+        <footer className="relative z-10 border-t border-[#e5dac5] bg-[#fffdf9]/85 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-xs text-[#5c636a] backdrop-blur-md sm:px-6 lg:px-8 lg:py-4 lg:pb-5">
           <div className="mx-auto flex max-w-[1600px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] font-semibold text-[#6b4f39]">
+            <p className="text-[11px] font-semibold text-[#5c636a]">
               © 2026 Haru Japanese · Tự học tiếng Nhật JLPT N5 → N1
             </p>
             <nav
               aria-label="Liên kết pháp lý và thông tin"
-              className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-bold text-[#2a543d]"
+              className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-bold text-[#1e6b52]"
             >
-              <Link href="/about" className="hover:text-[#b33022] hover:underline">
+              <Link href="/games" className="hover:text-[#c9372c] hover:underline">
+                Game học
+              </Link>
+              <Link href="/about" className="hover:text-[#c9372c] hover:underline">
                 Giới thiệu
               </Link>
-              <Link href="/contact" className="hover:text-[#b33022] hover:underline">
+              <Link href="/contact" className="hover:text-[#c9372c] hover:underline">
                 Liên hệ
               </Link>
-              <Link href="/privacy" className="hover:text-[#b33022] hover:underline">
+              <Link href="/privacy" className="hover:text-[#c9372c] hover:underline">
                 Chính sách bảo mật
               </Link>
-              <Link href="/terms" className="hover:text-[#b33022] hover:underline">
+              <Link href="/terms" className="hover:text-[#c9372c] hover:underline">
                 Điều khoản sử dụng
               </Link>
             </nav>
@@ -444,10 +457,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </footer>
       </div>
 
-      {/* Mobile Flat Bamboo Bottom Navigation Dock (Responsive 390x844) */}
+      {/* Mobile Clean Sakura Washi Bottom Navigation Dock (Responsive 390x844) */}
       <nav
         aria-label="Điều hướng nhanh trên điện thoại"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t-2 border-[#a88548] bg-gradient-to-b from-[#f3e7c7] to-[#e4cd93] px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_-6px_rgba(43,29,20,0.22)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#e5dac5] bg-white/95 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] backdrop-blur-xl shadow-[0_-8px_24px_-8px_rgba(27,34,40,0.12)] lg:hidden"
       >
         {UPPER_BAMBOO_ITEMS.slice(0, 5).map((item) => {
           const active = isBambooNavItemActive(item, pathname);
@@ -458,14 +471,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 "flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] transition",
                 active
-                  ? "bg-[#d4b776]/60 font-extrabold text-[#b33022] ring-1 ring-[#b33022]/40"
-                  : "font-semibold text-[#4e3622]",
+                  ? "bg-[#fff2f0] font-extrabold text-[#c9372c] ring-1 ring-[#c9372c]/25"
+                  : "font-semibold text-[#5c636a]",
               )}
             >
               <item.icon
                 className={cn(
                   "h-4 w-4 shrink-0",
-                  active ? "text-[#b33022]" : "text-[#5c4028]",
+                  active ? "text-[#c9372c]" : "text-[#5c636a]",
                 )}
               />
               <span className="max-w-full truncate">

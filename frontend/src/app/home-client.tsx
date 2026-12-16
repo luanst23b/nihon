@@ -8,11 +8,16 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Bookmark,
+  BookOpen,
   Check,
+  Gamepad2,
   Gift,
   Headphones,
   Sparkles,
   Sun,
+  Trophy,
+  Volume2,
+  Zap,
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { ALL_JLPT_LEVELS, HARU_STATS, JLPT_LEVEL_INFO } from "@/lib/curriculum-meta";
@@ -305,22 +310,22 @@ export default function HomePage() {
       {/* Hero Header + Level Toggle */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#cbb78c] bg-[#fdf9ee] px-2.5 py-0.5 text-[11px] font-bold text-[#2a543d] shadow-2xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#b33022]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e5dac5] bg-white px-3 py-1 text-[11px] font-bold text-[#1e6b52] shadow-2xs">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#c9372c]" />
             <span>
               {greeting.jp} · {greeting.vi}, {displayName}
             </span>
           </div>
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-extrabold tracking-tight text-[#1a0f08] sm:text-[26px]">
+          <h1 className="text-xl font-extrabold tracking-tight text-[#1b2228] sm:text-[26px]">
             Haru Japanese — Nền tảng tự học tiếng Nhật bài bản JLPT N5 → N1
-            <Sun className="h-5 w-5 text-[#b33022]" />
+            <Sun className="ml-1.5 inline-block h-5 w-5 align-text-bottom text-[#c9372c]" />
           </h1>
-          <p className="text-xs text-[#6b4f39] sm:text-sm">
+          <p className="text-xs text-[#5c636a] sm:text-sm">
             80 bài học, 8.660+ từ vựng, 956 ngữ pháp, 50 bài Đọc hiểu Trường văn &amp; 350 câu Luyện dịch Việt → Nhật.
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[#cbb78c] bg-[#efe3c6]/90 p-1 shadow-2xs">
+        <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[#e5dac5] bg-white/95 p-1 shadow-2xs">
           {ALL_JLPT_LEVELS.map((lvl) => (
             <button
               key={lvl}
@@ -329,8 +334,8 @@ export default function HomePage() {
               className={cn(
                 "rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer",
                 activeLevel === lvl
-                  ? "bamboo-slat-active text-[#1a0f08]"
-                  : "text-[#6b4f39] hover:text-[#1a0f08]",
+                  ? "bamboo-slat-active text-[#1b2228]"
+                  : "text-[#5c636a] hover:text-[#1b2228]",
               )}
             >
               {lvl}
@@ -339,12 +344,23 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Signature Unrolled Bamboo Scholar Hero Banner */}
+      {/* Signature Panoramic Mt. Fuji & Sakura Japanese Hero Banner */}
       <div className="relative flex items-stretch">
         <BambooScrollEndCap side="left" />
 
         <div className="scholar-scroll-bg relative flex-1 overflow-hidden rounded-2xl px-5 py-6 sm:rounded-md sm:px-8 sm:py-7">
-          <ScholarInkWindShader variant="washi" className="opacity-65" />
+          {/* Scenic Japanese Morning Mt. Fuji & Cherry Blossoms Illustration */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-90 sm:w-3/4"
+            style={{ backgroundImage: "url('/images/japan-hero-fuji.webp')" }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#fffdf9] via-[#fffdf9]/90 to-[#fffdf9]/25"
+          />
+          <ScholarInkWindShader variant="washi" className="opacity-35" />
+
           <div className="relative z-10 grid items-center gap-6 md:grid-cols-12">
             <div className="space-y-4 md:col-span-8">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -354,64 +370,71 @@ export default function HomePage() {
                   size="sm"
                   className="px-2 font-extrabold"
                 />
-                <span className="rounded-md border border-[#b99b63] bg-[#f4e8cd] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider text-[#6b4f39] uppercase">
+                <span className="rounded-md border border-[#e5dac5] bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider text-[#5c636a] uppercase">
                   {JLPT_LEVEL_INFO[activeLevel].lessonRange}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#cbb78c] bg-[#fdf9ee] px-3 py-0.5 text-xs font-bold text-[#b33022]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#b33022]" />
-                  Thư phòng tiếng Nhật Haru
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f2c4be] bg-[#fff2f0] px-3 py-0.5 text-xs font-bold text-[#c9372c]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#c9372c]" />
+                  Không gian học tiếng Nhật Haru
                 </span>
               </div>
 
-              <h2 className="text-2xl leading-[1.15] font-extrabold tracking-tight text-[#1a0f08] sm:text-[34px]">
+              <h2 className="text-2xl leading-[1.15] font-extrabold tracking-tight text-[#1b2228] sm:text-[34px]">
                 Một chút kiên trì.
                 <br />
-                <span className="text-[#2a543d] underline decoration-[#b33022]/55 decoration-2 underline-offset-8">
+                <span className="text-[#1e6b52] underline decoration-[#c9372c]/55 decoration-2 underline-offset-8">
                   Một bước gần Nhật Bản.
                 </span>
               </h2>
-              <p className="max-w-xl text-sm leading-relaxed text-[#6b4f39] sm:text-[15px]">
+              <p className="max-w-xl text-sm leading-relaxed text-[#4a525a] sm:text-[15px]">
                 {firstLesson
                   ? `Bài tiếp theo: ${firstLesson.title} — kết hợp từ vựng, ngữ pháp, luyện nghe Neural & đối thoại Haru AI.`
                   : "Bắt đầu Bài 01: Chào hỏi & giới thiệu — kết hợp từ vựng, ngữ pháp, luyện nghe & Haru AI."}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <Link
                   href={
                     firstLesson ? `/lessons/${firstLesson.slug}` : "/courses"
                   }
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] via-[#2a543d] to-[#1d3e2b] px-5 py-3 text-sm font-extrabold text-[#fff9eb] shadow-[0_6px_16px_-6px_rgba(42,84,61,0.5)] transition hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#15523e] bg-gradient-to-b from-[#2b8467] via-[#1e6b52] to-[#15523e] px-5 py-3 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(30,107,82,0.45)] transition hover:-translate-y-0.5"
                 >
                   Bắt đầu học ngay <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/flashcard"
-                  className="bamboo-slat inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold text-[#2b1d14] transition hover:-translate-y-0.5"
+                  className="bamboo-slat inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold text-[#1b2228] transition hover:-translate-y-0.5"
                 >
-                  <Headphones className="h-4 w-4 text-[#b33022]" />
+                  <Headphones className="h-4 w-4 text-[#1e6b52]" />
                   Luyện nghe &amp; SRS
+                </Link>
+                <Link
+                  href={`/games?level=${activeLevel}`}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#f2c4be] bg-[#fff2f0] px-4 py-3 text-sm font-extrabold text-[#c9372c] shadow-xs transition hover:-translate-y-0.5 hover:bg-[#fde4e0]"
+                >
+                  <Gamepad2 className="h-4 w-4" />
+                  Chơi Game học
                 </Link>
               </div>
 
-              <div className="flex flex-wrap gap-2 pt-1 text-xs font-extrabold text-[#2b1d14]">
-                <span className="rounded-lg border border-[#cbb78c] bg-[#f6ebd0]/90 px-3 py-1">
+              <div className="flex flex-wrap gap-2 pt-1 text-xs font-extrabold text-[#1b2228]">
+                <span className="rounded-lg border border-[#e5dac5] bg-white/95 px-3 py-1 shadow-2xs">
                   {HARU_STATS.lessons} bài N5 → N1
                 </span>
-                <span className="rounded-lg border border-[#cbb78c] bg-[#f6ebd0]/90 px-3 py-1">
+                <span className="rounded-lg border border-[#e5dac5] bg-white/95 px-3 py-1 shadow-2xs">
                   {HARU_STATS.vocabularyFormatted} từ vựng + phát âm
                 </span>
-                <span className="rounded-lg border border-[#cbb78c] bg-[#f6ebd0]/90 px-3 py-1">
+                <span className="rounded-lg border border-[#e5dac5] bg-white/95 px-3 py-1 shadow-2xs">
                   {HARU_STATS.grammarFormatted} ngữ pháp · {HARU_STATS.kanjiFormatted} KanjiVG
                 </span>
-                <span className="rounded-lg border border-[#cbb78c] bg-[#f6ebd0]/90 px-3 py-1">
+                <span className="rounded-lg border border-[#e5dac5] bg-white/95 px-3 py-1 shadow-2xs">
                   {HARU_STATS.readingPassages} đọc hiểu · {HARU_STATS.translationItems} câu dịch
                 </span>
               </div>
             </div>
 
             <div className="hidden flex-col items-end justify-center gap-2 md:col-span-4 md:flex">
-              <div className="bamboo-tube-grain flex items-center gap-4 rounded-3xl p-4">
+              <div className="flex items-center gap-4 rounded-3xl border border-[#e5dac5] bg-white/88 p-4 backdrop-blur-md shadow-[0_12px_28px_-12px_rgba(27,34,40,0.16)]">
                 <div className="animate-float-slow">
                   <KanjiCube3D
                     compact
@@ -420,13 +443,13 @@ export default function HomePage() {
                   />
                 </div>
                 <div
-                  className="text-xs font-extrabold tracking-[0.42em] text-[#6b4f39] select-none"
+                  className="text-xs font-extrabold tracking-[0.42em] text-[#5c636a] select-none"
                   style={{ writingMode: "vertical-rl" }}
                 >
                   毎日、少しずつ
                 </div>
               </div>
-              <span className="pr-2 text-[11px] font-semibold text-[#6b4f39]">
+              <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#5c636a]">
                 Chạm để xoay khối Kanji 3D {activeLevel} ↻
               </span>
             </div>
@@ -452,24 +475,24 @@ export default function HomePage() {
               action={
                 <Link
                   href={`/courses?level=${activeLevel}`}
-                  className="bamboo-slat inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold text-[#2b1d14] transition hover:border-[#8c6534]"
+                  className="bamboo-slat inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold text-[#1b2228] transition hover:border-[#cfa96b]"
                 >
-                  Xem 80 bài <ArrowRight className="h-3.5 w-3.5 text-[#b33022]" />
+                  Xem 80 bài <ArrowRight className="h-3.5 w-3.5 text-[#c9372c]" />
                 </Link>
               }
             />
 
-            <div className="flex items-center gap-3 rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] px-4 py-3 text-sm text-[#6b4f39] shadow-2xs">
-              <span className="rounded-lg border border-[#a8c0a8] bg-[#e6efe5] px-2.5 py-0.5 text-xs font-extrabold text-[#2a543d]">
+            <div className="flex items-center gap-3 rounded-2xl border border-[#e5dac5] bg-white px-4 py-3 text-sm text-[#5c636a] shadow-2xs">
+              <span className="rounded-lg border border-[#b5d8c9] bg-[#e9f5ef] px-2.5 py-0.5 text-xs font-extrabold text-[#1e6b52]">
                 {JLPT_LEVEL_INFO[activeLevel].label}
               </span>
-              <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-[#cbb78c] bg-[#efe3c6]">
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-[#e5dac5] bg-[#faf5ea]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#3d6e50] to-[#2a543d] transition-all duration-500"
+                  className="h-full rounded-full bg-gradient-to-r from-[#2b8467] to-[#1e6b52] transition-all duration-500"
                   style={{ width: `${completionPct}%` }}
                 />
               </div>
-              <span className="text-xs font-extrabold text-[#1a0f08] sm:text-sm">
+              <span className="text-xs font-extrabold text-[#1b2228] sm:text-sm">
                 {completedCount}/{totalLessons} bài ({completionPct}%)
               </span>
             </div>
@@ -557,17 +580,18 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Hôm nay, bạn muốn học gì? */}
+          {/* Hôm nay, bạn muốn học gì? — 6-Module Detailed Bento */}
           <div className="space-y-4">
             <EditorialSectionHeader
               kanjiNum="〇二"
               title="Hôm nay, bạn muốn học gì?"
+              subtitle="Đủ 6 trụ cột học thuật Nhật ngữ chi tiết từ N5 đến N1"
               action={
                 <Link
                   href="/search"
-                  className="bamboo-slat inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold text-[#2b1d14] transition hover:border-[#8c6534]"
+                  className="bamboo-slat inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold text-[#1b2228] transition hover:border-[#cfa96b]"
                 >
-                  Khám phá thư viện <ArrowRight className="h-3.5 w-3.5 text-[#b33022]" />
+                  Khám phá thư viện <ArrowRight className="h-3.5 w-3.5 text-[#c9372c]" />
                 </Link>
               }
             />
@@ -576,51 +600,71 @@ export default function HomePage() {
               {[
                 {
                   badge: "Aa",
-                  badgeCls: "bg-[#f6ebd0] text-[#7e541c] border-[#d1b479]",
-                  glowCls: "from-[#f6ebd0]/80",
+                  badgeCls: "bg-[#fff8e6] text-[#9f6a16] border-[#ecd49c]",
+                  glowCls: "from-[#fff3d1]/90",
                   title: "Từ vựng",
                   desc: `${HARU_STATS.vocabularyFormatted} từ vựng N5 → N1 đầy đủ ${HARU_STATS.lessons} bài học`,
                   cta: `Ôn ${progress?.dueVocab ?? 12} thẻ đến hạn`,
-                  ctaCls: "text-[#8c6534]",
+                  ctaCls: "text-[#9f6a16]",
                   href: `/vocabulary?level=${activeLevel}`,
                 },
                 {
                   badge: "文",
-                  badgeCls: "bg-[#e6efe5] text-[#2a543d] border-[#a8c0a8]",
-                  glowCls: "from-[#e6efe5]/80",
+                  badgeCls: "bg-[#e9f5ef] text-[#1e6b52] border-[#b5d8c9]",
+                  glowCls: "from-[#dff2e8]/90",
                   title: "Ngữ pháp & Bài tập",
                   desc: `${HARU_STATS.grammarFormatted} mẫu ngữ pháp & ${HARU_STATS.exercisesFormatted} bài tập giải thích chi tiết`,
                   cta: "Luyện bài tập ngay",
-                  ctaCls: "text-[#2a543d]",
+                  ctaCls: "text-[#1e6b52]",
                   href: `/grammar/practice?level=${activeLevel}`,
                 },
                 {
                   badge: "聴",
-                  badgeCls: "bg-[#efe3c6] text-[#2b1d14] border-[#cbb78c]",
-                  glowCls: "from-[#efe3c6]/80",
+                  badgeCls: "bg-[#eef4fa] text-[#1f3a5f] border-[#c4d5e8]",
+                  glowCls: "from-[#e2ecf7]/90",
                   title: "Luyện nghe & SRS",
-                  desc: `Nghe hội thoại, bài văn đọc hiểu 80 bài & thẻ FSRS`,
+                  desc: "Nghe hội thoại bản xứ, bài văn đọc hiểu 80 bài & thẻ FSRS",
                   cta: "Bắt đầu phiên nghe",
-                  ctaCls: "text-[#2a543d]",
+                  ctaCls: "text-[#1f3a5f]",
                   href: "/flashcard",
                 },
                 {
                   badge: "字",
-                  badgeCls: "bg-[#fae8e3] text-[#b33022] border-[#e2b3aa]",
-                  glowCls: "from-[#fae8e3]/80",
+                  badgeCls: "bg-[#fff2f0] text-[#c9372c] border-[#f2c4be]",
+                  glowCls: "from-[#fde5e1]/90",
                   title: "Kanji 3D & Bộ thủ",
                   desc: `${HARU_STATS.kanjiFormatted} Kanji theo Bài & ${HARU_STATS.radicals} bộ thủ Khang Hy chuẩn KanjiVG`,
                   cta: "Luyện viết Kanji ngay",
-                  ctaCls: "text-[#b33022]",
+                  ctaCls: "text-[#c9372c]",
                   href: `/kanji?level=${activeLevel}`,
                 },
+                {
+                  badge: "読",
+                  badgeCls: "bg-[#fff3f7] text-[#b83260] border-[#f2c6d7]",
+                  glowCls: "from-[#fde7f0]/90",
+                  title: "Đọc hiểu & Luyện dịch",
+                  desc: `${HARU_STATS.readingPassages} bài đọc trường văn song ngữ & ${HARU_STATS.translationItems} câu dịch Việt → Nhật`,
+                  cta: "Đọc trường văn & Dịch",
+                  ctaCls: "text-[#b83260]",
+                  href: `/reading?level=${activeLevel}`,
+                },
+                {
+                  badge: "遊",
+                  badgeCls: "bg-[#fef5e4] text-[#c46d16] border-[#f3d4a0]",
+                  glowCls: "from-[#fcecd2]/90",
+                  title: "Game học & Haru AI",
+                  desc: "5 minigame Matsuri tương tác, Đấu trường tốc độ & Giao tiếp Haru AI",
+                  cta: "Vào Đấu trường Game",
+                  ctaCls: "text-[#c9372c]",
+                  href: `/games?level=${activeLevel}`,
+                },
               ].map((card, idx) => (
-                <MotionReveal key={card.title} delay={idx * 0.04}>
+                <MotionReveal key={card.title} delay={idx * 0.03}>
                   <Tilt3DCard maxTilt={5}>
                     <SpotlightBentoCard className="h-full rounded-2xl">
                       <Link
                         href={card.href}
-                        className="bamboo-plaque group relative flex h-full items-center gap-4 overflow-hidden rounded-2xl px-5.5 py-5 transition-all hover:-translate-y-0.5 hover:border-[#8c6534]"
+                        className="bamboo-plaque group relative flex h-full items-center gap-4 overflow-hidden rounded-2xl px-5 py-4.5 transition-all hover:-translate-y-0.5 hover:border-[#cfa96b]"
                       >
                         <BambooCordPins variant="sides" />
                         <div
@@ -638,10 +682,10 @@ export default function HomePage() {
                           {card.badge}
                         </span>
                         <div className="relative min-w-0 flex-1">
-                          <div className="text-[15.5px] font-extrabold text-[#1a0f08]">
+                          <div className="text-[15.5px] font-extrabold text-[#1b2228]">
                             {card.title}
                           </div>
-                          <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#5c4028]">
+                          <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#5c636a]">
                             {card.desc}
                           </div>
                           <div
@@ -662,30 +706,215 @@ export default function HomePage() {
             </div>
           </div>
 
+          {/* Featured Haru Matsuri Japanese Game Showcase */}
+          <div className="relative overflow-hidden rounded-3xl border-[1.5px] border-[#f2c4be] bg-white shadow-[0_12px_30px_-14px_rgba(201,55,44,0.16)]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-85 sm:w-2/3"
+              style={{ backgroundImage: "url('/images/japan-matsuri-games.webp')" }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/94 to-white/30"
+            />
+            <div className="relative z-10 flex flex-col justify-between gap-5 p-5 sm:p-6">
+              <div className="max-w-xl space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <HankoSeal kanji="遊" label="MỚI · MATSURI" tone="vermilion" size="sm" />
+                  <h4 className="text-lg font-black text-[#1b2228] sm:text-xl">
+                    Đấu trường Game Học Tiếng Nhật
+                  </h4>
+                </div>
+                <p className="text-xs leading-relaxed text-[#5c636a] sm:text-sm">
+                  Biến giờ ôn từ vựng, nghe chép &amp; ghép trợ từ thành trò chơi lễ hội Omatsuri — vừa chơi vừa tăng phản xạ nhớ nhanh gấp đôi.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {[
+                  {
+                    mode: "rush",
+                    title: "Săn chữ 45s",
+                    sub: "Combo x2 / x3",
+                    icon: Zap,
+                    cls: "text-[#c9372c] bg-[#fff2f0] border-[#f2c4be]",
+                  },
+                  {
+                    mode: "audio",
+                    title: "Nghe & Bắt chữ",
+                    sub: "Luyện tai chuẩn",
+                    icon: Volume2,
+                    cls: "text-[#1e6b52] bg-[#e9f5ef] border-[#b5d8c9]",
+                  },
+                  {
+                    mode: "sentence",
+                    title: "Ghép câu trợ từ",
+                    sub: "Vững ngữ pháp",
+                    icon: Trophy,
+                    cls: "text-[#1f3a5f] bg-[#eef4fa] border-[#c4d5e8]",
+                  },
+                  {
+                    mode: "kana",
+                    title: "Dojo 46 Kana",
+                    sub: "Hiragana & Katakana",
+                    icon: BookOpen,
+                    cls: "text-[#b83260] bg-[#fff3f7] border-[#f2c6d7]",
+                  },
+                ].map((gm) => (
+                  <Link
+                    key={gm.mode}
+                    href={`/games?mode=${gm.mode}&level=${activeLevel}`}
+                    className="group flex flex-col gap-1.5 rounded-2xl border border-[#e5dac5] bg-white/95 p-3 shadow-2xs backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-[#c9372c]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className={cn("inline-flex h-8 w-8 items-center justify-center rounded-xl border", gm.cls)}>
+                        <gm.icon className="h-4 w-4" />
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#5c636a] transition group-hover:translate-x-0.5 group-hover:text-[#c9372c]" />
+                    </div>
+                    <div className="text-xs font-extrabold text-[#1b2228]">
+                      {gm.title}
+                    </div>
+                    <div className="text-[11px] text-[#5c636a]">{gm.sub}</div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Comprehensive JLPT N5-N1 Detailed Matrix (Curriculum Depth Showcase) */}
+          <div className="space-y-3">
+            <EditorialSectionHeader
+              kanjiNum="〇三"
+              title="Bản đồ Chương trình Chi tiết N5 → N1"
+              subtitle="Bấm chọn nhanh từng kỹ năng theo cấp độ JLPT của bạn"
+            />
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {(
+                [
+                  {
+                    lvl: "N5" as JlptLevel,
+                    lessons: "Bài 01–25",
+                    vocab: "1.650+",
+                    grammar: "160+",
+                    kanji: "110+",
+                    tag: "Nhập môn & Giao tiếp",
+                  },
+                  {
+                    lvl: "N4" as JlptLevel,
+                    lessons: "Bài 26–50",
+                    vocab: "1.950+",
+                    grammar: "210+",
+                    kanji: "300+",
+                    tag: "Sơ cấp hoàn thiện",
+                  },
+                  {
+                    lvl: "N3" as JlptLevel,
+                    lessons: "Bài 51–60",
+                    vocab: "1.800+",
+                    grammar: "200+",
+                    kanji: "450+",
+                    tag: "Trung cấp đời sống",
+                  },
+                  {
+                    lvl: "N2" as JlptLevel,
+                    lessons: "Bài 61–70",
+                    vocab: "1.700+",
+                    grammar: "195+",
+                    kanji: "600+",
+                    tag: "Báo chí & Công sở",
+                  },
+                  {
+                    lvl: "N1" as JlptLevel,
+                    lessons: "Bài 71–80",
+                    vocab: "1.560+",
+                    grammar: "190+",
+                    kanji: "700+",
+                    tag: "Học thuật & Thực chiến",
+                  },
+                ]
+              ).map((item) => {
+                const isSelected = activeLevel === item.lvl;
+                return (
+                  <div
+                    key={item.lvl}
+                    className={cn(
+                      "flex flex-col justify-between rounded-2xl border p-3.5 transition",
+                      isSelected
+                        ? "border-[#c9372c] bg-[#fff5f4] shadow-sm"
+                        : "border-[#e5dac5] bg-white/95 hover:border-[#cfa96b]",
+                    )}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span
+                          className={cn(
+                            "shrink-0 whitespace-nowrap rounded-lg px-2 py-0.5 text-[11px] font-black",
+                            isSelected
+                              ? "bg-[#c9372c] text-white"
+                              : "bg-[#faf5ea] text-[#1b2228]",
+                          )}
+                        >
+                          JLPT {item.lvl}
+                        </span>
+                        <span className="whitespace-nowrap text-[10px] font-bold text-[#5c636a]">
+                          {item.lessons}
+                        </span>
+                      </div>
+                      <div className="mt-2 text-xs font-extrabold text-[#1b2228]">
+                        {item.tag}
+                      </div>
+                      <ul className="mt-2 space-y-1 text-[11px] text-[#5c636a]">
+                        <li>• {item.vocab} từ vựng</li>
+                        <li>• {item.grammar} mẫu ngữ pháp</li>
+                        <li>• {item.kanji} KanjiVG</li>
+                        <li>• 10 bài Đọc &amp; 70 câu Dịch</li>
+                      </ul>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-[#e5dac5]/80 pt-2.5 text-[11px] font-extrabold">
+                      <Link
+                        href={`/courses?level=${item.lvl}`}
+                        className="rounded-lg border border-[#e5dac5] bg-white py-1 text-center text-[#1e6b52] hover:border-[#1e6b52]"
+                      >
+                        Bài học
+                      </Link>
+                      <Link
+                        href={`/jlpt/${item.lvl}`}
+                        className="rounded-lg border border-[#f2c4be] bg-[#fff2f0] py-1 text-center text-[#c9372c] hover:border-[#c9372c]"
+                      >
+                        Thi {item.lvl}
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Ready for JLPT CTA */}
-          <Card className="haru-seigaiha-ink relative overflow-hidden border-[1.5px] border-[#b99b63] bg-gradient-to-r from-[#fdf9ee] via-[#faf3e1] to-[#f4e8cd]">
+          <Card className="haru-seigaiha-ink relative overflow-hidden border-[1.5px] border-[#e5dac5] bg-gradient-to-r from-white via-[#fffdf9] to-[#f4faf7]">
             <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <HankoSeal kanji="試験" label="JLPT" tone="vermilion" size="sm" />
-                  <h4 className="text-lg font-extrabold text-[#1a0f08]">
+                  <h4 className="text-lg font-extrabold text-[#1b2228]">
                     Sẵn sàng chinh phục JLPT?
                   </h4>
                 </div>
-                <p className="text-sm text-[#6b4f39]">
+                <p className="text-sm text-[#5c636a]">
                   Luyện đề sát cấu trúc thật, chấm điểm tự động và xem giải
                   thích chi tiết sau mỗi câu.
                 </p>
-                <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold text-[#6b4f39]">
+                <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold text-[#5c636a]">
                   {ALL_JLPT_LEVELS.map((lvl) => (
                     <Link
                       key={lvl}
                       href={`/jlpt/${lvl}`}
                       className={cn(
-                        "rounded-lg border px-3 py-1 font-extrabold transition hover:border-[#8c6534]",
+                        "rounded-lg border px-3 py-1 font-extrabold transition hover:border-[#c9372c]",
                         activeLevel === lvl
-                          ? "bamboo-slat-active text-[#1a0f08]"
-                          : "border-[#cbb78c] bg-[#fdf9ee] text-[#6b4f39]",
+                          ? "bamboo-slat-active text-[#1b2228]"
+                          : "border-[#e5dac5] bg-white text-[#5c636a]",
                       )}
                     >
                       Đề JLPT {lvl}
@@ -695,7 +924,7 @@ export default function HomePage() {
               </div>
               <Link
                 href={`/jlpt/${activeLevel}`}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] via-[#2a543d] to-[#1d3e2b] px-5 py-3 text-sm font-extrabold text-[#fff9eb] shadow-[0_6px_16px_-6px_rgba(42,84,61,0.5)] transition hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#15523e] bg-gradient-to-b from-[#2b8467] via-[#1e6b52] to-[#15523e] px-5 py-3 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(30,107,82,0.45)] transition hover:-translate-y-0.5"
               >
                 Luyện đề ngay <ArrowRight className="h-4 w-4" />
               </Link>
@@ -811,34 +1040,34 @@ export default function HomePage() {
             </CardContent>
           </Card>
 
-          {/* Word of the day — Japanese Ema & Genkou Bamboo Tablet */}
-          <div className="relative overflow-hidden rounded-3xl border-2 border-[#b99b63] bg-gradient-to-br from-[#fdf8ea] via-[#f7eed7] to-[#efe1bf] shadow-[0_12px_28px_-14px_rgba(43,29,20,0.28)]">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#b33022] via-[#a88548] to-[#2a543d]" />
+          {/* Word of the day — Japanese Ema & Genkou Tablet */}
+          <div className="relative overflow-hidden rounded-3xl border-[1.5px] border-[#e5dac5] bg-gradient-to-br from-white via-[#fffdf9] to-[#faf4e8] shadow-[0_12px_28px_-14px_rgba(27,34,40,0.12)]">
+            <div className="h-1.5 w-full bg-gradient-to-r from-[#c9372c] via-[#e47992] to-[#1e6b52]" />
             <div className="p-5">
               <div className="flex items-center justify-between gap-2">
                 <HankoSeal kanji="日" label="Mỗi ngày một từ" tone="vermilion" size="sm" />
-                <span className="rounded-full border border-[#cbb78c] bg-[#fdf9ee] px-2.5 py-0.5 text-xs font-extrabold text-[#6b4f39]">
+                <span className="rounded-full border border-[#e5dac5] bg-white px-2.5 py-0.5 text-xs font-extrabold text-[#5c636a]">
                   {activeLevel}
                 </span>
               </div>
 
-              <div className="haru-genkou-grid my-4 rounded-2xl border border-[#cbb78c] bg-[#fffdf7]/90 px-3 py-5 text-center shadow-2xs">
-                <div className="text-sm font-semibold text-[#6b4f39]">
+              <div className="haru-genkou-grid my-4 rounded-2xl border border-[#e5dac5] bg-white px-3 py-5 text-center shadow-2xs">
+                <div className="text-sm font-semibold text-[#1e6b52]">
                   {wordToday.reading}
                 </div>
-                <div className="mt-1 text-4xl font-black tracking-wide text-[#1a0f08] sm:text-5xl">
+                <div className="mt-1 text-4xl font-black tracking-wide text-[#1b2228] sm:text-5xl">
                   {wordToday.word}
                 </div>
-                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#cbb78c] bg-[#f6ebd0] px-3.5 py-1 text-xs font-bold text-[#6b4f39]">
+                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#e5dac5] bg-[#faf5ea] px-3.5 py-1 text-xs font-bold text-[#5c636a]">
                   {wordToday.romaji} · {wordToday.meaning}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#d8c8a2] bg-[#fdf9ee]/85 px-3.5 py-3 text-sm">
-                <div className="font-bold text-[#1a0f08]">
+              <div className="rounded-xl border border-[#e5dac5] bg-white px-3.5 py-3 text-sm">
+                <div className="font-bold text-[#1b2228]">
                   {wordToday.exampleJp}
                 </div>
-                <div className="mt-1 text-[13px] text-[#6b4f39]">
+                <div className="mt-1 text-[13px] text-[#5c636a]">
                   {wordToday.exampleVi}
                 </div>
               </div>
@@ -850,8 +1079,8 @@ export default function HomePage() {
                   className={cn(
                     "flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-extrabold transition cursor-pointer",
                     savedWord
-                      ? "border-[#2a543d] bg-[#e6efe5] text-[#2a543d]"
-                      : "bamboo-slat text-[#2b1d14]",
+                      ? "border-[#1e6b52] bg-[#e9f5ef] text-[#1e6b52]"
+                      : "bamboo-slat text-[#1b2228]",
                   )}
                 >
                   <Bookmark className="h-4 w-4" />
@@ -859,7 +1088,7 @@ export default function HomePage() {
                 </button>
                 <SpeakButton
                   text={wordToday.reading}
-                  className="h-10 w-10 rounded-xl border-[#a88548] bg-[#efe3c6] text-[#2b1d14] hover:bg-[#2a543d] hover:text-white"
+                  className="h-10 w-10 rounded-xl border-[#e5dac5] bg-[#faf5ea] text-[#1b2228] hover:bg-[#1e6b52] hover:text-white"
                 />
               </div>
             </div>

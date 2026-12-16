@@ -118,34 +118,34 @@ export function BambooScrollEndCap({
       )}
     >
       {/* Top finial knob */}
-      <div className="h-2.5 w-3.5 rounded-t-full border border-[#5d3d1b] bg-gradient-to-r from-[#8c6534] via-[#d4b776] to-[#6b4922] shadow-xs" />
+      <div className="h-2.5 w-3.5 rounded-t-full border border-[#cfa96b] bg-gradient-to-r from-[#dfb97a] via-[#fff2d4] to-[#cfa96b] shadow-xs" />
 
-      {/* Main bamboo scroll roller */}
-      <div className="relative flex w-4 flex-1 flex-col justify-evenly rounded-[3px] border border-[#6b4922] bg-gradient-to-r from-[#8c6534] via-[#e6d09a] to-[#7a5629] shadow-[2px_3px_6px_rgba(43,29,20,0.28)]">
+      {/* Main sunlit hinoki scroll roller */}
+      <div className="relative flex w-4 flex-1 flex-col justify-evenly rounded-[3px] border border-[#cfa96b] bg-gradient-to-r from-[#e6c487] via-[#fff5dc] to-[#d9b472] shadow-[2px_3px_8px_rgba(27,34,40,0.14)]">
         {/* Node rings */}
-        <span className="block h-[2px] w-full bg-[#5d3d1b]/60" />
-        <span className="block h-[2px] w-full bg-[#5d3d1b]/60" />
-        <span className="block h-[2px] w-full bg-[#5d3d1b]/60" />
+        <span className="block h-[2px] w-full bg-[#b99352]/45" />
+        <span className="block h-[2px] w-full bg-[#b99352]/45" />
+        <span className="block h-[2px] w-full bg-[#b99352]/45" />
       </div>
 
       {/* Bottom finial & dangling wooden scroll tassel on left */}
       <div className="relative flex flex-col items-center">
-        <div className="h-2.5 w-3.5 rounded-b-full border border-[#5d3d1b] bg-gradient-to-r from-[#8c6534] via-[#d4b776] to-[#6b4922] shadow-xs" />
+        <div className="h-2.5 w-3.5 rounded-b-full border border-[#cfa96b] bg-gradient-to-r from-[#dfb97a] via-[#fff2d4] to-[#cfa96b] shadow-xs" />
         {side === "left" && (
           <svg
             viewBox="0 0 16 24"
-            className="mt-[-1px] h-5 w-3 text-[#8c6534]"
+            className="mt-[-1px] h-5 w-3 text-[#cfa96b]"
             fill="none"
           >
-            <path d="M8 0V11" stroke="#7c582b" strokeWidth="1.6" />
+            <path d="M8 0V11" stroke="#b99352" strokeWidth="1.6" />
             <rect
               x="4.5"
               y="10"
               width="7"
               height="11"
               rx="1.5"
-              fill="#d4b776"
-              stroke="#6b4922"
+              fill="#f5dfb3"
+              stroke="#b99352"
               strokeWidth="1.1"
             />
           </svg>
@@ -470,52 +470,30 @@ export function CalligraphyBrushRibbon({
 }
 
 /**
- * Subtle ink-wash bamboo silhouette on desktop outer study-room edges.
+ * Bright Japanese Mt. Fuji, Sakura & Morning Washi atmospheric backdrop.
  */
 export function ScholarStudyInkWashBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-y-0 right-0 left-0 z-0 hidden overflow-hidden lg:left-[228px] lg:block"
+      className="pointer-events-none fixed inset-y-0 right-0 left-0 z-0 overflow-hidden lg:left-[228px]"
     >
-      {/* Faint top-right misty bamboo & ink leaves */}
-      <svg
-        viewBox="0 0 320 340"
-        className="absolute -top-6 right-0 h-80 w-72 text-[#2b1d14]/[0.07]"
-        fill="none"
-      >
-        {/* Bamboo stalks */}
-        <path d="M260 -10 C256 80 264 160 250 260" stroke="currentColor" strokeWidth="4" />
-        <path d="M292 0 C288 95 294 175 284 290" stroke="currentColor" strokeWidth="3" />
-        {/* Delicate ink bamboo leaves */}
-        <path d="M258 62 C228 52 204 58 188 76 C214 74 238 69 258 62Z" fill="currentColor" />
-        <path d="M256 70 C226 78 212 94 202 114 C222 100 240 86 256 70Z" fill="currentColor" />
-        <path d="M290 105 C262 96 238 104 220 120 C244 116 270 112 290 105Z" fill="currentColor" />
-        <path d="M254 148 C275 135 298 134 316 144 C295 150 272 152 254 148Z" fill="currentColor" />
-      </svg>
+      {/* Luminous Japanese morning washi watercolor scenery */}
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-90"
+        style={{ backgroundImage: "url('/images/japan-washi-bg.webp')" }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#fffdf9]/35 via-transparent to-[#fffdf9]/55" />
 
-      {/* Bottom-left faint ink bamboo stalk near footer margin */}
+      {/* Soft pink sakura petal drift top-right accent */}
       <svg
-        viewBox="0 0 220 260"
-        className="absolute bottom-6 left-2 h-64 w-52 text-[#2b1d14]/[0.055]"
-        fill="none"
+        viewBox="0 0 180 120"
+        className="absolute top-6 right-6 hidden h-28 w-44 text-[#e87996]/25 md:block"
+        fill="currentColor"
       >
-        <path d="M36 270 C40 190 34 110 46 30" stroke="currentColor" strokeWidth="3.5" />
-        <path d="M42 120 C68 104 94 102 114 112 C90 118 66 122 42 120Z" fill="currentColor" />
-        <path d="M40 132 C64 140 82 156 96 174 C76 160 56 146 40 132Z" fill="currentColor" />
-      </svg>
-
-      {/* Subtle corner classical fret accent bottom-right */}
-      <svg
-        viewBox="0 0 120 120"
-        className="absolute right-4 bottom-6 h-24 w-24 text-[#8c6534]/[0.14]"
-        fill="none"
-      >
-        <path
-          d="M116 20V116H20M116 44H92V92H44V116M116 68H68V116"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        />
+        <path d="M142 18c-3 6-8 10-14 11 4-5 6-11 4-17 4 3 8 4 10 6z" />
+        <path d="M164 42c-4 4-9 6-15 6 4-4 7-9 6-14 4 3 7 6 9 8z" />
+        <path d="M126 54c-3 3-7 5-12 5 3-3 5-7 4-11 3 2 6 4 8 6z" />
       </svg>
     </div>
   );
@@ -574,18 +552,18 @@ export function ScholarHeroScroll({
                 {(eyebrow || badges) && (
                   <div className="flex flex-wrap items-center gap-2">
                     {eyebrow && (
-                      <span className="text-[11px] font-extrabold tracking-widest text-[#b33022] uppercase">
+                      <span className="text-[11px] font-extrabold tracking-widest text-[#c9372c] uppercase">
                         {eyebrow}
                       </span>
                     )}
                     {badges}
                   </div>
                 )}
-                <h1 className="text-xl font-extrabold tracking-tight text-[#1a0f08] sm:text-2xl md:text-[30px] leading-tight">
+                <h1 className="text-xl font-extrabold tracking-tight text-[#1b2228] sm:text-2xl md:text-[30px] leading-tight">
                   {title}
                 </h1>
                 {description && (
-                  <div className="max-w-2xl text-xs leading-relaxed text-[#6b4f39] sm:text-sm">
+                  <div className="max-w-2xl text-xs leading-relaxed text-[#5c636a] sm:text-sm">
                     {description}
                   </div>
                 )}
