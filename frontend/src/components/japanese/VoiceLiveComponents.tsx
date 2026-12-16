@@ -490,7 +490,7 @@ export function LiveSenseiDesktopStage({
 
           <div className="flex items-center justify-between border-t border-[#e5d9bc] pt-1.5">
             <span className="text-[11px] font-semibold text-[#5e4124]">
-              Đọc mẹo sửa lỗi bằng tiếng Việt
+              Đọc nhận xét &amp; cà khịa bằng tiếng Việt
             </span>
             <button
               type="button"

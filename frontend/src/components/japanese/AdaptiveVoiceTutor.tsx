@@ -178,7 +178,7 @@ export function AdaptiveVoiceTutor({
   const [speechPace, setSpeechPace] = useState<SpeechPace>("slow");
   const [voiceGender, setVoiceGender] = useState<VoiceGender>("female");
   const [coachFocus, setCoachFocus] = useState<CoachFocus>("pronunciation");
-  const [readCoachingAloud, setReadCoachingAloud] = useState(false);
+  const [readCoachingAloud, setReadCoachingAloud] = useState(true);
   const [activePresetId, setActivePresetId] = useState(LIVE_VOICE_PRESETS[0].id);
   const [showVi, setShowVi] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState<string | null>(null);
@@ -249,20 +249,26 @@ export function AdaptiveVoiceTutor({
   const speakTurn = useCallback(
     async (params: {
       itemId?: string;
-      replyJa: string;
+      replyJa?: string | null;
       tipVi?: string | null;
       speakTip?: boolean;
     }) => {
       unlockAudioPlayback();
+      stopJapaneseAudio();
       setAiSpeaking(true);
       if (params.itemId) setSpeakingItemId(params.itemId);
       try {
-        await speakJapanese(params.replyJa, PACE_RATE_MAP[speechPace], {
-          gender: voiceGender,
-          style: "neutral",
-        });
+        if (params.replyJa) {
+          await speakJapanese(params.replyJa, PACE_RATE_MAP[speechPace], {
+            gender: voiceGender,
+            style: "neutral",
+          });
+        }
         if (params.speakTip && params.tipVi) {
-          await speakVietnamese(params.tipVi, 1.05, { gender: voiceGender });
+          await speakVietnamese(params.tipVi, 1.05, {
+            gender: voiceGender,
+            style: "sensei",
+          });
         }
       } finally {
         setAiSpeaking(false);
@@ -456,9 +462,19 @@ export function AdaptiveVoiceTutor({
         ]);
 
         const coachingSpoken = readCoachingAloud
-          ? (d.correction?.hasError
-              ? d.correction.explanationVi || d.pronunciationTip
-              : d.pronunciationTip) || null
+          ? (
+              [
+                d.pronunciationTip,
+                d.correction?.hasError &&
+                d.correction.explanationVi &&
+                d.correction.explanationVi !== d.pronunciationTip
+                  ? d.correction.explanationVi
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" ")
+                .slice(0, 360) || null
+            )
           : null;
 
         setBusy(false);
@@ -841,13 +857,36 @@ export function AdaptiveVoiceTutor({
               {/* Direct Pronunciation Coach Feedback */}
               {m.pronunciationTip && (
                 <div className="max-w-[92%] rounded-xl border border-[#a8c0a8] bg-[#f1f8f2] px-3 py-2 text-xs text-[#1f422d]">
-                  <div className="flex items-center justify-between gap-2 font-extrabold">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-extrabold">
                     <span>🎯 Nhận xét phát âm</span>
-                    {typeof m.pronunciationScore === "number" && (
-                      <span className="rounded-full bg-[#2a543d] px-2 py-0.5 text-[10px] text-white">
-                        {m.pronunciationScore}/100 điểm
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void speakTurn({
+                            itemId: `${m.id}-tip`,
+                            tipVi: m.pronunciationTip,
+                            speakTip: true,
+                          })
+                        }
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold transition cursor-pointer",
+                          speakingItemId === `${m.id}-tip`
+                            ? "bg-[#b33022] text-white"
+                            : "bg-white text-[#2a543d] border border-[#a8c0a8] hover:bg-[#e6efe5]",
+                        )}
+                      >
+                        <Volume2 className="h-3 w-3" />
+                        {speakingItemId === `${m.id}-tip`
+                          ? "Đang cà khịa..."
+                          : "Nghe nhận xét"}
+                      </button>
+                      {typeof m.pronunciationScore === "number" && (
+                        <span className="rounded-full bg-[#2a543d] px-2 py-0.5 text-[10px] text-white">
+                          {m.pronunciationScore}/100 điểm
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="mt-0.5 leading-snug">{m.pronunciationTip}</div>
                 </div>

@@ -15,6 +15,7 @@ import {
 import {
   buildDefaultMissions,
   buildVoiceTurnContext,
+  buildVoiceTutorSystemPrompt,
   clampLevelStep,
   cleanReplyJa,
   mergeMissions,
@@ -470,5 +471,11 @@ describe('VoiceTutorService.processTurn', () => {
         freeUser,
       ),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('uses playful sassy TTS-friendly Vietnamese coaching instructions in system prompt', () => {
+    const prompt = buildVoiceTutorSystemPrompt();
+    expect(prompt).toContain('HƠI LÁO LÁO');
+    expect(prompt).toContain('đọc thẳng thành tiếng');
   });
 });
