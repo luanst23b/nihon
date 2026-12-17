@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -167,14 +167,14 @@ function looksConjugatable(word: string, reading?: string | null): boolean {
 function SearchUrlSync({
   onUrlChange,
 }: {
-  onUrlChange: (q: string, type: FilterType) => void;
+  onUrlChange: (q: string, type: FilterType) => (() => void) | void;
 }) {
   const searchParams = useSearchParams();
   useEffect(() => {
     const urlQ = searchParams.get("q") || "";
     const urlType = normalizeFilterType(searchParams.get("type"));
     const urlWord = searchParams.get("word") || "";
-    onUrlChange(urlQ || urlWord, urlType);
+    return onUrlChange(urlQ || urlWord, urlType);
   }, [searchParams, onUrlChange]);
   return null;
 }
@@ -188,6 +188,7 @@ function SearchContent() {
   const [debounced, setDebounced] = useState("");
   const [expandedGrammarId, setExpandedGrammarId] = useState<string | null>(null);
   const [manualUniversalRequested, setManualUniversalRequested] = useState(false);
+  const lastSubmittedKeyRef = useRef<string | null>(null);
 
   const accountKey = useMemo(() => {
     const id = session?.user?.id || session?.user?.email;
@@ -203,6 +204,10 @@ function SearchContent() {
   );
 
   const handleUrlSync = useCallback((urlQ: string, urlType: FilterType) => {
+    const urlKey = `${urlQ.trim()}::${urlType}`;
+    if (lastSubmittedKeyRef.current === urlKey) {
+      return;
+    }
     const timer = setTimeout(() => {
       setInputValue(urlQ);
       setDebounced(urlQ.trim());
@@ -338,6 +343,7 @@ function SearchContent() {
     e.preventDefault();
     const clean = inputValue.trim();
     if (!clean) return;
+    lastSubmittedKeyRef.current = `${clean}::${filterType}`;
     setDebounced(clean);
     recordHistoryItem(clean, filterType);
     router.replace(
@@ -347,12 +353,14 @@ function SearchContent() {
   };
 
   const applyQuickQuery = (nextQ: string, nextType: FilterType = filterType) => {
+    const clean = nextQ.trim();
+    lastSubmittedKeyRef.current = `${clean}::${nextType}`;
     setInputValue(nextQ);
     setFilterType(nextType);
-    setDebounced(nextQ.trim());
+    setDebounced(clean);
     setManualUniversalRequested(false);
     router.replace(
-      `/search?q=${encodeURIComponent(nextQ.trim())}&type=${nextType}`,
+      `/search?q=${encodeURIComponent(clean)}&type=${nextType}`,
       { scroll: false },
     );
   };

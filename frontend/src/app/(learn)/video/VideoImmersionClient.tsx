@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BookOpen,
@@ -17,6 +18,7 @@ import {
   Pause,
   Play,
   Repeat,
+  Search,
   Sparkles,
   Tv,
   Volume2,
@@ -28,9 +30,15 @@ import { SpeakButton } from "@/components/japanese/SpeakButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ROLE_META, VIDEO_EPISODES } from "@/data/video-lessons";
+import {
+  ROLE_META,
+  VIDEO_EPISODES,
+  VIDEO_EPISODES_BY_LEVEL,
+  VIDEO_LEVEL_META,
+} from "@/data/video-lessons";
 import { speakJapanese, stopJapaneseAudio, unlockAudioPlayback } from "@/lib/japanese";
 import { cn } from "@/lib/utils";
+import type { JlptLevel } from "@/types";
 
 function extractYoutubeId(raw: string): string | null {
   const input = raw.trim();
@@ -58,9 +66,41 @@ function extractYoutubeId(raw: string): string | null {
   return null;
 }
 
+const LEVEL_ORDER: JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
+
 export function VideoImmersionClient() {
-  const [episodeIdx, setEpisodeIdx] = useState(0);
-  const activeEpisode = VIDEO_EPISODES[episodeIdx] ?? VIDEO_EPISODES[0];
+  const { data: session } = useSession();
+  const syncedLevel =
+    (session?.user?.jlptLevel as JlptLevel | undefined) ?? "N5";
+  const [manualLevel, setManualLevel] = useState<JlptLevel | null>(null);
+  const selectedLevel = manualLevel ?? syncedLevel;
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(
+    null,
+  );
+
+  const levelEpisodes =
+    VIDEO_EPISODES_BY_LEVEL[selectedLevel] ?? VIDEO_EPISODES_BY_LEVEL.N5;
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  const visibleEpisodes = normalizedSearch
+    ? levelEpisodes.filter(
+        (ep) =>
+          ep.titleVi.toLowerCase().includes(normalizedSearch) ||
+          ep.titleJp.toLowerCase().includes(normalizedSearch) ||
+          ep.summaryVi.toLowerCase().includes(normalizedSearch),
+      )
+    : levelEpisodes;
+
+  const activeEpisode =
+    levelEpisodes.find((ep) => ep.id === selectedEpisodeId) ??
+    visibleEpisodes[0] ??
+    levelEpisodes[0] ??
+    VIDEO_EPISODES[0];
+  const activeEpIdxInLevel = Math.max(
+    0,
+    levelEpisodes.findIndex((ep) => ep.id === activeEpisode.id),
+  );
+  const levelMeta = VIDEO_LEVEL_META[selectedLevel];
 
   const [playerMode, setPlayerMode] = useState<"sync" | "youtube">("sync");
   const [youtubeInput, setYoutubeInput] = useState("");
@@ -120,8 +160,10 @@ export function VideoImmersionClient() {
     };
   }, []);
 
-  const playFromIndex = useCallback(
-    async (startIdx: number, lines = activeEpisode.lines) => {
+  const playFromIndex = async (
+    startIdx: number,
+    lines = activeEpisode.lines,
+  ) => {
       if (lines.length === 0) return;
       unlockAudioPlayback();
       stopPlayback();
@@ -176,13 +218,11 @@ export function VideoImmersionClient() {
         if (!loopRef.current) break;
       }
 
-      if (playGenRef.current === myGen) {
-        setIsPlaying(false);
-        isPlayingRef.current = false;
-      }
-    },
-    [activeEpisode.lines, stopPlayback],
-  );
+    if (playGenRef.current === myGen) {
+      setIsPlaying(false);
+      isPlayingRef.current = false;
+    }
+  };
 
   const handleTogglePlay = () => {
     if (isPlaying) {
@@ -192,9 +232,19 @@ export function VideoImmersionClient() {
     void playFromIndex(activeLineIdx);
   };
 
-  const handleSelectEpisode = (idx: number) => {
+  const handleSelectEpisode = (epId: string) => {
     stopPlayback();
-    setEpisodeIdx(idx);
+    setSelectedEpisodeId(epId);
+    setActiveLineIdx(0);
+    setQuizAnswers({});
+    setRightTab("transcript");
+  };
+
+  const handleSelectLevel = (lvl: JlptLevel) => {
+    stopPlayback();
+    setManualLevel(lvl);
+    setSelectedEpisodeId(null);
+    setSearchTerm("");
     setActiveLineIdx(0);
     setQuizAnswers({});
     setRightTab("transcript");
@@ -240,7 +290,7 @@ export function VideoImmersionClient() {
           <div className="flex flex-col gap-2 lg:items-end">
             <div className="grid w-full grid-cols-3 gap-2">
               {[
-                { val: `${VIDEO_EPISODES.length} tập`, label: "Hội thoại N5–N2" },
+                { val: `${VIDEO_EPISODES.length} tập`, label: "10 tập × 5 cấp N5–N1" },
                 { val: "100%", label: "Tách từ + Trợ từ" },
                 { val: "Sync", label: "Bấm câu tua video" },
               ].map((s) => (
@@ -260,45 +310,177 @@ export function VideoImmersionClient() {
         }
       />
 
-      {/* Episode Picker Bar */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {VIDEO_EPISODES.map((ep, idx) => {
-          const active = idx === episodeIdx;
-          return (
-            <button
-              key={ep.id}
-              type="button"
-              onClick={() => handleSelectEpisode(idx)}
-              className={cn(
-                "flex min-w-[215px] shrink-0 flex-col justify-between gap-1 rounded-2xl border p-3 text-left transition cursor-pointer",
-                active
-                  ? "border-[#c9372c] bg-gradient-to-br from-white via-[#fff5f4] to-[#fdeae7] shadow-sm ring-1 ring-[#c9372c]/25"
-                  : "border-[#e5dac5] bg-white/95 hover:border-[#cfa96b]",
-              )}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={cn(
-                    "rounded-md px-2 py-0.5 text-[10px] font-black",
-                    active ? "bg-[#c9372c] text-white" : "bg-[#faf5ea] text-[#5c636a]",
-                  )}
+      {/* JLPT Level Tabs + Search + 10-Episode Picker */}
+      <Card className="border-[#e5dac5] bg-white/95">
+        <CardContent className="space-y-4 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              {LEVEL_ORDER.map((lvl) => {
+                const active = lvl === selectedLevel;
+                const count = VIDEO_EPISODES_BY_LEVEL[lvl].length;
+                const isUserSynced = session?.user && lvl === syncedLevel;
+                return (
+                  <button
+                    key={lvl}
+                    type="button"
+                    data-testid={`video-level-tab-${lvl}`}
+                    onClick={() => handleSelectLevel(lvl)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition cursor-pointer",
+                      active
+                        ? "border-[#c9372c] bg-[#c9372c] text-white shadow-xs"
+                        : "border-[#e5dac5] bg-[#fffdf9] text-[#1b2228] hover:border-[#cfa96b]",
+                    )}
+                  >
+                    <span>{lvl}</span>
+                    <span
+                      className={cn(
+                        "rounded-md px-1.5 py-0.5 text-[10px] font-black",
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-[#faf5ea] text-[#5c636a]",
+                      )}
+                    >
+                      {count} tập
+                    </span>
+                    {isUserSynced && (
+                      <span
+                        className={cn(
+                          "hidden sm:inline rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase",
+                          active
+                            ? "bg-emerald-400/25 text-white"
+                            : "bg-[#e9f5ef] text-[#1e6b52]",
+                        )}
+                      >
+                        Mức của bạn
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 sm:w-64 sm:flex-none">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#5c636a]" />
+                <input
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder={`Tìm trong 10 video ${selectedLevel}...`}
+                  className="h-9 w-full rounded-xl border border-[#e5dac5] bg-[#fffdf9] pr-3 pl-8 text-xs text-[#1b2228] focus:border-[#c9372c] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={activeEpIdxInLevel <= 0}
+                  onClick={() => {
+                    const prev = levelEpisodes[activeEpIdxInLevel - 1];
+                    if (prev) handleSelectEpisode(prev.id);
+                  }}
+                  aria-label="Tập trước"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#e5dac5] bg-white px-2.5 text-xs font-bold text-[#1b2228] transition hover:border-[#cfa96b] disabled:opacity-40 cursor-pointer"
                 >
-                  Tập 0{ep.episodeNo} · {ep.level}
-                </span>
-                <span className="text-[10px] font-bold text-[#5c636a]">
-                  {ep.lines.length} câu · {ep.durationLabel}
-                </span>
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={activeEpIdxInLevel >= levelEpisodes.length - 1}
+                  onClick={() => {
+                    const next = levelEpisodes[activeEpIdxInLevel + 1];
+                    if (next) handleSelectEpisode(next.id);
+                  }}
+                  aria-label="Tập tiếp theo"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#e5dac5] bg-white px-2.5 text-xs font-bold text-[#1b2228] transition hover:border-[#cfa96b] disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
               </div>
-              <div className="line-clamp-1 text-xs font-extrabold text-[#1b2228]">
-                {ep.titleVi}
-              </div>
-              <div className="line-clamp-1 text-[11px] text-[#1e6b52]">
-                {ep.titleJp}
-              </div>
-            </button>
-          );
-        })}
-      </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5dac5]/80 bg-[#faf5ea]/70 px-3 py-2 text-xs">
+            <div className="flex items-center gap-2">
+              <span
+                className={cn(
+                  "rounded-lg border px-2 py-0.5 text-[11px] font-black",
+                  levelMeta.badgeCls,
+                )}
+              >
+                {levelMeta.kanji} · {levelMeta.titleVi}
+              </span>
+              <span className="hidden text-[#5c636a] md:inline">
+                {levelMeta.descriptionVi}
+              </span>
+            </div>
+            <span className="font-extrabold text-[#1e6b52]">
+              Đang mở Tập {String(activeEpisode.episodeNo).padStart(2, "0")}/
+              {levelEpisodes.length}
+            </span>
+          </div>
+
+          {/* 10-Episode Shelf / Grid inside active JLPT Level */}
+          {visibleEpisodes.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#e5dac5] p-4 text-center text-xs text-[#5c636a]">
+              Không tìm thấy tập video khớp từ khóa &ldquo;{searchTerm}&rdquo; trong{" "}
+              {selectedLevel}.{" "}
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                className="font-extrabold text-[#c9372c] underline cursor-pointer"
+              >
+                Hiện lại cả 10 tập {selectedLevel}
+              </button>
+            </div>
+          ) : (
+            <div
+              data-testid="video-episode-list"
+              className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
+            >
+              {visibleEpisodes.map((ep) => {
+                const active = ep.id === activeEpisode.id;
+                const epLabel = String(ep.episodeNo).padStart(2, "0");
+                return (
+                  <button
+                    key={ep.id}
+                    type="button"
+                    onClick={() => handleSelectEpisode(ep.id)}
+                    className={cn(
+                      "flex flex-col justify-between gap-1 rounded-2xl border p-3 text-left transition cursor-pointer",
+                      active
+                        ? "border-[#c9372c] bg-gradient-to-br from-white via-[#fff5f4] to-[#fdeae7] shadow-sm ring-1 ring-[#c9372c]/25"
+                        : "border-[#e5dac5] bg-white hover:border-[#cfa96b]",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span
+                        className={cn(
+                          "rounded-md px-1.5 py-0.5 text-[10px] font-black",
+                          active
+                            ? "bg-[#c9372c] text-white"
+                            : "bg-[#faf5ea] text-[#5c636a]",
+                        )}
+                      >
+                        Tập {epLabel} · {ep.level}
+                      </span>
+                      <span className="text-[10px] font-bold text-[#5c636a]">
+                        {ep.lines.length} câu
+                      </span>
+                    </div>
+                    <div className="line-clamp-2 text-xs leading-snug font-extrabold text-[#1b2228]">
+                      {ep.titleVi}
+                    </div>
+                    <div className="line-clamp-1 text-[10.5px] font-medium text-[#1e6b52]">
+                      {ep.titleJp}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* MAIN 2-COLUMN SPLIT: LEFT VIDEO PLAYER + RIGHT TRANSCRIPT & GRAMMAR BREAKDOWN */}
       <div className="grid items-start gap-6 lg:grid-cols-12">
@@ -339,7 +521,8 @@ export function VideoImmersionClient() {
                 </div>
 
                 <Badge variant="primary">
-                  {activeEpisode.level} · Tập 0{activeEpisode.episodeNo}
+                  {activeEpisode.level} · Tập{" "}
+                  {String(activeEpisode.episodeNo).padStart(2, "0")}
                 </Badge>
               </div>
 

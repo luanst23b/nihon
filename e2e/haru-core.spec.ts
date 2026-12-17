@@ -177,11 +177,17 @@ test.describe("Haru Japanese Core E2E Suite", () => {
     await page.getByRole("button", { name: /Chế độ Lật Thẻ 3D/i }).click();
     await expect(page.getByText(/Bấm để lật 3D/i).first()).toBeVisible();
 
-    // 4g. /video + Roleplay shadowing + Tab Kiểm tra Nghe hiểu
+    // 4g. /video (50 tập = 10 tập x 5 cấp N5-N1) + Roleplay shadowing + Tab Kiểm tra Nghe hiểu
     await page.goto("/video", { waitUntil: "domcontentloaded" });
+    await expect(page.getByText("50 tập")).toBeVisible();
+    await expect(page.getByTestId("video-episode-list").locator("button")).toHaveCount(10);
     await expect(page.getByText(/Đóng vai Nhập vai/i)).toBeVisible();
     await page.getByRole("button", { name: /Kiểm tra Nghe hiểu/i }).click();
     await expect(page.getByTestId("video-comprehension-quiz")).toBeVisible();
+
+    await page.getByTestId("video-level-tab-N1").click();
+    await expect(page.getByTestId("video-episode-list").locator("button")).toHaveCount(10);
+    await expect(page.getByText(/Wabi-Sabi/i).first()).toBeVisible();
 
     // 4h. /games + Dojo Kana Lật Thẻ 3D
     await page.goto("/games?mode=kana", { waitUntil: "domcontentloaded" });
