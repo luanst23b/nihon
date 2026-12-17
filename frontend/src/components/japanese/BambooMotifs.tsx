@@ -172,8 +172,8 @@ export function ScholarChibiAvatar({
       className={cn(
         "relative inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 shadow-2xs",
         isPro
-          ? "border-[#b33022] bg-gradient-to-b from-[#f7e7c0] to-[#dfc282]"
-          : "border-[#8c6534] bg-[#f4ebd4]",
+          ? "border-[#c9372c] bg-gradient-to-b from-[#fdf3da] to-[#eccd8d]"
+          : "border-[#cfa96b] bg-[#f7f2e5]",
         className,
       )}
     >
@@ -472,7 +472,7 @@ export function ScholarHeroScroll({
 }) {
   return (
     <div className={cn("relative", className)}>
-      <div className="scholar-scroll-bg relative overflow-hidden rounded-lg px-5 py-5 sm:px-7 sm:py-6">
+      <div className="scholar-scroll-bg relative overflow-hidden rounded-xl px-5 py-5 sm:px-7 sm:py-6">
         <div
           aria-hidden="true"
           className="haru-seigaiha-ink pointer-events-none absolute inset-0 opacity-45"

@@ -76,8 +76,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { data: session } = useSession();
   const { justEnteredFromBook, startLogoutToBook } = useAuthBookTransition();
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [accountMenu, setAccountMenu] = useState(false);
+  const [mobileMenuOnPath, setMobileMenuOnPath] = useState<string | null>(null);
+  const [desktopMenuOnPath, setDesktopMenuOnPath] = useState<string | null>(null);
+  const [accountMenuOnPath, setAccountMenuOnPath] = useState<string | null>(null);
+  const mobileMenu = mobileMenuOnPath === pathname;
+  const desktopMenuExpanded = desktopMenuOnPath === pathname;
+  const accountMenu = accountMenuOnPath === pathname;
+  const setMobileMenu = (next: boolean) =>
+    setMobileMenuOnPath(next ? pathname : null);
+  const setDesktopMenuExpanded = (next: boolean) =>
+    setDesktopMenuOnPath(next ? pathname : null);
+  const setAccountMenu = (next: boolean | ((prev: boolean) => boolean)) =>
+    setAccountMenuOnPath((prevPath) => {
+      const prevOpen = prevPath === pathname;
+      const open = typeof next === "function" ? next(prevOpen) : next;
+      return open ? pathname : null;
+    });
+
   const [searchValue, setSearchValue] = useState("");
   const [isOffline, setIsOffline] = useState(false);
   const [queuedCount, setQueuedCount] = useState(0);
@@ -89,6 +104,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     undefined,
   );
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const desktopMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!desktopMenuExpanded) return;
+    const onPointerDown = (ev: PointerEvent) => {
+      if (
+        desktopMenuRef.current &&
+        !desktopMenuRef.current.contains(ev.target as Node)
+      ) {
+        setDesktopMenuOnPath(null);
+      }
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        setDesktopMenuOnPath(null);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [desktopMenuExpanded]);
 
   useEffect(() => {
     const onLessonViewToggle = (ev: Event) => {
@@ -236,34 +275,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative flex min-h-screen text-[#171c21]">
       <ScholarStudyInkWashBackdrop />
-      {/* Desktop Persistent Bright Shoji & Hinoki Sidebar */}
-      <aside className="relative z-40 hidden w-[228px] shrink-0 lg:block">
-        <div className="fixed top-0 left-0 z-40 h-screen w-[228px] overflow-y-auto shadow-[4px_0_24px_-8px_rgba(27,34,40,0.08)]">
+      {/* Desktop Auto-Collapse Click-to-Open Shoji Rail (No Close Button) */}
+      <aside className="relative z-40 hidden w-[72px] shrink-0 lg:block">
+        <div
+          ref={desktopMenuRef}
+          aria-expanded={desktopMenuExpanded}
+          onClickCapture={(e) => {
+            if (!desktopMenuExpanded) {
+              e.preventDefault();
+              e.stopPropagation();
+              setDesktopMenuExpanded(true);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (!desktopMenuExpanded && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              setDesktopMenuExpanded(true);
+            }
+          }}
+          className={cn(
+            "no-scrollbar fixed top-0 left-0 z-40 h-dvh overflow-x-hidden overflow-y-auto transition-[width,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            desktopMenuExpanded
+              ? "w-[276px] shadow-[20px_0_52px_-14px_rgba(23,28,33,0.2)] cursor-default"
+              : "w-[72px] shadow-[4px_0_20px_-8px_rgba(23,28,33,0.06)] cursor-pointer",
+          )}
+        >
           <BambooSidebarContent
             pathname={pathname}
             isAdmin={isAdmin}
             isPro={isPro}
             userJlptLevel={userJlptLevel}
+            collapsed={!desktopMenuExpanded}
+            onNavigate={() => setDesktopMenuExpanded(false)}
           />
         </div>
       </aside>
 
-      {/* Mobile Bamboo Drawer */}
+      {/* Mobile Shoji Drawer (Tap backdrop or select route to auto-close; no close button) */}
       {mobileMenu && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#1a0f08]/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#171c21]/45 backdrop-blur-xs"
             onClick={() => setMobileMenu(false)}
           />
-          <div className="relative z-10 h-full w-64 max-w-[82vw] overflow-y-auto border-r border-[#e2dcd0] shadow-2xl">
-            <button
-              type="button"
-              onClick={() => setMobileMenu(false)}
-              aria-label="Đóng menu"
-              className="absolute top-3 right-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#171c21] shadow-xs hover:bg-[#f4f1e8] cursor-pointer"
-            >
-              <X className="h-4.5 w-4.5" />
-            </button>
+          <div className="relative z-10 h-full w-[276px] max-w-[84vw] overflow-y-auto border-r border-[#dfd8ca] shadow-2xl">
             <BambooSidebarContent
               pathname={pathname}
               isAdmin={isAdmin}
@@ -283,7 +338,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       >
         {/* Crisp Japanese Washi Top Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#e2dcd0]/80 bg-white/78 px-3 backdrop-blur-xl sm:h-[60px] sm:gap-3.5 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#e2dcd0]/90 bg-white/86 px-3 backdrop-blur-2xl sm:h-[60px] sm:gap-3.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
@@ -327,6 +382,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {queuedCount > 0 ? ` (${queuedCount})` : ""}
               </Link>
             )}
+
+            {/* Synced JLPT Level Pill */}
+            <Link
+              href={session?.user ? `/courses?level=${userJlptLevel}` : "/placement-test"}
+              title={
+                session?.user
+                  ? `Trình độ đang đồng bộ: JLPT ${userJlptLevel}`
+                  : "Làm Test Đầu vào 4 Kỹ năng để đồng bộ lộ trình"
+              }
+              className="hidden items-center gap-1.5 rounded-md border border-[#b5d8c9] bg-[#edf6f1] px-2.5 py-1.5 text-xs font-bold text-[#1e6b52] transition hover:border-[#1e6b52] hover:bg-white md:inline-flex"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1e6b52]" />
+              <span>JLPT {userJlptLevel}</span>
+            </Link>
 
             {/* Streak Indicator */}
             <Link

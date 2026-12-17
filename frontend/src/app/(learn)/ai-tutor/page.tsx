@@ -44,24 +44,24 @@ export default function AiTutorPage() {
           <div className="flex flex-wrap gap-2 lg:flex-col lg:items-end">
             <Link
               href="/flashcard"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#8c6534] bg-[#fdf9ee] px-3.5 py-2 text-xs font-extrabold text-[#2b1d14] shadow-2xs transition hover:bg-[#efe3c6]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#b5d8c9] bg-[#edf6f1] px-3.5 py-2 text-xs font-bold text-[#1e6b52] shadow-2xs transition hover:border-[#1e6b52] hover:bg-white"
             >
-              <Headphones className="h-3.5 w-3.5 text-[#2a543d]" />
+              <Headphones className="h-3.5 w-3.5 text-[#1e6b52]" />
               Flashcard FSRS &amp; Luyện nghe
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
               href="/courses"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbb78c] bg-[#f7f2e5] px-3.5 py-2 text-xs font-bold text-[#5e4124] transition hover:bg-[#efe3c6]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#e2dcd0] bg-white px-3.5 py-2 text-xs font-bold text-[#171c21] transition hover:border-[#c9372c]"
             >
-              <BookOpen className="h-3.5 w-3.5 text-[#b33022]" />
+              <BookOpen className="h-3.5 w-3.5 text-[#c9372c]" />
               Chọn bài học để luyện nói theo ngữ cảnh
             </Link>
           </div>
         }
       />
 
-      <Card className="overflow-hidden rounded-lg border border-[#e2dcd0] bg-white">
+      <Card className="overflow-hidden border border-[#e2dcd0] bg-white">
         <CardContent className="h-[min(600px,calc(100dvh-235px))] min-h-[480px] p-0 lg:h-[min(620px,calc(100dvh-215px))]">
           <DynamicAdaptiveVoiceTutor active />
         </CardContent>

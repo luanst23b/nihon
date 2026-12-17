@@ -92,7 +92,7 @@ function GrammarPracticeContent() {
                 Làm lại
               </Button>
             </div>
-            <div className="flex flex-wrap gap-1 rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1">
+            <div className="flex flex-wrap gap-1 rounded-xl border border-[#e2dcd0] bg-[#f4f1e8] p-1">
               {LEVELS.map((lvl) => (
                 <button
                   key={lvl}
@@ -102,10 +102,10 @@ function GrammarPracticeContent() {
                     handleReset();
                   }}
                   className={cn(
-                    "rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer",
+                    "min-h-9 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer",
                     level === lvl
-                      ? "bamboo-slat-active text-[#1a0f08]"
-                      : "text-[#6b4f39] hover:text-[#1a0f08]",
+                      ? "bg-white text-[#171c21] shadow-2xs ring-1 ring-[#e2dcd0]"
+                      : "text-[#5c636a] hover:text-[#171c21]",
                   )}
                 >
                   {lvl === "ALL" ? "Tất cả" : lvl}

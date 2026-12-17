@@ -124,6 +124,63 @@ function buildDrillChallenge(formFilter: string): DrillChallenge {
   };
 }
 
+const HANDBOOK_TRAP_QUIZ = [
+  {
+    id: 1,
+    prompt: "風の強い日に、窓（　）あきました。",
+    options: ["が", "を"],
+    answer: "が",
+    speakJp: "風の強い日に、窓があきました。",
+    explanationVi:
+      "あきます (開く) là Tự động từ chỉ cửa sổ tự mở ra do gió, nên chủ thể đi với trợ từ が.",
+  },
+  {
+    id: 2,
+    prompt: "部屋が暑いので、窓（　）あけます。",
+    options: ["が", "を"],
+    answer: "を",
+    speakJp: "部屋が暑いので、窓をあけます。",
+    explanationVi:
+      "あけます (開ける) là Tha động từ — người chủ động mở cửa sổ, dùng tân ngữ を.",
+  },
+  {
+    id: 3,
+    prompt: "図書館（　）日本語を勉強します。",
+    options: ["で", "に"],
+    answer: "で",
+    speakJp: "図書館で日本語を勉強します。",
+    explanationVi:
+      "Hành động diễn ra tích cực (học tập, ăn, làm việc) tại một địa điểm luôn dùng trợ từ で.",
+  },
+  {
+    id: 4,
+    prompt: "テーブルの上に花が置いて（　）。",
+    options: ["あります", "います"],
+    answer: "あります",
+    speakJp: "テーブルの上に花が置いてあります。",
+    explanationVi:
+      "Tha động từ chia Vて + あります diễn tả kết quả có chủ đích của con người được giữ nguyên trạng.",
+  },
+  {
+    id: 5,
+    prompt: "あ、かぎが落ちて（　）よ。",
+    options: ["います", "あります"],
+    answer: "います",
+    speakJp: "あ、かぎが落ちていますよ。",
+    explanationVi:
+      "Tự động từ おちます chia Vて + います (với が) chỉ trạng thái tự nhiên đang rơi dưới đất.",
+  },
+  {
+    id: 6,
+    prompt: "次の駅で電車（　）降ります。",
+    options: ["を", "に"],
+    answer: "を",
+    speakJp: "次の駅で電車を降ります。",
+    explanationVi:
+      "Xuống phương tiện (降ります) luôn đi với trợ từ を (ngược với lúc lên dùng 電車に乗ります).",
+  },
+] as const;
+
 export function ConjugationStudioClient() {
   const [tab, setTab] = useState<StudioTab>("table");
   const [posFilter, setPosFilter] = useState<PosFilter>("ALL");
@@ -147,6 +204,7 @@ export function ConjugationStudioClient() {
   const [typeResult, setTypeResult] = useState<boolean | null>(null);
   const [drillStreak, setDrillStreak] = useState(0);
   const [drillTotal, setDrillTotal] = useState(0);
+  const [trapAnswers, setTrapAnswers] = useState<Record<number, string>>({});
 
   const syncParams = useCallback((params: URLSearchParams) => {
     const t = params.get("tab");
@@ -825,6 +883,111 @@ export function ConjugationStudioClient() {
             </div>
           )}
 
+          {/* Situational Context Transformer */}
+          {(() => {
+            const byId = Object.fromEntries(conjugated.forms.map((f) => [f.id, f]));
+            const isVerb = conjugated.pos.startsWith("verb");
+            const meanVi =
+              selectedPreset.word === conjugated.word
+                ? selectedPreset.meaningVi
+                : conjugated.word;
+            const scenarios = isVerb
+              ? [
+                  {
+                    tone: "Thân mật (Bạn bè)",
+                    formula: "Thể từ điển / Thông thường",
+                    jp: `よく${byId.dict?.result ?? conjugated.word}？`,
+                    vi: `Cậu có hay ${meanVi} không?`,
+                  },
+                  {
+                    tone: "Lịch sự (Công sở)",
+                    formula: "Thể ます",
+                    jp: `これから${byId.masu?.result ?? conjugated.word}。`,
+                    vi: `Bây giờ tôi sẽ ${meanVi} ạ.`,
+                  },
+                  {
+                    tone: "Xin phép (Nhờ vả)",
+                    formula: "Thể て + もいいですか",
+                    jp: `すみません、${byId.te?.result ?? conjugated.word}もいいですか。`,
+                    vi: `Xin lỗi, tôi ${meanVi} một chút có được không ạ?`,
+                  },
+                  {
+                    tone: "Rủ rê / Đề xuất",
+                    formula: "Thể Ý chí / ましょう",
+                    jp: `いっしょに${byId.vol?.result ?? byId.dict?.result ?? conjugated.word}！`,
+                    vi: `Cùng nhau ${meanVi} nhé!`,
+                  },
+                ]
+              : [
+                  {
+                    tone: "Thân mật (Bạn bè)",
+                    formula: "Thể thường",
+                    jp: `これ、とても${byId.pres?.result ?? conjugated.word}ね！`,
+                    vi: `Cái này thật sự rất ${meanVi} nhỉ!`,
+                  },
+                  {
+                    tone: "Phủ định nhẹ",
+                    formula: "Thể Phủ định",
+                    jp: `あまり${byId.neg?.result ?? conjugated.word}。`,
+                    vi: `Không ${meanVi} lắm đâu.`,
+                  },
+                  {
+                    tone: "Nhận xét quá khứ",
+                    formula: "Thể Quá khứ",
+                    jp: `きのうは${byId.past?.result ?? conjugated.word}です。`,
+                    vi: `Hôm qua đã rất ${meanVi} ạ.`,
+                  },
+                  {
+                    tone: "Phó từ bổ nghĩa",
+                    formula: "Thể Phó từ (く / に)",
+                    jp: `${byId.adv?.result ?? conjugated.word}なります。`,
+                    vi: `Trở nên ${meanVi} hơn.`,
+                  },
+                ];
+
+            return (
+              <Card>
+                <CardContent className="space-y-3.5 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-base font-bold text-[#171c21]">
+                        Chuyển Sắc thái Giao tiếp Thực tế của 「{conjugated.word}」
+                      </h3>
+                      <p className="text-xs text-[#5c636a]">
+                        Xem ngay từ đang tra đi vào câu thân mật, lịch sự, xin phép hay đề xuất như người Nhật.
+                      </p>
+                    </div>
+                    <Badge variant="warning">4 tình huống giao tiếp</Badge>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {scenarios.map((sc) => (
+                      <div
+                        key={sc.tone}
+                        className="flex items-start justify-between gap-3 rounded-xl border border-[#e2dcd0] bg-[#faf8f4] p-3.5"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded bg-white px-2 py-0.5 text-[10.5px] font-extrabold text-[#c9372c] border border-[#f0d0cb]">
+                              {sc.tone}
+                            </span>
+                            <span className="text-[11px] font-semibold text-[#1e6b52]">
+                              {sc.formula}
+                            </span>
+                          </div>
+                          <div className="font-jp text-base font-bold text-[#171c21]">
+                            {sc.jp}
+                          </div>
+                          <div className="text-xs text-[#5c636a]">{sc.vi}</div>
+                        </div>
+                        <SpeakButton text={sc.jp} size="sm" />
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
+
           {/* Compound Auxiliary Chains for Selected Verb */}
           {(() => {
             const chains = buildCompoundAuxiliaryChains(conjugated);
@@ -1228,6 +1391,103 @@ export function ConjugationStudioClient() {
               ))}
             </div>
           </div>
+
+          {/* Interactive 6-Question Particle & Transitive Trap Quiz */}
+          {(() => {
+            const answeredTrapCount = Object.keys(trapAnswers).length;
+            const correctTrapCount = HANDBOOK_TRAP_QUIZ.filter(
+              (q) => trapAnswers[q.id] === q.answer,
+            ).length;
+            return (
+              <Card className="border border-[#e2dcd0] bg-white">
+                <CardContent className="space-y-4 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2dcd0] pb-3">
+                    <div>
+                      <h2 className="text-base font-extrabold text-[#171c21] sm:text-lg">
+                        Bài Luyện Phản Xạ 6 Bẫy Tự–Tha Động từ &amp; Trợ từ JLPT
+                      </h2>
+                      <p className="text-xs text-[#5c636a]">
+                        Chọn trợ từ đúng ngay để xem giải thích sắc thái và nghe câu hoàn chỉnh.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="primary">
+                        Đúng: {correctTrapCount}/{answeredTrapCount} câu
+                      </Badge>
+                      {answeredTrapCount > 0 && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setTrapAnswers({})}
+                        >
+                          Làm lại
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {HANDBOOK_TRAP_QUIZ.map((q) => {
+                      const picked = trapAnswers[q.id];
+                      const isRight = picked === q.answer;
+                      return (
+                        <div
+                          key={q.id}
+                          className="space-y-2.5 rounded-xl border border-[#e2dcd0] bg-[#faf8f4] p-3.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="font-jp text-sm font-bold text-[#171c21]">
+                              {q.id}. {q.prompt}
+                            </div>
+                            <SpeakButton text={q.speakJp} size="sm" />
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {q.options.map((opt) => {
+                              const selected = picked === opt;
+                              return (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  onClick={() =>
+                                    setTrapAnswers((prev) => ({ ...prev, [q.id]: opt }))
+                                  }
+                                  className={cn(
+                                    "min-h-9 rounded-lg border px-4 py-1 text-xs font-extrabold transition cursor-pointer",
+                                    !picked
+                                      ? "border-[#e2dcd0] bg-white text-[#171c21] hover:border-[#1e6b52]"
+                                      : opt === q.answer
+                                        ? "border-[#1e6b52] bg-[#edf6f1] text-[#16533f]"
+                                        : selected
+                                          ? "border-[#c9372c] bg-[#fdf2f0] text-[#c9372c]"
+                                          : "border-[#e2dcd0] bg-white/70 text-[#5c636a]",
+                                  )}
+                                >
+                                  {opt}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {picked && (
+                            <div
+                              className={cn(
+                                "rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
+                                isRight
+                                  ? "border-[#b5d8c9] bg-white text-[#16533f]"
+                                  : "border-[#f0d0cb] bg-white text-[#9e261d]",
+                              )}
+                            >
+                              <strong>{isRight ? "Chính xác:" : `Đáp án đúng là「${q.answer}」:`}</strong>{" "}
+                              {q.explanationVi}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
 
           {/* Keigo */}
           <Card>

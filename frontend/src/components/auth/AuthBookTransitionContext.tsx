@@ -261,7 +261,7 @@ function DockedSidebarHandoff({ state }: { state: DockedHandoffState }) {
     <div
       aria-hidden="true"
       className={cn(
-        "pointer-events-none fixed top-0 left-0 z-50 hidden h-dvh w-[228px] overflow-hidden border-r-2 border-[#8c6534] shadow-[4px_0_18px_-4px_rgba(43,29,20,0.22)] transition-opacity duration-200 lg:block",
+        "pointer-events-none fixed top-0 left-0 z-50 hidden h-dvh w-[228px] overflow-hidden border-r border-[#dfd8ca] shadow-[4px_0_18px_-4px_rgba(23,28,33,0.16)] transition-opacity duration-200 lg:block",
         state.fadingOut ? "opacity-0" : "opacity-100",
       )}
     >

@@ -424,7 +424,7 @@ export const BookAuthLayout = forwardRef<
               transition:
                 "opacity 380ms cubic-bezier(0.22, 1, 0.36, 1) 1080ms, transform 420ms cubic-bezier(0.22, 1, 0.36, 1) 1080ms",
             }}
-            className="fixed top-0 left-0 h-dvh w-[228px] overflow-hidden border-r-2 border-[#8c6534] shadow-[4px_0_18px_-4px_rgba(43,29,20,0.22)]"
+            className="fixed top-0 left-0 h-dvh w-[228px] overflow-hidden border-r border-[#dfd8ca] shadow-[4px_0_18px_-4px_rgba(23,28,33,0.16)]"
           >
             <BambooSidebarContent
               pathname={fold.destination || "/courses"}

@@ -376,8 +376,8 @@ export function KanjiClient({
           </>
         }
         actions={
-          <div className="space-y-2.5">
-            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1">
+          <div className="space-y-3">
+            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#e2dcd0] bg-[#f4f1e8] p-1">
               {LEVELS.map((lvl) => (
                 <button
                   key={lvl}
@@ -386,8 +386,8 @@ export function KanjiClient({
                   className={cn(
                     "min-h-9 rounded-lg px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
                     level === lvl
-                      ? "bamboo-slat-active text-[#1a0f08]"
-                      : "text-[#6b4f39] hover:text-[#1a0f08]",
+                      ? "bg-white text-[#171c21] shadow-2xs ring-1 ring-[#e2dcd0]"
+                      : "text-[#5c636a] hover:text-[#171c21]",
                   )}
                 >
                   {lvl === "ALL" ? "Tất cả N5–N1" : lvl}
@@ -396,7 +396,7 @@ export function KanjiClient({
             </div>
 
             {/* 4 Studio Mode Switcher */}
-            <div className="flex flex-wrap items-center gap-2 border-t border-[#d8c49a] pt-2.5">
+            <div className="flex flex-wrap items-center gap-2 border-t border-[#e2dcd0] pt-3">
               {[
                 {
                   id: "lesson" as const,
@@ -427,13 +427,13 @@ export function KanjiClient({
                     setPage(1);
                   }}
                   className={cn(
-                    "inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all duration-150 cursor-pointer",
+                    "inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all duration-150 cursor-pointer",
                     tab === t.id
-                      ? "bamboo-slat-active text-[#1a0f08]"
-                      : "border-[#cbb78c] bg-[#fdf9ee] text-[#2b1d14] hover:border-[#8c6534] hover:bg-[#f4ebd3]",
+                      ? "border-[#c9372c] bg-[#fdf2f0] text-[#171c21] shadow-2xs"
+                      : "border-[#e2dcd0] bg-white text-[#4a525a] hover:border-[#cfa96b] hover:bg-[#faf8f4] hover:text-[#171c21]",
                   )}
                 >
-                  <t.icon className="h-3.5 w-3.5 text-[#b33022]" />
+                  <t.icon className="h-3.5 w-3.5 text-[#c9372c]" />
                   {t.label}
                 </button>
               ))}

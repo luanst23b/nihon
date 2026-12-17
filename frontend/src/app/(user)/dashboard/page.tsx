@@ -67,6 +67,7 @@ export default function DashboardPage() {
 
   const summary = data?.data;
   const rewards = summary?.rewards;
+  const syncedLevel = session?.user?.jlptLevel ?? "N5";
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-5 sm:space-y-6">
@@ -200,14 +201,71 @@ export default function DashboardPage() {
 
           <DailyStudyPlanCard showGuestPrompt={false} />
 
+          {/* Quick Deep Practice Hub Synced to User JLPT Level */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                kanji: "読",
+                title: `Đọc hiểu Trường văn ${syncedLevel}`,
+                sub: "50 bài kèm dịch từng đoạn & dẫn chứng",
+                href: `/reading?level=${syncedLevel}`,
+                accent: "text-[#c9372c] border-[#f0d0cb] bg-[#fdf3f1]",
+              },
+              {
+                kanji: "訳",
+                title: `Luyện dịch 7 câu ${syncedLevel}`,
+                sub: "Chấm 2 lớp & phân tích cụm ngữ pháp",
+                href: `/reading?tab=translate&level=${syncedLevel}`,
+                accent: "text-[#1e6b52] border-[#b5d8c9] bg-[#edf6f1]",
+              },
+              {
+                kanji: "変",
+                title: "Chia thể 14 dạng & Kính ngữ",
+                sub: "Ngữ cảnh hội thoại & 8 bẫy trợ từ",
+                href: "/conjugation",
+                accent: "text-[#553894] border-[#d3c7ee] bg-[#f4f1fb]",
+              },
+              {
+                kanji: "試",
+                title: `Đề thi & IRT CAT ${syncedLevel}`,
+                sub: "Ước tính tỷ lệ đỗ & luyện đề tổng hợp",
+                href: `/jlpt/${syncedLevel}`,
+                accent: "text-[#8a5216] border-[#ead4a7] bg-[#fcf6e6]",
+              },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group flex items-center gap-3 rounded-xl border border-[#e2dcd0] bg-white p-3.5 shadow-[0_1px_2px_rgba(23,28,33,0.04)] transition hover:-translate-y-0.5 hover:border-[#cfa96b]"
+              >
+                <span
+                  className={cn(
+                    "font-jp flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-base font-bold",
+                    item.accent,
+                  )}
+                >
+                  {item.kanji}
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-extrabold text-[#171c21] group-hover:text-[#1e6b52]">
+                    {item.title}
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] text-[#5c636a]">
+                    {item.sub}
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+
           <div id="sensei-coach">
             <SenseiWeaknessCoach />
           </div>
 
           {/* Hệ thống Phần thưởng XP, Điểm Sakura & Bộ sưu tập Sticker */}
           {rewards && (
-            <Card className="border-[#cbb78c] bg-[#fdf9ee]">
-              <CardHeader className="border-b border-[#e5d9be] pb-4">
+            <Card className="border border-[#e2dcd0] bg-white">
+              <CardHeader className="border-b border-[#e2dcd0] pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <HaruSticker id="sakura" size="md" />
@@ -221,17 +279,17 @@ export default function DashboardPage() {
                         </Badge>
                       </div>
                       <CardTitle className="mt-1.5 flex items-center gap-2 text-lg">
-                        <Gift className="h-4 w-4 text-[#2a543d]" />
+                        <Gift className="h-4 w-4 text-[#1e6b52]" />
                         Phần thưởng &amp; Bộ sưu tập Sticker (
                         {rewards.unlockedCount}/{rewards.totalBadges} huy hiệu)
                       </CardTitle>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-lg font-extrabold text-[#2a543d]">
+                    <div className="text-lg font-extrabold text-[#1e6b52]">
                       <CountUpMetric value={rewards.xp} /> XP
                     </div>
-                    <div className="text-xs text-[#6b4f39]">
+                    <div className="text-xs text-[#5c636a]">
                       Mục tiêu cấp tiếp: {rewards.nextRankXp} XP
                     </div>
                   </div>
@@ -239,21 +297,21 @@ export default function DashboardPage() {
 
                 {/* Progress bar to next rank */}
                 <div className="mt-3 space-y-1">
-                  <div className="h-2.5 overflow-hidden rounded-full border border-[#b89f72] bg-[#efe3c6]">
+                  <div className="h-2.5 overflow-hidden rounded-full border border-[#e2dcd0] bg-[#f4f1e8]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#3d6e50] to-[#2a543d] transition-all"
+                      className="h-full rounded-full bg-gradient-to-r from-[#23775b] to-[#1e6b52] transition-all"
                       style={{
                         width: `${Math.min(100, Math.round((rewards.xp / Math.max(1, rewards.nextRankXp)) * 100))}%`,
                       }}
                     />
                   </div>
-                  <div className="flex flex-wrap justify-between text-[11px] text-[#6b4f39]">
+                  <div className="flex flex-wrap justify-between text-[11px] text-[#5c636a]">
                     <span>
                       Cách nhận thưởng: Hoàn thành bài (+100 XP / +50 🌸) · Thuộc
                       từ SRS (+15 XP / +5 🌸) · Thi đạt ≥80% (+80 XP / +40 🌸)
                     </span>
-                    <span className="font-bold text-[#2a543d]">
-                      <Sparkles className="mr-1 inline h-3 w-3 text-[#b33022]" />
+                    <span className="font-bold text-[#1e6b52]">
+                      <Sparkles className="mr-1 inline h-3 w-3 text-[#c9372c]" />
                       Streak +20 XP/ngày
                     </span>
                   </div>
@@ -275,10 +333,10 @@ export default function DashboardPage() {
                       >
                         <div
                           className={cn(
-                            "flex h-full flex-col justify-between rounded-2xl border p-4 transition",
+                            "flex h-full flex-col justify-between rounded-xl border p-4 transition",
                             b.unlocked
-                              ? "border-[#8fb59c] bg-white shadow-sm"
-                              : "border-[#dfd2b5] bg-[#f4ebd3]/55 opacity-85",
+                              ? "border-[#b5d8c9] bg-[#f8fcfa] shadow-xs"
+                              : "border-[#e2dcd0] bg-[#faf8f4] opacity-85",
                           )}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -290,26 +348,26 @@ export default function DashboardPage() {
                             {b.unlocked ? (
                               <Badge variant="primary">ĐÃ MỞ</Badge>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded border border-[#d6c59f] bg-[#fdf9ee] px-2 py-0.5 text-[10px] font-bold text-[#6b4f39]">
+                              <span className="inline-flex items-center gap-1 rounded border border-[#e2dcd0] bg-white px-2 py-0.5 text-[10px] font-bold text-[#5c636a]">
                                 <Lock className="h-2.5 w-2.5" />
                                 {b.progress}/{b.target}
                               </span>
                             )}
                           </div>
                           <div className="mt-3 space-y-1">
-                            <div className="text-sm font-extrabold text-[#1a0f08]">
+                            <div className="text-sm font-extrabold text-[#171c21]">
                               {b.title}
                             </div>
-                            <p className="text-xs text-[#6b4f39]">{b.desc}</p>
+                            <p className="text-xs text-[#5c636a]">{b.desc}</p>
                           </div>
                           <div className="mt-3 space-y-1.5">
-                            <div className="h-1.5 overflow-hidden rounded-full bg-[#e6dac0]">
+                            <div className="h-1.5 overflow-hidden rounded-full bg-[#e2dcd0]">
                               <div
-                                className="h-full rounded-full bg-[#2a543d]"
+                                className="h-full rounded-full bg-[#1e6b52]"
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
-                            <div className="flex justify-between text-[10px] font-bold text-[#2a543d]">
+                            <div className="flex justify-between text-[10px] font-bold text-[#1e6b52]">
                               <span>+{b.rewardXp} XP</span>
                               <span>+{b.rewardSakura} 🌸</span>
                             </div>
@@ -327,7 +385,7 @@ export default function DashboardPage() {
             <Card className="lg:col-span-7">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <TrendingUp className="h-5 w-5 text-[#2a543d]" />
+                  <TrendingUp className="h-5 w-5 text-[#1e6b52]" />
                   Hoạt động 7 ngày gần nhất
                 </CardTitle>
               </CardHeader>
@@ -341,27 +399,27 @@ export default function DashboardPage() {
                 <CardTitle className="text-base">Lần làm đề gần đây</CardTitle>
                 <Link
                   href="/progress"
-                  className="text-xs font-bold text-[#2a543d] hover:underline"
+                  className="text-xs font-bold text-[#1e6b52] hover:underline"
                 >
                   Xem chi tiết
                 </Link>
               </CardHeader>
               <CardContent className="space-y-3">
                 {!summary?.recentAttempts?.length ? (
-                  <p className="text-sm text-[#6b4f39]">
+                  <p className="text-sm text-[#5c636a]">
                     Bạn chưa làm bài kiểm tra nào trong 7 ngày qua.
                   </p>
                 ) : (
                   summary.recentAttempts.map((att) => (
                     <div
                       key={att.id}
-                      className="flex items-center justify-between rounded-xl border border-[#d6c59f] bg-[#fbf5e6] p-3 text-sm"
+                      className="flex items-center justify-between rounded-xl border border-[#e2dcd0] bg-[#faf8f4] p-3 text-sm"
                     >
                       <div>
-                        <div className="font-bold text-[#1a0f08]">
+                        <div className="font-bold text-[#171c21]">
                           {att.test.title}
                         </div>
-                        <div className="text-xs text-[#6b4f39]">
+                        <div className="text-xs text-[#5c636a]">
                           {att.correctCount}/{att.totalQuestions} câu đúng ·{" "}
                           {new Date(att.finishedAt).toLocaleDateString("vi-VN")}
                         </div>

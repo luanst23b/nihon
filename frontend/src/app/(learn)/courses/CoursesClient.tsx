@@ -451,9 +451,10 @@ export function CoursesClient({
   const [viewMode, setViewMode] = useState<"pavilion" | "roadmap">("pavilion");
   const [level, setLevel] = useState<JlptLevel | "ALL">("ALL");
   const [lessonSearch, setLessonSearch] = useState("");
+  const [accessFilter, setAccessFilter] = useState<"all" | "free" | "pro">("all");
   const [showIntro, setShowIntro] = useState(false);
   const [kanaTab, setKanaTab] = useState<
-    "hiragana" | "katakana" | "greetings"
+    "hiragana" | "katakana" | "dakuten" | "greetings"
   >("hiragana");
   const [collapsedChapters, setCollapsedChapters] = useState<
     Record<string, boolean>
@@ -552,8 +553,8 @@ export function CoursesClient({
         eyebrow="80 BÀI N5 → N1 · 14 CHẶNG"
         badges={
           session?.user ? (
-            <span className="bamboo-slat inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-[#2b1d14]">
-              <Flame className="h-3.5 w-3.5 text-[#b33022]" />
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#e2dcd0] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#171c21]">
+              <Flame className="h-3.5 w-3.5 text-[#c9372c]" />
               Chuỗi {streakDays} ngày
             </span>
           ) : undefined
@@ -563,16 +564,16 @@ export function CoursesClient({
         actions={
           <>
             {session?.user && (
-              <div className="w-full space-y-1 rounded-xl border border-[#cbb78c] bg-[#fdf9ee] px-3 py-2 sm:w-auto sm:min-w-[200px]">
+              <div className="w-full space-y-1 rounded-xl border border-[#e2dcd0] bg-white px-3 py-2 sm:w-auto sm:min-w-[200px]">
                 <div className="flex items-center justify-between text-[11px] font-bold">
-                  <span className="text-[#6b4f39]">Tiến độ toàn khóa</span>
-                  <span className="font-extrabold text-[#1a0f08]">
+                  <span className="text-[#5c636a]">Tiến độ toàn khóa</span>
+                  <span className="font-extrabold text-[#171c21]">
                     {completedCount}/{totalLessonsCount} ({overallPct}%)
                   </span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full border border-[#cbb78c] bg-[#efe3c6]">
+                <div className="h-2 w-full overflow-hidden rounded-full border border-[#e2dcd0] bg-[#f4f1e8]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#3d6e50] to-[#2a543d] transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-r from-[#23775b] to-[#1e6b52] transition-all duration-500"
                     style={{ width: `${Math.max(4, overallPct)}%` }}
                   />
                 </div>
@@ -837,27 +838,27 @@ export function CoursesClient({
       {viewMode === "roadmap" && (
         <>
           {/* Level Bar + Back to Pavilion */}
-          <div className="space-y-3 rounded-2xl border-[1.5px] border-[#e5dac5] bg-white/95 p-3.5 shadow-2xs sm:p-4">
+          <div className="space-y-3 rounded-xl border border-[#e2dcd0] bg-white/95 p-3.5 shadow-2xs sm:p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={returnToPavilion}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#e5dac5] bg-[#faf5ea] px-3 py-1.5 text-xs font-extrabold text-[#1b2228] transition hover:border-[#c9372c] hover:text-[#c9372c] cursor-pointer"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#e2dcd0] bg-[#faf8f4] px-3 py-1.5 text-xs font-bold text-[#171c21] transition hover:border-[#c9372c] hover:text-[#c9372c] cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" /> Chọn cấp độ khác
                 </button>
-                <div className="no-scrollbar flex overflow-x-auto rounded-xl border border-[#e5dac5] bg-[#faf5ea] p-1">
+                <div className="no-scrollbar flex overflow-x-auto rounded-xl border border-[#e2dcd0] bg-[#f4f1e8] p-1">
                   {LEVELS.map((lvl) => (
                     <button
                       key={lvl}
                       type="button"
                       onClick={() => enterLevelRoadmap(lvl)}
                       className={cn(
-                        "rounded-lg px-3 py-1 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
+                        "min-h-8.5 rounded-lg px-3 py-1 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
                         level === lvl
-                          ? "bamboo-slat-active text-[#1b2228]"
-                          : "text-[#5c636a] hover:text-[#1b2228]",
+                          ? "bg-white text-[#171c21] shadow-2xs ring-1 ring-[#e2dcd0]"
+                          : "text-[#5c636a] hover:text-[#171c21]",
                       )}
                     >
                       {lvl === "ALL" ? "Trọn bộ 80" : lvl}
@@ -866,25 +867,51 @@ export function CoursesClient({
                 </div>
               </div>
 
-              <div className="relative w-full sm:max-w-xs">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#9f7944]" />
-                <input
-                  type="text"
-                  value={lessonSearch}
-                  onChange={(e) => setLessonSearch(e.target.value)}
-                  placeholder="Tìm nhanh bài, ngữ pháp (vd: thể て, bài 14)..."
-                  className="h-10 w-full rounded-xl border border-[#e5dac5] bg-[#fffdf9] pr-8 pl-9 text-base text-[#1b2228] placeholder:text-xs placeholder:text-[#7c838a] focus:border-[#1e6b52] focus:outline-none sm:text-sm sm:placeholder:text-sm"
-                />
-                {lessonSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setLessonSearch("")}
-                    aria-label="Xóa tìm kiếm"
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#5c636a] hover:bg-[#faf5ea] cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="inline-flex rounded-xl border border-[#e2dcd0] bg-[#f4f1e8] p-1">
+                  {(
+                    [
+                      { id: "all", label: "Tất cả" },
+                      { id: "free", label: "Miễn phí" },
+                      { id: "pro", label: "Haru Pro" },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setAccessFilter(f.id)}
+                      className={cn(
+                        "min-h-8 rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer",
+                        accessFilter === f.id
+                          ? "bg-white text-[#171c21] shadow-2xs"
+                          : "text-[#5c636a] hover:text-[#171c21]",
+                      )}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#5c636a]" />
+                  <input
+                    type="text"
+                    value={lessonSearch}
+                    onChange={(e) => setLessonSearch(e.target.value)}
+                    placeholder="Tìm nhanh bài, ngữ pháp (vd: thể て)..."
+                    className="h-10 w-full rounded-xl border border-[#e2dcd0] bg-[#faf8f4] pr-8 pl-9 text-base text-[#171c21] placeholder:text-xs placeholder:text-[#7c838a] focus:border-[#1e6b52] focus:bg-white focus:outline-none sm:text-sm sm:placeholder:text-sm"
+                  />
+                  {lessonSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setLessonSearch("")}
+                      aria-label="Xóa tìm kiếm"
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#5c636a] hover:bg-[#f4f1e8] cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -977,10 +1004,11 @@ export function CoursesClient({
 
             {showIntro && (
               <div className="mt-4 space-y-4 border-t border-[#e8e4d8] pt-4">
-                <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto">
+                <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
                   {[
-                    { id: "hiragana", label: "Bảng Hiragana (46 âm)" },
-                    { id: "katakana", label: "Bảng Katakana (46 âm)" },
+                    { id: "hiragana", label: "Hiragana (46 âm)" },
+                    { id: "katakana", label: "Katakana (46 âm)" },
+                    { id: "dakuten", label: "Biến âm, Âm ghép & Bẫy chữ" },
                     { id: "greetings", label: "Chào hỏi & Câu trên lớp" },
                   ].map((t) => (
                     <button
@@ -988,10 +1016,10 @@ export function CoursesClient({
                       type="button"
                       onClick={() => setKanaTab(t.id as typeof kanaTab)}
                       className={cn(
-                        "shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition cursor-pointer",
+                        "min-h-9 shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition cursor-pointer",
                         kanaTab === t.id
-                          ? "bg-[#2b5d44] text-white"
-                          : "border border-[#e6e4db] bg-white text-[#586059]",
+                          ? "bg-[#1e6b52] text-white shadow-xs"
+                          : "border border-[#e2dcd0] bg-white text-[#5c636a] hover:text-[#171c21]",
                       )}
                     >
                       {t.label}
@@ -999,7 +1027,81 @@ export function CoursesClient({
                   ))}
                 </div>
 
-                {kanaTab === "greetings" ? (
+                {kanaTab === "dakuten" ? (
+                  <div className="space-y-4">
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <div className="rounded-xl border border-[#e2dcd0] bg-white p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-extrabold text-[#171c21]">
+                            Biến âm Đục &amp; Bán đục (濁音・半濁音)
+                          </span>
+                          <span className="text-[10.5px] font-semibold text-[#1e6b52]">
+                            Bấm chữ để nghe
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-5 gap-1.5">
+                          {[
+                            "が ga", "ざ za", "だ da", "ば ba", "ぱ pa",
+                            "ぎ gi", "じ ji", "ぢ ji", "び bi", "ぴ pi",
+                            "ぐ gu", "ず zu", "づ zu", "ぶ bu", "ぷ pu",
+                            "げ ge", "ぜ ze", "で de", "べ be", "ぺ pe",
+                            "ご go", "ぞ zo", "ど do", "ぼ bo", "ぽ po",
+                          ].map((cell) => {
+                            const [jp, ro] = cell.split(" ");
+                            return (
+                              <button
+                                key={jp}
+                                type="button"
+                                onClick={() => void speakJapanese(jp)}
+                                className="flex min-h-11 flex-col items-center justify-center rounded-lg border border-[#e2dcd0] bg-[#faf8f4] py-1 text-center transition hover:border-[#c9372c] hover:bg-[#fdf2f0] cursor-pointer"
+                              >
+                                <span className="font-jp text-sm font-bold text-[#171c21]">{jp}</span>
+                                <span className="text-[10px] font-medium text-[#5c636a]">{ro}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        <div className="rounded-xl border border-[#e2dcd0] bg-white p-3.5 space-y-2.5">
+                          <div className="text-xs font-extrabold text-[#171c21]">
+                            Quy tắc Trường âm &amp; Âm ngắt hay sai
+                          </div>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {[
+                              { jp: "おばさん", vi: "Cô / dì (âm ngắn)", hint: "ば = 1 nhịp" },
+                              { jp: "おばあさん", vi: "Bà (trường âm あ)", hint: "ばあ = 2 nhịp" },
+                              { jp: "きて", vi: "Hãy đến (来る)", hint: "Không có っ" },
+                              { jp: "きって", vi: "Tem thư (âm ngắt っ)", hint: "Dừng 1 nhịp trước て" },
+                            ].map((rule) => (
+                              <button
+                                key={rule.jp}
+                                type="button"
+                                onClick={() => void speakJapanese(rule.jp)}
+                                className="flex items-center justify-between gap-2 rounded-lg border border-[#e2dcd0] bg-[#faf8f4] px-2.5 py-2 text-left transition hover:border-[#1e6b52] cursor-pointer"
+                              >
+                                <div>
+                                  <div className="font-jp text-sm font-bold text-[#171c21]">{rule.jp}</div>
+                                  <div className="text-[10.5px] font-semibold text-[#1e6b52]">{rule.vi}</div>
+                                  <div className="text-[10px] text-[#5c636a]">{rule.hint}</div>
+                                </div>
+                                <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#c9372c]" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl border border-[#ead4a7] bg-[#fcf6e6]/80 p-3 text-xs text-[#6b481b]">
+                          <strong>Mẹo phân biệt cặp chữ giống nhau:</strong>{" "}
+                          <code>ぬ</code> (nối đuôi tròn như chữ &ldquo;nu&rdquo;) ≠ <code>め</code>;{" "}
+                          <code>シ</code> (shi, nét gạch dựng lên) ≠ <code>ツ</code> (tsu, nét gạch đổ xuống);{" "}
+                          <code>ソ</code> ≠ <code>ン</code>.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : kanaTab === "greetings" ? (
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     {CLASSROOM_GREETINGS.map((item) => (
                       <button
@@ -1066,7 +1168,7 @@ export function CoursesClient({
       )}
 
       {showLoading && (
-        <div className="min-h-[560px] rounded-2xl border border-[#cbb78c] bg-[#fdf9ee] p-8 text-center text-sm text-[#6b4f39]">
+        <div className="min-h-[560px] rounded-xl border border-[#e2dcd0] bg-white p-8 text-center text-sm text-[#5c636a]">
           <div>Đang tải lộ trình 80 bài JLPT N5 → N1...</div>
           <ColdStartNotice active={showLoading} />
         </div>
@@ -1146,13 +1248,20 @@ export function CoursesClient({
                   const rawChapterLessons = course.lessons.filter(
                     (l) => l.order >= ch.minOrder && l.order <= ch.maxOrder,
                   );
+                  const accessFilteredLessons =
+                    accessFilter === "all"
+                      ? rawChapterLessons
+                      : rawChapterLessons.filter((l) => {
+                          const isProLesson = l.isPro || l.order > 3;
+                          return accessFilter === "pro" ? isProLesson : !isProLesson;
+                        });
                   const chapterLessons = normalizedQuery
-                    ? rawChapterLessons.filter((l) => {
+                    ? accessFilteredLessons.filter((l) => {
                         const haystack =
                           `bài ${l.order} ${String(l.order).padStart(2, "0")} ${l.title} ${l.summary ?? ""} ${ch.subtitle} ${ch.desc}`.toLowerCase();
                         return haystack.includes(normalizedQuery);
                       })
-                    : rawChapterLessons;
+                    : accessFilteredLessons;
 
                   if (chapterLessons.length === 0) return null;
 
@@ -1180,36 +1289,36 @@ export function CoursesClient({
                         {ch.stageNo}
                       </div>
 
-                      <Card className="overflow-hidden border-[1.5px] border-[#b99b63] bg-[#fdf9ee] shadow-[0_8px_22px_-12px_rgba(43,29,20,0.2)] transition hover:border-[#8c6534]">
+                      <Card className="overflow-hidden border border-[#e2dcd0] bg-white shadow-[0_8px_24px_-14px_rgba(23,28,33,0.1)] transition hover:border-[#cfa96b]">
                         {/* Chapter Header */}
                         <button
                           type="button"
                           onClick={() => toggleChapter(ch.id)}
-                          className="flex w-full items-start justify-between gap-3 border-b border-[#d6c297] bg-gradient-to-r from-[#f4e8cd] via-[#faf2dd] to-[#fdf9ee] px-4 py-3.5 text-left transition hover:from-[#efe0bc] sm:px-5 sm:py-4 cursor-pointer"
+                          className="flex w-full items-start justify-between gap-3 border-b border-[#e2dcd0] bg-gradient-to-r from-[#faf8f4] via-[#fcfbf8] to-white px-4 py-3.5 text-left transition hover:from-[#f4f1e8] sm:px-5 sm:py-4 cursor-pointer"
                         >
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span
                                 className={cn(
-                                  "inline-flex items-center rounded-lg border border-black/10 px-2 py-0.5 text-[10px] font-bold uppercase",
+                                  "inline-flex items-center rounded-md border border-black/10 px-2 py-0.5 text-[10px] font-bold uppercase",
                                   levelMeta.chapterPillClass,
                                 )}
                               >
                                 {ch.title}
                               </span>
-                              <span className="text-[11px] font-semibold text-[#6b4f39]">
+                              <span className="text-[11px] font-semibold text-[#5c636a]">
                                 {chapterLessons.length} bài · {totalVocab} từ ·{" "}
                                 {totalGrammar} ngữ pháp
                               </span>
                             </div>
-                            <h3 className="text-sm font-extrabold text-[#1a0f08] sm:text-base">
+                            <h3 className="text-sm font-extrabold text-[#171c21] sm:text-base">
                               {ch.subtitle}
                             </h3>
-                            <p className="text-xs leading-relaxed text-[#6b4f39]">
+                            <p className="text-xs leading-relaxed text-[#5c636a]">
                               {ch.desc}
                             </p>
                           </div>
-                          <span className="mt-1 shrink-0 rounded-lg border border-[#cbb78c] bg-[#fdf9ee] p-1.5 text-[#6b4f39]">
+                          <span className="mt-1 shrink-0 rounded-lg border border-[#e2dcd0] bg-white p-1.5 text-[#5c636a]">
                             {isCollapsed ? (
                               <ChevronDown className="h-4 w-4" />
                             ) : (

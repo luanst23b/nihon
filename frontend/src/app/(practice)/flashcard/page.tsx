@@ -494,29 +494,29 @@ export default function ListeningAndSrsPage() {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="bamboo-slat rounded-xl px-2.5 py-2 text-center"
+                  className="rounded-xl border border-[#e2dcd0] bg-white px-2.5 py-2 text-center shadow-2xs"
                 >
-                  <div className="text-sm font-extrabold text-[#1a0f08] sm:text-base">
+                  <div className="text-sm font-extrabold text-[#171c21] sm:text-base">
                     {stat.val}
                   </div>
-                  <div className="text-[10.5px] font-semibold text-[#6b4f39]">
+                  <div className="text-[10.5px] font-semibold text-[#5c636a]">
                     {stat.label}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#cbb78c] bg-[#efe3c6] p-1">
+            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#e2dcd0] bg-[#f4f1e8] p-1">
               {ALL_JLPT_LEVELS.map((lvl) => (
                 <button
                   key={lvl}
                   type="button"
                   onClick={() => handleLevelSwitch(lvl)}
                   className={cn(
-                    "rounded-lg px-3 py-1 text-xs font-extrabold transition cursor-pointer",
+                    "min-h-9 rounded-lg px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
                     selectedLevel === lvl
-                      ? "bamboo-slat-active text-[#1a0f08]"
-                      : "text-[#6b4f39] hover:text-[#1a0f08]",
+                      ? "bg-white text-[#171c21] shadow-2xs ring-1 ring-[#e2dcd0]"
+                      : "text-[#5c636a] hover:text-[#171c21]",
                   )}
                 >
                   {lvl}
@@ -527,49 +527,49 @@ export default function ListeningAndSrsPage() {
         }
       />
 
-      {/* Bamboo Slip Mode Switcher + Lesson Picker */}
-      <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-[#cbb78c] bg-[#f8f1dd] p-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">
+      {/* Unified Mode Switcher + Lesson Picker */}
+      <div className="flex flex-col gap-3 rounded-xl border border-[#e2dcd0] bg-white/95 p-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">
           {[
             {
               id: "listen",
               label: "Luyện nghe phản xạ",
               icon: Headphones,
               proOnly: false,
-              activeCls: "border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] to-[#2a543d] text-[#fff9eb] shadow-sm",
-              iconCls: "text-[#2a543d]",
+              activeCls: "border-[#15523e] bg-gradient-to-b from-[#23775b] to-[#195a44] text-white shadow-xs",
+              iconCls: "text-[#1e6b52]",
             },
             {
               id: "ai-listen",
               label: "AI Sinh Bài Nghe (100% 日本語)",
               icon: Sparkles,
               proOnly: true,
-              activeCls: "bamboo-slat-active text-[#1a0f08]",
-              iconCls: "text-[#8c6534]",
+              activeCls: "border-[#c9372c] bg-[#fdf2f0] text-[#171c21] shadow-xs",
+              iconCls: "text-[#b8872f]",
             },
             {
               id: "dialogue",
               label: "Nghe Hội thoại",
               icon: MessageCircle,
               proOnly: false,
-              activeCls: "border-[#7b1f15] bg-gradient-to-b from-[#c93d2d] to-[#b33022] text-[#fff9eb] shadow-sm",
-              iconCls: "text-[#b33022]",
+              activeCls: "border-[#a82920] bg-gradient-to-b from-[#d94136] to-[#be3025] text-white shadow-xs",
+              iconCls: "text-[#c9372c]",
             },
             {
               id: "passage",
               label: "Nghe Bài văn (読解)",
               icon: BookOpenText,
               proOnly: false,
-              activeCls: "border-[#513a23] bg-gradient-to-b from-[#6a4e32] to-[#46311d] text-[#fff9eb] shadow-sm",
-              iconCls: "text-[#6b4f39]",
+              activeCls: "border-[#1f3a5f] bg-[#1f3a5f] text-white shadow-xs",
+              iconCls: "text-[#1f3a5f]",
             },
             {
               id: "srs",
               label: "Flashcard FSRS",
               icon: Layers,
               proOnly: false,
-              activeCls: "border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] to-[#2a543d] text-[#fff9eb] shadow-sm",
-              iconCls: "text-[#2a543d]",
+              activeCls: "border-[#15523e] bg-gradient-to-b from-[#23775b] to-[#195a44] text-white shadow-xs",
+              iconCls: "text-[#1e6b52]",
             },
           ].map((tab) => (
             <button
@@ -577,12 +577,12 @@ export default function ListeningAndSrsPage() {
               type="button"
               onClick={() => setMode(tab.id as typeof mode)}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition cursor-pointer",
+                "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer",
                 mode === tab.id
                   ? tab.activeCls
                   : tab.proOnly
-                    ? "border-[#d1b479] bg-[#f6ebd0] text-[#6b4f39] hover:bg-[#efe0bb]"
-                    : "border-[#cbb78c] bg-[#fdf9ee] text-[#2b1d14] hover:border-[#8c6534] hover:bg-[#f4ebd3]",
+                    ? "border-[#ead4a7] bg-[#fcf6e6] text-[#8d5c16] hover:bg-[#f6ebd0]"
+                    : "border-[#e2dcd0] bg-[#faf8f4] text-[#171c21] hover:border-[#cfa96b] hover:bg-white",
               )}
             >
               <tab.icon
