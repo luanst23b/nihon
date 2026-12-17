@@ -428,7 +428,7 @@ export function CalligraphyBrushRibbon({
 }
 
 /**
- * Subtle warm Japanese Washi paper ambient backdrop.
+ * Subtle warm Japanese Washi watercolor ambient backdrop.
  */
 export function ScholarStudyInkWashBackdrop() {
   return (
@@ -437,10 +437,10 @@ export function ScholarStudyInkWashBackdrop() {
       className="pointer-events-none fixed inset-y-0 right-0 left-0 z-0 overflow-hidden lg:left-[228px]"
     >
       <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20"
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-32"
         style={{ backgroundImage: "url('/images/japan-washi-bg.webp')" }}
       />
-      <div className="absolute inset-0 bg-[#f8f6f1]/75" />
+      <div className="absolute inset-0 bg-[#f8f6f1]/68" />
     </div>
   );
 }
@@ -471,7 +471,18 @@ export function ScholarHeroScroll({
 }) {
   return (
     <div className={cn("relative", className)}>
-      <div className="relative overflow-hidden rounded-lg border border-[#e2dcd0] border-l-[3px] border-l-[#c9372c] bg-white px-5 py-5 shadow-[0_1px_3px_rgba(23,28,33,0.04)] sm:px-7 sm:py-6">
+      <div className="scholar-scroll-bg relative overflow-hidden rounded-lg px-5 py-5 sm:px-7 sm:py-6">
+        <div
+          aria-hidden="true"
+          className="haru-seigaiha-ink pointer-events-none absolute inset-0 opacity-45"
+        />
+        <span
+          aria-hidden="true"
+          className="font-jp pointer-events-none absolute right-5 -bottom-4 text-[104px] leading-none font-bold text-[#171c21]/[0.035] select-none"
+        >
+          {sealKanji}
+        </span>
+
         <div className="relative z-10 grid items-center gap-5 lg:grid-cols-12">
           <div className={cn("space-y-3", rightPanel ? "lg:col-span-7 xl:col-span-8" : "lg:col-span-12")}>
             <div className="flex items-start gap-3 sm:gap-4">

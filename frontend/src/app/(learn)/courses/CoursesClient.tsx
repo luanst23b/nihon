@@ -138,7 +138,7 @@ const LEVEL_STYLES: Record<
     chapterPillClass: "bg-[#e6efe5] text-[#2a543d]",
     lessonNumberClass: "bg-[#2a543d]",
     card3dClass:
-      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#fdf9ee] via-[#f9f1db] to-[#efe1bf] hover:border-[#2a543d] hover:border-b-[#1b3a29] hover:shadow-[0_14px_26px_-12px_rgba(42,84,61,0.3)]",
+      "border-[#e2dcd0] hover:border-[#1e6b52] hover:shadow-[0_12px_26px_-14px_rgba(30,107,82,0.2)]",
     examQuestions: 50,
   },
   N4: {
@@ -156,7 +156,7 @@ const LEVEL_STYLES: Record<
     chapterPillClass: "bg-[#f6ebd0] text-[#7e541c]",
     lessonNumberClass: "bg-[#8c6534]",
     card3dClass:
-      "border-[#cbb78c] border-b-[#9d773e] bg-gradient-to-b from-[#fdf9ee] via-[#f9efda] to-[#eedbb4] hover:border-[#8c6534] hover:border-b-[#5d3d1b] hover:shadow-[0_14px_26px_-12px_rgba(140,101,52,0.32)]",
+      "border-[#e2dcd0] hover:border-[#b8872f] hover:shadow-[0_12px_26px_-14px_rgba(184,135,47,0.22)]",
     examQuestions: 50,
   },
   N3: {
@@ -175,7 +175,7 @@ const LEVEL_STYLES: Record<
     chapterPillClass: "bg-[#e5f0ec] text-[#225243]",
     lessonNumberClass: "bg-[#225243]",
     card3dClass:
-      "border-[#c9b282] border-b-[#9d773e] bg-gradient-to-b from-[#fdf9ee] via-[#f6f3e4] to-[#e9e8d4] hover:border-[#225243] hover:border-b-[#173a2f] hover:shadow-[0_14px_26px_-12px_rgba(34,82,67,0.3)]",
+      "border-[#e2dcd0] hover:border-[#1f5c55] hover:shadow-[0_12px_26px_-14px_rgba(31,92,85,0.2)]",
     examQuestions: 40,
   },
   N2: {
@@ -194,7 +194,7 @@ const LEVEL_STYLES: Record<
     chapterPillClass: "bg-[#efe3c6] text-[#2b1d14]",
     lessonNumberClass: "bg-[#513a23]",
     card3dClass:
-      "border-[#cbb78c] border-b-[#8c6534] bg-gradient-to-b from-[#fdf9ee] via-[#f7eed9] to-[#ebd9b1] hover:border-[#513a23] hover:border-b-[#2b1d14] hover:shadow-[0_14px_26px_-12px_rgba(43,29,20,0.32)]",
+      "border-[#e2dcd0] hover:border-[#5b3b9c] hover:shadow-[0_12px_26px_-14px_rgba(91,59,156,0.2)]",
     examQuestions: 40,
   },
   N1: {
@@ -213,7 +213,7 @@ const LEVEL_STYLES: Record<
     chapterPillClass: "bg-[#fae8e3] text-[#b33022]",
     lessonNumberClass: "bg-[#b33022]",
     card3dClass:
-      "border-[#d9b89c] border-b-[#9c4c3e] bg-gradient-to-b from-[#fdf9ee] via-[#fbf1e8] to-[#f2dfd4] hover:border-[#b33022] hover:border-b-[#7b1f15] hover:shadow-[0_14px_26px_-12px_rgba(179,48,34,0.32)]",
+      "border-[#e2dcd0] hover:border-[#c9372c] hover:shadow-[0_12px_26px_-14px_rgba(201,55,44,0.2)]",
     examQuestions: 40,
   },
 };
@@ -591,7 +591,7 @@ export function CoursesClient({
                   enterLevelRoadmap(userSyncedLevel);
                 }
               }}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#1d3a29] bg-gradient-to-b from-[#3d6e50] via-[#2a543d] to-[#1d3e2b] px-4 py-2.5 text-xs font-extrabold text-[#fff9eb] shadow-xs transition hover:-translate-y-0.5 sm:text-sm"
+              className="inline-flex items-center gap-2 rounded-md border border-[#15523e] bg-gradient-to-b from-[#23775b] to-[#195a44] px-4 py-2.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_6px_-2px_rgba(25,90,68,0.45)] transition-all hover:-translate-y-0.5 sm:text-sm"
             >
               {viewMode === "pavilion"
                 ? `Vào lộ trình ${userSyncedLevel} của bạn`
@@ -600,14 +600,14 @@ export function CoursesClient({
             </Link>
             <Link
               href="/placement-test"
-              className="bamboo-slat inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold text-[#2b1d14] transition hover:-translate-y-0.5 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#dcd5c7] bg-white px-4 py-2.5 text-xs font-semibold text-[#171c21] shadow-[0_1px_2px_rgba(23,28,33,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#c9372c] sm:text-sm"
             >
-              <Sparkles className="h-4 w-4 text-[#b33022]" />
+              <Sparkles className="h-4 w-4 text-[#c9372c]" />
               Test trình độ 4 Kỹ năng
             </Link>
             <Link
               href="/flashcard"
-              className="bamboo-slat inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold text-[#2b1d14] transition hover:-translate-y-0.5 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#dcd5c7] bg-white px-4 py-2.5 text-xs font-semibold text-[#171c21] shadow-[0_1px_2px_rgba(23,28,33,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#1e6b52] sm:text-sm"
             >
               <Headphones className="h-4 w-4 text-[#1e6b52]" />
               Luyện nghe
@@ -623,16 +623,16 @@ export function CoursesClient({
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="bamboo-slat rounded-xl px-3 py-2"
+                className="rounded-lg border border-[#e2dcd0] bg-white/95 px-3 py-2 shadow-[0_1px_2px_rgba(23,28,33,0.04)]"
               >
-                <div className="text-[10px] font-bold text-[#6b4f39]">
+                <div className="text-[10px] font-medium text-[#5c636a]">
                   {stat.label}
                 </div>
                 <div className="mt-0.5 flex items-baseline justify-between gap-1">
-                  <span className="text-sm font-extrabold text-[#1a0f08] sm:text-base">
+                  <span className="text-sm font-bold text-[#171c21] sm:text-base">
                     {stat.value}
                   </span>
-                  <span className="hidden text-[10px] font-semibold text-[#8c6534] lg:inline">
+                  <span className="hidden text-[10px] font-medium text-[#8a5216] lg:inline">
                     {stat.sub}
                   </span>
                 </div>
@@ -643,21 +643,21 @@ export function CoursesClient({
       />
 
       {!isProUser && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[#b99b63] bg-gradient-to-r from-[#f7ecd0] via-[#fdf9ee] to-[#f4e8cd] px-4 py-3.5 shadow-2xs sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e5d5b3] border-l-[3px] border-l-[#c9372c] bg-gradient-to-r from-[#fbf6ea] to-white px-4 py-3.5 shadow-[0_1px_2px_rgba(23,28,33,0.04)] sm:px-5">
           <div className="flex items-start gap-2.5 sm:items-center">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#b33022]/30 bg-[#fae8e3] text-[#b33022] sm:mt-0">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#f0d0cb] bg-[#fdf3f1] text-[#c9372c] sm:mt-0">
               <Lock className="h-4 w-4" />
             </span>
-            <div className="text-xs leading-relaxed text-[#2b1d14] sm:text-sm">
+            <div className="text-xs leading-relaxed text-[#171c21] sm:text-sm">
               <strong>Miễn phí 3 bài N5 đầu tiên (Bài 01–03).</strong> Các bài
               từ <strong>Bài 04 trở đi</strong> thuộc quyền lợi{" "}
-              <span className="font-bold text-[#b33022]">Haru Pro</span> (chỉ từ
+              <span className="font-bold text-[#c9372c]">Haru Pro</span> (chỉ từ
               99.000đ/tháng).
             </div>
           </div>
           <Link
             href="/pricing"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#7b1f15] bg-[#b33022] px-4 py-2 text-xs font-extrabold text-[#fff9eb] shadow-xs transition hover:bg-[#99261a]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-gradient-to-b from-[#d94136] to-[#be3025] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
           >
             <Crown className="h-3.5 w-3.5 text-[#f4cf88]" />
             Nâng cấp Haru Pro →
@@ -670,11 +670,11 @@ export function CoursesClient({
         <section className="space-y-5" data-testid="courses-level-pavilion">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e5dac5] bg-white px-3 py-0.5 text-[11px] font-extrabold text-[#1e6b52]">
+              <div className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#e2dcd0] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1e6b52]">
                 <Compass className="h-3.5 w-3.5 text-[#c9372c]" />
                 CHỌN CẤP ĐỘ HỌC TẬP (N5 → N1)
               </div>
-              <h2 className="mt-1.5 text-xl font-black tracking-tight text-[#1b2228] sm:text-2xl">
+              <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#171c21] sm:text-2xl">
                 Bạn muốn chinh phục cấp độ nào hôm nay?
               </h2>
               <p className="text-xs text-[#5c636a] sm:text-sm">
@@ -684,7 +684,7 @@ export function CoursesClient({
             <button
               type="button"
               onClick={() => enterLevelRoadmap("ALL")}
-              className="rounded-xl border border-[#e5dac5] bg-white px-3.5 py-2 text-xs font-extrabold text-[#1b2228] shadow-2xs transition hover:border-[#cfa96b] cursor-pointer"
+              className="rounded-md border border-[#dcd5c7] bg-white px-3.5 py-2 text-xs font-semibold text-[#171c21] shadow-[0_1px_2px_rgba(23,28,33,0.04)] transition hover:border-[#cfa96b] hover:bg-[#faf8f4] cursor-pointer"
             >
               Xem toàn bộ 80 bài (N5 → N1) →
             </button>
@@ -698,6 +698,16 @@ export function CoursesClient({
               const levelLessons = courseMatch?.lessons ?? [];
               const levelChapters = CHAPTERS.filter((c) => c.level === lvl);
               const isSyncedHere = Boolean(session?.user) && userSyncedLevel === lvl;
+              const topStripeCls =
+                lvl === "N5"
+                  ? "border-t-[#1e6b52]"
+                  : lvl === "N4"
+                    ? "border-t-[#b8872f]"
+                    : lvl === "N3"
+                      ? "border-t-[#1f5c55]"
+                      : lvl === "N2"
+                        ? "border-t-[#5b3b9c]"
+                        : "border-t-[#c9372c]";
 
               return (
                 <div key={lvl}>
@@ -706,15 +716,16 @@ export function CoursesClient({
                     onClick={() => enterLevelRoadmap(lvl)}
                     data-testid={`level-pavilion-${lvl}`}
                     className={cn(
-                      "group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-lg border bg-white p-5 text-left shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors cursor-pointer hover:border-[#cfa96b]",
+                      "group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-lg border border-t-[3px] bg-gradient-to-br p-5 text-left shadow-[0_1px_2px_rgba(23,28,33,0.04),0_8px_22px_-12px_rgba(24,58,41,0.09)] transition-all duration-200 cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-14px_rgba(24,58,41,0.18)]",
+                      topStripeCls,
                       pMeta.gradientCard,
-                      isSyncedHere && "border-[#c9372c] ring-1 ring-[#c9372c]/25",
+                      isSyncedHere && "ring-1 ring-[#c9372c]/35",
                     )}
                   >
                     {/* Calligraphic JLPT Watermark */}
                     <span
                       aria-hidden="true"
-                      className="font-jp pointer-events-none absolute -right-2 -bottom-4 text-[88px] font-bold opacity-[0.05]"
+                      className="font-jp pointer-events-none absolute -right-2 -bottom-4 text-[92px] font-bold opacity-[0.05] transition-all duration-300 group-hover:scale-105 group-hover:opacity-[0.09]"
                     >
                       {pMeta.kanjiSeal}
                     </span>
@@ -1220,7 +1231,7 @@ export function CoursesClient({
                                   key={lesson.id}
                                   href={`/lessons/${lesson.slug}`}
                                   className={cn(
-                                    "group relative flex flex-col justify-between overflow-hidden rounded-lg border border-[#e2dcd0] bg-white p-4 shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors hover:border-[#cfa96b]",
+                                    "group relative flex flex-col justify-between overflow-hidden rounded-lg border bg-white p-4 shadow-[0_1px_2px_rgba(23,28,33,0.04),0_6px_16px_-10px_rgba(24,58,41,0.08)] transition-all duration-200 hover:-translate-y-0.5",
                                     levelMeta.card3dClass,
                                   )}
                                 >

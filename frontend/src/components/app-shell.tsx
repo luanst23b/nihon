@@ -284,7 +284,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <ScholarStudyInkWashBackdrop />
 
         {/* Crisp Japanese Washi Top Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#e2dcd0] bg-white/95 px-3 backdrop-blur-md sm:h-[60px] sm:gap-3.5 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#e2dcd0]/85 bg-white/90 px-3 backdrop-blur-xl sm:h-[60px] sm:gap-3.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
@@ -300,7 +300,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onSubmit={handleSearch}
               className="relative flex min-w-0 flex-1 items-center sm:max-w-md"
             >
-              <div className="relative flex h-9.5 w-full items-center rounded-md border border-[#e2dcd0] bg-[#f8f6f1] px-2.5 transition-colors focus-within:border-[#1e6b52] focus-within:bg-white">
+              <div className="relative flex h-9.5 w-full items-center rounded-md border border-[#e2dcd0] bg-[#f8f6f1] px-2.5 transition-all focus-within:border-[#1e6b52] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1e6b52]/12">
                 <Search className="pointer-events-none h-4 w-4 shrink-0 text-[#5c636a]" />
                 <input
                   ref={searchInputRef}
@@ -666,12 +666,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setChatMounted(true)}
           title="Mở trợ lý Haru Sensei AI"
           aria-label="Mở hộp thoại Haru AI Sensei"
-          className="group fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-11 w-11 items-center justify-center rounded-lg border border-[#144d3b] bg-[#1e6b52] text-white shadow-md transition-colors duration-150 hover:bg-[#16533f] lg:right-5 lg:bottom-5 cursor-pointer"
+          className="group fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-11 w-11 items-center justify-center rounded-lg border border-[#2d5944] bg-gradient-to-br from-[#193b2c] to-[#12261d] text-white shadow-[0_6px_18px_rgba(18,38,29,0.34)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(18,38,29,0.42)] active:scale-95 lg:right-5 lg:bottom-5 cursor-pointer"
         >
-          <span className="text-sm font-bold tracking-tight">
+          <span className="text-sm font-bold tracking-tight text-[#fdf8ec]">
             春
           </span>
-          <Sparkles className="ml-0.5 h-3 w-3 text-[#f4cf88]" />
+          <Sparkles className="ml-0.5 h-3 w-3 text-[#ecc87c]" />
         </button>
       )}
     </div>

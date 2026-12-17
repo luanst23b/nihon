@@ -189,6 +189,7 @@ function SearchContent() {
   const [expandedGrammarId, setExpandedGrammarId] = useState<string | null>(null);
   const [manualUniversalRequested, setManualUniversalRequested] = useState(false);
   const lastSubmittedKeyRef = useRef<string | null>(null);
+  const lastSyncedUrlKeyRef = useRef<string | null>(null);
 
   const accountKey = useMemo(() => {
     const id = session?.user?.id || session?.user?.email;
@@ -205,7 +206,18 @@ function SearchContent() {
 
   const handleUrlSync = useCallback((urlQ: string, urlType: FilterType) => {
     const urlKey = `${urlQ.trim()}::${urlType}`;
-    if (lastSubmittedKeyRef.current === urlKey) {
+    if (
+      lastSubmittedKeyRef.current === urlKey ||
+      lastSyncedUrlKeyRef.current === urlKey
+    ) {
+      return;
+    }
+    const isInitialEmptyMount =
+      lastSyncedUrlKeyRef.current === null &&
+      urlQ.trim() === "" &&
+      urlType === "all";
+    lastSyncedUrlKeyRef.current = urlKey;
+    if (isInitialEmptyMount) {
       return;
     }
     const timer = setTimeout(() => {

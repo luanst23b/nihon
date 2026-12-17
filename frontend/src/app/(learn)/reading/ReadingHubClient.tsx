@@ -381,7 +381,7 @@ export function ReadingHubClient({
                   <Link
                     key={passage.id}
                     href={`/reading/${passage.slug}`}
-                    className="group relative flex flex-col justify-between rounded-lg border border-[#e2dcd0] bg-white p-4 shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors hover:border-[#c9372c]"
+                    className="group relative flex flex-col justify-between rounded-lg border border-[#e2dcd0] bg-white/98 p-4 shadow-[0_1px_2px_rgba(23,28,33,0.04),0_8px_20px_-12px_rgba(24,58,41,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#c9372c] hover:shadow-[0_12px_26px_-12px_rgba(201,55,44,0.16)]"
                   >
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -495,7 +495,7 @@ export function ReadingHubClient({
                   <Link
                     key={set.id}
                     href={`/reading/translate/${set.slug}`}
-                    className="group relative flex flex-col justify-between rounded-lg border border-[#e2dcd0] bg-white p-4 shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors hover:border-[#1e6b52]"
+                    className="group relative flex flex-col justify-between rounded-lg border border-[#e2dcd0] bg-white/98 p-4 shadow-[0_1px_2px_rgba(23,28,33,0.04),0_8px_20px_-12px_rgba(24,58,41,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1e6b52] hover:shadow-[0_12px_26px_-12px_rgba(30,107,82,0.16)]"
                   >
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">

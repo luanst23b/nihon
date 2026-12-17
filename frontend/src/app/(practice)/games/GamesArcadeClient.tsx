@@ -19,7 +19,6 @@ import {
   Zap,
 } from "lucide-react";
 import { SearchParamsSync } from "@/components/common/SearchParamsSync";
-import { Badge } from "@/components/ui/badge";
 import { apiGet } from "@/lib/api-client";
 import { ALL_JLPT_LEVELS, JLPT_LEVEL_FIRST_LESSON } from "@/lib/curriculum-meta";
 import {
@@ -297,38 +296,40 @@ export function GamesArcadeClient({
         <SearchParamsSync onSync={syncFromParams} />
       </Suspense>
 
-      {/* Matsuri Banner Header */}
-      <div className="relative overflow-hidden rounded-lg border border-[#e2dcd0] border-l-[3px] border-l-[#c9372c] bg-white shadow-[0_1px_3px_rgba(23,28,33,0.04)]">
+      {/* Matsuri Night Festival Indigo Banner */}
+      <div className="haru-lacquer-indigo relative overflow-hidden rounded-lg text-white">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-80 md:w-2/3"
+          className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-65 md:w-2/3"
           style={{ backgroundImage: "url('/images/japan-matsuri-games.webp')" }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/95 to-white/40"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#171d2e] via-[#171d2e]/90 to-[#171d2e]/30"
         />
 
         <div className="relative z-10 flex flex-col justify-between gap-4 p-5 sm:p-7 lg:flex-row lg:items-center">
           <div className="max-w-2xl space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="warning" className="border-[#f0d0cb] bg-[#fdf3f1] text-[#c9372c]">
-                <Gamepad2 className="mr-1 h-3 w-3" /> HARU MATSURI ARCADE
-              </Badge>
-              <Badge variant="primary">5 mini-game · Vừa chơi vừa nhớ JLPT</Badge>
+              <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#f27a71]/40 bg-[#c9372c] px-2 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase">
+                <Gamepad2 className="h-3 w-3" /> HARU MATSURI ARCADE
+              </span>
+              <span className="rounded-[4px] border border-[#ecc87c]/30 bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-[#f3d89c]">
+                5 mini-game · Vừa chơi vừa nhớ JLPT
+              </span>
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-[#171c21] sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-[#fdfbf6] sm:text-3xl">
               Đấu trường Game Học Tiếng Nhật
             </h1>
-            <p className="text-xs leading-relaxed text-[#5c636a] sm:text-sm">
+            <p className="text-xs leading-relaxed text-[#cfd5e6] sm:text-sm">
               Luyện phản xạ đọc – nghe – ghép trợ từ – lật thẻ 3D và gõ Kana ngay trên dữ liệu giáo trình chuẩn N5 → N1.
             </p>
 
             {/* Level Pills */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs font-semibold text-[#5c636a]">Cấp độ bộ câu hỏi:</span>
-              <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#e2dcd0] bg-[#f4f1e8] p-1">
+              <span className="text-xs font-semibold text-[#cfd5e6]">Cấp độ bộ câu hỏi:</span>
+              <div className="inline-flex flex-wrap gap-1 rounded-lg border border-white/15 bg-black/25 p-1 backdrop-blur-xs">
                 {ALL_JLPT_LEVELS.map((lvl) => (
                   <button
                     key={lvl}
@@ -338,7 +339,7 @@ export function GamesArcadeClient({
                       "rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
                       level === lvl
                         ? "bg-[#c9372c] text-white"
-                        : "text-[#4a525a] hover:bg-white hover:text-[#171c21]",
+                        : "text-[#cfd5e6] hover:bg-white/10 hover:text-white",
                     )}
                   >
                     {lvl}
@@ -349,14 +350,14 @@ export function GamesArcadeClient({
           </div>
 
           {/* Right Live Session Score Card */}
-          <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-[#e2dcd0] bg-white/95 p-4 shadow-xs lg:flex-col lg:items-end">
+          <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-white/15 bg-white/10 p-4 backdrop-blur-md lg:flex-col lg:items-end">
             <div className="flex items-center gap-2">
-              <Trophy className="h-5 w-5 text-[#c6973c]" />
+              <Trophy className="h-5 w-5 text-[#ecc87c]" />
               <div>
-                <div className="text-[11px] font-semibold tracking-wider text-[#5c636a] uppercase">
+                <div className="text-[11px] font-semibold tracking-wider text-[#cfd5e6] uppercase">
                   XP phiên chơi
                 </div>
-                <div className="text-xl font-bold text-[#171c21]">
+                <div className="text-xl font-bold text-white">
                   +{sessionXp} XP
                 </div>
               </div>
@@ -373,8 +374,8 @@ export function GamesArcadeClient({
                 className={cn(
                   "inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                   sfxMuted
-                    ? "border-[#e2dcd0] bg-white text-[#5c636a]"
-                    : "border-[#b5d8c9] bg-[#eef7f2] text-[#1e6b52]",
+                    ? "border-white/20 bg-white/10 text-[#cfd5e6]"
+                    : "border-[#8be0b7]/40 bg-[#1e6b52]/50 text-[#8be0b7]",
                 )}
               >
                 {sfxMuted ? (
@@ -386,7 +387,7 @@ export function GamesArcadeClient({
               </button>
               <Link
                 href="/search"
-                className="inline-flex items-center gap-1 rounded-md border border-[#e2dcd0] bg-[#faf8f4] px-3 py-1.5 text-xs font-semibold text-[#1e6b52] transition-colors hover:border-[#1e6b52]"
+                className="inline-flex items-center gap-1 rounded-md border border-[#ecc87c]/35 bg-[#ecc87c]/15 px-3 py-1.5 text-xs font-semibold text-[#f8e4b5] transition-colors hover:bg-[#ecc87c]/25"
               >
                 <BookOpen className="h-3.5 w-3.5" /> Mở Từ điển Tra cứu →
               </Link>
@@ -408,10 +409,10 @@ export function GamesArcadeClient({
                 setMode(g.id);
               }}
               className={cn(
-                "flex flex-col justify-between gap-2 rounded-lg border p-3.5 text-left transition-colors duration-150 cursor-pointer",
+                "flex flex-col justify-between gap-2 rounded-lg border p-3.5 text-left transition-all duration-150 cursor-pointer",
                 active
-                  ? "border-[#c9372c] border-t-[3px] border-t-[#c9372c] bg-[#fdf7f6]"
-                  : "border-[#e2dcd0] bg-white hover:border-[#cfa96b] hover:bg-[#faf8f4]",
+                  ? "border-[#c9372c] border-t-[3px] border-t-[#c9372c] bg-[#fdf7f6] shadow-[0_8px_20px_-10px_rgba(201,55,44,0.25)]"
+                  : "border-[#e2dcd0] bg-white shadow-[0_1px_2px_rgba(23,28,33,0.04)] hover:-translate-y-0.5 hover:border-[#cfa96b] hover:shadow-md",
               )}
             >
               <div className="flex items-center justify-between gap-2">

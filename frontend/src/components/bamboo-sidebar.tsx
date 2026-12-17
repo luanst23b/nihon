@@ -184,12 +184,12 @@ export function BambooSidebarContent({
     const rowBody = (
       <div
         className={cn(
-          "group relative flex items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-[13px] transition-colors duration-150",
+          "group relative flex items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-[13px] transition-all duration-150",
           active
-            ? "border-[#f0d0cb] border-l-[3px] border-l-[#c9372c] bg-[#fdf3f1] font-semibold text-[#171c21]"
+            ? "border-[#ecc6c0] border-l-[3px] border-l-[#c9372c] bg-gradient-to-r from-[#fdf2f0] to-white font-semibold text-[#171c21] shadow-[0_1px_2px_rgba(201,55,44,0.07)]"
             : isProSlip
-              ? "border-[#e7dcc5] bg-[#faf6ea] font-semibold text-[#7a5019] hover:border-[#cfa96b] hover:bg-[#f5ecd4]"
-              : "border-transparent font-medium text-[#4a525a] hover:bg-[#f1eee6] hover:text-[#171c21]",
+              ? "border-[#e7dcc5] bg-gradient-to-r from-[#faf5e7] to-[#fdfaf1] font-semibold text-[#7a5019] hover:border-[#cfa96b]"
+              : "border-transparent font-medium text-[#4a525a] hover:bg-[#f0ede4] hover:text-[#171c21]",
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -214,7 +214,11 @@ export function BambooSidebarContent({
             <span className="rounded-[4px] bg-[#c9372c] px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wider text-white">
               PRO
             </span>
-          ) : null}
+          ) : (
+            <span className="font-jp text-[11px] font-medium text-[#8a8275]/65 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+              {resolvedItem.kanji}
+            </span>
+          )}
         </div>
       </div>
     );
@@ -241,8 +245,8 @@ export function BambooSidebarContent({
       <div className="space-y-3">
         {/* Architectural Japanese Study Room Brand Header */}
         {isPreview ? (
-          <div className="flex items-center gap-2.5 rounded-lg border border-[#e2dcd0] bg-white px-2.5 py-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#c9372c] text-lg font-bold text-white">
+          <div className="flex items-center gap-2.5 rounded-lg border border-[#e2dcd0] bg-white px-2.5 py-2 shadow-[0_1px_3px_rgba(23,28,33,0.04)]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-[#d94136] to-[#b02b20] text-lg font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_6px_rgba(176,43,32,0.25)]">
               春
             </span>
             <div className="min-w-0 leading-tight">
@@ -259,9 +263,9 @@ export function BambooSidebarContent({
             href="/"
             onClick={onNavigate}
             title="Haru Japanese — Nền tảng học tiếng Nhật"
-            className="group flex items-center gap-2.5 rounded-lg border border-[#e2dcd0] bg-white px-2.5 py-2 transition-colors hover:border-[#cfa96b]"
+            className="group flex items-center gap-2.5 rounded-lg border border-[#e2dcd0] bg-white px-2.5 py-2 shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-all hover:border-[#cfa96b]"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#c9372c] text-lg font-bold text-white transition-transform duration-150 group-hover:scale-[1.03]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-[#d94136] to-[#b02b20] text-lg font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_6px_rgba(176,43,32,0.25)] transition-transform duration-150 group-hover:scale-[1.04]">
               春
             </span>
             <div className="min-w-0 leading-tight">
@@ -290,10 +294,10 @@ export function BambooSidebarContent({
         </nav>
       </div>
 
-      {/* Scholar Pro Promo Card + Bottom Links */}
+      {/* Scholar Pro Lacquer Card + Bottom Links */}
       <div className="mt-3 space-y-2.5">
         {isPro ? (
-          <div className="rounded-lg border border-[#f0d0cb] bg-[#fdf6f4] p-3 text-[#171c21]">
+          <div className="relative overflow-hidden rounded-lg border border-[#d9bd82] bg-gradient-to-br from-[#fdf8ec] via-[#faf1db] to-[#f4e5c0] p-3.5 text-[#171c21] shadow-[0_4px_14px_-6px_rgba(184,135,47,0.25)]">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-[#c9372c] uppercase">
                 <Crown className="h-3 w-3" /> Haru Pro
@@ -303,48 +307,54 @@ export function BambooSidebarContent({
             <div className="mt-1 text-xs font-bold leading-snug text-[#171c21]">
               Đặc quyền Pro đang bật
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug text-[#5c636a]">
+            <p className="mt-0.5 text-[11px] leading-snug text-[#5c4f3d]">
               Đã mở khóa N5 → N1, 2.161 Kanji &amp; Haru AI 3D.
             </p>
             {isPreview ? (
-              <div className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-md border border-[#e2dcd0] bg-white py-1.5 text-[11px] font-semibold text-[#171c21]">
+              <div className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-md border border-[#d6c297] bg-white py-1.5 text-[11px] font-semibold text-[#171c21]">
                 Xem gói &amp; Gia hạn <ArrowRight className="h-3 w-3" />
               </div>
             ) : (
               <Link
                 href="/pricing"
                 onClick={onNavigate}
-                className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-md border border-[#e2dcd0] bg-white py-1.5 text-[11px] font-semibold text-[#171c21] transition-colors hover:bg-[#f4f1e8]"
+                className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-md border border-[#d6c297] bg-white py-1.5 text-[11px] font-semibold text-[#171c21] transition-colors hover:bg-[#f4f1e8]"
               >
                 Xem gói &amp; Gia hạn <ArrowRight className="h-3 w-3" />
               </Link>
             )}
           </div>
         ) : (
-          <div className="rounded-lg border border-[#e2dcd0] bg-[#faf6ea] p-3 text-[#171c21]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-[#9c6317] uppercase">
+          <div className="haru-lacquer-forest relative overflow-hidden rounded-lg p-3.5 text-white">
+            <span
+              aria-hidden="true"
+              className="font-jp pointer-events-none absolute -right-1 -bottom-3 text-6xl font-bold text-white/[0.06] select-none"
+            >
+              極
+            </span>
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-[#ecc87c] uppercase">
                 <Crown className="h-3 w-3" /> Đặc quyền Pro
               </span>
               <span className="rounded-[4px] bg-[#c9372c] px-1.5 py-0.5 text-[9px] leading-none font-bold text-white">
                 VIP
               </span>
             </div>
-            <div className="mt-1 text-xs font-bold leading-snug text-[#171c21]">
+            <div className="relative z-10 mt-1 text-xs font-bold leading-snug text-white">
               Nâng cấp Haru Pro
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug text-[#5c636a]">
+            <p className="relative z-10 mt-0.5 text-[11px] leading-snug text-emerald-100/80">
               Mở trọn lộ trình N5 → N1, Voice AI &amp; 95 đề JLPT.
             </p>
             {isPreview ? (
-              <div className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-md bg-[#171c21] py-1.5 text-[11px] font-semibold text-white">
+              <div className="relative z-10 mt-2.5 flex w-full items-center justify-center gap-1 rounded-md bg-gradient-to-b from-[#f3d48a] to-[#deb459] py-1.5 text-[11px] font-bold text-[#12261d]">
                 Nâng cấp ngay <ArrowRight className="h-3 w-3" />
               </div>
             ) : (
               <Link
                 href="/pricing"
                 onClick={onNavigate}
-                className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-md bg-[#171c21] py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#2a323b]"
+                className="relative z-10 mt-2.5 flex w-full items-center justify-center gap-1 rounded-md bg-gradient-to-b from-[#f3d48a] to-[#deb459] py-1.5 text-[11px] font-bold text-[#12261d] shadow-xs transition-all hover:brightness-105"
               >
                 Nâng cấp ngay <ArrowRight className="h-3 w-3" />
               </Link>

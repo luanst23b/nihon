@@ -113,18 +113,18 @@ export function EditorialSectionHeader({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-end justify-between gap-3 border-b border-[#e5dac5] pb-2.5",
+        "relative flex flex-wrap items-end justify-between gap-3 border-b border-[#e2dcd0] pb-3",
         className,
       )}
     >
       <div className="flex items-center gap-3">
         {kanjiNum && (
-          <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border-2 border-[#c9372c] bg-[#fff2f0] px-2 text-xs font-extrabold tracking-widest text-[#c9372c] shadow-2xs">
+          <span className="font-jp inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-[#e8beb9] bg-gradient-to-b from-[#fff5f4] to-[#fdeae7] px-2 text-xs font-bold tracking-widest text-[#c9372c] shadow-[0_1px_2px_rgba(201,55,44,0.1)]">
             {kanjiNum}
           </span>
         )}
         <div>
-          <h3 className="text-lg font-extrabold tracking-tight text-[#1b2228] sm:text-xl">
+          <h3 className="text-lg font-bold tracking-tight text-[#171c21] sm:text-xl">
             {title}
           </h3>
           {subtitle && (
@@ -135,6 +135,10 @@ export function EditorialSectionHeader({
         </div>
       </div>
       {action}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[-1px] left-0 h-[2px] w-20 bg-gradient-to-r from-[#c9372c] via-[#d99b38] to-transparent"
+      />
     </div>
   );
 }

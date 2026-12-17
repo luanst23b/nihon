@@ -8,13 +8,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "border border-[#185642] bg-[#1e6b52] text-white shadow-xs hover:bg-[#175440]",
+          "border border-[#15523e] bg-gradient-to-b from-[#23775b] to-[#195a44] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_6px_-2px_rgba(25,90,68,0.45)] hover:from-[#1f6c52] hover:to-[#144c39]",
         vermilion:
-          "border border-[#ad2c22] bg-[#c9372c] text-white shadow-xs hover:bg-[#b02b21]",
+          "border border-[#a82920] bg-gradient-to-b from-[#d94136] to-[#be3025] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_6px_-2px_rgba(190,48,37,0.45)] hover:from-[#c9372c] hover:to-[#a5271d]",
         secondary:
-          "border border-[#dcd5c7] bg-[#f7f4ec] text-[#171c21] hover:border-[#c8bfa9] hover:bg-[#efebe0]",
+          "border border-[#dcd5c7] bg-[#f7f4ec] text-[#171c21] shadow-[0_1px_2px_rgba(23,28,33,0.04)] hover:border-[#cfa96b] hover:bg-[#efe9da]",
         outline:
-          "border border-[#dcd5c7] bg-white text-[#171c21] hover:border-[#9e9481] hover:bg-[#faf8f4]",
+          "border border-[#dcd5c7] bg-white text-[#171c21] shadow-[0_1px_2px_rgba(23,28,33,0.04)] hover:border-[#b39d78] hover:bg-[#faf8f4]",
         ghost: "hover:bg-[#f2eee4] text-[#5c636a] hover:text-[#171c21]",
         destructive: "bg-[#c9372c] text-white shadow-xs hover:bg-[#a82920]",
       },
