@@ -234,10 +234,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen text-[#1b2228]">
+    <div className="relative flex min-h-screen text-[#171c21]">
+      <ScholarStudyInkWashBackdrop />
       {/* Desktop Persistent Bright Shoji & Hinoki Sidebar */}
       <aside className="relative z-40 hidden w-[228px] shrink-0 lg:block">
-        <div className="fixed top-0 left-0 z-40 h-screen w-[228px] overflow-y-auto border-r border-[#e5dac5] shadow-[4px_0_24px_-8px_rgba(27,34,40,0.08)]">
+        <div className="fixed top-0 left-0 z-40 h-screen w-[228px] overflow-y-auto shadow-[4px_0_24px_-8px_rgba(27,34,40,0.08)]">
           <BambooSidebarContent
             pathname={pathname}
             isAdmin={isAdmin}
@@ -277,14 +278,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Scholar Study Room Content Column */}
       <div
         className={cn(
-          "relative flex min-w-0 flex-1 flex-col overflow-x-clip",
+          "relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip",
           justEnteredFromBook && "animate-book-content-enter",
         )}
       >
-        <ScholarStudyInkWashBackdrop />
-
         {/* Crisp Japanese Washi Top Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#e2dcd0]/85 bg-white/90 px-3 backdrop-blur-xl sm:h-[60px] sm:gap-3.5 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#e2dcd0]/80 bg-white/78 px-3 backdrop-blur-xl sm:h-[60px] sm:gap-3.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
@@ -590,7 +589,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <footer className="relative z-10 border-t border-[#e2dcd0] bg-white/90 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-xs text-[#5c636a] backdrop-blur-md sm:px-6 lg:px-8 lg:py-4 lg:pr-20 lg:pb-5">
+        <footer className="relative z-10 border-t border-[#e2dcd0]/80 bg-white/75 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-xs text-[#5c636a] backdrop-blur-lg sm:px-6 lg:px-8 lg:py-4 lg:pr-20 lg:pb-5">
           <div className="mx-auto flex max-w-[1600px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[11px] font-medium text-[#5c636a]">
               © 2026 Haru Japanese · Tự học tiếng Nhật JLPT N5 → N1

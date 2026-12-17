@@ -14,6 +14,9 @@ import {
   CheckCircle2,
   Circle,
   Crown,
+  ExternalLink,
+  Eye,
+  EyeOff,
   FileCheck2,
   Gamepad2,
   Layers,
@@ -132,6 +135,10 @@ export function LessonDetailClient({
   >({});
   const [commentText, setCommentText] = useState("");
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [hideVocabMeaning, setHideVocabMeaning] = useState(false);
+  const [revealedVocabIds, setRevealedVocabIds] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["lesson", slug, session?.accessToken],
@@ -664,6 +671,26 @@ export function LessonDetailClient({
 
                 {!lesson.locked && (
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHideVocabMeaning((v) => !v);
+                        setRevealedVocabIds(new Set());
+                      }}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer",
+                        hideVocabMeaning
+                          ? "border-[#c9372c] bg-[#fdf3f1] text-[#c9372c]"
+                          : "border-[#e2dcd0] bg-white text-[#171c21] hover:border-[#cfa96b]",
+                      )}
+                    >
+                      {hideVocabMeaning ? (
+                        <EyeOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" />
+                      )}
+                      {hideVocabMeaning ? "Hiện toàn bộ nghĩa" : "Che nghĩa (Tự kiểm tra)"}
+                    </button>
                     {session?.accessToken && (
                       <Button
                         size="sm"
@@ -721,65 +748,109 @@ export function LessonDetailClient({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#efede6]">
-                          {lesson.vocabulary.map((v) => (
-                            <tr key={v.id} className="hover:bg-[#fbfaf7]">
-                              <td className="px-5 py-3.5">
-                                <div className="text-base font-bold text-[#1c241e]">
-                                  {v.word}
-                                </div>
-                                {v.kanji && v.kanji.length > 0 && (
-                                  <div className="mt-1 flex flex-wrap gap-1">
-                                    {v.kanji.map((k) => (
-                                      <button
-                                        key={k.id}
-                                        type="button"
-                                        onClick={() => switchTab("kanji")}
-                                        title={`Luyện viết ${k.char} (${k.sinoVi})`}
-                                        className="rounded border border-[#e4dfd1] bg-[#fbfaf7] px-1.5 py-0.5 text-[10px] font-bold text-[#2b5d44] hover:border-[#2b5d44] hover:bg-[#e9f0e7] cursor-pointer"
+                          {lesson.vocabulary.map((v) => {
+                            const isMasked =
+                              hideVocabMeaning && !revealedVocabIds.has(v.id);
+                            const canConjugate =
+                              v.word.length >= 2 &&
+                              /[うくぐすつぬぶむるい]$/.test(v.reading || v.word) &&
+                              !/^(これ|それ|あれ|どれ|はい|いいえ)$/.test(v.word);
+                            return (
+                              <tr key={v.id} className="hover:bg-[#fbfaf7]">
+                                <td className="px-5 py-3.5">
+                                  <div className="text-base font-bold text-[#1c241e]">
+                                    {v.word}
+                                  </div>
+                                  {v.kanji && v.kanji.length > 0 && (
+                                    <div className="mt-1 flex flex-wrap gap-1">
+                                      {v.kanji.map((k) => (
+                                        <button
+                                          key={k.id}
+                                          type="button"
+                                          onClick={() => switchTab("kanji")}
+                                          title={`Luyện viết ${k.char} (${k.sinoVi})`}
+                                          className="rounded border border-[#e4dfd1] bg-[#fbfaf7] px-1.5 py-0.5 text-[10px] font-bold text-[#2b5d44] hover:border-[#2b5d44] hover:bg-[#e9f0e7] cursor-pointer"
+                                        >
+                                          {k.char}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3.5 text-sm">
+                                  <div className="font-semibold text-[#26563e]">
+                                    {v.reading}
+                                  </div>
+                                  {v.romaji && (
+                                    <div className="text-xs text-[#6e776f]">
+                                      {v.romaji}
+                                    </div>
+                                  )}
+                                  <PitchAccentBadge
+                                    reading={v.reading}
+                                    pitchPattern={v.pitchPattern}
+                                    compact
+                                    className="mt-1"
+                                  />
+                                </td>
+                                <td className="px-4 py-3.5 text-xs font-bold text-[#966a1d] sm:text-sm">
+                                  {v.sinoVi || "—"}
+                                </td>
+                                <td className="px-4 py-3.5 text-sm">
+                                  {isMasked ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setRevealedVocabIds((prev) => {
+                                          const next = new Set(prev);
+                                          next.add(v.id);
+                                          return next;
+                                        })
+                                      }
+                                      className="inline-flex items-center gap-1 rounded-md border border-dashed border-[#cfa96b] bg-[#faf8f4] px-2.5 py-1 text-xs font-semibold text-[#8a5216] hover:bg-[#f4ede0] cursor-pointer"
+                                    >
+                                      <Eye className="h-3 w-3" /> Bấm để kiểm tra nghĩa
+                                    </button>
+                                  ) : (
+                                    <>
+                                      <div className="font-semibold text-[#18211a]">
+                                        {v.meaningVi}
+                                      </div>
+                                      {v.exampleJp && (
+                                        <div className="mt-0.5 text-[13.5px] text-[#58635a]">
+                                          {v.exampleJp}
+                                        </div>
+                                      )}
+                                    </>
+                                  )}
+                                </td>
+                                <td className="px-5 py-3.5 text-right">
+                                  <div className="inline-flex items-center justify-end gap-1">
+                                    {canConjugate && (
+                                      <Link
+                                        href={`/conjugation?word=${encodeURIComponent(v.word)}`}
+                                        title={`Mở phòng chia thể cho ${v.word}`}
+                                        className="hidden rounded-[4px] border border-[#f0d0cb] bg-[#fdf3f1] px-2 py-1 text-[10.5px] font-semibold text-[#c9372c] hover:bg-[#fae6e2] sm:inline-block"
                                       >
-                                        {k.char}
-                                      </button>
-                                    ))}
+                                        Chia thể
+                                      </Link>
+                                    )}
+                                    <Link
+                                      href={`/search?q=${encodeURIComponent(v.word)}`}
+                                      title={`Tra cứu sâu "${v.word}"`}
+                                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#5c636a] hover:bg-[#f4efe2] hover:text-[#171c21]"
+                                    >
+                                      <ExternalLink className="h-3.5 w-3.5" />
+                                    </Link>
+                                    <SpeakButton
+                                      text={v.reading || v.word}
+                                      className="h-8 w-8 border-0 bg-transparent text-[#7a6434] hover:bg-[#f4efe2] hover:text-[#1c241e]"
+                                    />
                                   </div>
-                                )}
-                              </td>
-                              <td className="px-4 py-3.5 text-sm">
-                                <div className="font-semibold text-[#26563e]">
-                                  {v.reading}
-                                </div>
-                                {v.romaji && (
-                                  <div className="text-xs text-[#6e776f]">
-                                    {v.romaji}
-                                  </div>
-                                )}
-                                <PitchAccentBadge
-                                  reading={v.reading}
-                                  pitchPattern={v.pitchPattern}
-                                  compact
-                                  className="mt-1"
-                                />
-                              </td>
-                              <td className="px-4 py-3.5 text-xs font-bold text-[#966a1d] sm:text-sm">
-                                {v.sinoVi || "—"}
-                              </td>
-                              <td className="px-4 py-3.5 text-sm">
-                                <div className="font-semibold text-[#18211a]">
-                                  {v.meaningVi}
-                                </div>
-                                {v.exampleJp && (
-                                  <div className="mt-0.5 text-[13.5px] text-[#58635a]">
-                                    {v.exampleJp}
-                                  </div>
-                                )}
-                              </td>
-                              <td className="px-5 py-3.5 text-right">
-                                <SpeakButton
-                                  text={v.reading || v.word}
-                                  className="h-8 w-8 border-0 bg-transparent text-[#7a6434] hover:bg-[#f4efe2] hover:text-[#1c241e]"
-                                />
-                              </td>
-                            </tr>
-                          ))}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -888,18 +959,26 @@ export function LessonDetailClient({
                         >
                           <CardContent className="space-y-4 p-5 sm:p-6">
                             <div className="space-y-2 border-b border-[#dfd0ab] pb-3.5">
-                              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-                                <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-[#b33022] px-1.5 text-[11px] font-extrabold text-[#fff9eb] shadow-2xs">
-                                  {stepNumber}
-                                </span>
-                                <span
-                                  className={cn(
-                                    "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-extrabold",
-                                    tierMeta.badgeClassName,
-                                  )}
+                              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-2.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-[#b33022] px-1.5 text-[11px] font-extrabold text-[#fff9eb] shadow-2xs">
+                                    {stepNumber}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-extrabold",
+                                      tierMeta.badgeClassName,
+                                    )}
+                                  >
+                                    {tierMeta.label}
+                                  </span>
+                                </div>
+                                <Link
+                                  href={`/search?type=grammar&q=${encodeURIComponent(g.pattern)}`}
+                                  className="inline-flex items-center gap-1 rounded-md border border-[#e2dcd0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1e6b52] hover:border-[#1e6b52]"
                                 >
-                                  {tierMeta.label}
-                                </span>
+                                  Tra sâu &amp; ví dụ mở rộng <ExternalLink className="h-3 w-3" />
+                                </Link>
                               </div>
 
                               <h3 className="font-jp text-lg font-extrabold text-[#1a0f08] sm:text-xl">

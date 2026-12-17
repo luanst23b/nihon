@@ -853,3 +853,175 @@ export const KEIGO_MATRIX = [
   { plain: "知っている (biết)", respect: "ご存じだ (ごぞんじだ)", humble: "存じる (ぞんじる)" },
 ];
 
+export interface CompoundChainItem {
+  id: string;
+  level: "N5" | "N4" | "N3";
+  patternLabel: string;
+  titleVi: string;
+  builtJp: string;
+  builtReading: string;
+  nuanceVi: string;
+}
+
+export function buildCompoundAuxiliaryChains(
+  conj: {
+    pos: WordPos;
+    forms: ConjugatedForm[];
+  },
+): CompoundChainItem[] {
+  if (!conj.pos.startsWith("verb")) return [];
+  const get = (id: string) => conj.forms.find((f) => f.id === id);
+  const te = get("te");
+  const ta = get("ta");
+  const masu = get("masu");
+  const nai = get("nai");
+  if (!te || !ta || !masu || !nai) return [];
+
+  const masuStem = masu.result.endsWith("ます") ? masu.result.slice(0, -2) : masu.stem;
+  const masuRStem = masu.reading.endsWith("ます") ? masu.reading.slice(0, -2) : masu.reading;
+  const naiStem = nai.result.endsWith("ない") ? nai.result.slice(0, -2) : nai.stem;
+  const naiRStem = nai.reading.endsWith("ない") ? nai.reading.slice(0, -2) : nai.reading;
+
+  return [
+    {
+      id: "te-iru",
+      level: "N5",
+      patternLabel: "Vて + いる / います",
+      titleVi: "Đang thực hiện / Trạng thái duy trì",
+      builtJp: `${te.result}います`,
+      builtReading: `${te.reading}います`,
+      nuanceVi: "Diễn tả hành động đang diễn ra ngay lúc nói hoặc kết quả còn giữ nguyên.",
+    },
+    {
+      id: "te-miru",
+      level: "N5",
+      patternLabel: "Vて + みる / みます",
+      titleVi: "Làm thử xem sao",
+      builtJp: `${te.result}みる`,
+      builtReading: `${te.reading}みる`,
+      nuanceVi: "Thử làm để cảm nhận kết quả ra sao (rất hay đi cùng ～てみてください).",
+    },
+    {
+      id: "te-shimau",
+      level: "N4",
+      patternLabel: "Vて + しまう (khẩu ngữ: ちゃう / じゃう)",
+      titleVi: "Hoàn tất dứt điểm / Lỡ làm mất",
+      builtJp: `${te.result}しまった`,
+      builtReading: `${te.reading}しまった`,
+      nuanceVi: "Mang sắc thái hoàn thành sạch sẽ HOẶC tiếc nuối vì lỡ làm việc gì ngoài ý muốn.",
+    },
+    {
+      id: "te-oku",
+      level: "N4",
+      patternLabel: "Vて + おく (khẩu ngữ: とく)",
+      titleVi: "Chuẩn bị sẵn từ trước",
+      builtJp: `${te.result}おきます`,
+      builtReading: `${te.reading}おきます`,
+      nuanceVi: "Làm sẵn trước một việc để chuẩn bị cho bước tiếp theo hoặc giữ nguyên trạng thái.",
+    },
+    {
+      id: "masu-yasui",
+      level: "N4",
+      patternLabel: "Vます (bỏ ます) + やすい / にくい",
+      titleVi: "Dễ làm / Khó thực hiện",
+      builtJp: `${masuStem}やすい`,
+      builtReading: `${masuRStem}やすい`,
+      nuanceVi: "Đánh giá đặc tính khách quan của đồ vật/việc làm (やす: dễ, にく: khó).",
+    },
+    {
+      id: "masu-sugiru",
+      level: "N4",
+      patternLabel: "Vます (bỏ ます) + すぎる",
+      titleVi: "Làm quá mức / Quá đà",
+      builtJp: `${masuStem}すぎる`,
+      builtReading: `${masuRStem}すぎる`,
+      nuanceVi: "Hành động vượt ngưỡng bình thường (thường mang nghĩa tiêu cực/khuyên bớt lại).",
+    },
+    {
+      id: "nai-kereba",
+      level: "N5",
+      patternLabel: "Vない (bỏ い) + ければならない",
+      titleVi: "Bắt buộc phải làm",
+      builtJp: `${naiStem}ければならない`,
+      builtReading: `${naiRStem}ければならない`,
+      nuanceVi: "Nghĩa vụ bắt buộc (trong giao tiếp thường rút gọn thành ～なくちゃ).",
+    },
+    {
+      id: "ta-bakari",
+      level: "N4",
+      patternLabel: "Vた + ばかりだ",
+      titleVi: "Vừa mới xong (cảm nhận gần)",
+      builtJp: `${ta.result}ばかりです`,
+      builtReading: `${ta.reading}ばかりです`,
+      nuanceVi: "Nhấn mạnh theo cảm nhận chủ quan của người nói rằng sự việc mới diễn ra.",
+    },
+  ];
+}
+
+export interface TransitiveIntransitivePair {
+  level: "N4" | "N3";
+  meaningVi: string;
+  ruleHintVi: string;
+  intransitive: { word: string; reading: string; exampleJp: string; exampleVi: string };
+  transitive: { word: string; reading: string; exampleJp: string; exampleVi: string };
+}
+
+export const TRANSITIVE_INTRANSITIVE_PAIRS: TransitiveIntransitivePair[] = [
+  {
+    level: "N4",
+    meaningVi: "Mở (tự mở vs ai đó mở)",
+    ruleHintVi: "～く tự mở (trợ từ が) ↔ ～ける mở ra (trợ từ を)",
+    intransitive: { word: "開く", reading: "あく", exampleJp: "ドアが開いた。", exampleVi: "Cửa tự mở ra." },
+    transitive: { word: "開ける", reading: "あける", exampleJp: "ドアを開けた。", exampleVi: "Tôi đã mở cửa." },
+  },
+  {
+    level: "N4",
+    meaningVi: "Đóng (đóng lại vs đóng vào)",
+    ruleHintVi: "Đuôi ～まる là Tự động từ ↔ ～める là Tha động từ",
+    intransitive: { word: "閉まる", reading: "しまる", exampleJp: "窓が閉まっている。", exampleVi: "Cửa sổ đang đóng." },
+    transitive: { word: "閉める", reading: "しめる", exampleJp: "窓を閉めてください。", exampleVi: "Xin hãy đóng cửa sổ lại." },
+  },
+  {
+    level: "N4",
+    meaningVi: "Bật / Sáng (tự bật vs bật lên)",
+    ruleHintVi: "つく (điện tự sáng) ↔ つける (tay bật công tắc)",
+    intransitive: { word: "つく", reading: "つく", exampleJp: "電気がついた。", exampleVi: "Đèn sáng lên rồi." },
+    transitive: { word: "つける", reading: "つける", exampleJp: "電気をつけた。", exampleVi: "Tôi đã bật đèn." },
+  },
+  {
+    level: "N4",
+    meaningVi: "Tắt / Biến mất (tự tắt vs tắt đi)",
+    ruleHintVi: "Đuôi ～える tự biến mất ↔ ～す luôn là Tha động từ",
+    intransitive: { word: "消える", reading: "きえる", exampleJp: "火が消えた。", exampleVi: "Ngọn lửa đã tắt." },
+    transitive: { word: "消す", reading: "けす", exampleJp: "エアコンを消す。", exampleVi: "Tắt điều hòa đi." },
+  },
+  {
+    level: "N4",
+    meaningVi: "Bắt đầu (chương trình tự khởi đầu vs ai bắt đầu)",
+    ruleHintVi: "Đuôi ～まる tự bắt đầu ↔ ～める chủ động khởi xướng",
+    intransitive: { word: "始まる", reading: "はじまる", exampleJp: "授業が始まる。", exampleVi: "Tiết học bắt đầu." },
+    transitive: { word: "始める", reading: "はじめる", exampleJp: "勉強を始めよう。", exampleVi: "Hãy bắt đầu học thôi." },
+  },
+  {
+    level: "N4",
+    meaningVi: "Hỏng / Làm vỡ",
+    ruleHintVi: "Đuôi ～れる tự vỡ/hỏng ↔ ～す tác động làm hỏng",
+    intransitive: { word: "壊れる", reading: "こわれる", exampleJp: "パソコンが壊れた。", exampleVi: "Máy tính bị hỏng mất rồi." },
+    transitive: { word: "壊す", reading: "こわす", exampleJp: "弟が時計を壊した。", exampleVi: "Em trai làm hỏng đồng hồ." },
+  },
+  {
+    level: "N4",
+    meaningVi: "Rơi (tự rơi vs đánh rơi)",
+    ruleHintVi: "Đuôi ～ちる tự rơi ↔ ～とす đánh rơi",
+    intransitive: { word: "落ちる", reading: "おちる", exampleJp: "葉が落ちる。", exampleVi: "Lá cây rơi xuống." },
+    transitive: { word: "落とす", reading: "おとす", exampleJp: "財布を落とした。", exampleVi: "Tôi đánh rơi mất ví tiền." },
+  },
+  {
+    level: "N3",
+    meaningVi: "Quyết định (được chốt vs mình chốt)",
+    ruleHintVi: "きまる (lịch được ấn định) ↔ きめる (chủ động chọn quyết định)",
+    intransitive: { word: "決まる", reading: "きまる", exampleJp: "日程が決まった。", exampleVi: "Lịch trình đã được chốt." },
+    transitive: { word: "決める", reading: "きめる", exampleJp: "進路を決める。", exampleVi: "Quyết định hướng đi tương lai." },
+  },
+];
+

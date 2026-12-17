@@ -115,7 +115,13 @@ export function VideoImmersionClient() {
   const [showRomaji, setShowRomaji] = useState(true);
   const [focusCurrentOnly, setFocusCurrentOnly] = useState(false);
   const [roleplayMode, setRoleplayMode] = useState<"all" | "mute-minh" | "mute-partner">("all");
-  const [rightTab, setRightTab] = useState<"transcript" | "quiz">("transcript");
+  const [rightTab, setRightTab] = useState<
+    "transcript" | "study-sheet" | "quiz"
+  >("transcript");
+  const [hideViTranslation, setHideViTranslation] = useState(false);
+  const [revealedLineIds, setRevealedLineIds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
 
   const playGenRef = useRef(0);
@@ -879,22 +885,34 @@ export function VideoImmersionClient() {
                 type="button"
                 onClick={() => setRightTab("transcript")}
                 className={cn(
-                  "rounded-xl border px-2.5 py-1 text-xs font-extrabold cursor-pointer",
+                  "rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
                   rightTab === "transcript"
                     ? "border-[#1e6b52] bg-[#1e6b52] text-white"
-                    : "border-[#e5dac5] bg-white text-[#5c636a]",
+                    : "border-[#e2dcd0] bg-white text-[#5c636a]",
                 )}
               >
                 Kịch bản ({activeEpisode.lines.length} câu)
               </button>
               <button
                 type="button"
+                onClick={() => setRightTab("study-sheet")}
+                className={cn(
+                  "rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
+                  rightTab === "study-sheet"
+                    ? "border-[#8a5216] bg-[#8a5216] text-white"
+                    : "border-[#e2dcd0] bg-white text-[#5c636a]",
+                )}
+              >
+                Từ vựng &amp; Ngữ pháp tập này
+              </button>
+              <button
+                type="button"
                 onClick={() => setRightTab("quiz")}
                 className={cn(
-                  "rounded-xl border px-2.5 py-1 text-xs font-extrabold cursor-pointer",
+                  "rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
                   rightTab === "quiz"
                     ? "border-[#c9372c] bg-[#c9372c] text-white"
-                    : "border-[#e5dac5] bg-white text-[#5c636a]",
+                    : "border-[#e2dcd0] bg-white text-[#5c636a]",
                 )}
               >
                 Kiểm tra Nghe hiểu ({activeEpisode.comprehensionQuiz.length})
@@ -905,10 +923,10 @@ export function VideoImmersionClient() {
                     type="button"
                     onClick={() => setShowFuri((v) => !v)}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer",
+                      "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
                       showFuri
                         ? "border-[#b5d8c9] bg-[#e9f5ef] text-[#1e6b52]"
-                        : "border-[#e5dac5] bg-white text-[#5c636a]",
+                        : "border-[#e2dcd0] bg-white text-[#5c636a]",
                     )}
                   >
                     {showFuri ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
@@ -918,22 +936,38 @@ export function VideoImmersionClient() {
                     type="button"
                     onClick={() => setShowRomaji((v) => !v)}
                     className={cn(
-                      "rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer",
+                      "rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
                       showRomaji
                         ? "border-[#e3cfa9] bg-[#faf5ea] text-[#9f7944]"
-                        : "border-[#e5dac5] bg-white text-[#5c636a]",
+                        : "border-[#e2dcd0] bg-white text-[#5c636a]",
                     )}
                   >
                     Romaji
                   </button>
                   <button
                     type="button"
+                    onClick={() => {
+                      setHideViTranslation((v) => !v);
+                      setRevealedLineIds(new Set());
+                    }}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
+                      hideViTranslation
+                        ? "border-[#c9372c] bg-[#fdf3f1] text-[#c9372c]"
+                        : "border-[#e2dcd0] bg-white text-[#5c636a]",
+                    )}
+                  >
+                    {hideViTranslation ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                    {hideViTranslation ? "Hiện dịch Việt" : "Che dịch (Luyện nghe)"}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setFocusCurrentOnly((v) => !v)}
                     className={cn(
-                      "rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer",
+                      "rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
                       focusCurrentOnly
                         ? "border-[#c9372c] bg-[#fff2f0] text-[#c9372c]"
-                        : "border-[#e5dac5] bg-white text-[#5c636a]",
+                        : "border-[#e2dcd0] bg-white text-[#5c636a]",
                     )}
                   >
                     {focusCurrentOnly ? "Xem cả bài" : "Chỉ câu đang phát"}
@@ -943,7 +977,101 @@ export function VideoImmersionClient() {
             </div>
           </div>
 
-          {rightTab === "quiz" ? (
+          {rightTab === "study-sheet" ? (
+            <div className="space-y-4">
+              <Card>
+                <CardContent className="space-y-3 p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-[#171c21]">
+                      Tổng hợp Mẫu Ngữ pháp Trọng tâm ({activeEpisode.lines.length} cấu trúc)
+                    </h3>
+                    <Badge variant="primary">{activeEpisode.level}</Badge>
+                  </div>
+                  <div className="space-y-2.5">
+                    {activeEpisode.lines.map((ln, idx) => (
+                      <div
+                        key={ln.id}
+                        className="rounded-lg border border-[#e2dcd0] bg-[#faf8f4] p-3 text-xs space-y-1.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-[#c9372c]">
+                            0{idx + 1}. {ln.grammarPoint.pattern}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRightTab("transcript");
+                                handleSelectSentence(idx, true);
+                              }}
+                              className="rounded-[4px] border border-[#e2dcd0] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#1e6b52] hover:border-[#1e6b52] cursor-pointer"
+                            >
+                              Nghe tại {ln.timeLabel}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="rounded bg-white px-2 py-1 font-semibold text-[#171c21]">
+                          {ln.grammarPoint.formulaVi}
+                        </div>
+                        <p className="text-[#5c636a]">{ln.grammarPoint.explanationVi}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-3 p-4 sm:p-5">
+                  <h3 className="text-sm font-bold text-[#171c21]">
+                    Kho Từ vựng &amp; Trợ từ Xuất hiện Trong Tập
+                  </h3>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {Array.from(
+                      new Map(
+                        activeEpisode.lines
+                          .flatMap((l) => l.tokens)
+                          .map((tok) => [tok.text, tok] as const),
+                      ).values(),
+                    ).map((tok) => {
+                      const meta = ROLE_META[tok.role];
+                      return (
+                        <div
+                          key={tok.text}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-[#e2dcd0] bg-white px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className={cn("rounded border px-1.5 py-0.5 text-[9.5px] font-bold", meta.cls)}>
+                                {meta.label}
+                              </span>
+                              <span className="font-bold text-[#171c21]">
+                                {tok.text}
+                                {tok.reading ? ` (${tok.reading})` : ""}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 truncate text-[#5c636a]">
+                              {tok.meaningVi}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {tok.conjugatableWord && (
+                              <Link
+                                href={`/conjugation?word=${encodeURIComponent(tok.conjugatableWord)}`}
+                                className="rounded-[4px] bg-[#fdf3f1] px-1.5 py-0.5 text-[10px] font-semibold text-[#c9372c] hover:underline"
+                              >
+                                Chia thể
+                              </Link>
+                            )}
+                            <SpeakButton text={tok.reading || tok.text} size="sm" />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : rightTab === "quiz" ? (
             <div className="space-y-3" data-testid="video-comprehension-quiz">
               {activeEpisode.comprehensionQuiz.map((q, qIdx) => {
                 const picked = quizAnswers[q.id];
@@ -1075,9 +1203,26 @@ export function VideoImmersionClient() {
                         {line.romaji}
                       </div>
                     )}
-                    <div className="text-sm font-bold text-[#1e6b52]">
-                      → {line.vi}
-                    </div>
+                    {hideViTranslation && !revealedLineIds.has(line.id) ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setRevealedLineIds((prev) => {
+                            const next = new Set(prev);
+                            next.add(line.id);
+                            return next;
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-dashed border-[#cfa96b] bg-[#faf8f4] px-2.5 py-1 text-xs font-semibold text-[#8a5216] hover:bg-[#f4ede0] cursor-pointer"
+                      >
+                        <Eye className="h-3 w-3" /> Bấm xem dịch nghĩa tiếng Việt
+                      </button>
+                    ) : (
+                      <div className="text-sm font-bold text-[#1e6b52]">
+                        → {line.vi}
+                      </div>
+                    )}
                   </div>
 
                   {/* Word & Particle Morphological Breakdown Chips */}

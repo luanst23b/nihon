@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  buildCompoundAuxiliaryChains,
   conjugateJapaneseWord,
   detectWordPos,
   getGodanFiveRowBreakdown,
@@ -33,6 +34,7 @@ import {
   PARTICLE_COMPARISONS,
   POS_META,
   PRESET_WORDS,
+  TRANSITIVE_INTRANSITIVE_PAIRS,
   type ConjugatedForm,
   type WordPos,
 } from "@/lib/japanese-conjugator";
@@ -822,6 +824,59 @@ export function ConjugationStudioClient() {
               ))}
             </div>
           )}
+
+          {/* Compound Auxiliary Chains for Selected Verb */}
+          {(() => {
+            const chains = buildCompoundAuxiliaryChains(conjugated);
+            if (chains.length === 0) return null;
+            return (
+              <Card>
+                <CardContent className="space-y-4 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-base font-bold text-[#171c21]">
+                        Chuỗi Kết hợp Đa thể Thực chiến của 「{conjugated.word}」
+                      </h3>
+                      <p className="text-xs text-[#5c636a]">
+                        Cách người Nhật ghép động từ đã chia với trợ động từ (～てみる · ～てしまう · ～ておく · ～やすい · ～すぎる) để tạo sắc thái giao tiếp chuẩn JLPT.
+                      </p>
+                    </div>
+                    <Badge variant="primary">8 cấu trúc ghép sống</Badge>
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {chains.map((ch) => (
+                      <div
+                        key={ch.id}
+                        className="flex items-start justify-between gap-3 rounded-lg border border-[#e2dcd0] bg-[#faf8f4] p-3.5"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-[4px] border border-[#e2dcd0] bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#c9372c]">
+                              {ch.level}
+                            </span>
+                            <span className="text-[11px] font-semibold text-[#1e6b52]">
+                              {ch.patternLabel}
+                            </span>
+                          </div>
+                          <div className="font-jp text-lg font-bold text-[#171c21]">
+                            {ch.builtJp}
+                          </div>
+                          <div className="text-xs font-semibold text-[#171c21]">
+                            {ch.titleVi}
+                          </div>
+                          <p className="text-[11.5px] leading-relaxed text-[#5c636a]">
+                            {ch.nuanceVi}
+                          </p>
+                        </div>
+                        <SpeakButton text={ch.builtReading} size="sm" />
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
         </div>
       )}
 
@@ -1069,6 +1124,104 @@ export function ConjugationStudioClient() {
                           <Volume2 className="h-3 w-3 opacity-60" />
                         </button>
                       ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+
+          {/* Transitive vs Intransitive Verb Pairs */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-bold text-[#171c21]">
+                  <Layers className="h-5 w-5 text-[#c9372c]" />
+                  Cặp Tự động từ (自動詞 · が) ↔ Tha động từ (他動詞 · を)
+                </h2>
+                <p className="text-xs text-[#5c636a]">
+                  Điểm phân biệt kinh điển hay ra trong JLPT N4–N2: một bên trạng thái tự nhiên đi với が, một bên do người chủ động tác động đi với を.
+                </p>
+              </div>
+              <Badge variant="warning">Bấm vào từng từ để ghép chia thể ngay</Badge>
+            </div>
+            <div className="grid gap-3.5 lg:grid-cols-2">
+              {TRANSITIVE_INTRANSITIVE_PAIRS.map((item) => (
+                <Card key={item.meaningVi}>
+                  <CardContent className="space-y-3 p-4.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-sm font-bold text-[#171c21]">
+                        {item.meaningVi}
+                      </div>
+                      <Badge variant="primary">{item.level}</Badge>
+                    </div>
+                    <div className="rounded-md border border-[#e5d5b3] bg-[#faf6ea] px-2.5 py-1.5 text-[11px] font-medium text-[#7a5019]">
+                      Mẹo nhớ: {item.ruleHintVi}
+                    </div>
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      <div className="space-y-1.5 rounded-md border border-[#c4d5e8] bg-[#f4f8fc] p-3 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-[#1f3a5f]">
+                            Tự động từ (が)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const found = PRESET_WORDS.find((p) => p.word === item.intransitive.word);
+                              if (found) {
+                                setSelectedPreset(found);
+                                setCustomWord("");
+                              } else {
+                                setCustomWord(item.intransitive.word);
+                                setCustomPosOverride("AUTO");
+                              }
+                              setTab("table");
+                            }}
+                            className="font-semibold text-[#1f3a5f] underline cursor-pointer"
+                          >
+                            {item.intransitive.word} ({item.intransitive.reading})
+                          </button>
+                        </div>
+                        <div className="flex items-center justify-between gap-1 font-semibold text-[#171c21]">
+                          <span>{item.intransitive.exampleJp}</span>
+                          <SpeakButton text={item.intransitive.exampleJp} size="sm" />
+                        </div>
+                        <div className="text-[11px] text-[#5c636a]">
+                          {item.intransitive.exampleVi}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5 rounded-md border border-[#f0d0cb] bg-[#fdf7f6] p-3 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-[#c9372c]">
+                            Tha động từ (を)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const found = PRESET_WORDS.find((p) => p.word === item.transitive.word);
+                              if (found) {
+                                setSelectedPreset(found);
+                                setCustomWord("");
+                              } else {
+                                setCustomWord(item.transitive.word);
+                                setCustomPosOverride("AUTO");
+                              }
+                              setTab("table");
+                            }}
+                            className="font-semibold text-[#c9372c] underline cursor-pointer"
+                          >
+                            {item.transitive.word} ({item.transitive.reading})
+                          </button>
+                        </div>
+                        <div className="flex items-center justify-between gap-1 font-semibold text-[#171c21]">
+                          <span>{item.transitive.exampleJp}</span>
+                          <SpeakButton text={item.transitive.exampleJp} size="sm" />
+                        </div>
+                        <div className="text-[11px] text-[#5c636a]">
+                          {item.transitive.exampleVi}
+                        </div>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>

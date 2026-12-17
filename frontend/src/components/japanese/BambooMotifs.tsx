@@ -428,19 +428,20 @@ export function CalligraphyBrushRibbon({
 }
 
 /**
- * Subtle warm Japanese Washi watercolor ambient backdrop.
+ * Full-viewport sunlit Japanese Kyoto Pagoda, Sakura & Mt. Fuji Washi wallpaper backdrop.
  */
 export function ScholarStudyInkWashBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-y-0 right-0 left-0 z-0 overflow-hidden lg:left-[228px]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
       <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-32"
-        style={{ backgroundImage: "url('/images/japan-washi-bg.webp')" }}
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-92"
+        style={{ backgroundImage: "url('/images/japan-fullweb-bg.webp')" }}
       />
-      <div className="absolute inset-0 bg-[#f8f6f1]/68" />
+      {/* Gentle bright Washi veil keeps central content crisp while edges show blossoms & Fuji */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_56%_45%,rgba(250,247,240,0.68)_0%,rgba(250,247,240,0.34)_62%,rgba(250,247,240,0.16)_100%)]" />
     </div>
   );
 }

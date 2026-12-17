@@ -275,21 +275,29 @@ function GrammarSpreadTheoryPage({
   return (
     <div className="space-y-4">
       <div className="space-y-2 border-b border-[#dfd0ab] pb-3.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-[#b33022] px-1.5 text-[11px] font-extrabold text-[#fff9eb] shadow-2xs">
-            {stepNumber}
-          </span>
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-extrabold",
-              tierMeta.badgeClassName,
-            )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-[#b33022] px-1.5 text-[11px] font-extrabold text-[#fff9eb] shadow-2xs">
+              {stepNumber}
+            </span>
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-extrabold",
+                tierMeta.badgeClassName,
+              )}
+            >
+              {tierMeta.label}
+            </span>
+            <span className="rounded border border-[#d6c297] bg-[#f8efd9] px-1.5 py-0.5 text-[10px] font-extrabold text-[#7e541c]">
+              {g.level || levelLabel}
+            </span>
+          </div>
+          <Link
+            href={`/search?type=grammar&q=${encodeURIComponent(g.pattern)}`}
+            className="rounded-md border border-[#d6c297] bg-[#fffdf7] px-2 py-0.5 text-[10.5px] font-bold text-[#1e6b52] hover:border-[#1e6b52]"
           >
-            {tierMeta.label}
-          </span>
-          <span className="rounded border border-[#d6c297] bg-[#f8efd9] px-1.5 py-0.5 text-[10px] font-extrabold text-[#7e541c]">
-            {g.level || levelLabel}
-          </span>
+            Tra ví dụ mở rộng →
+          </Link>
         </div>
 
         <h3 className="font-jp text-xl font-extrabold leading-snug tracking-tight text-[#1a0f08] sm:text-[22px]">

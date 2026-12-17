@@ -241,7 +241,7 @@ export function BambooSidebarContent({
   };
 
   return (
-    <div className="flex h-full flex-col justify-between border-r border-[#e2dcd0] bg-[#fbfaf7] px-3 py-3.5">
+    <div className="flex h-full flex-col justify-between border-r border-[#e2dcd0]/85 bg-[#fbfaf7]/80 px-3 py-3.5 backdrop-blur-xl">
       <div className="space-y-3">
         {/* Architectural Japanese Study Room Brand Header */}
         {isPreview ? (

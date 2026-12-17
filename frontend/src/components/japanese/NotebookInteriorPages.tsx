@@ -670,7 +670,25 @@ function VocabWashiFlashcardInner({
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Link
+            href={`/search?q=${encodeURIComponent(word.word)}`}
+            className="rounded-lg border border-[#d6c297] bg-[#fffdf7] px-2.5 py-1 text-[11px] font-bold text-[#1e6b52] hover:border-[#1e6b52]"
+          >
+            Tra sâu từ này
+          </Link>
+          {word.word.length >= 2 &&
+            /[うくぐすつぬぶむるい]$/.test(word.reading || word.word) &&
+            !/^(これ|それ|あれ|どれ|はい|いいえ)$/.test(word.word) && (
+              <Link
+                href={`/conjugation?word=${encodeURIComponent(word.word)}`}
+                className="rounded-lg border border-[#e6b3ad] bg-[#fdf3f1] px-2.5 py-1 text-[11px] font-bold text-[#b33022] hover:border-[#b33022]"
+              >
+                Chia thể 14 dạng
+              </Link>
+            )}
+        </div>
         <Button size="sm" onClick={onNextChapter}>
           Sang phần 02 Ngữ pháp →
         </Button>
