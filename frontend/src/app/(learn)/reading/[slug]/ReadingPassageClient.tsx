@@ -25,10 +25,7 @@ import {
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { speakJapanese } from "@/lib/japanese";
-import {
-  BambooCordPins,
-  CarvedSealStamp,
-} from "@/components/japanese/BambooMotifs";
+import { CarvedSealStamp } from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { RubyText, stripRubyTags } from "@/components/japanese/RubyText";
 import { SpeakButton } from "@/components/japanese/SpeakButton";
@@ -247,9 +244,8 @@ export function ReadingPassageClient({
 
   return (
     <div className="w-full space-y-5">
-      {/* Top Bamboo Scholar Header & Unified Reader Toolbar */}
-      <div className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf3e0] to-[#f4e7c6] p-4 shadow-xs sm:px-6 sm:py-5">
-        <BambooCordPins />
+      {/* Top Reader Header & Unified Toolbar */}
+      <div className="relative overflow-hidden rounded-lg border border-[#e2dcd0] border-l-[3px] border-l-[#c9372c] bg-white p-4 sm:px-6 sm:py-5">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0 space-y-2">
             <Link

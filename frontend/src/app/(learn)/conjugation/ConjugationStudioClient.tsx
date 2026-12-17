@@ -456,7 +456,7 @@ export function ConjugationStudioClient() {
           </Card>
 
           {/* Active Word Banner + Rule Summary */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#e5dac5] bg-gradient-to-r from-white via-[#fffdf9] to-[#fff5f4] p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#e2dcd0] border-l-[3px] border-l-[#c9372c] bg-white p-5">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span
@@ -689,7 +689,7 @@ export function ConjugationStudioClient() {
                         }}
                       >
                         {/* Front: Prompt Challenge */}
-                        <div className="absolute inset-0 flex flex-col justify-between rounded-3xl border-2 border-[#e5dac5] bg-gradient-to-br from-[#ffffff] via-[#fffdf8] to-[#faf3e2] p-5 shadow-sm [backface-visibility:hidden] group-hover:border-[#cfa96b]">
+                        <div className="absolute inset-0 flex flex-col justify-between rounded-lg border border-[#e2dcd0] bg-white p-5 shadow-xs [backface-visibility:hidden] group-hover:border-[#cfa96b]">
                           <div className="flex items-center justify-between gap-2">
                             <Badge
                               variant={
@@ -720,7 +720,7 @@ export function ConjugationStudioClient() {
 
                         {/* Back: Revealed Conjugation + Audio */}
                         <div
-                          className="absolute inset-0 flex flex-col justify-between rounded-3xl border-2 border-[#1e6b52] bg-gradient-to-br from-[#f2faf5] to-[#ffffff] p-5 shadow-md [backface-visibility:hidden]"
+                          className="absolute inset-0 flex flex-col justify-between rounded-lg border border-[#1e6b52] bg-[#f8fbf9] p-5 shadow-xs [backface-visibility:hidden]"
                           style={{ transform: "rotateY(180deg)" }}
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -876,7 +876,7 @@ export function ConjugationStudioClient() {
             </div>
 
             {/* Drill Card */}
-            <div className="rounded-3xl border border-[#e5dac5] bg-gradient-to-br from-white via-[#fffdf9] to-[#fff4f2] p-6 text-center">
+            <div className="rounded-lg border border-[#e2dcd0] bg-white p-6 text-center">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#e5dac5] bg-white px-3 py-1 text-xs font-bold text-[#5c636a]">
                 <span>{POS_META[drill.pos].label}</span>
                 <span>→</span>

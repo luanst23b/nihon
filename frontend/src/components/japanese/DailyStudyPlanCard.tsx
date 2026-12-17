@@ -166,7 +166,7 @@ export function DailyStudyPlanCard({
     return (
       <Card
         className={cn(
-          "haru-genkou-grid border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fbf6e8] via-[#fdf9ee] to-[#f2e6ca]",
+          "border-[#e2dcd0] border-l-[3px] border-l-[#c9372c] bg-white",
           className,
         )}
       >
@@ -175,10 +175,10 @@ export function DailyStudyPlanCard({
             <div className="flex flex-wrap items-center gap-2">
               <HankoSeal kanji="計画" label="Lộ trình 2 tiếng/ngày" tone="vermilion" size="sm" />
             </div>
-            <h3 className="text-lg font-extrabold text-[#1a0f08]">
+            <h3 className="text-lg font-bold text-[#171c21]">
               Hôm qua học gì? Hôm nay học tròn 2 tiếng ra sao?
             </h3>
-            <p className="max-w-2xl text-[13.5px] leading-relaxed text-[#6b4f39]">
+            <p className="max-w-2xl text-[13.5px] leading-relaxed text-[#5c636a]">
               Đăng nhập để Haru tự động đọc lại lịch sử ôn thẻ FSRS, đề kiểm tra và bài đang học của riêng bạn rồi chia thành lộ trình 2 tiếng mỗi ngày (120 phút) gồm 6 chặng chỉ với 1 chạm.
             </p>
           </div>
@@ -200,8 +200,8 @@ export function DailyStudyPlanCard({
 
   if (isLoading && !plan) {
     return (
-      <Card className={cn("border-[#cbb78c] bg-[#fdf9ee]", className)}>
-        <CardContent className="p-5 text-xs text-[#6b4f39]">
+      <Card className={cn("border-[#e2dcd0] bg-white", className)}>
+        <CardContent className="p-5 text-xs text-[#5c636a]">
           Haru đang phân tích lịch sử học tập hôm qua và lộ trình 2 tiếng hôm nay của bạn...
         </CardContent>
       </Card>

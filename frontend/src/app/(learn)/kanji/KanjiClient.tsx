@@ -60,7 +60,7 @@ const KanjiWritingStudio = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[640px] animate-pulse rounded-3xl border border-[#e4dfd1] bg-[#fbfaf7]" />
+      <div className="min-h-[640px] animate-pulse rounded-lg border border-[#e2dcd0] bg-[#fbfaf7]" />
     ),
   },
 );
@@ -442,7 +442,7 @@ export function KanjiClient({
         }
         rightPanel={
           <div className="hidden items-center justify-end lg:flex">
-            <div className="bamboo-tube-grain flex items-center gap-4 rounded-3xl p-4">
+            <div className="flex items-center gap-4 rounded-lg border border-[#e2dcd0] bg-[#faf8f4] p-4">
               <div className="animate-float-slow">
                 <KanjiCube3D
                   compact
@@ -516,7 +516,7 @@ export function KanjiClient({
           )}
 
           {showLoading ? (
-            <div className="min-h-[640px] rounded-3xl border border-[#e4dfd1] bg-white p-10 text-center text-sm text-[#626b63]">
+            <div className="min-h-[640px] rounded-lg border border-[#e2dcd0] bg-white p-10 text-center text-sm text-[#5c636a]">
               Đang tải bảng luyện viết theo bài...
             </div>
           ) : (
@@ -542,7 +542,7 @@ export function KanjiClient({
       {/* RADICAL SELECTOR (Mode: Viết theo Bộ thủ) */}
       {tab === "radical" && (
         <div className="space-y-4">
-          <div className="rounded-3xl border-[1.5px] border-[#b99b63] bg-gradient-to-br from-[#fdf9ee] via-[#faf2dd] to-[#f4e8cd] p-5 shadow-[0_10px_24px_-12px_rgba(43,29,20,0.2)] space-y-3.5">
+          <div className="rounded-lg border border-[#e2dcd0] bg-white p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1a0f08]">
@@ -614,7 +614,7 @@ export function KanjiClient({
           </div>
 
           {showLoading ? (
-            <div className="min-h-[640px] rounded-3xl border border-[#cbb78c] bg-[#fdf9ee] p-10 text-center text-sm text-[#6b4f39]">
+            <div className="min-h-[640px] rounded-lg border border-[#e2dcd0] bg-white p-10 text-center text-sm text-[#5c636a]">
               Đang tải chữ Kanji theo bộ thủ...
             </div>
           ) : (

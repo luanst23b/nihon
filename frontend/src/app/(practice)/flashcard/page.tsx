@@ -59,7 +59,7 @@ const AiListeningStudio = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[340px] animate-pulse rounded-3xl border border-[#dfd2b5] bg-[#faf4e4]/70" />
+      <div className="min-h-[340px] animate-pulse rounded-lg border border-[#e2dcd0] bg-[#faf8f4]" />
     ),
   },
 );
@@ -72,7 +72,7 @@ const LessonAudioStudio = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[320px] animate-pulse rounded-3xl border border-[#dfd2b5] bg-[#faf4e4]/70" />
+      <div className="min-h-[320px] animate-pulse rounded-lg border border-[#e2dcd0] bg-[#faf8f4]" />
     ),
   },
 );
@@ -793,7 +793,7 @@ export default function ListeningAndSrsPage() {
               </CardContent>
             </Card>
           ) : (
-            <Card className="rounded-3xl border-2 border-b-[5px] border-[#cbb78c] border-b-[#8c6534] bg-gradient-to-b from-[#fdfaf0] to-[#f4ebd3] shadow-[0_18px_40px_-20px_rgba(43,29,20,0.28)]">
+            <Card className="rounded-lg border border-[#e2dcd0] bg-white">
               <CardContent className="space-y-5 p-5 sm:p-8">
                 {/* Progress Strip */}
                 <div className="space-y-1.5">

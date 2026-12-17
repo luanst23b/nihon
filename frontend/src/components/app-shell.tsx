@@ -283,53 +283,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <ScholarStudyInkWashBackdrop />
 
-        {/* Bright Japanese Washi Top Bar */}
-        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-2 border-b border-[#e5dac5]/90 bg-[#fffdf9]/88 px-3 backdrop-blur-xl sm:h-[68px] sm:gap-3.5 sm:px-6 lg:px-8">
+        {/* Crisp Japanese Washi Top Bar */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#e2dcd0] bg-white/95 px-3 backdrop-blur-md sm:h-[60px] sm:gap-3.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenu(true)}
               aria-label="Mở menu"
-              className="bamboo-slat flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#1b2228] transition hover:border-[#cfa96b] lg:hidden cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#171c21] transition hover:bg-[#f4f1e8] lg:hidden cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            {/* Bright Ivory Search Pill */}
+            {/* Clean Search Input */}
             <form
               onSubmit={handleSearch}
               className="relative flex min-w-0 flex-1 items-center sm:max-w-md"
             >
-              <div className="bamboo-tube-grain relative flex h-10 w-full items-center rounded-2xl px-1.5">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none mr-1.5 hidden h-5 w-1 rounded-full bg-[#e3cfa9] sm:block"
-                />
-                <Search className="pointer-events-none ml-1.5 h-4 w-4 shrink-0 text-[#5c636a]" />
+              <div className="relative flex h-9.5 w-full items-center rounded-md border border-[#e2dcd0] bg-[#f8f6f1] px-2.5 transition-colors focus-within:border-[#1e6b52] focus-within:bg-white">
+                <Search className="pointer-events-none h-4 w-4 shrink-0 text-[#5c636a]" />
                 <input
                   ref={searchInputRef}
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   placeholder="Tìm từ vựng, ngữ pháp, kanji..."
-                  className="h-full min-w-0 flex-1 bg-transparent px-2 text-base font-medium text-[#1b2228] placeholder:text-xs placeholder:text-[#7c838a] focus:outline-none sm:text-sm sm:placeholder:text-sm"
+                  className="h-full min-w-0 flex-1 bg-transparent px-2 text-base font-medium text-[#171c21] placeholder:text-xs placeholder:text-[#7c838a] focus:outline-none sm:text-sm sm:placeholder:text-sm"
                 />
-                <span className="pointer-events-none hidden shrink-0 rounded border border-[#e5dac5] bg-[#faf5ea] px-1.5 py-0.5 text-[10px] font-bold text-[#5c636a] sm:inline-block">
+                <span className="pointer-events-none hidden shrink-0 rounded-[4px] border border-[#e2dcd0] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#5c636a] sm:inline-block">
                   ⌘K
                 </span>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none ml-1.5 hidden h-5 w-1 rounded-full bg-[#e3cfa9] sm:block"
-                />
               </div>
             </form>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {(isOffline || queuedCount > 0) && (
               <Link
                 href="/flashcard"
                 title="Chế độ Offline PWA & đồng bộ thẻ SRS"
-                className="inline-flex items-center gap-1 rounded-xl border border-[#b33022] bg-[#fae8e3] px-2.5 py-1 text-[11px] font-bold text-[#b33022] shadow-2xs"
+                className="inline-flex items-center gap-1 rounded-md border border-[#f0d0cb] bg-[#fdf3f1] px-2.5 py-1 text-[11px] font-semibold text-[#c9372c]"
               >
                 <WifiOff className="h-3.5 w-3.5" />
                 {isOffline ? "Ngoại tuyến" : "Chờ đồng bộ"}
@@ -337,16 +329,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             )}
 
-            {/* Streak Wooden Tag tied with crimson cords */}
+            {/* Streak Indicator */}
             <Link
               href="/dashboard"
               prefetch={false}
-              className="bamboo-slat hidden items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-[#2b1d14] transition hover:border-[#8c6534] md:inline-flex"
+              className="hidden items-center gap-1.5 rounded-md border border-[#e2dcd0] bg-[#faf8f4] px-2.5 py-1.5 text-xs font-semibold text-[#171c21] transition hover:border-[#cfa96b] md:inline-flex"
             >
-              <span className="h-3.5 w-[2px] rounded-full bg-[#b33022]/80" />
-              <Flame className="h-3.5 w-3.5 fill-[#2b1d14] text-[#b33022]" />
+              <Flame className="h-3.5 w-3.5 fill-[#d99b38] text-[#c9372c]" />
               <span>{streakDays} ngày liên tiếp</span>
-              <span className="h-3.5 w-[2px] rounded-full bg-[#b33022]/80" />
             </Link>
 
             {/* Bilingual Video Immersion Shortcut */}
@@ -354,9 +344,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/video"
               title="Học tiếng Nhật qua Video song ngữ"
               aria-label="Học tiếng Nhật qua Video song ngữ"
-              className="hidden h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#c4d5e8] bg-[#eef4fa] text-[#1f3a5f] transition hover:border-[#1f3a5f] hover:bg-[#dce8f5] sm:inline-flex"
+              className="hidden h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#4a525a] transition hover:bg-[#f4f1e8] hover:text-[#171c21] sm:inline-flex"
             >
-              <Film className="h-4.5 w-4.5" />
+              <Film className="h-4 w-4" />
             </Link>
 
             {/* Matsuri Game Arcade Shortcut */}
@@ -364,9 +354,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/games"
               title="Đấu trường Game học tiếng Nhật"
               aria-label="Đấu trường Game học tiếng Nhật"
-              className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#f2c6d1] bg-[#fff3f6] text-[#c9372c] transition hover:border-[#c9372c] hover:bg-[#fde4ea]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#4a525a] transition hover:border-[#f0d0cb] hover:bg-[#fdf3f1] hover:text-[#c9372c]"
             >
-              <Gamepad2 className="h-4.5 w-4.5" />
+              <Gamepad2 className="h-4 w-4" />
             </Link>
 
             {/* Flashcard & Listening Practice Shortcut */}
@@ -374,9 +364,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/flashcard"
               title="Thẻ Flashcard FSRS & Luyện nghe"
               aria-label="Thẻ Flashcard FSRS và Luyện nghe"
-              className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#e5dac5] bg-white text-[#1e6b52] transition hover:border-[#1e6b52] hover:bg-[#e9f5ef]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#4a525a] transition hover:border-[#b5d8c9] hover:bg-[#eef7f2] hover:text-[#1e6b52]"
             >
-              <Headphones className="h-4.5 w-4.5" />
+              <Headphones className="h-4 w-4" />
             </Link>
 
             {/* Placement Test Bell Notification Shortcut */}
@@ -385,9 +375,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href="/placement-test"
                 title="Kiểm tra Đầu vào 4 Kỹ năng AI & Đồng bộ trình độ"
                 aria-label="Thông báo Test Đầu vào 4 Kỹ năng"
-                className="relative inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#e5dac5] bg-[#fffdf9] text-[#8c6534] transition hover:border-[#c9372c] hover:text-[#c9372c]"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#4a525a] transition hover:border-[#f0d0cb] hover:text-[#c9372c]"
               >
-                <Bell className="h-4.5 w-4.5" />
+                <Bell className="h-4 w-4" />
                 {placementStatusRes?.data?.needsPlacementPrompt && (
                   <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#c9372c] opacity-75" />
@@ -397,17 +387,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             )}
 
-            {/* Scholar Profile Wooden Tag */}
+            {/* Scholar Profile Tag */}
             {session?.user ? (
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setAccountMenu((p) => !p)}
-                  className="bamboo-slat flex items-center gap-2 rounded-xl py-1 pr-2 pl-1.5 text-xs font-bold text-[#1a0f08] transition hover:border-[#8c6534] cursor-pointer"
+                  className="flex items-center gap-2 rounded-md border border-[#e2dcd0] bg-white py-1 pr-2 pl-1.5 text-xs font-semibold text-[#171c21] transition hover:bg-[#f8f6f1] cursor-pointer"
                 >
                   <ScholarChibiAvatar initial={userInitial} isPro={isPro} />
                   <div className="hidden min-w-0 text-left leading-tight sm:block">
-                    <div className="max-w-[140px] truncate text-[12px] font-extrabold text-[#2b1d14]">
+                    <div className="max-w-[140px] truncate text-[12px] font-bold text-[#171c21]">
                       {isAdmin
                         ? `Admin · ${session.user.name || "Quản trị"}`
                         : isPro
@@ -415,15 +405,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           : `${session.user.name || "Học viên"}`}
                     </div>
                     {isPro && (
-                      <div className="text-[9.5px] font-extrabold tracking-tight text-[#b33022]">
+                      <div className="text-[9.5px] font-semibold tracking-tight text-[#c9372c]">
                         Thành viên PRO
                       </div>
                     )}
                   </div>
-                  <span className="max-w-[72px] truncate text-[11px] font-extrabold text-[#2b1d14] sm:hidden">
+                  <span className="max-w-[72px] truncate text-[11px] font-bold text-[#171c21] sm:hidden">
                     {session.user.name || "Học viên"}
                   </span>
-                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#6b4f39]" />
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#5c636a]" />
                 </button>
 
                 {accountMenu && (
@@ -434,13 +424,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     />
                     <div
                       onMouseLeave={() => setAccountMenu(false)}
-                      className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border-[1.5px] border-[#a88548] bg-[#fdf9ee] p-1.5 shadow-[0_14px_34px_-10px_rgba(43,29,20,0.28)]"
+                      className="absolute right-0 z-40 mt-2 w-56 rounded-lg border border-[#e2dcd0] bg-white p-1.5 shadow-[0_12px_30px_-8px_rgba(23,28,33,0.18)]"
                     >
                       <Link
                         href="/dashboard"
                         prefetch={false}
                         onClick={() => setAccountMenu(false)}
-                        className="block rounded-xl px-3 py-2 text-xs font-semibold text-[#2b1d14] hover:bg-[#efe3c6]"
+                        className="block rounded-md px-3 py-2 text-xs font-medium text-[#171c21] hover:bg-[#f4f1e8]"
                       >
                         Dashboard tiến độ
                       </Link>
@@ -448,14 +438,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         href="/settings"
                         prefetch={false}
                         onClick={() => setAccountMenu(false)}
-                        className="block rounded-xl px-3 py-2 text-xs font-semibold text-[#2b1d14] hover:bg-[#efe3c6]"
+                        className="block rounded-md px-3 py-2 text-xs font-medium text-[#171c21] hover:bg-[#f4f1e8]"
                       >
                         Cài đặt hồ sơ
                       </Link>
                       <Link
                         href="/pricing"
                         onClick={() => setAccountMenu(false)}
-                        className="block rounded-xl px-3 py-2 text-xs font-semibold text-[#8c6534] hover:bg-[#f2e2b8]/70"
+                        className="block rounded-md px-3 py-2 text-xs font-semibold text-[#9c6317] hover:bg-[#faf6ea]"
                       >
                         {isPro ? "Quản lý Haru Pro" : "Nâng cấp Haru Pro"}
                       </Link>
@@ -463,7 +453,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <Link
                           href="/admin/lessons"
                           onClick={() => setAccountMenu(false)}
-                          className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#2a543d] hover:bg-[#e6efe5]"
+                          className="flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold text-[#1e6b52] hover:bg-[#eef7f2]"
                         >
                           <Shield className="h-3.5 w-3.5" />
                           Quản trị Admin
@@ -475,7 +465,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           setAccountMenu(false);
                           startLogoutToBook({ pathname, isAdmin, isPro });
                         }}
-                        className="mt-1 flex w-full items-center gap-1.5 rounded-xl border-t border-[#dfd3b8] px-3 py-2 text-left text-xs font-semibold text-[#b33022] hover:bg-[#fae8e3] cursor-pointer"
+                        className="mt-1 flex w-full items-center gap-1.5 rounded-md border-t border-[#e2dcd0] px-3 py-2 text-left text-xs font-semibold text-[#c9372c] hover:bg-[#fdf3f1] cursor-pointer"
                       >
                         <LogOut className="h-3.5 w-3.5" />
                         Đăng xuất
@@ -487,11 +477,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ) : (
               <Link
                 href="/login"
-                className="bamboo-slat flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold text-[#2b1d14] transition hover:border-[#8c6534]"
+                className="flex items-center gap-1 rounded-md border border-[#e2dcd0] bg-white px-3 py-1.5 text-xs font-semibold text-[#171c21] transition hover:border-[#cfa96b] hover:bg-[#f8f6f1]"
               >
                 <span className="hidden sm:inline">Đăng nhập / Tài khoản</span>
                 <span className="sm:hidden">Đăng nhập</span>
-                <ChevronRight className="h-3.5 w-3.5 text-[#8c6534]" />
+                <ChevronRight className="h-3.5 w-3.5 text-[#5c636a]" />
               </Link>
             )}
           </div>
@@ -510,40 +500,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-modal="true"
             aria-labelledby="placement-modal-title"
             data-testid="placement-test-notification"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a0f08]/65 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#171c21]/55 p-4 backdrop-blur-xs"
           >
-            <div className="relative max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-[28px] border-2 border-[#c9372c]/55 bg-gradient-to-br from-[#fffdf8] via-[#fff7f3] to-[#fdf1d6] p-6 shadow-[0_30px_80px_-15px_rgba(26,15,8,0.58)] sm:p-8">
+            <div className="relative max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-lg border border-[#dcd5c7] border-t-4 border-t-[#c9372c] bg-white p-6 shadow-2xl sm:p-7">
               <button
                 type="button"
                 onClick={() => void dismissPlacementNotice(pathname !== "/")}
                 aria-label="Đóng thông báo"
-                className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#e5dac5] bg-white/90 text-[#5c636a] shadow-xs transition hover:border-[#c9372c] hover:text-[#c9372c] cursor-pointer"
+                className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#5c636a] transition hover:border-[#c9372c] hover:text-[#c9372c] cursor-pointer"
               >
-                <X className="h-4.5 w-4.5" />
+                <X className="h-4 w-4" />
               </button>
 
               <div className="space-y-5">
                 <div className="flex items-center gap-3 pr-8">
-                  <span className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-[#b33022] bg-[#c9372c] text-xl font-black text-white shadow-sm">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-[#c9372c] text-xl font-bold text-white">
                     診
                   </span>
                   <div className="space-y-1">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#c9372c] px-2.5 py-0.5 text-[10px] font-black tracking-wide text-white uppercase">
+                    <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#fdf3f1] px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#c9372c] uppercase">
                       <Sparkles className="h-3 w-3" />
                       Thông báo học viên mới · Test Đầu vào AI
                     </span>
                     <h2
                       id="placement-modal-title"
-                      className="text-lg leading-snug font-black text-[#1b2228] sm:text-xl"
+                      className="text-lg leading-snug font-bold text-[#171c21] sm:text-xl"
                     >
                       Hãy làm bài Test 4 Kỹ năng để Haru xếp đúng lộ trình cho bạn!
                     </h2>
                   </div>
                 </div>
 
-                <p className="text-xs leading-relaxed text-[#4f463f] sm:text-sm">
+                <p className="text-xs leading-relaxed text-[#4f5861] sm:text-sm">
                   Chỉ mất vài phút kiểm tra đủ{" "}
-                  <strong className="text-[#1b2228]">
+                  <strong className="text-[#171c21]">
                     Ngữ pháp/Từ vựng, Đọc hiểu, Nghe hiểu và Viết/Nói AI
                   </strong>{" "}
                   (phần N5 dùng chữ Kana thân thiện, ít Kanji). Kết quả sẽ tự động{" "}
@@ -562,13 +552,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   ].map((item) => (
                     <div
                       key={item.label}
-                      className="rounded-2xl border border-[#e5dac5] bg-white/90 p-2.5 text-center shadow-2xs"
+                      className="rounded-md border border-[#e2dcd0] bg-[#faf8f4] p-2.5 text-center"
                     >
-                      <item.icon className="mx-auto h-4.5 w-4.5 text-[#c9372c]" />
-                      <div className="mt-1 text-[11px] font-extrabold text-[#1b2228]">
+                      <item.icon className="mx-auto h-4 w-4 text-[#c9372c]" />
+                      <div className="mt-1 text-[11px] font-bold text-[#171c21]">
                         {item.label}
                       </div>
-                      <div className="text-[10px] font-semibold text-[#5c636a]">
+                      <div className="text-[10px] font-medium text-[#5c636a]">
                         {item.sub}
                       </div>
                     </div>
@@ -578,7 +568,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center">
                   <Link
                     href="/placement-test"
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#c9372c] px-5 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-[#ad2b21]"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-[#c9372c] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#ad2b21]"
                   >
                     <Sparkles className="h-4 w-4" />
                     Làm Test 4 Kỹ năng ngay →
@@ -586,13 +576,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <button
                     type="button"
                     onClick={() => void dismissPlacementNotice(true)}
-                    className="inline-flex items-center justify-center rounded-2xl border border-[#e5dac5] bg-white px-4 py-3 text-xs font-extrabold text-[#5c636a] transition hover:border-[#cfa96b] hover:text-[#1b2228] cursor-pointer sm:text-sm"
+                    className="inline-flex items-center justify-center rounded-md border border-[#e2dcd0] bg-white px-4 py-2.5 text-xs font-semibold text-[#4a525a] transition hover:bg-[#f4f1e8] hover:text-[#171c21] cursor-pointer sm:text-sm"
                   >
                     Tắt &amp; vào Trang chủ
                   </button>
                 </div>
 
-                <p className="text-center text-[11px] font-medium text-[#7b6752]">
+                <p className="text-center text-[11px] font-medium text-[#5c636a]">
                   Nếu tài khoản bạn đã làm xong bài test này, thông báo sẽ không bao giờ hiện lại nữa.
                 </p>
               </div>
@@ -600,14 +590,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <footer className="relative z-10 border-t border-[#e5dac5] bg-[#fffdf9]/85 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-xs text-[#5c636a] backdrop-blur-md sm:px-6 lg:px-8 lg:py-4 lg:pb-5">
+        <footer className="relative z-10 border-t border-[#e2dcd0] bg-white/90 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-xs text-[#5c636a] backdrop-blur-md sm:px-6 lg:px-8 lg:py-4 lg:pr-20 lg:pb-5">
           <div className="mx-auto flex max-w-[1600px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] font-semibold text-[#5c636a]">
+            <p className="text-[11px] font-medium text-[#5c636a]">
               © 2026 Haru Japanese · Tự học tiếng Nhật JLPT N5 → N1
             </p>
             <nav
               aria-label="Liên kết pháp lý và thông tin"
-              className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-bold text-[#1e6b52]"
+              className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-[#1e6b52]"
             >
               <Link href="/games" className="hover:text-[#c9372c] hover:underline">
                 Game học
@@ -629,10 +619,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </footer>
       </div>
 
-      {/* Mobile Clean Sakura Washi Bottom Navigation Dock (Responsive 390x844) */}
+      {/* Mobile Clean Architectural Bottom Navigation Dock (Responsive 390x844) */}
       <nav
         aria-label="Điều hướng nhanh trên điện thoại"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#e5dac5] bg-white/95 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] backdrop-blur-xl shadow-[0_-8px_24px_-8px_rgba(27,34,40,0.12)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#e2dcd0] bg-white/95 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] backdrop-blur-xl shadow-[0_-4px_16px_-6px_rgba(23,28,33,0.1)] lg:hidden"
       >
           {UPPER_BAMBOO_ITEMS.slice(0, 5).map((item) => {
             const href =
@@ -644,10 +634,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={href}
                 href={href}
               className={cn(
-                "flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] transition",
+                "flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-md px-0.5 py-1 text-[10px] transition",
                 active
-                  ? "bg-[#fff2f0] font-extrabold text-[#c9372c] ring-1 ring-[#c9372c]/25"
-                  : "font-semibold text-[#5c636a]",
+                  ? "bg-[#fdf3f1] font-bold text-[#c9372c]"
+                  : "font-medium text-[#5c636a]",
               )}
             >
               <item.icon
@@ -676,16 +666,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setChatMounted(true)}
           title="Mở trợ lý Haru Sensei AI"
           aria-label="Mở hộp thoại Haru AI Sensei"
-          className="group fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-12.5 w-12.5 items-center justify-center rounded-full border-2 border-[#e6d09a] bg-gradient-to-br from-[#2a543d] via-[#224632] to-[#1a3425] text-[#fff8e7] shadow-[0_8px_22px_rgba(43,29,20,0.38)] transition duration-200 hover:-translate-y-0.5 hover:scale-108 active:scale-95 sm:h-13 sm:w-13 lg:right-5 lg:bottom-5 cursor-pointer"
+          className="group fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-11 w-11 items-center justify-center rounded-lg border border-[#144d3b] bg-[#1e6b52] text-white shadow-md transition-colors duration-150 hover:bg-[#16533f] lg:right-5 lg:bottom-5 cursor-pointer"
         >
-          <span className="text-base font-extrabold tracking-tight text-[#fdf2d6]">
+          <span className="text-sm font-bold tracking-tight">
             春
           </span>
-          <Sparkles className="ml-0.5 h-3.5 w-3.5 text-[#f4cf88]" />
-          <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#d44230] opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-[#fdf2d6] bg-[#b33022]" />
-          </span>
+          <Sparkles className="ml-0.5 h-3 w-3 text-[#f4cf88]" />
         </button>
       )}
     </div>

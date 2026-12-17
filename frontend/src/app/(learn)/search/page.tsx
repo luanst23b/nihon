@@ -487,7 +487,7 @@ function SearchContent() {
             {history.map((item) => (
               <div
                 key={item.query}
-                className="group flex items-center justify-between gap-2 rounded-2xl border border-[#e5dac5] bg-white/90 px-3.5 py-2.5 shadow-2xs transition hover:border-[#1e6b52]"
+                className="group flex items-center justify-between gap-2 rounded-lg border border-[#e2dcd0] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(23,28,33,0.03)] transition-colors hover:border-[#1e6b52]"
               >
                 <button
                   type="button"
@@ -536,7 +536,7 @@ function SearchContent() {
 
           {/* Banner nhận diện dạng đã chia thể */}
           {payload?.analysis?.detectedFormLabelVi && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#b5d8c9] bg-[#eef7f2] px-4 py-3 text-xs sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#b5d8c9] bg-[#eef7f2] px-4 py-3 text-xs sm:text-sm">
               <div className="space-y-0.5">
                 <div className="font-extrabold text-[#1e6b52]">
                   Phân tích hình thái: {payload.analysis.detectedFormLabelVi}
@@ -988,7 +988,7 @@ function SearchContent() {
                   <Link
                     key={l.id}
                     href={l.locked ? "/pricing" : `/lessons/${l.slug}`}
-                    className="flex items-center justify-between gap-2 rounded-2xl border border-[#e5dac5] bg-white px-4 py-3 text-sm transition hover:border-[#1e6b52]"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-[#e2dcd0] bg-white px-4 py-3 text-sm transition-colors hover:border-[#1e6b52]"
                   >
                     <div className="min-w-0">
                       <div className="truncate font-extrabold text-[#1b2228]">

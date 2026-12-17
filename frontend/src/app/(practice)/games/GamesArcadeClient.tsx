@@ -35,7 +35,7 @@ const SpeedRushGame = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[360px] animate-pulse rounded-3xl border border-[#e5dac5] bg-white/80" />
+      <div className="min-h-[360px] animate-pulse rounded-lg border border-[#e2dcd0] bg-white" />
     ),
   },
 );
@@ -45,7 +45,7 @@ const AudioCatchGame = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[360px] animate-pulse rounded-3xl border border-[#e5dac5] bg-white/80" />
+      <div className="min-h-[360px] animate-pulse rounded-lg border border-[#e2dcd0] bg-white" />
     ),
   },
 );
@@ -56,7 +56,7 @@ const SentenceBridgeGame = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[360px] animate-pulse rounded-3xl border border-[#e5dac5] bg-white/80" />
+      <div className="min-h-[360px] animate-pulse rounded-lg border border-[#e2dcd0] bg-white" />
     ),
   },
 );
@@ -66,7 +66,7 @@ const KanaDojoGame = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[320px] animate-pulse rounded-3xl border border-[#e5dac5] bg-white/80" />
+      <div className="min-h-[320px] animate-pulse rounded-lg border border-[#e2dcd0] bg-white" />
     ),
   },
 );
@@ -77,7 +77,7 @@ const VocabGames = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[360px] animate-pulse rounded-3xl border border-[#e5dac5] bg-white/80" />
+      <div className="min-h-[360px] animate-pulse rounded-lg border border-[#e2dcd0] bg-white" />
     ),
   },
 );
@@ -298,27 +298,27 @@ export function GamesArcadeClient({
       </Suspense>
 
       {/* Matsuri Banner Header */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#e5dac5] bg-white shadow-[0_12px_30px_-14px_rgba(27,34,40,0.12)]">
+      <div className="relative overflow-hidden rounded-lg border border-[#e2dcd0] border-l-[3px] border-l-[#c9372c] bg-white shadow-[0_1px_3px_rgba(23,28,33,0.04)]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-85 md:w-2/3"
+          className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-80 md:w-2/3"
           style={{ backgroundImage: "url('/images/japan-matsuri-games.webp')" }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/92 to-white/35"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/95 to-white/40"
         />
 
         <div className="relative z-10 flex flex-col justify-between gap-4 p-5 sm:p-7 lg:flex-row lg:items-center">
           <div className="max-w-2xl space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="warning" className="border-[#f2c4be] bg-[#fff2f0] text-[#c9372c]">
+              <Badge variant="warning" className="border-[#f0d0cb] bg-[#fdf3f1] text-[#c9372c]">
                 <Gamepad2 className="mr-1 h-3 w-3" /> HARU MATSURI ARCADE
               </Badge>
               <Badge variant="primary">5 mini-game · Vừa chơi vừa nhớ JLPT</Badge>
             </div>
 
-            <h1 className="text-2xl font-black tracking-tight text-[#1b2228] sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-[#171c21] sm:text-3xl">
               Đấu trường Game Học Tiếng Nhật
             </h1>
             <p className="text-xs leading-relaxed text-[#5c636a] sm:text-sm">
@@ -327,18 +327,18 @@ export function GamesArcadeClient({
 
             {/* Level Pills */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs font-extrabold text-[#5c636a]">Cấp độ bộ câu hỏi:</span>
-              <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[#e5dac5] bg-white/90 p-1 shadow-2xs">
+              <span className="text-xs font-semibold text-[#5c636a]">Cấp độ bộ câu hỏi:</span>
+              <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#e2dcd0] bg-[#f4f1e8] p-1">
                 {ALL_JLPT_LEVELS.map((lvl) => (
                   <button
                     key={lvl}
                     type="button"
                     onClick={() => setLevel(lvl)}
                     className={cn(
-                      "rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer",
+                      "rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
                       level === lvl
-                        ? "bg-[#c9372c] text-white shadow-xs"
-                        : "text-[#5c636a] hover:bg-[#faf5ea] hover:text-[#1b2228]",
+                        ? "bg-[#c9372c] text-white"
+                        : "text-[#4a525a] hover:bg-white hover:text-[#171c21]",
                     )}
                   >
                     {lvl}
@@ -349,14 +349,14 @@ export function GamesArcadeClient({
           </div>
 
           {/* Right Live Session Score Card */}
-          <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-2xl border border-[#e5dac5] bg-white/92 p-4 backdrop-blur-md shadow-sm lg:flex-col lg:items-end">
+          <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-[#e2dcd0] bg-white/95 p-4 shadow-xs lg:flex-col lg:items-end">
             <div className="flex items-center gap-2">
-              <Trophy className="h-6 w-6 text-[#c6973c]" />
+              <Trophy className="h-5 w-5 text-[#c6973c]" />
               <div>
-                <div className="text-[11px] font-bold tracking-wider text-[#5c636a] uppercase">
+                <div className="text-[11px] font-semibold tracking-wider text-[#5c636a] uppercase">
                   XP phiên chơi
                 </div>
-                <div className="text-xl font-black text-[#1b2228]">
+                <div className="text-xl font-bold text-[#171c21]">
                   +{sessionXp} XP
                 </div>
               </div>
@@ -371,10 +371,10 @@ export function GamesArcadeClient({
                   if (!next) playGameSfx("pop");
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer",
+                  "inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                   sfxMuted
-                    ? "border-[#e5dac5] bg-white text-[#5c636a]"
-                    : "border-[#b5d8c9] bg-[#e9f5ef] text-[#1e6b52]",
+                    ? "border-[#e2dcd0] bg-white text-[#5c636a]"
+                    : "border-[#b5d8c9] bg-[#eef7f2] text-[#1e6b52]",
                 )}
               >
                 {sfxMuted ? (
@@ -386,7 +386,7 @@ export function GamesArcadeClient({
               </button>
               <Link
                 href="/search"
-                className="inline-flex items-center gap-1 rounded-xl border border-[#e5dac5] bg-[#faf5ea] px-3 py-1.5 text-xs font-extrabold text-[#1e6b52] transition hover:border-[#1e6b52]"
+                className="inline-flex items-center gap-1 rounded-md border border-[#e2dcd0] bg-[#faf8f4] px-3 py-1.5 text-xs font-semibold text-[#1e6b52] transition-colors hover:border-[#1e6b52]"
               >
                 <BookOpen className="h-3.5 w-3.5" /> Mở Từ điển Tra cứu →
               </Link>
@@ -408,20 +408,20 @@ export function GamesArcadeClient({
                 setMode(g.id);
               }}
               className={cn(
-                "flex flex-col justify-between gap-2 rounded-2xl border border-b-[4px] p-3.5 text-left transition-all duration-150 cursor-pointer active:translate-y-0.5 active:border-b",
+                "flex flex-col justify-between gap-2 rounded-lg border p-3.5 text-left transition-colors duration-150 cursor-pointer",
                 active
-                  ? "border-[#c9372c] border-b-[#9a2319] bg-gradient-to-br from-white via-[#fff5f4] to-[#fdeae7] shadow-[0_10px_20px_-8px_rgba(201,55,44,0.3)] -translate-y-0.5 ring-1 ring-[#c9372c]/25"
-                  : "border-[#e5dac5] border-b-[#d2bf9f] bg-white/95 hover:border-[#cfa96b] hover:-translate-y-1 hover:shadow-md",
+                  ? "border-[#c9372c] border-t-[3px] border-t-[#c9372c] bg-[#fdf7f6]"
+                  : "border-[#e2dcd0] bg-white hover:border-[#cfa96b] hover:bg-[#faf8f4]",
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <g.icon className={cn("h-5 w-5", g.accent)} />
-                <span className="rounded-md border border-[#e5dac5] bg-[#faf5ea] px-1.5 py-0.5 text-[10px] font-black text-[#5c636a]">
+                <g.icon className={cn("h-4.5 w-4.5", g.accent)} />
+                <span className="rounded-[4px] border border-[#e2dcd0] bg-[#faf8f4] px-1.5 py-0.5 text-[10px] font-bold text-[#5c636a]">
                   {g.jp}
                 </span>
               </div>
               <div>
-                <div className="text-sm font-extrabold text-[#1b2228]">
+                <div className="text-sm font-bold text-[#171c21]">
                   {g.title}
                 </div>
                 <div className="mt-0.5 line-clamp-1 text-[11px] text-[#5c636a]">
@@ -461,12 +461,12 @@ export function GamesArcadeClient({
       {mode === "kana" && <KanaDojoGame onEarnXp={handleEarnXp} />}
 
       {/* Cross-links for rich learning depth */}
-      <div className="bamboo-plaque flex flex-col justify-between gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:p-6">
+      <div className="flex flex-col justify-between gap-4 rounded-lg border border-[#e2dcd0] bg-white p-5 shadow-[0_1px_3px_rgba(23,28,33,0.04)] sm:flex-row sm:items-center sm:p-6">
         <div className="space-y-1">
-          <div className="text-[11px] font-extrabold tracking-widest text-[#c9372c] uppercase">
+          <div className="text-[11px] font-bold tracking-widest text-[#c9372c] uppercase">
             HỌC SÂU CÙNG LỘ TRÌNH CHÍNH THỨC
           </div>
-          <h2 className="text-lg font-extrabold text-[#1b2228] sm:text-xl">
+          <h2 className="text-lg font-bold text-[#171c21] sm:text-xl">
             Muốn ôn thẻ FSRS hoặc viết nét Kanji 3D?
           </h2>
           <p className="max-w-2xl text-xs leading-relaxed text-[#5c636a] sm:text-sm">
@@ -476,13 +476,13 @@ export function GamesArcadeClient({
         <div className="flex shrink-0 flex-wrap gap-2">
           <Link
             href={`/courses?level=${level}`}
-            className="rounded-xl border border-[#1e6b52] bg-[#1e6b52] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-[#15523e]"
+            className="rounded-md bg-[#1e6b52] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#16533f]"
           >
             Mở Lộ trình {level} →
           </Link>
           <Link
             href="/flashcard"
-            className="rounded-xl border border-[#e5dac5] bg-white px-4 py-2 text-xs font-extrabold text-[#1b2228] transition hover:border-[#cfa96b]"
+            className="rounded-md border border-[#e2dcd0] bg-white px-4 py-2 text-xs font-semibold text-[#171c21] transition-colors hover:bg-[#f4f1e8]"
           >
             <Layers className="mr-1 inline h-3.5 w-3.5 text-[#1e6b52]" />
             Flashcard FSRS

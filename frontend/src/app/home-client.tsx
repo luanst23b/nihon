@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { ALL_JLPT_LEVELS, HARU_STATS, JLPT_LEVEL_INFO } from "@/lib/curriculum-meta";
-import { Tilt3DCard } from "@/components/japanese/Interactive3D";
 
 const KanjiCube3D = dynamic(
   () =>
@@ -29,15 +28,11 @@ const KanjiCube3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[132px] w-[132px] animate-pulse rounded-2xl bg-white/15" />
+      <div className="h-[132px] w-[132px] animate-pulse rounded-lg bg-[#f1eee6]" />
     ),
   },
 );
-import {
-  BambooCordPins,
-  BambooScrollEndCap,
-  CarvedSealStamp,
-} from "@/components/japanese/BambooMotifs";
+import { CarvedSealStamp } from "@/components/japanese/BambooMotifs";
 import { DailyStudyPlanCard } from "@/components/japanese/DailyStudyPlanCard";
 import {
   EditorialSectionHeader,
@@ -46,18 +41,8 @@ import {
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import {
   CountUpMetric,
-  MagicBorderBeam,
   MotionReveal,
-  SpotlightBentoCard,
 } from "@/components/japanese/ReactBitsMotion";
-
-const ScholarInkWindShader = dynamic(
-  () =>
-    import("@/components/japanese/ScholarShaders3D").then(
-      (m) => m.ScholarInkWindShader,
-    ),
-  { ssr: false, loading: () => null },
-);
 
 const JapanJourneyGlobe3D = dynamic(
   () =>
@@ -67,7 +52,7 @@ const JapanJourneyGlobe3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[285px] animate-pulse rounded-3xl border-[1.5px] border-[#b59256] bg-[#f8eed4]" />
+      <div className="min-h-[285px] animate-pulse rounded-lg border border-[#e2dcd0] bg-white" />
     ),
   },
 );
@@ -311,14 +296,14 @@ export default function HomePage() {
     <div className="space-y-6">
       {/* Hero Header + Level Toggle */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e5dac5] bg-white px-3 py-1 text-[11px] font-bold text-[#1e6b52] shadow-2xs">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1e6b52]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#c9372c]" />
             <span>
               {greeting.jp} · {greeting.vi}, {displayName}
             </span>
           </div>
-          <h1 className="text-xl font-extrabold tracking-tight text-[#1b2228] sm:text-[26px]">
+          <h1 className="text-xl font-bold tracking-tight text-[#171c21] sm:text-[26px]">
             Haru Japanese — Nền tảng tự học tiếng Nhật bài bản JLPT N5 → N1
             <Sun className="ml-1.5 inline-block h-5 w-5 align-text-bottom text-[#c9372c]" />
           </h1>
@@ -327,17 +312,17 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[#e5dac5] bg-white/95 p-1 shadow-2xs">
+        <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#e2dcd0] bg-[#f4f1e8] p-1">
           {ALL_JLPT_LEVELS.map((lvl) => (
             <button
               key={lvl}
               type="button"
               onClick={() => setActiveLevel(lvl)}
               className={cn(
-                "rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer",
+                "rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                 activeLevel === lvl
-                  ? "bamboo-slat-active text-[#1b2228]"
-                  : "text-[#5c636a] hover:text-[#1b2228]",
+                  ? "border border-[#e2dcd0] bg-white text-[#171c21] shadow-2xs"
+                  : "text-[#5c636a] hover:text-[#171c21]",
               )}
             >
               {lvl}
@@ -346,119 +331,112 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Signature Panoramic Mt. Fuji & Sakura Japanese Hero Banner */}
-      <div className="relative flex items-stretch">
-        <BambooScrollEndCap side="left" />
+      {/* Architectural Japanese Mt. Fuji Hero Banner */}
+      <div className="relative overflow-hidden rounded-lg border border-[#e2dcd0] border-l-[3px] border-l-[#c9372c] bg-white px-5 py-6 shadow-[0_1px_3px_rgba(23,28,33,0.04)] sm:px-8 sm:py-7">
+        {/* Scenic Japanese Morning Mt. Fuji & Cherry Blossoms Illustration */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-80 sm:w-2/3"
+          style={{ backgroundImage: "url('/images/japan-hero-fuji.webp')" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/95 to-white/40"
+        />
 
-        <div className="scholar-scroll-bg relative flex-1 overflow-hidden rounded-2xl px-5 py-6 sm:rounded-md sm:px-8 sm:py-7">
-          {/* Scenic Japanese Morning Mt. Fuji & Cherry Blossoms Illustration */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-90 sm:w-3/4"
-            style={{ backgroundImage: "url('/images/japan-hero-fuji.webp')" }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#fffdf9] via-[#fffdf9]/90 to-[#fffdf9]/25"
-          />
-          <ScholarInkWindShader variant="washi" className="opacity-35" />
-
-          <div className="relative z-10 grid items-center gap-6 md:grid-cols-12">
-            <div className="space-y-4 md:col-span-8">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <CarvedSealStamp
-                  kanji={activeLevel}
-                  tone="vermilion"
-                  size="sm"
-                  className="px-2 font-extrabold"
-                />
-                <span className="rounded-md border border-[#e5dac5] bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider text-[#5c636a] uppercase">
-                  {JLPT_LEVEL_INFO[activeLevel].lessonRange}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f2c4be] bg-[#fff2f0] px-3 py-0.5 text-xs font-bold text-[#c9372c]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#c9372c]" />
-                  Không gian học tiếng Nhật Haru
-                </span>
-              </div>
-
-              <h2 className="text-2xl leading-[1.15] font-extrabold tracking-tight text-[#1b2228] sm:text-[34px]">
-                Một chút kiên trì.
-                <br />
-                <span className="text-[#1e6b52] underline decoration-[#c9372c]/55 decoration-2 underline-offset-8">
-                  Một bước gần Nhật Bản.
-                </span>
-              </h2>
-              <p className="max-w-xl text-sm leading-relaxed text-[#4a525a] sm:text-[15px]">
-                {firstLesson
-                  ? `Bài tiếp theo: ${firstLesson.title} — kết hợp từ vựng, ngữ pháp, luyện nghe Neural & đối thoại Haru AI.`
-                  : "Bắt đầu Bài 01: Chào hỏi & giới thiệu — kết hợp từ vựng, ngữ pháp, luyện nghe & Haru AI."}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <Link
-                  href={
-                    firstLesson ? `/lessons/${firstLesson.slug}` : "/courses"
-                  }
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#15523e] bg-gradient-to-b from-[#2b8467] via-[#1e6b52] to-[#15523e] px-5 py-3 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(30,107,82,0.45)] transition hover:-translate-y-0.5"
-                >
-                  Bắt đầu học ngay <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/flashcard"
-                  className="bamboo-slat inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold text-[#1b2228] transition hover:-translate-y-0.5"
-                >
-                  <Headphones className="h-4 w-4 text-[#1e6b52]" />
-                  Luyện nghe &amp; SRS
-                </Link>
-                <Link
-                  href={`/games?level=${activeLevel}`}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#f2c4be] bg-[#fff2f0] px-4 py-3 text-sm font-extrabold text-[#c9372c] shadow-xs transition hover:-translate-y-0.5 hover:bg-[#fde4e0]"
-                >
-                  <Gamepad2 className="h-4 w-4" />
-                  Chơi Game học
-                </Link>
-              </div>
-
-              <div className="flex flex-wrap gap-2 pt-1 text-xs font-extrabold text-[#1b2228]">
-                <span className="rounded-lg border border-[#e5dac5] bg-white/95 px-3 py-1 shadow-2xs">
-                  {HARU_STATS.lessons} bài N5 → N1
-                </span>
-                <span className="rounded-lg border border-[#e5dac5] bg-white/95 px-3 py-1 shadow-2xs">
-                  {HARU_STATS.vocabularyFormatted} từ vựng + phát âm
-                </span>
-                <span className="rounded-lg border border-[#e5dac5] bg-white/95 px-3 py-1 shadow-2xs">
-                  {HARU_STATS.grammarFormatted} ngữ pháp · {HARU_STATS.kanjiFormatted} KanjiVG
-                </span>
-                <span className="rounded-lg border border-[#e5dac5] bg-white/95 px-3 py-1 shadow-2xs">
-                  {HARU_STATS.readingPassages} đọc hiểu · {HARU_STATS.translationItems} câu dịch
-                </span>
-              </div>
+        <div className="relative z-10 grid items-center gap-6 md:grid-cols-12">
+          <div className="space-y-4 md:col-span-8">
+            <div className="flex flex-wrap items-center gap-2">
+              <CarvedSealStamp
+                kanji={activeLevel}
+                tone="vermilion"
+                size="sm"
+                className="px-2 font-bold"
+              />
+              <span className="rounded-[4px] border border-[#e2dcd0] bg-[#faf8f4] px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-[#5c636a] uppercase">
+                {JLPT_LEVEL_INFO[activeLevel].lessonRange}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#f0d0cb] bg-[#fdf3f1] px-2.5 py-0.5 text-xs font-semibold text-[#c9372c]">
+                <Sparkles className="h-3.5 w-3.5 text-[#c9372c]" />
+                Không gian học tiếng Nhật Haru
+              </span>
             </div>
 
-            <div className="hidden flex-col items-end justify-center gap-2 md:col-span-4 md:flex">
-              <div className="flex items-center gap-4 rounded-3xl border border-[#e5dac5] bg-white/88 p-4 backdrop-blur-md shadow-[0_12px_28px_-12px_rgba(27,34,40,0.16)]">
-                <div className="animate-float-slow">
-                  <KanjiCube3D
-                    compact
-                    size={132}
-                    data={HERO_KANJI_CUBE[activeLevel]}
-                  />
-                </div>
-                <div
-                  className="text-xs font-extrabold tracking-[0.42em] text-[#5c636a] select-none"
-                  style={{ writingMode: "vertical-rl" }}
-                >
-                  毎日、少しずつ
-                </div>
-              </div>
-              <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#5c636a]">
-                Chạm để xoay khối Kanji 3D {activeLevel} ↻
+            <h2 className="text-2xl leading-[1.15] font-bold tracking-tight text-[#171c21] sm:text-[32px]">
+              Một chút kiên trì.
+              <br />
+              <span className="text-[#1e6b52] underline decoration-[#c9372c]/55 decoration-2 underline-offset-8">
+                Một bước gần Nhật Bản.
+              </span>
+            </h2>
+            <p className="max-w-xl text-sm leading-relaxed text-[#4a525a] sm:text-[15px]">
+              {firstLesson
+                ? `Bài tiếp theo: ${firstLesson.title} — kết hợp từ vựng, ngữ pháp, luyện nghe Neural & đối thoại Haru AI.`
+                : "Bắt đầu Bài 01: Chào hỏi & giới thiệu — kết hợp từ vựng, ngữ pháp, luyện nghe & Haru AI."}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Link
+                href={
+                  firstLesson ? `/lessons/${firstLesson.slug}` : "/courses"
+                }
+                className="inline-flex items-center gap-2 rounded-md bg-[#1e6b52] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#16533f]"
+              >
+                Bắt đầu học ngay <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/flashcard"
+                className="inline-flex items-center gap-2 rounded-md border border-[#e2dcd0] bg-white px-4 py-2.5 text-sm font-semibold text-[#171c21] transition-colors hover:bg-[#f4f1e8]"
+              >
+                <Headphones className="h-4 w-4 text-[#1e6b52]" />
+                Luyện nghe &amp; SRS
+              </Link>
+              <Link
+                href={`/games?level=${activeLevel}`}
+                className="inline-flex items-center gap-2 rounded-md border border-[#f0d0cb] bg-[#fdf3f1] px-4 py-2.5 text-sm font-semibold text-[#c9372c] transition-colors hover:bg-[#fae6e2]"
+              >
+                <Gamepad2 className="h-4 w-4" />
+                Chơi Game học
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-1 text-xs font-medium text-[#171c21]">
+              <span className="rounded-md border border-[#e2dcd0] bg-[#faf8f4] px-2.5 py-1">
+                {HARU_STATS.lessons} bài N5 → N1
+              </span>
+              <span className="rounded-md border border-[#e2dcd0] bg-[#faf8f4] px-2.5 py-1">
+                {HARU_STATS.vocabularyFormatted} từ vựng + phát âm
+              </span>
+              <span className="rounded-md border border-[#e2dcd0] bg-[#faf8f4] px-2.5 py-1">
+                {HARU_STATS.grammarFormatted} ngữ pháp · {HARU_STATS.kanjiFormatted} KanjiVG
+              </span>
+              <span className="rounded-md border border-[#e2dcd0] bg-[#faf8f4] px-2.5 py-1">
+                {HARU_STATS.readingPassages} đọc hiểu · {HARU_STATS.translationItems} câu dịch
               </span>
             </div>
           </div>
-        </div>
 
-        <BambooScrollEndCap side="right" />
+          <div className="hidden flex-col items-end justify-center gap-2 md:col-span-4 md:flex">
+            <div className="flex items-center gap-4 rounded-lg border border-[#e2dcd0] bg-white/95 p-4 shadow-xs">
+              <div className="animate-float-slow">
+                <KanjiCube3D
+                  compact
+                  size={132}
+                  data={HERO_KANJI_CUBE[activeLevel]}
+                />
+              </div>
+              <div
+                className="text-xs font-bold tracking-[0.42em] text-[#5c636a] select-none"
+                style={{ writingMode: "vertical-rl" }}
+              >
+                毎日、少しずつ
+              </div>
+            </div>
+            <span className="rounded-[4px] border border-[#e2dcd0] bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-[#5c636a]">
+              Chạm để xoay khối Kanji 3D {activeLevel} ↻
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Personalized Daily Study Plan (Yesterday Recap + Today Deep-Linked Path) */}
@@ -477,112 +455,98 @@ export default function HomePage() {
               action={
                 <Link
                   href={`/courses?level=${activeLevel}`}
-                  className="bamboo-slat inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold text-[#1b2228] transition hover:border-[#cfa96b]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#e2dcd0] bg-white px-3 py-1.5 text-xs font-semibold text-[#171c21] transition-colors hover:bg-[#f4f1e8]"
                 >
                   Xem 80 bài <ArrowRight className="h-3.5 w-3.5 text-[#c9372c]" />
                 </Link>
               }
             />
 
-            <div className="flex items-center gap-3 rounded-2xl border border-[#e5dac5] bg-white px-4 py-3 text-sm text-[#5c636a] shadow-2xs">
-              <span className="rounded-lg border border-[#b5d8c9] bg-[#e9f5ef] px-2.5 py-0.5 text-xs font-extrabold text-[#1e6b52]">
+            <div className="flex items-center gap-3 rounded-lg border border-[#e2dcd0] bg-white px-4 py-3 text-sm text-[#5c636a]">
+              <span className="rounded-[4px] border border-[#b5d8c9] bg-[#eef7f2] px-2.5 py-0.5 text-xs font-semibold text-[#1e6b52]">
                 {JLPT_LEVEL_INFO[activeLevel].label}
               </span>
-              <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-[#e5dac5] bg-[#faf5ea]">
+              <div className="h-2 flex-1 overflow-hidden rounded-[4px] bg-[#f1eee6]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#2b8467] to-[#1e6b52] transition-all duration-500"
+                  className="h-full rounded-[4px] bg-[#1e6b52] transition-all duration-500"
                   style={{ width: `${completionPct}%` }}
                 />
               </div>
-              <span className="text-xs font-extrabold text-[#1b2228] sm:text-sm">
+              <span className="text-xs font-bold text-[#171c21] sm:text-sm">
                 {completedCount}/{totalLessons} bài ({completionPct}%)
               </span>
             </div>
 
-            <div className="relative">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 right-8 left-8 hidden h-0.5 -translate-y-1/2 border-t-2 border-dashed border-[#cbb78c] sm:block"
-              />
-              <div className="relative grid gap-4 sm:grid-cols-3">
-                {lessons.slice(0, 3).map((lesson, idx) => {
-                  const kanjiBadges = ["あ", "日", "話"];
-                  const isFirst = idx === 0;
-                  return (
-                    <Link
-                      key={lesson.id}
-                      href={`/lessons/${lesson.slug}`}
-                      className={cn(
-                        "group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4.5 transition-all duration-200 hover:-translate-y-1",
-                        isFirst
-                          ? "bamboo-plaque-active ring-1 ring-[#b33022]/30"
-                          : "bamboo-plaque hover:border-[#8c6534]",
-                      )}
-                    >
-                      <BambooCordPins variant="corners" active={isFirst} />
-                      {isFirst && <MagicBorderBeam variant="vermilion" />}
-                      {isFirst && (
-                        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#b33022] via-[#a88548] to-[#2a543d]" />
-                      )}
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <span
-                            className={cn(
-                              "flex h-11 w-11 items-center justify-center rounded-xl border text-lg font-extrabold shadow-2xs transition-transform duration-200 group-hover:scale-105",
-                              idx === 0
-                                ? "border-[#8ca88d] bg-[#e6efe5] text-[#2a543d]"
-                                : idx === 1
-                                  ? "border-[#c9b282] bg-[#f6ebd0] text-[#7e541c]"
-                                  : "border-[#e2b3aa] bg-[#fae8e3] text-[#b33022]",
-                            )}
-                          >
-                            {kanjiBadges[idx % 3]}
-                          </span>
-                          <div className="flex flex-col items-end gap-1">
-                            <span
-                              className={cn(
-                                "rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wide",
-                                isFirst
-                                  ? "border border-[#7b1f15] bg-[#b33022] text-[#fff9eb]"
-                                  : "border border-[#c9b282] bg-[#fdf6e2] text-[#6b4f39]",
-                              )}
-                            >
-                              {isFirst ? "BƯỚC KẾ · " : ""}Bài{" "}
-                              {String(lesson.order).padStart(2, "0")}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="bamboo-joint-divider mt-3 mb-2.5" />
-                        <h4 className="line-clamp-2 text-[15px] leading-snug font-extrabold text-[#1a0f08] group-hover:text-[#b33022]">
-                          {lesson.title}
-                        </h4>
-                        <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[#5c4028]">
-                          {lesson.summary || "Từ vựng, hội thoại & mẫu câu trọng tâm"}
-                        </p>
-                      </div>
-                      <div className="mt-4 flex items-center justify-between border-t border-[#c9b282]/75 pt-3 text-xs font-extrabold">
-                        {lesson.isPro ? (
-                          <span className="rounded-md border border-[#b99b63] bg-[#fdf6e2] px-2 py-0.5 text-[#7e541c]">
-                            PRO · Đầy đủ
-                          </span>
-                        ) : (
-                          <span className="rounded-md border border-[#8ca88d] bg-[#e6efe5] px-2 py-0.5 text-[#2a543d]">
-                            ● Miễn phí
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-[#a88548]/50 bg-[#fdf9ee]/80 px-2 py-0.5 text-[#2a543d] transition group-hover:border-[#2a543d] group-hover:bg-[#2a543d] group-hover:text-[#fff9eb]">
-                          Mở bài
-                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            <div className="grid gap-4 sm:grid-cols-3">
+              {lessons.slice(0, 3).map((lesson, idx) => {
+                const kanjiBadges = ["あ", "日", "話"];
+                const isFirst = idx === 0;
+                return (
+                  <Link
+                    key={lesson.id}
+                    href={`/lessons/${lesson.slug}`}
+                    className={cn(
+                      "group relative flex flex-col justify-between overflow-hidden rounded-lg border bg-white p-4.5 shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors",
+                      isFirst
+                        ? "border-[#e2dcd0] border-t-[3px] border-t-[#c9372c] hover:border-[#c9372c]"
+                        : "border-[#e2dcd0] hover:border-[#cfa96b]",
+                    )}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={cn(
+                            "flex h-10 w-10 items-center justify-center rounded-md border text-base font-bold",
+                            idx === 0
+                              ? "border-[#b5d8c9] bg-[#eef7f2] text-[#1e6b52]"
+                              : idx === 1
+                                ? "border-[#e5d5b3] bg-[#faf6ea] text-[#8a5216]"
+                                : "border-[#f0d0cb] bg-[#fdf3f1] text-[#c9372c]",
+                          )}
+                        >
+                          {kanjiBadges[idx % 3]}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-[4px] px-2 py-0.5 text-[11px] font-semibold tracking-wide",
+                            isFirst
+                              ? "bg-[#c9372c] text-white"
+                              : "border border-[#e2dcd0] bg-[#faf8f4] text-[#5c636a]",
+                          )}
+                        >
+                          {isFirst ? "BƯỚC KẾ · " : ""}Bài{" "}
+                          {String(lesson.order).padStart(2, "0")}
                         </span>
                       </div>
-                    </Link>
-                  );
-                })}
-              </div>
+                      <h4 className="mt-3 line-clamp-2 text-[15px] leading-snug font-bold text-[#171c21] group-hover:text-[#c9372c]">
+                        {lesson.title}
+                      </h4>
+                      <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[#5c636a]">
+                        {lesson.summary || "Từ vựng, hội thoại & mẫu câu trọng tâm"}
+                      </p>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between border-t border-[#ece7dc] pt-3 text-xs font-semibold">
+                      {lesson.isPro ? (
+                        <span className="rounded-[4px] border border-[#e5d5b3] bg-[#faf6ea] px-2 py-0.5 text-[#8a5216]">
+                          PRO · Đầy đủ
+                        </span>
+                      ) : (
+                        <span className="rounded-[4px] border border-[#b5d8c9] bg-[#eef7f2] px-2 py-0.5 text-[#1e6b52]">
+                          ● Miễn phí
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 text-[#1e6b52] transition-colors group-hover:text-[#c9372c]">
+                        Mở bài
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
-          {/* Hôm nay, bạn muốn học gì? — 6-Module Detailed Bento */}
+          {/* Hôm nay, bạn muốn học gì? — 8-Module Detailed Grid */}
           <div className="space-y-4">
             <EditorialSectionHeader
               kanjiNum="〇二"
@@ -591,29 +555,27 @@ export default function HomePage() {
               action={
                 <Link
                   href="/search"
-                  className="bamboo-slat inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold text-[#1b2228] transition hover:border-[#cfa96b]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#e2dcd0] bg-white px-3 py-1.5 text-xs font-semibold text-[#171c21] transition-colors hover:bg-[#f4f1e8]"
                 >
                   Khám phá thư viện <ArrowRight className="h-3.5 w-3.5 text-[#c9372c]" />
                 </Link>
               }
             />
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2">
               {[
                 {
                   badge: "探",
-                  badgeCls: "bg-[#fff8e6] text-[#9f6a16] border-[#ecd49c]",
-                  glowCls: "from-[#fff3d1]/90",
+                  badgeCls: "bg-[#faf6ea] text-[#8a5216] border-[#e5d5b3]",
                   title: "Tra cứu Từ & Ngữ pháp",
                   desc: `Tra mọi từ vựng (kể cả đã chia thể), Kanji & ngữ pháp bất kỳ + lưu lịch sử`,
                   cta: "Mở Từ điển Tra cứu",
-                  ctaCls: "text-[#9f6a16]",
+                  ctaCls: "text-[#8a5216]",
                   href: "/search",
                 },
                 {
                   badge: "文",
-                  badgeCls: "bg-[#e9f5ef] text-[#1e6b52] border-[#b5d8c9]",
-                  glowCls: "from-[#dff2e8]/90",
+                  badgeCls: "bg-[#eef7f2] text-[#1e6b52] border-[#b5d8c9]",
                   title: "Ngữ pháp & Bài tập",
                   desc: `${HARU_STATS.grammarFormatted} mẫu ngữ pháp & ${HARU_STATS.exercisesFormatted} bài tập giải thích chi tiết`,
                   cta: "Luyện bài tập ngay",
@@ -623,7 +585,6 @@ export default function HomePage() {
                 {
                   badge: "聴",
                   badgeCls: "bg-[#eef4fa] text-[#1f3a5f] border-[#c4d5e8]",
-                  glowCls: "from-[#e2ecf7]/90",
                   title: "Luyện nghe & SRS",
                   desc: "Nghe hội thoại bản xứ, bài văn đọc hiểu 80 bài & thẻ FSRS",
                   cta: "Bắt đầu phiên nghe",
@@ -632,8 +593,7 @@ export default function HomePage() {
                 },
                 {
                   badge: "字",
-                  badgeCls: "bg-[#fff2f0] text-[#c9372c] border-[#f2c4be]",
-                  glowCls: "from-[#fde5e1]/90",
+                  badgeCls: "bg-[#fdf3f1] text-[#c9372c] border-[#f0d0cb]",
                   title: "Kanji 3D & Bộ thủ",
                   desc: `${HARU_STATS.kanjiFormatted} Kanji theo Bài & ${HARU_STATS.radicals} bộ thủ Khang Hy chuẩn KanjiVG`,
                   cta: "Luyện viết Kanji ngay",
@@ -642,18 +602,16 @@ export default function HomePage() {
                 },
                 {
                   badge: "読",
-                  badgeCls: "bg-[#fff3f7] text-[#b83260] border-[#f2c6d7]",
-                  glowCls: "from-[#fde7f0]/90",
+                  badgeCls: "bg-[#fdf2f6] text-[#a32c55] border-[#eec7d5]",
                   title: "Đọc hiểu & Luyện dịch",
                   desc: `${HARU_STATS.readingPassages} bài đọc trường văn song ngữ & ${HARU_STATS.translationItems} câu dịch Việt → Nhật`,
                   cta: "Đọc trường văn & Dịch",
-                  ctaCls: "text-[#b83260]",
+                  ctaCls: "text-[#a32c55]",
                   href: `/reading?level=${activeLevel}`,
                 },
                 {
                   badge: "遊",
-                  badgeCls: "bg-[#fef5e4] text-[#c46d16] border-[#f3d4a0]",
-                  glowCls: "from-[#fcecd2]/90",
+                  badgeCls: "bg-[#fef5e4] text-[#b45f12] border-[#edd09d]",
                   title: "Game học & Haru AI",
                   desc: "5 minigame Matsuri tương tác, Đấu trường tốc độ & Giao tiếp Haru AI",
                   cta: "Vào Đấu trường Game",
@@ -662,18 +620,16 @@ export default function HomePage() {
                 },
                 {
                   badge: "変",
-                  badgeCls: "bg-[#f2effb] text-[#5b3b9c] border-[#d3c7ee]",
-                  glowCls: "from-[#e9e2fa]/90",
+                  badgeCls: "bg-[#f4f1fb] text-[#553894] border-[#d3c7ee]",
                   title: "Chia thể Động · Tính từ",
                   desc: "Tách gốc 14 thể Động từ I/II/III, 9 dạng Tính từ い/な, Trợ từ & Kính ngữ",
                   cta: "Mở Phòng Chia Thể",
-                  ctaCls: "text-[#5b3b9c]",
+                  ctaCls: "text-[#553894]",
                   href: "/conjugation",
                 },
                 {
                   badge: "映",
-                  badgeCls: "bg-[#eef7fa] text-[#0f5c7a] border-[#bce0ed]",
-                  glowCls: "from-[#dcf0f7]/90",
+                  badgeCls: "bg-[#edf6fa] text-[#0f5c7a] border-[#bce0ed]",
                   title: "Xem Video Song Ngữ",
                   desc: "Video hội thoại N5–N2 một bên phát, một bên giải thích chi tiết từng câu",
                   cta: "Xem Video ngay",
@@ -681,69 +637,58 @@ export default function HomePage() {
                   href: "/video",
                 },
               ].map((card, idx) => (
-                <MotionReveal key={card.title} delay={idx * 0.03}>
-                  <Tilt3DCard maxTilt={5}>
-                    <SpotlightBentoCard className="h-full rounded-2xl">
-                      <Link
-                        href={card.href}
-                        className="bamboo-plaque group relative flex h-full items-center gap-4 overflow-hidden rounded-2xl px-5 py-4.5 transition-all hover:-translate-y-0.5 hover:border-[#cfa96b]"
+                <MotionReveal key={card.title} delay={idx * 0.025}>
+                  <Link
+                    href={card.href}
+                    className="group flex h-full items-center gap-4 rounded-lg border border-[#e2dcd0] bg-white px-4.5 py-4 shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors hover:border-[#cfa96b] hover:bg-[#fdfcf9]"
+                  >
+                    <span
+                      className={cn(
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-md border text-lg font-bold",
+                        card.badgeCls,
+                      )}
+                    >
+                      {card.badge}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[15px] font-bold text-[#171c21] group-hover:text-[#c9372c]">
+                        {card.title}
+                      </div>
+                      <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#5c636a]">
+                        {card.desc}
+                      </div>
+                      <div
+                        className={cn(
+                          "mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold",
+                          card.ctaCls,
+                        )}
                       >
-                        <BambooCordPins variant="sides" />
-                        <div
-                          className={cn(
-                            "pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-gradient-to-br to-transparent opacity-85 blur-xl",
-                            card.glowCls,
-                          )}
-                        />
-                        <span
-                          className={cn(
-                            "relative flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border-2 text-xl font-extrabold shadow-xs transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2",
-                            card.badgeCls,
-                          )}
-                        >
-                          {card.badge}
-                        </span>
-                        <div className="relative min-w-0 flex-1">
-                          <div className="text-[15.5px] font-extrabold text-[#1b2228]">
-                            {card.title}
-                          </div>
-                          <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#5c636a]">
-                            {card.desc}
-                          </div>
-                          <div
-                            className={cn(
-                              "mt-2 inline-flex items-center gap-1 text-[13px] font-extrabold",
-                              card.ctaCls,
-                            )}
-                          >
-                            {card.cta}
-                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                          </div>
-                        </div>
-                      </Link>
-                    </SpotlightBentoCard>
-                  </Tilt3DCard>
+                        {card.cta}
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </div>
+                    </div>
+                  </Link>
                 </MotionReveal>
               ))}
             </div>
           </div>
 
           {/* Featured Haru Matsuri Japanese Game Showcase */}
-          <div className="relative overflow-hidden rounded-3xl border-[1.5px] border-[#f2c4be] bg-white shadow-[0_12px_30px_-14px_rgba(201,55,44,0.16)]">
+          <div className="relative overflow-hidden rounded-lg border border-[#e2dcd0] bg-white shadow-[0_1px_3px_rgba(23,28,33,0.04)]">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-85 sm:w-2/3"
+              className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-80 sm:w-2/3"
               style={{ backgroundImage: "url('/images/japan-matsuri-games.webp')" }}
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/94 to-white/30"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/95 to-white/40"
             />
             <div className="relative z-10 flex flex-col justify-between gap-5 p-5 sm:p-6">
               <div className="max-w-xl space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <HankoSeal kanji="遊" label="MỚI · MATSURI" tone="vermilion" size="sm" />
-                  <h4 className="text-lg font-black text-[#1b2228] sm:text-xl">
+                  <h4 className="text-lg font-bold text-[#171c21] sm:text-xl">
                     Đấu trường Game Học Tiếng Nhật
                   </h4>
                 </div>
@@ -759,14 +704,14 @@ export default function HomePage() {
                     title: "Săn chữ 45s",
                     sub: "Combo x2 / x3",
                     icon: Zap,
-                    cls: "text-[#c9372c] bg-[#fff2f0] border-[#f2c4be]",
+                    cls: "text-[#c9372c] bg-[#fdf3f1] border-[#f0d0cb]",
                   },
                   {
                     mode: "audio",
                     title: "Nghe & Bắt chữ",
                     sub: "Luyện tai chuẩn",
                     icon: Volume2,
-                    cls: "text-[#1e6b52] bg-[#e9f5ef] border-[#b5d8c9]",
+                    cls: "text-[#1e6b52] bg-[#eef7f2] border-[#b5d8c9]",
                   },
                   {
                     mode: "sentence",
@@ -780,21 +725,21 @@ export default function HomePage() {
                     title: "Dojo 46 Kana",
                     sub: "Hiragana & Katakana",
                     icon: BookOpen,
-                    cls: "text-[#b83260] bg-[#fff3f7] border-[#f2c6d7]",
+                    cls: "text-[#a32c55] bg-[#fdf2f6] border-[#eec7d5]",
                   },
                 ].map((gm) => (
                   <Link
                     key={gm.mode}
                     href={`/games?mode=${gm.mode}&level=${activeLevel}`}
-                    className="group flex flex-col gap-1.5 rounded-2xl border border-[#e5dac5] bg-white/95 p-3 shadow-2xs backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-[#c9372c]"
+                    className="group flex flex-col gap-1.5 rounded-lg border border-[#e2dcd0] bg-white/95 p-3 transition-colors hover:border-[#c9372c]"
                   >
                     <div className="flex items-center justify-between">
-                      <span className={cn("inline-flex h-8 w-8 items-center justify-center rounded-xl border", gm.cls)}>
+                      <span className={cn("inline-flex h-8 w-8 items-center justify-center rounded-md border", gm.cls)}>
                         <gm.icon className="h-4 w-4" />
                       </span>
                       <ArrowRight className="h-3.5 w-3.5 text-[#5c636a] transition group-hover:translate-x-0.5 group-hover:text-[#c9372c]" />
                     </div>
-                    <div className="text-xs font-extrabold text-[#1b2228]">
+                    <div className="text-xs font-bold text-[#171c21]">
                       {gm.title}
                     </div>
                     <div className="text-[11px] text-[#5c636a]">{gm.sub}</div>
@@ -861,29 +806,29 @@ export default function HomePage() {
                   <div
                     key={item.lvl}
                     className={cn(
-                      "flex flex-col justify-between rounded-2xl border p-3.5 transition",
+                      "flex flex-col justify-between rounded-lg border bg-white p-3.5 transition-colors",
                       isSelected
-                        ? "border-[#c9372c] bg-[#fff5f4] shadow-sm"
-                        : "border-[#e5dac5] bg-white/95 hover:border-[#cfa96b]",
+                        ? "border-[#c9372c] bg-[#fdf9f8]"
+                        : "border-[#e2dcd0] hover:border-[#cfa96b]",
                     )}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-1.5">
                         <span
                           className={cn(
-                            "shrink-0 whitespace-nowrap rounded-lg px-2 py-0.5 text-[11px] font-black",
+                            "shrink-0 whitespace-nowrap rounded-[4px] px-2 py-0.5 text-[11px] font-bold",
                             isSelected
                               ? "bg-[#c9372c] text-white"
-                              : "bg-[#faf5ea] text-[#1b2228]",
+                              : "bg-[#f4f1e8] text-[#171c21]",
                           )}
                         >
                           JLPT {item.lvl}
                         </span>
-                        <span className="whitespace-nowrap text-[10px] font-bold text-[#5c636a]">
+                        <span className="whitespace-nowrap text-[10px] font-medium text-[#5c636a]">
                           {item.lessons}
                         </span>
                       </div>
-                      <div className="mt-2 text-xs font-extrabold text-[#1b2228]">
+                      <div className="mt-2 text-xs font-bold text-[#171c21]">
                         {item.tag}
                       </div>
                       <ul className="mt-2 space-y-1 text-[11px] text-[#5c636a]">
@@ -893,16 +838,16 @@ export default function HomePage() {
                         <li>• 10 bài Đọc &amp; 70 câu Dịch</li>
                       </ul>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-[#e5dac5]/80 pt-2.5 text-[11px] font-extrabold">
+                    <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-[#ece7dc] pt-2.5 text-[11px] font-semibold">
                       <Link
                         href={`/courses?level=${item.lvl}`}
-                        className="rounded-lg border border-[#e5dac5] bg-white py-1 text-center text-[#1e6b52] hover:border-[#1e6b52]"
+                        className="rounded-md border border-[#e2dcd0] bg-white py-1 text-center text-[#1e6b52] hover:border-[#1e6b52] hover:bg-[#eef7f2]"
                       >
                         Bài học
                       </Link>
                       <Link
                         href={`/jlpt/${item.lvl}`}
-                        className="rounded-lg border border-[#f2c4be] bg-[#fff2f0] py-1 text-center text-[#c9372c] hover:border-[#c9372c]"
+                        className="rounded-md border border-[#f0d0cb] bg-[#fdf3f1] py-1 text-center text-[#c9372c] hover:border-[#c9372c]"
                       >
                         Thi {item.lvl}
                       </Link>
@@ -914,12 +859,12 @@ export default function HomePage() {
           </div>
 
           {/* Ready for JLPT CTA */}
-          <Card className="haru-seigaiha-ink relative overflow-hidden border-[1.5px] border-[#e5dac5] bg-gradient-to-r from-white via-[#fffdf9] to-[#f4faf7]">
+          <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <HankoSeal kanji="試験" label="JLPT" tone="vermilion" size="sm" />
-                  <h4 className="text-lg font-extrabold text-[#1b2228]">
+                  <h4 className="text-lg font-bold text-[#171c21]">
                     Sẵn sàng chinh phục JLPT?
                   </h4>
                 </div>
@@ -927,16 +872,16 @@ export default function HomePage() {
                   Luyện đề sát cấu trúc thật, chấm điểm tự động và xem giải
                   thích chi tiết sau mỗi câu.
                 </p>
-                <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold text-[#5c636a]">
+                <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold text-[#5c636a]">
                   {ALL_JLPT_LEVELS.map((lvl) => (
                     <Link
                       key={lvl}
                       href={`/jlpt/${lvl}`}
                       className={cn(
-                        "rounded-lg border px-3 py-1 font-extrabold transition hover:border-[#c9372c]",
+                        "rounded-md border px-3 py-1 transition-colors hover:border-[#c9372c]",
                         activeLevel === lvl
-                          ? "bamboo-slat-active text-[#1b2228]"
-                          : "border-[#e5dac5] bg-white text-[#5c636a]",
+                          ? "border-[#c9372c] bg-[#fdf3f1] text-[#c9372c]"
+                          : "border-[#e2dcd0] bg-white text-[#5c636a]",
                       )}
                     >
                       Đề JLPT {lvl}
@@ -946,7 +891,7 @@ export default function HomePage() {
               </div>
               <Link
                 href={`/jlpt/${activeLevel}`}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#15523e] bg-gradient-to-b from-[#2b8467] via-[#1e6b52] to-[#15523e] px-5 py-3 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(30,107,82,0.45)] transition hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-md bg-[#1e6b52] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#16533f]"
               >
                 Luyện đề ngay <ArrowRight className="h-4 w-4" />
               </Link>
@@ -960,15 +905,14 @@ export default function HomePage() {
         {/* Right 4 cols */}
         <div className="space-y-5 lg:col-span-4">
           {/* Today Goal Ring */}
-          <Card className="bamboo-plaque relative overflow-hidden">
-            <BambooCordPins variant="corners" />
+          <Card>
             <CardContent className="space-y-4 p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-extrabold text-[#1a0f08]">
+                  <h3 className="text-base font-bold text-[#171c21]">
                     Mục tiêu hôm nay
                   </h3>
-                  <span className="text-xs font-semibold text-[#6b4f39]">
+                  <span className="text-xs font-medium text-[#5c636a]">
                     {targetMinutes >= 60
                       ? `${Math.floor(targetMinutes / 60)} tiếng${targetMinutes % 60 ? ` ${targetMinutes % 60}p` : ""} (${targetMinutes} phút) / ngày`
                       : `${targetMinutes} phút / ngày`}
@@ -988,8 +932,8 @@ export default function HomePage() {
                         x2="100%"
                         y2="100%"
                       >
-                        <stop offset="0%" stopColor="#3d6e50" />
-                        <stop offset="100%" stopColor="#b33022" />
+                        <stop offset="0%" stopColor="#1e6b52" />
+                        <stop offset="100%" stopColor="#c9372c" />
                       </linearGradient>
                     </defs>
                     <circle
@@ -997,7 +941,7 @@ export default function HomePage() {
                       cy="40"
                       r={radius}
                       fill="none"
-                      stroke="#efe3c6"
+                      stroke="#efeadd"
                       strokeWidth="6.5"
                     />
                     <circle
@@ -1012,27 +956,27 @@ export default function HomePage() {
                       strokeDashoffset={strokeDashoffset}
                     />
                   </svg>
-                  <span className="absolute text-sm font-extrabold text-[#1a0f08]">
+                  <span className="absolute text-sm font-bold text-[#171c21]">
                     <CountUpMetric value={goalPct} />%
                   </span>
                 </div>
                 <div>
-                  <div className="text-lg font-extrabold text-[#1a0f08]">
+                  <div className="text-lg font-bold text-[#171c21]">
                     <CountUpMetric value={todayMinutes} /> / {targetMinutes} phút
                   </div>
-                  <div className="text-[13px] leading-relaxed text-[#6b4f39]">
+                  <div className="text-[13px] leading-relaxed text-[#5c636a]">
                     {goalSubtext}
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-7 gap-1.5 border-t border-[#dfd2b5] pt-3 text-center">
+              <div className="grid grid-cols-7 gap-1.5 border-t border-[#ece7dc] pt-3 text-center">
                 {weekDays.map((d) => (
                   <div key={d.label} className="flex flex-col items-center gap-1">
                     <span
                       className={cn(
-                        "text-[11px] font-semibold",
-                        d.isToday ? "font-extrabold text-[#b33022]" : "text-[#6b4f39]",
+                        "text-[11px] font-medium",
+                        d.isToday ? "font-bold text-[#c9372c]" : "text-[#5c636a]",
                       )}
                     >
                       {d.label}
@@ -1040,19 +984,19 @@ export default function HomePage() {
                     {d.done ? (
                       <span
                         title={`Đã hoàn thành ngày ${d.dayOfMonth || ""}`}
-                        className="flex h-6.5 w-6.5 items-center justify-center rounded-full bg-gradient-to-br from-[#3d6e50] to-[#2a543d] text-[#fff9eb] shadow-2xs"
+                        className="flex h-6.5 w-6.5 items-center justify-center rounded-md bg-[#1e6b52] text-white"
                       >
                         <Check className="h-3 w-3" />
                       </span>
                     ) : d.isToday ? (
                       <span
                         title="Hôm nay"
-                        className="flex h-6.5 w-6.5 items-center justify-center rounded-full border-2 border-[#b33022] bg-[#fae8e3] text-[11px] font-extrabold text-[#b33022]"
+                        className="flex h-6.5 w-6.5 items-center justify-center rounded-md border border-[#c9372c] bg-[#fdf3f1] text-[11px] font-bold text-[#c9372c]"
                       >
                         {d.dayOfMonth || "•"}
                       </span>
                     ) : (
-                      <span className="flex h-6.5 w-6.5 items-center justify-center rounded-full bg-[#efe3c6] text-[10px] text-[#8c6534]">
+                      <span className="flex h-6.5 w-6.5 items-center justify-center rounded-md bg-[#f4f1e8] text-[10px] text-[#8c7b65]">
                         ·
                       </span>
                     )}
@@ -1063,30 +1007,29 @@ export default function HomePage() {
           </Card>
 
           {/* Word of the day — Japanese Ema & Genkou Tablet */}
-          <div className="relative overflow-hidden rounded-3xl border-[1.5px] border-[#e5dac5] bg-gradient-to-br from-white via-[#fffdf9] to-[#faf4e8] shadow-[0_12px_28px_-14px_rgba(27,34,40,0.12)]">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#c9372c] via-[#e47992] to-[#1e6b52]" />
+          <div className="relative overflow-hidden rounded-lg border border-[#e2dcd0] border-t-[3px] border-t-[#c9372c] bg-white shadow-[0_1px_3px_rgba(23,28,33,0.04)]">
             <div className="p-5">
               <div className="flex items-center justify-between gap-2">
                 <HankoSeal kanji="日" label="Mỗi ngày một từ" tone="vermilion" size="sm" />
-                <span className="rounded-full border border-[#e5dac5] bg-white px-2.5 py-0.5 text-xs font-extrabold text-[#5c636a]">
+                <span className="rounded-[4px] border border-[#e2dcd0] bg-[#faf8f4] px-2 py-0.5 text-xs font-semibold text-[#5c636a]">
                   {activeLevel}
                 </span>
               </div>
 
-              <div className="haru-genkou-grid my-4 rounded-2xl border border-[#e5dac5] bg-white px-3 py-5 text-center shadow-2xs">
+              <div className="haru-genkou-grid my-4 rounded-md border border-[#e2dcd0] bg-white px-3 py-5 text-center">
                 <div className="text-sm font-semibold text-[#1e6b52]">
                   {wordToday.reading}
                 </div>
-                <div className="mt-1 text-4xl font-black tracking-wide text-[#1b2228] sm:text-5xl">
+                <div className="mt-1 text-4xl font-bold tracking-wide text-[#171c21] sm:text-5xl">
                   {wordToday.word}
                 </div>
-                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#e5dac5] bg-[#faf5ea] px-3.5 py-1 text-xs font-bold text-[#5c636a]">
+                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-[4px] border border-[#e2dcd0] bg-[#faf8f4] px-3 py-1 text-xs font-medium text-[#5c636a]">
                   {wordToday.romaji} · {wordToday.meaning}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#e5dac5] bg-white px-3.5 py-3 text-sm">
-                <div className="font-bold text-[#1b2228]">
+              <div className="rounded-md border border-[#e2dcd0] bg-[#faf8f4] px-3.5 py-3 text-sm">
+                <div className="font-bold text-[#171c21]">
                   {wordToday.exampleJp}
                 </div>
                 <div className="mt-1 text-[13px] text-[#5c636a]">
@@ -1099,10 +1042,10 @@ export default function HomePage() {
                   type="button"
                   onClick={() => setSavedWord((s) => !s)}
                   className={cn(
-                    "flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-extrabold transition cursor-pointer",
+                    "flex flex-1 items-center justify-center gap-1.5 rounded-md border py-2 text-xs font-semibold transition-colors cursor-pointer",
                     savedWord
-                      ? "border-[#1e6b52] bg-[#e9f5ef] text-[#1e6b52]"
-                      : "bamboo-slat text-[#1b2228]",
+                      ? "border-[#1e6b52] bg-[#eef7f2] text-[#1e6b52]"
+                      : "border-[#e2dcd0] bg-white text-[#171c21] hover:bg-[#f4f1e8]",
                   )}
                 >
                   <Bookmark className="h-4 w-4" />
@@ -1110,32 +1053,31 @@ export default function HomePage() {
                 </button>
                 <SpeakButton
                   text={wordToday.reading}
-                  className="h-10 w-10 rounded-xl border-[#e5dac5] bg-[#faf5ea] text-[#1b2228] hover:bg-[#1e6b52] hover:text-white"
+                  className="h-9.5 w-9.5 rounded-md border-[#e2dcd0] bg-[#faf8f4] text-[#171c21] hover:bg-[#1e6b52] hover:text-white"
                 />
               </div>
             </div>
           </div>
 
           {/* Haru Rewards & Stickers Card */}
-          <Card className="bamboo-plaque relative overflow-hidden">
-            <BambooCordPins variant="corners" />
+          <Card>
             <CardContent className="space-y-3 p-5">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-base font-extrabold text-[#1a0f08]">
-                  <Gift className="h-4.5 w-4.5 text-[#b33022]" />
+                <div className="flex items-center gap-1.5 text-base font-bold text-[#171c21]">
+                  <Gift className="h-4.5 w-4.5 text-[#c9372c]" />
                   Phần thưởng &amp; Sticker
                 </div>
-                <span className="rounded-full border border-[#d1b479] bg-[#f6ebd0] px-3 py-0.5 text-xs font-extrabold text-[#7e541c] shadow-2xs">
+                <span className="rounded-[4px] border border-[#e5d5b3] bg-[#faf6ea] px-2.5 py-0.5 text-xs font-bold text-[#8a5216]">
                   <CountUpMetric value={progress?.rewards?.sakuraCoins ?? 0} /> 🌸
                 </span>
               </div>
-              <div className="text-[13px] leading-relaxed text-[#6b4f39]">
+              <div className="text-[13px] leading-relaxed text-[#5c636a]">
                 {progress?.rewards
                   ? `${progress.rewards.rankTitle} · ${progress.rewards.xp} XP · Mở ${progress.rewards.unlockedCount}/${progress.rewards.totalBadges} huy hiệu`
                   : "Học bài, thuộc từ SRS và làm đề để nhận XP, điểm Sakura & Sticker Nhật Bản!"}
               </div>
               <div className="flex items-center justify-between pt-1">
-                <div className="flex -space-x-1">
+                <div className="flex items-center gap-1.5">
                   <HaruSticker id="sakura" size="sm" />
                   <HaruSticker id="shiba" size="sm" />
                   <HaruSticker id="onigiri" size="sm" />
@@ -1143,46 +1085,45 @@ export default function HomePage() {
                 </div>
                 <Link
                   href={session?.user ? "/dashboard" : "/login"}
-                  className="bamboo-slat inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold text-[#2b1d14] transition hover:border-[#8c6534]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#e2dcd0] bg-white px-3 py-1.5 text-xs font-semibold text-[#171c21] transition-colors hover:bg-[#f4f1e8]"
                 >
-                  Xem tủ thưởng <ArrowRight className="h-3.5 w-3.5 text-[#b33022]" />
+                  Xem tủ thưởng <ArrowRight className="h-3.5 w-3.5 text-[#c9372c]" />
                 </Link>
               </div>
             </CardContent>
           </Card>
 
           {/* SRS Tip Card */}
-          <Card className="bamboo-plaque relative overflow-hidden">
-            <BambooCordPins variant="corners" />
+          <Card>
             <CardContent className="space-y-3 p-5">
               <div className="flex items-center justify-between">
-                <h4 className="text-base font-extrabold text-[#1a0f08]">
+                <h4 className="text-base font-bold text-[#171c21]">
                   Học ít hơn, nhớ lâu hơn
                 </h4>
-                <span className="rounded-md border border-[#cbb78c] bg-[#f4ebd3] px-2.5 py-0.5 text-xs font-extrabold text-[#2a543d]">
+                <span className="rounded-[4px] border border-[#b5d8c9] bg-[#eef7f2] px-2 py-0.5 text-xs font-bold text-[#1e6b52]">
                   FSRS
                 </span>
               </div>
-              <p className="text-[13px] leading-relaxed text-[#6b4f39]">
+              <p className="text-[13px] leading-relaxed text-[#5c636a]">
                 Hệ thống tự nhắc ôn lại đúng thời điểm não sắp quên để tiết kiệm
                 50% thời gian ghi nhớ từ vựng.
               </p>
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#6b4f39]">
-                <span className="rounded-md border border-[#a8c0a8] bg-[#e6efe5] px-2.5 py-1 text-[#2a543d]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5c636a]">
+                <span className="rounded-[4px] border border-[#b5d8c9] bg-[#eef7f2] px-2.5 py-1 text-[#1e6b52]">
                   1 ngày
                 </span>
                 <span>→</span>
-                <span className="rounded-md border border-[#a8c0a8] bg-[#e6efe5] px-2.5 py-1 text-[#2a543d]">
+                <span className="rounded-[4px] border border-[#b5d8c9] bg-[#eef7f2] px-2.5 py-1 text-[#1e6b52]">
                   3 ngày
                 </span>
                 <span>→</span>
-                <span className="rounded-md border border-[#a8c0a8] bg-[#e6efe5] px-2.5 py-1 text-[#2a543d]">
+                <span className="rounded-[4px] border border-[#b5d8c9] bg-[#eef7f2] px-2.5 py-1 text-[#1e6b52]">
                   7 ngày
                 </span>
               </div>
               <Link
                 href="/flashcard"
-                className="inline-flex items-center gap-1 pt-1 text-xs font-extrabold text-[#2a543d] hover:underline"
+                className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[#1e6b52] hover:underline"
               >
                 Khám phá cách học <ArrowRight className="h-3.5 w-3.5" />
               </Link>

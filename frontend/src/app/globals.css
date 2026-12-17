@@ -1,35 +1,35 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fffdf9;
-  --foreground: #1b2228;
+  --background: #f8f6f1;
+  --foreground: #171c21;
   --card: #ffffff;
-  --card-foreground: #1b2228;
+  --card-foreground: #171c21;
   --primary: #1e6b52;
   --primary-foreground: #ffffff;
-  --secondary: #f9f3e7;
-  --secondary-foreground: #1b2228;
-  --muted: #f5efe3;
+  --secondary: #f3efe6;
+  --secondary-foreground: #171c21;
+  --muted: #f1ede4;
   --muted-foreground: #5c636a;
-  --border: #e5dac5;
-  --sand: #faf4e8;
-  --gold: #c6973c;
+  --border: #e2dcd0;
+  --sand: #f6f2e9;
+  --gold: #b8872f;
   --hanko: #c9372c;
 
-  /* Bright Japanese Sakura & Fuji Washi Tokens */
-  --washi-base: #fffdf9;
-  --washi-grid: #eee5d5;
-  --bamboo-light: #fdf9f1;
-  --bamboo-honey: #f5ead4;
-  --bamboo-node: #9f7944;
-  --bamboo-edge: #dfcda9;
-  --ink-dark: #1b2228;
-  --ink-deep: #11161b;
-  --ink-sepia: #5b6168;
+  /* Crisp Japanese Architectural Washi & Sumi Tokens */
+  --washi-base: #f8f6f1;
+  --washi-grid: #ece7dc;
+  --bamboo-light: #fcfbf8;
+  --bamboo-honey: #f3ede0;
+  --bamboo-node: #8f6b3e;
+  --bamboo-edge: #dfd8ca;
+  --ink-dark: #171c21;
+  --ink-deep: #0e1216;
+  --ink-sepia: #5c636a;
   --seal-vermilion: #c9372c;
-  --seal-bright: #e04b3f;
+  --seal-bright: #dc463b;
   --bamboo-green: #1e6b52;
-  --bamboo-leaf: #2d8768;
+  --bamboo-leaf: #2a8165;
 }
 
 @theme inline {
@@ -52,12 +52,8 @@ html,
 body {
   background-color: var(--washi-base);
   background-image:
-    radial-gradient(980px 560px at 12% 0%, rgba(251, 214, 224, 0.28), transparent 62%),
-    radial-gradient(840px 520px at 94% 6%, rgba(190, 226, 245, 0.28), transparent 60%),
-    radial-gradient(760px 480px at 56% 96%, rgba(247, 232, 198, 0.24), transparent 64%),
-    linear-gradient(to right, rgba(232, 222, 204, 0.34) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(232, 222, 204, 0.34) 1px, transparent 1px);
-  background-size: auto, auto, auto, 34px 34px, 34px 34px;
+    radial-gradient(960px 420px at 8% 0%, rgba(201, 55, 44, 0.03), transparent 62%),
+    radial-gradient(880px 420px at 94% 0%, rgba(30, 107, 82, 0.035), transparent 60%);
   background-attachment: scroll;
   color: var(--foreground);
   overflow-x: clip;
@@ -279,97 +275,57 @@ rt {
   animation: sakuraDrift 9s ease-in-out infinite;
 }
 
-/* Bright Japanese Hinoki, Shoji & Sakura Washi Material Surfaces */
+/* Crisp Japanese Architectural Washi & Shoji Surface Tokens */
 .bamboo-column-mat {
-  background-color: #fffdf9;
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(254, 248, 241, 0.92) 55%, rgba(252, 242, 236, 0.95) 100%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(225, 208, 180, 0.14) 0px,
-      rgba(225, 208, 180, 0.14) 1px,
-      transparent 1px,
-      transparent 28px
-    );
+  background-color: #fbfaf7;
 }
 
 .bamboo-slat {
   background-color: #ffffff;
-  background-image: linear-gradient(180deg, #ffffff 0%, #fcf8f2 100%);
-  border: 1.5px solid #e6dac6;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 2px 6px -2px rgba(27, 34, 40, 0.08);
+  border: 1px solid #e2dcd0;
+  box-shadow: 0 1px 2px rgba(23, 28, 33, 0.04);
 }
 
 .bamboo-slat-active {
-  background-color: #fff3f1;
-  background-image: linear-gradient(180deg, #fff9f8 0%, #fdeae7 62%, #fadbd7 100%);
-  border: 1.5px solid #c9372c;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 0 0 1px rgba(201, 55, 44, 0.16),
-    0 5px 14px -4px rgba(201, 55, 44, 0.24);
+  background-color: #fdf4f2;
+  border: 1px solid #c9372c;
+  box-shadow: inset 2px 0 0 #c9372c;
 }
 
 .bamboo-tube-grain {
   background-color: #ffffff;
-  background-image: linear-gradient(180deg, #ffffff 0%, #fbf7ef 100%);
-  border: 1.5px solid #e4d8c3;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 2px 8px -3px rgba(27, 34, 40, 0.08);
+  border: 1px solid #ded7ca;
+  box-shadow: 0 1px 2px rgba(23, 28, 33, 0.03);
 }
 
 .bamboo-plaque {
   background-color: #ffffff;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 252, 246, 0.96) 72%, rgba(252, 245, 232, 0.96) 100%);
-  border: 1.5px solid #e6dac6;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    0 8px 24px -10px rgba(27, 34, 40, 0.10);
+  border: 1px solid #e2dcd0;
+  box-shadow: 0 1px 3px rgba(23, 28, 33, 0.04);
 }
 
 .bamboo-plaque-active {
-  background-color: #fff9f7;
-  background-image: linear-gradient(180deg, #ffffff 0%, #fff4f2 62%, #fde7e3 100%);
-  border: 1.5px solid #c9372c;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 10px 26px -10px rgba(201, 55, 44, 0.22);
+  background-color: #fffbfa;
+  border: 1px solid #c9372c;
+  box-shadow: 0 2px 8px -2px rgba(201, 55, 44, 0.12);
 }
 
 .bamboo-joint-divider {
-  height: 1.5px;
-  background: linear-gradient(
-    90deg,
-    rgba(229, 218, 197, 0.15) 0%,
-    rgba(209, 189, 152, 0.55) 22%,
-    rgba(255, 255, 255, 0.9) 50%,
-    rgba(209, 189, 152, 0.55) 78%,
-    rgba(229, 218, 197, 0.15) 100%
-  );
+  height: 1px;
+  background: #ece6da;
 }
 
 .wood-plaque-frame {
-  background: linear-gradient(180deg, #fffdf8 0%, #faefd8 62%, #f2e0ba 100%);
-  border: 1.5px solid #cfa96b;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -2px 0 rgba(176, 134, 67, 0.26),
-    0 4px 12px -4px rgba(27, 34, 40, 0.14);
+  background-color: #ffffff;
+  border: 1px solid #e2dcd0;
+  box-shadow: 0 1px 2px rgba(23, 28, 33, 0.04);
 }
 
 .scholar-scroll-bg {
   background-color: #ffffff;
-  background-image:
-    linear-gradient(90deg, rgba(226, 209, 179, 0.14) 0%, transparent 4%, transparent 96%, rgba(226, 209, 179, 0.14) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 252, 246, 0.96) 62%, rgba(250, 243, 232, 0.97) 100%);
-  border-top: 2px solid #dfc99f;
-  border-bottom: 2px solid #d1b581;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 10px 28px -10px rgba(27, 34, 40, 0.11);
+  border: 1px solid #e2dcd0;
+  border-left: 3px solid #c9372c;
+  box-shadow: 0 2px 10px -4px rgba(23, 28, 33, 0.06);
 }
 
 .haru-washi-dots {

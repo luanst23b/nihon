@@ -99,60 +99,18 @@ export function HempCordTie({
 }
 
 /**
- * Rolled vertical bamboo roller end-cap with node grooves & rope tassel for horizontal scrolls.
+ * Minimal architectural no-op scroll cap retained for component API compatibility.
  */
 export function BambooScrollEndCap({
-  side,
-  className,
+  side: _side,
+  className: _className,
 }: {
   side: "left" | "right";
   className?: string;
 }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "pointer-events-none relative hidden shrink-0 sm:flex flex-col items-center justify-between py-0.5 select-none",
-        side === "left" ? "-ml-1.5 mr-1" : "-mr-1.5 ml-1",
-        className,
-      )}
-    >
-      {/* Top finial knob */}
-      <div className="h-2.5 w-3.5 rounded-t-full border border-[#cfa96b] bg-gradient-to-r from-[#dfb97a] via-[#fff2d4] to-[#cfa96b] shadow-xs" />
-
-      {/* Main sunlit hinoki scroll roller */}
-      <div className="relative flex w-4 flex-1 flex-col justify-evenly rounded-[3px] border border-[#cfa96b] bg-gradient-to-r from-[#e6c487] via-[#fff5dc] to-[#d9b472] shadow-[2px_3px_8px_rgba(27,34,40,0.14)]">
-        {/* Node rings */}
-        <span className="block h-[2px] w-full bg-[#b99352]/45" />
-        <span className="block h-[2px] w-full bg-[#b99352]/45" />
-        <span className="block h-[2px] w-full bg-[#b99352]/45" />
-      </div>
-
-      {/* Bottom finial & dangling wooden scroll tassel on left */}
-      <div className="relative flex flex-col items-center">
-        <div className="h-2.5 w-3.5 rounded-b-full border border-[#cfa96b] bg-gradient-to-r from-[#dfb97a] via-[#fff2d4] to-[#cfa96b] shadow-xs" />
-        {side === "left" && (
-          <svg
-            viewBox="0 0 16 24"
-            className="mt-[-1px] h-5 w-3 text-[#cfa96b]"
-            fill="none"
-          >
-            <path d="M8 0V11" stroke="#b99352" strokeWidth="1.6" />
-            <rect
-              x="4.5"
-              y="10"
-              width="7"
-              height="11"
-              rx="1.5"
-              fill="#f5dfb3"
-              stroke="#b99352"
-              strokeWidth="1.1"
-            />
-          </svg>
-        )}
-      </div>
-    </div>
-  );
+  void _side;
+  void _className;
+  return null;
 }
 
 /**
@@ -470,7 +428,7 @@ export function CalligraphyBrushRibbon({
 }
 
 /**
- * Bright Japanese Mt. Fuji, Sakura & Morning Washi atmospheric backdrop.
+ * Subtle warm Japanese Washi paper ambient backdrop.
  */
 export function ScholarStudyInkWashBackdrop() {
   return (
@@ -478,30 +436,17 @@ export function ScholarStudyInkWashBackdrop() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-y-0 right-0 left-0 z-0 overflow-hidden lg:left-[228px]"
     >
-      {/* Luminous Japanese morning washi watercolor scenery */}
       <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-90"
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20"
         style={{ backgroundImage: "url('/images/japan-washi-bg.webp')" }}
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#fffdf9]/35 via-transparent to-[#fffdf9]/55" />
-
-      {/* Soft pink sakura petal drift top-right accent */}
-      <svg
-        viewBox="0 0 180 120"
-        className="absolute top-6 right-6 hidden h-28 w-44 text-[#e87996]/25 md:block"
-        fill="currentColor"
-      >
-        <path d="M142 18c-3 6-8 10-14 11 4-5 6-11 4-17 4 3 8 4 10 6z" />
-        <path d="M164 42c-4 4-9 6-15 6 4-4 7-9 6-14 4 3 7 6 9 8z" />
-        <path d="M126 54c-3 3-7 5-12 5 3-3 5-7 4-11 3 2 6 4 8 6z" />
-      </svg>
+      <div className="absolute inset-0 bg-[#f8f6f1]/75" />
     </div>
   );
 }
 
 /**
- * Reusable Unrolled Horizontal Bamboo Scholar Scroll Hero Banner
- * matching the signature Ancient Scholar Study Room design across every page.
+ * Reusable Architectural Japanese Washi Editorial Hero Banner.
  */
 export function ScholarHeroScroll({
   sealKanji,
@@ -525,19 +470,8 @@ export function ScholarHeroScroll({
   className?: string;
 }) {
   return (
-    <div className={cn("relative flex items-stretch", className)}>
-      <BambooScrollEndCap side="left" />
-
-      <div className="scholar-scroll-bg relative flex-1 overflow-hidden rounded-2xl px-4 py-5 sm:rounded-md sm:px-7 sm:py-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-2 right-2 h-14 w-14 text-[#8c6534]/18"
-        >
-          <svg viewBox="0 0 64 64" fill="none" className="h-full w-full">
-            <path d="M10 6H58V54M24 16H48V40" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
-        </div>
-
+    <div className={cn("relative", className)}>
+      <div className="relative overflow-hidden rounded-lg border border-[#e2dcd0] border-l-[3px] border-l-[#c9372c] bg-white px-5 py-5 shadow-[0_1px_3px_rgba(23,28,33,0.04)] sm:px-7 sm:py-6">
         <div className="relative z-10 grid items-center gap-5 lg:grid-cols-12">
           <div className={cn("space-y-3", rightPanel ? "lg:col-span-7 xl:col-span-8" : "lg:col-span-12")}>
             <div className="flex items-start gap-3 sm:gap-4">
@@ -552,14 +486,14 @@ export function ScholarHeroScroll({
                 {(eyebrow || badges) && (
                   <div className="flex flex-wrap items-center gap-2">
                     {eyebrow && (
-                      <span className="text-[11px] font-extrabold tracking-widest text-[#c9372c] uppercase">
+                      <span className="text-[11px] font-bold tracking-widest text-[#c9372c] uppercase">
                         {eyebrow}
                       </span>
                     )}
                     {badges}
                   </div>
                 )}
-                <h1 className="text-xl font-extrabold tracking-tight text-[#1b2228] sm:text-2xl md:text-[30px] leading-tight">
+                <h1 className="text-xl font-bold tracking-tight text-[#171c21] sm:text-2xl md:text-[28px] leading-tight">
                   {title}
                 </h1>
                 {description && (
@@ -582,81 +516,24 @@ export function ScholarHeroScroll({
           )}
         </div>
 
-        {children && <div className="relative z-10 mt-4 border-t border-[#d8c49a] pt-4">{children}</div>}
+        {children && <div className="relative z-10 mt-4 border-t border-[#e2dcd0] pt-4">{children}</div>}
       </div>
-
-      <BambooScrollEndCap side="right" />
     </div>
   );
 }
 
 /**
- * Tiny pointer-events-none dual brass/cord tie studs anchored to the corners
- * or ends of a bamboo study plaque so cards look authentically hand-bound.
+ * Clean architectural no-op stud helper retained for backwards compatibility.
  */
 export function BambooCordPins({
-  variant = "corners",
-  active = false,
+  variant: _variant = "corners",
+  active: _active = false,
 }: {
   variant?: "corners" | "sides";
   active?: boolean;
 }) {
-  const studCls = active
-    ? "border-[#7b1f15] bg-[#b33022]"
-    : "border-[#754e24]/70 bg-[#b89253]";
-
-  if (variant === "sides") {
-    return (
-      <>
-        <span
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute top-1/2 left-1.5 h-3 w-1 -translate-y-1/2 rounded-full border",
-            studCls,
-          )}
-        />
-        <span
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute top-1/2 right-1.5 h-3 w-1 -translate-y-1/2 rounded-full border",
-            studCls,
-          )}
-        />
-      </>
-    );
-  }
-
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute top-2 left-2 h-1.5 w-1.5 rounded-full border",
-          studCls,
-        )}
-      />
-      <span
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute top-2 right-2 h-1.5 w-1.5 rounded-full border",
-          studCls,
-        )}
-      />
-      <span
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute bottom-2 left-2 h-1.5 w-1.5 rounded-full border",
-          studCls,
-        )}
-      />
-      <span
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute right-2 bottom-2 h-1.5 w-1.5 rounded-full border",
-          studCls,
-        )}
-      />
-    </>
-  );
+  void _variant;
+  void _active;
+  return null;
 }
 

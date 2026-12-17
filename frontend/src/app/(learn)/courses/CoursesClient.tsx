@@ -26,10 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
-import {
-  BambooCordPins,
-  ScholarHeroScroll,
-} from "@/components/japanese/BambooMotifs";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { SearchParamsSync } from "@/components/common/SearchParamsSync";
 import { KanaFlip3DTile } from "@/components/japanese/Interactive3D";
@@ -703,25 +700,21 @@ export function CoursesClient({
               const isSyncedHere = Boolean(session?.user) && userSyncedLevel === lvl;
 
               return (
-                <div
-                  key={lvl}
-                  className="[perspective:1100px]"
-                >
+                <div key={lvl}>
                   <button
                     type="button"
                     onClick={() => enterLevelRoadmap(lvl)}
                     data-testid={`level-pavilion-${lvl}`}
                     className={cn(
-                      "group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-3xl border-2 border-b-[6px] bg-gradient-to-br p-5 text-left shadow-sm transition-all duration-300 cursor-pointer",
-                      "hover:-translate-y-1.5 hover:[transform:rotateX(2deg)_rotateY(-2deg)] hover:shadow-[0_18px_36px_-14px_rgba(43,29,20,0.24)] active:translate-y-0.5",
+                      "group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-lg border bg-white p-5 text-left shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors cursor-pointer hover:border-[#cfa96b]",
                       pMeta.gradientCard,
-                      isSyncedHere && "ring-2 ring-[#c9372c]/35",
+                      isSyncedHere && "border-[#c9372c] ring-1 ring-[#c9372c]/25",
                     )}
                   >
                     {/* Calligraphic JLPT Watermark */}
                     <span
                       aria-hidden="true"
-                      className="font-jp pointer-events-none absolute -right-3 -bottom-5 text-[96px] font-black opacity-[0.06] transition-transform duration-300 group-hover:scale-110"
+                      className="font-jp pointer-events-none absolute -right-2 -bottom-4 text-[88px] font-bold opacity-[0.05]"
                     >
                       {pMeta.kanjiSeal}
                     </span>
@@ -731,17 +724,17 @@ export function CoursesClient({
                         <div className="flex items-center gap-2.5">
                           <span
                             className={cn(
-                              "flex h-12 w-12 items-center justify-center rounded-2xl border border-white/50 text-lg font-black text-white shadow-md transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3",
+                              "flex h-11 w-11 items-center justify-center rounded-md text-lg font-bold text-white",
                               style.ctaClass,
                             )}
                           >
                             {lvl}
                           </span>
                           <div>
-                            <div className="font-jp text-[11px] font-extrabold text-[#8c6534]">
+                            <div className="font-jp text-[11px] font-semibold text-[#8a5216]">
                               {pMeta.jpRank} · Con dấu「{pMeta.kanjiSeal}」
                             </div>
-                            <div className="text-lg font-black text-[#1a0f08]">
+                            <div className="text-lg font-bold text-[#171c21]">
                               {style.shortLabel}
                             </div>
                           </div>
@@ -750,13 +743,13 @@ export function CoursesClient({
                       </div>
 
                       {isSyncedHere && (
-                        <div className="inline-flex items-center gap-1 rounded-full bg-[#c9372c] px-2.5 py-0.5 text-[10.5px] font-black text-white shadow-2xs">
+                        <div className="inline-flex items-center gap-1 rounded-[4px] bg-[#c9372c] px-2 py-0.5 text-[10.5px] font-semibold text-white">
                           <Sparkles className="h-3 w-3" /> Đang đồng bộ với trình độ của bạn
                         </div>
                       )}
 
                       <div className="space-y-1">
-                        <div className="text-xs font-extrabold text-[#1b2228]">
+                        <div className="text-xs font-bold text-[#171c21]">
                           {pMeta.tagline}
                         </div>
                         <p className="text-xs leading-relaxed text-[#5c636a]">
@@ -766,25 +759,25 @@ export function CoursesClient({
                     </div>
 
                     <div className="relative z-10 mt-5 space-y-3 border-t border-black/10 pt-3.5">
-                      <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                        <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[#1b2228] shadow-2xs">
+                      <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                        <span className="rounded-[4px] border border-[#e2dcd0] bg-white/95 px-2 py-1 text-[#171c21]">
                           {levelLessons.length || (lvl === "N5" || lvl === "N4" ? 25 : 10)} bài · {levelChapters.length} chặng
                         </span>
-                        <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[#1e6b52] shadow-2xs">
+                        <span className="rounded-[4px] border border-[#b5d8c9] bg-white/95 px-2 py-1 text-[#1e6b52]">
                           {pMeta.vocabEstimate}
                         </span>
-                        <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[#8c6534] shadow-2xs">
+                        <span className="rounded-[4px] border border-[#e5d5b3] bg-white/95 px-2 py-1 text-[#8a5216]">
                           {pMeta.grammarEstimate}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs font-extrabold">
+                      <div className="flex items-center justify-between text-xs font-semibold">
                         <span className="text-[#5c636a]">
                           Đề thi {lvl}: {style.examQuestions} câu chuẩn
                         </span>
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-white shadow-xs transition group-hover:translate-x-0.5",
+                            "inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-white transition-transform group-hover:translate-x-0.5",
                             style.ctaClass,
                           )}
                         >
@@ -800,17 +793,17 @@ export function CoursesClient({
             {/* Card thứ 6 cân đối lưới 3x2: Thư viện Test đầu vào AI 4 Kỹ năng */}
             <Link
               href="/placement-test"
-              className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-dashed border-[#c9372c]/55 bg-gradient-to-br from-[#fffdf8] via-[#fff6f2] to-[#fbeae5] p-5 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#c9372c] hover:shadow-md"
+              className="group relative flex flex-col justify-between overflow-hidden rounded-lg border border-dashed border-[#c9372c]/55 bg-[#fdf8f7] p-5 text-left transition-colors hover:border-[#c9372c] hover:bg-[#fdf3f1]"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#c9372c] text-white shadow-md">
-                    <Sparkles className="h-6 w-6" />
+                  <span className="flex h-11 w-11 items-center justify-center rounded-md bg-[#c9372c] text-white">
+                    <Sparkles className="h-5 w-5" />
                   </span>
                   <Badge variant="warning">CHƯA BIẾT BẮT ĐẦU TỪ ĐÂU?</Badge>
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-lg font-black text-[#1a0f08] group-hover:text-[#c9372c]">
+                  <h3 className="text-lg font-bold text-[#171c21] group-hover:text-[#c9372c]">
                     Test Đầu vào 4 Kỹ năng AI
                   </h3>
                   <p className="text-xs leading-relaxed text-[#5c636a]">
@@ -818,9 +811,9 @@ export function CoursesClient({
                   </p>
                 </div>
               </div>
-              <div className="mt-5 flex items-center justify-between border-t border-[#e5dac5] pt-3.5 text-xs font-extrabold text-[#c9372c]">
+              <div className="mt-5 flex items-center justify-between border-t border-[#e2dcd0] pt-3.5 text-xs font-semibold text-[#c9372c]">
                 <span>Phân tích năng lực N5–N1</span>
-                <span className="inline-flex items-center gap-1 rounded-xl bg-[#c9372c] px-3 py-1.5 text-white">
+                <span className="inline-flex items-center gap-1 rounded-md bg-[#c9372c] px-3 py-1.5 text-white">
                   Làm bài Test ngay <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -1227,21 +1220,19 @@ export function CoursesClient({
                                   key={lesson.id}
                                   href={`/lessons/${lesson.slug}`}
                                   className={cn(
-                                    "bamboo-plaque group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-b-[5px] p-4 transition-all duration-200",
-                                    "hover:-translate-y-1 hover:[transform:perspective(820px)_rotateX(3deg)_rotateY(-2deg)] active:translate-y-[2px] active:border-b-[2px]",
+                                    "group relative flex flex-col justify-between overflow-hidden rounded-lg border border-[#e2dcd0] bg-white p-4 shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors hover:border-[#cfa96b]",
                                     levelMeta.card3dClass,
                                   )}
                                 >
-                                  <BambooCordPins variant="corners" />
                                   <div>
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-2">
                                         <span
                                           className={cn(
-                                            "flex h-8 w-8 items-center justify-center rounded-xl border border-[#f5d7a3]/45 text-xs font-black text-[#fff9eb] shadow-[0_4px_10px_-3px_rgba(43,29,20,0.3)] transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2",
+                                            "flex h-8 w-8 items-center justify-center rounded-md text-xs font-bold text-white",
                                             isLessonPro
                                               ? levelMeta.lessonNumberClass
-                                              : "bg-gradient-to-b from-[#3d6e50] to-[#234833]",
+                                              : "bg-[#1e6b52]",
                                           )}
                                         >
                                           {String(lesson.order).padStart(2, "0")}

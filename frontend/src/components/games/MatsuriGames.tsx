@@ -271,17 +271,19 @@ export function SpeedRushGame({
         </div>
 
         {phase === "ready" && (
-          <div className="flex flex-col items-center justify-center gap-4 rounded-3xl border border-[#f2d6d0] bg-gradient-to-br from-[#fffdf9] via-[#fff6f5] to-[#fdf3e4] px-5 py-10 text-center">
-            <HaruSticker id="daruma" size="lg" />
+          <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-[#e2dcd0] bg-white px-5 py-9 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#f0d0cb] bg-[#fdf3f1] text-[#c9372c]">
+              <Zap className="h-6 w-6" />
+            </div>
             <div className="space-y-1">
-              <div className="text-lg font-extrabold text-[#1b2228]">
+              <div className="text-lg font-bold text-[#171c21]">
                 Sẵn sàng thử thách {items.length} từ vựng?
               </div>
               <p className="max-w-md text-xs text-[#5c636a] sm:text-sm">
                 Bạn có 45 giây và 3 trái tim Sakura. Trả lời đúng càng nhanh liên tiếp, combo x2/x3 điểm càng bùng nổ!
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-bold text-[#5c636a]">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold text-[#5c636a]">
               <Badge variant="warning">Kỷ lục hiện tại: {bestScore} điểm</Badge>
               <Badge variant="primary">Nguồn: {items.length} từ vựng</Badge>
             </div>
@@ -294,7 +296,7 @@ export function SpeedRushGame({
         {phase === "playing" && round && (
           <div className="space-y-5">
             {/* HUD */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e5dac5] bg-[#fffdf9] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e2dcd0] bg-[#fbfaf7] px-4 py-2.5">
               <div className="flex items-center gap-3">
                 <span
                   className={cn(

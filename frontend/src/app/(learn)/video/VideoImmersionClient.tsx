@@ -1026,10 +1026,10 @@ export function VideoImmersionClient() {
                   }}
                   onClick={() => handleSelectSentence(index)}
                   className={cn(
-                    "rounded-3xl border-[1.5px] p-4 sm:p-5 transition cursor-pointer",
+                    "rounded-lg border p-4 sm:p-5 transition-colors cursor-pointer",
                     isActive
-                      ? "border-[#c9372c] bg-gradient-to-br from-white via-[#fff9f8] to-[#fff2f0] shadow-[0_10px_26px_-12px_rgba(201,55,44,0.28)] ring-1 ring-[#c9372c]/20"
-                      : "border-[#e5dac5] bg-white/95 hover:border-[#cfa96b]",
+                      ? "border-[#c9372c] border-l-[3px] border-l-[#c9372c] bg-[#fdf9f8]"
+                      : "border-[#e2dcd0] bg-white hover:border-[#cfa96b]",
                   )}
                 >
                   {/* Line Top Meta */}

@@ -332,7 +332,7 @@ export default function PlacementTestPage() {
           description={activeReport.levelSummaryVi}
           rightPanel={
             <div className="flex flex-col gap-2 sm:items-end">
-              <div className="rounded-2xl border border-[#b5d8c9] bg-[#e9f5ef] px-4 py-2 text-center">
+              <div className="rounded-lg border border-[#b5d8c9] bg-[#eef7f2] px-4 py-2 text-center">
                 <div className="text-[11px] font-bold text-[#1e6b52] uppercase">
                   Điểm tổng hợp 4 kỹ năng
                 </div>
@@ -356,7 +356,7 @@ export default function PlacementTestPage() {
         />
 
         {/* Banner Đồng bộ thành công */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[#1e6b52] bg-gradient-to-r from-[#e9f5ef] via-[#f4faf6] to-white px-5 py-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#1e6b52] bg-[#eef7f2] px-5 py-4">
           <div className="flex items-center gap-3">
             <CheckCircle2 className="h-6 w-6 shrink-0 text-[#1e6b52]" />
             <div className="text-xs sm:text-sm">
@@ -524,7 +524,7 @@ export default function PlacementTestPage() {
                   <Link
                     key={lesson.slug}
                     href={`/lessons/${lesson.slug}`}
-                    className="group flex flex-col justify-between rounded-2xl border border-[#e5dac5] bg-[#fffdf9] p-4 transition hover:border-[#1e6b52] hover:shadow-sm"
+                    className="group flex flex-col justify-between rounded-lg border border-[#e2dcd0] bg-white p-4 transition-colors hover:border-[#1e6b52]"
                   >
                     <div className="space-y-1">
                       <span className="text-[11px] font-black text-[#c9372c]">
@@ -560,7 +560,7 @@ export default function PlacementTestPage() {
         title="Kiểm tra Trình độ Tiếng Nhật 4 Kỹ năng"
         description="Hoàn thành 4 phần Ngữ pháp–Từ vựng, Đọc hiểu, Nghe hiểu và Viết/Nói. AI sẽ định vị chuẩn xác bạn đang ở N5, N4, N3, N2 hay N1 và tự động đồng bộ toàn bộ web khớp kiến thức của bạn."
         rightPanel={
-          <div className="bamboo-slat rounded-xl px-4 py-2 text-center">
+          <div className="rounded-lg border border-[#e2dcd0] bg-white px-4 py-2 text-center">
             <div className="text-[11px] font-bold text-[#6b4f39]">Đã chọn trắc nghiệm</div>
             <div className="text-xl font-black text-[#1e6b52]">
               {answeredMcqCount}/{totalMcqCount} câu
@@ -579,10 +579,10 @@ export default function PlacementTestPage() {
               type="button"
               onClick={() => goStage(idx)}
               className={cn(
-                "flex flex-col gap-1 rounded-2xl border p-3 text-left transition cursor-pointer",
+                "flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors cursor-pointer",
                 active
-                  ? "border-[#c9372c] bg-[#fff2f0] shadow-xs ring-1 ring-[#c9372c]/25"
-                  : "border-[#e5dac5] bg-white hover:border-[#cfa96b]",
+                  ? "border-[#c9372c] bg-[#fdf3f1] ring-1 ring-[#c9372c]/25"
+                  : "border-[#e2dcd0] bg-white hover:border-[#cfa96b]",
               )}
             >
               <div className="flex items-center justify-between">
@@ -871,7 +871,7 @@ export default function PlacementTestPage() {
       )}
 
       {/* Navigation Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5dac5] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e2dcd0] bg-white p-4">
         <Button
           variant="outline"
           disabled={stageIdx === 0}

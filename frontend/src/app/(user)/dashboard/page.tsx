@@ -30,11 +30,7 @@ const WeeklyActivityChart = dynamic(
 );
 import { apiGet } from "@/lib/api-client";
 import { Tilt3DCard } from "@/components/japanese/Interactive3D";
-import {
-  BambooScrollEndCap,
-  CarvedSealStamp,
-  HempCordTie,
-} from "@/components/japanese/BambooMotifs";
+import { CarvedSealStamp } from "@/components/japanese/BambooMotifs";
 import { DailyStudyPlanCard } from "@/components/japanese/DailyStudyPlanCard";
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 
@@ -46,7 +42,7 @@ const SenseiWeaknessCoach = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[180px] w-full animate-pulse rounded-3xl border border-[#dfd2b5] bg-[#faf4e4]/60" />
+      <div className="h-[180px] w-full animate-pulse rounded-lg border border-[#e2dcd0] bg-[#faf8f4]" />
     ),
   },
 );
@@ -74,62 +70,50 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-5 sm:space-y-6">
-      {/* Unrolled Horizontal Bamboo Scholar Scroll Hero Banner */}
-      <div className="relative flex items-stretch">
-        <BambooScrollEndCap side="left" />
-
-        <div className="scholar-scroll-bg relative flex-1 overflow-hidden rounded-2xl px-4 py-4 sm:rounded-md sm:px-6 sm:py-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            {/* Left Seal + Personal Profile Heading */}
-            <div className="flex items-start gap-3 sm:items-center sm:gap-4">
-              <CarvedSealStamp
-                kanji="春日"
-                vertical
-                size="md"
-                tone="vermilion"
-                className="mt-1 shrink-0 py-1.5 sm:mt-0"
-              />
-              <div className="min-w-0">
-                <div className="text-[10.5px] font-extrabold tracking-widest text-[#b33022] uppercase">
-                  Hồ sơ học tập cá nhân
-                </div>
-                <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-[#1a0f08] sm:text-[26px]">
-                  Xin chào, {session?.user?.name || "Học viên"}!
-                </h1>
-                <p className="mt-0.5 text-xs text-[#6b4f39] sm:text-sm">
-                  Theo dõi chuỗi học tập, phần thưởng Sakura &amp; bộ sưu tập
-                  Sticker của bạn.
-                </p>
+      {/* Architectural Japanese Profile Banner */}
+      <div className="relative overflow-hidden rounded-lg border border-[#e2dcd0] border-l-[3px] border-l-[#c9372c] bg-white px-5 py-5 shadow-[0_1px_3px_rgba(23,28,33,0.04)] sm:px-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          {/* Left Seal + Personal Profile Heading */}
+          <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+            <CarvedSealStamp
+              kanji="春日"
+              vertical
+              size="md"
+              tone="vermilion"
+              className="mt-1 shrink-0 py-1.5 sm:mt-0"
+            />
+            <div className="min-w-0">
+              <div className="text-[10.5px] font-bold tracking-widest text-[#c9372c] uppercase">
+                Hồ sơ học tập cá nhân
               </div>
-            </div>
-
-            {/* Right Action Wood & Bamboo Tags */}
-            <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
-              <Link
-                href="/flashcard"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#3d2916] bg-gradient-to-b from-[#6a4e32] via-[#513a23] to-[#3f2c19] px-3.5 py-2 text-xs font-bold text-[#fdf5df] shadow-[inset_0_1px_0_rgba(255,244,210,0.35),0_3px_8px_-2px_rgba(43,29,20,0.35)] transition hover:from-[#5c432a] hover:to-[#332313] sm:text-sm"
-              >
-                <span className="h-3.5 w-[2px] rounded-full bg-[#b89253]/70" />
-                <Headphones className="h-4 w-4 text-[#f3cf88]" />
-                <span>Luyện nghe &amp; SRS ({summary?.dueVocab ?? 0})</span>
-                <span className="h-3.5 w-[2px] rounded-full bg-[#b89253]/70" />
-              </Link>
-
-              <Link
-                href="/courses"
-                className="bamboo-slat relative inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold text-[#2b1d14] transition hover:-translate-y-0.5 hover:border-[#8c6534] sm:text-sm"
-              >
-                <span
-                  aria-hidden="true"
-                  className="mr-0.5 h-3 w-1.5 rounded-full border border-[#7c582b] bg-[#b89253]"
-                />
-                <span>Lộ trình 80 bài N5 → N1</span>
-              </Link>
+              <h1 className="mt-0.5 text-xl font-bold tracking-tight text-[#171c21] sm:text-[26px]">
+                Xin chào, {session?.user?.name || "Học viên"}!
+              </h1>
+              <p className="mt-0.5 text-xs text-[#5c636a] sm:text-sm">
+                Theo dõi chuỗi học tập, phần thưởng Sakura &amp; bộ sưu tập
+                Sticker của bạn.
+              </p>
             </div>
           </div>
-        </div>
 
-        <BambooScrollEndCap side="right" />
+          {/* Right Action Links */}
+          <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
+            <Link
+              href="/flashcard"
+              className="inline-flex items-center gap-2 rounded-md bg-[#1e6b52] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#16533f] sm:text-sm"
+            >
+              <Headphones className="h-4 w-4 text-[#b5d8c9]" />
+              <span>Luyện nghe &amp; SRS ({summary?.dueVocab ?? 0})</span>
+            </Link>
+
+            <Link
+              href="/courses"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#e2dcd0] bg-white px-3.5 py-2 text-xs font-semibold text-[#171c21] transition-colors hover:bg-[#f4f1e8] sm:text-sm"
+            >
+              <span>Lộ trình 80 bài N5 → N1</span>
+            </Link>
+          </div>
+        </div>
       </div>
 
       {isLoading ? (
@@ -186,17 +170,16 @@ export default function DashboardPage() {
                 spotlightColor={stat.spotlight}
                 className="rounded-xl"
               >
-                <div className="bamboo-slat relative flex h-full items-center justify-between gap-2 rounded-xl px-2 py-3.5 transition-transform duration-150 hover:-translate-y-0.5 sm:px-2.5">
+                <div className="flex h-full items-center justify-between gap-2 rounded-lg border border-[#e2dcd0] bg-white px-3.5 py-3.5 shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors hover:border-[#cfa96b]">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <HempCordTie className="h-7 w-3" />
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8c6534]/50 bg-[#fdf7e7]/80 text-[#2b1d14] shadow-2xs">
-                      <stat.icon className="h-5 w-5" strokeWidth={2.2} />
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#e2dcd0] bg-[#faf8f4] text-[#171c21]">
+                      <stat.icon className="h-5 w-5" strokeWidth={2} />
                     </div>
                     <div className="min-w-0">
-                      <div className="truncate text-[11.5px] font-bold text-[#6b4f39]">
+                      <div className="truncate text-[11.5px] font-medium text-[#5c636a]">
                         {stat.label}
                       </div>
-                      <div className="text-xl font-extrabold tracking-tight text-[#1a0f08] sm:text-2xl">
+                      <div className="text-xl font-bold tracking-tight text-[#171c21] sm:text-2xl">
                         {stat.value}
                         {stat.suffix}
                       </div>
@@ -209,7 +192,6 @@ export default function DashboardPage() {
                       size="sm"
                       className="self-end"
                     />
-                    <HempCordTie className="h-7 w-3" />
                   </div>
                 </div>
               </SpotlightBentoCard>

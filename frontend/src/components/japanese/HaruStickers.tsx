@@ -59,7 +59,7 @@ export function HaruSticker({
     >
       <div
         className={cn(
-          "flex items-center justify-center rounded-2xl border-2 border-white shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:rotate-3",
+          "flex items-center justify-center rounded-lg border border-[#e2dcd0] shadow-xs transition-transform duration-150 hover:-translate-y-0.5",
           meta.bg,
           dims,
         )}
@@ -99,13 +99,13 @@ function StickerSvg({ id, className }: { id: StickerId; className?: string }) {
     case "daruma":
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-          <circle cx="32" cy="34" r="23" fill="#d64545" stroke="#8f2424" strokeWidth="2.5" />
-          <ellipse cx="32" cy="27" rx="14" ry="10" fill="#fce8d5" stroke="#8f2424" strokeWidth="1.5" />
-          <circle cx="26" cy="26" r="3" fill="#1c241e" />
-          <circle cx="38" cy="26" r="3" fill="#ffffff" stroke="#1c241e" strokeWidth="1.5" />
-          <path d="M23 21 Q26 18 29 21 M35 21 Q38 18 41 21" stroke="#1c241e" strokeWidth="2" fill="none" strokeLinecap="round" />
-          <path d="M26 32 Q32 35 38 32" stroke="#1c241e" strokeWidth="2" fill="none" strokeLinecap="round" />
-          <path d="M24 46 L40 46" stroke="#f4c95d" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="32" cy="34" r="22" fill="#c9372c" stroke="#8a2119" strokeWidth="2" />
+          <ellipse cx="32" cy="27" rx="13.5" ry="9" fill="#fbf7ee" stroke="#8a2119" strokeWidth="1.5" />
+          <circle cx="26.5" cy="27" r="2.6" fill="#171c21" />
+          <circle cx="37.5" cy="27" r="2.6" fill="#171c21" />
+          <path d="M22.5 22 L28.5 23.5 M41.5 22 L35.5 23.5" stroke="#171c21" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M26 32.5 L38 32.5" stroke="#171c21" strokeWidth="1.75" fill="none" strokeLinecap="round" />
+          <path d="M25 45.5 L39 45.5" stroke="#d99b26" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       );
 

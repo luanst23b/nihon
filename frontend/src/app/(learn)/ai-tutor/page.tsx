@@ -61,7 +61,7 @@ export default function AiTutorPage() {
         }
       />
 
-      <Card className="overflow-hidden rounded-3xl border-[1.5px] border-[#b99b63] bg-gradient-to-b from-[#fdf9ee] to-[#f4ebd3] shadow-sm">
+      <Card className="overflow-hidden rounded-lg border border-[#e2dcd0] bg-white">
         <CardContent className="h-[min(600px,calc(100dvh-235px))] min-h-[480px] p-0 lg:h-[min(620px,calc(100dvh-215px))]">
           <DynamicAdaptiveVoiceTutor active />
         </CardContent>

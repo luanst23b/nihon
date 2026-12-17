@@ -18,10 +18,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
-import {
-  BambooCordPins,
-  ScholarHeroScroll,
-} from "@/components/japanese/BambooMotifs";
+import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { RubyText } from "@/components/japanese/RubyText";
 import { Badge } from "@/components/ui/badge";
@@ -227,7 +224,7 @@ export function ReadingHubClient({
         <div
           role="tablist"
           aria-label="Phân khu Đọc hiểu và Luyện dịch"
-          className="inline-flex w-full flex-wrap gap-1.5 rounded-2xl border-[1.5px] border-[#b99b63] bg-[#efe3c6]/70 p-1.5 shadow-xs sm:w-auto"
+          className="inline-flex w-full flex-wrap gap-1 rounded-lg border border-[#e2dcd0] bg-[#f4f1e8] p-1 sm:w-auto"
         >
           <button
             type="button"
@@ -235,10 +232,10 @@ export function ReadingHubClient({
             aria-selected={activeTab === "reading"}
             onClick={() => switchTab("reading")}
             className={cn(
-              "flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer sm:flex-none sm:text-sm",
+              "flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-colors cursor-pointer sm:flex-none sm:text-sm",
               activeTab === "reading"
-                ? "border border-[#7b1f15] bg-[#b33022] text-[#fff9eb] shadow-xs"
-                : "text-[#4e3622] hover:bg-[#fdf9ee]/80",
+                ? "bg-[#c9372c] text-white shadow-2xs"
+                : "text-[#4a525a] hover:bg-white/70 hover:text-[#171c21]",
             )}
           >
             <BookOpen className="h-4 w-4 shrink-0" />
@@ -251,10 +248,10 @@ export function ReadingHubClient({
             aria-selected={activeTab === "translate"}
             onClick={() => switchTab("translate")}
             className={cn(
-              "flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer sm:flex-none sm:text-sm",
+              "flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-colors cursor-pointer sm:flex-none sm:text-sm",
               activeTab === "translate"
-                ? "border border-[#1c3d2a] bg-[#2a543d] text-[#fff9eb] shadow-xs"
-                : "text-[#4e3622] hover:bg-[#fdf9ee]/80",
+                ? "bg-[#1e6b52] text-white shadow-2xs"
+                : "text-[#4a525a] hover:bg-white/70 hover:text-[#171c21]",
             )}
           >
             <Languages className="h-4 w-4 shrink-0" />
@@ -262,18 +259,17 @@ export function ReadingHubClient({
           </button>
         </div>
 
-        <div className="rounded-xl border border-[#ccb07b] bg-[#fdf9ee] px-3 py-1.5 text-xs font-bold text-[#4e3622]">
+        <div className="rounded-md border border-[#e2dcd0] bg-white px-3 py-1.5 text-xs font-semibold text-[#5c636a]">
           Tiến độ {activeTab === "reading" ? "Đọc hiểu" : "Bộ dịch"}:{" "}
-          <span className="text-[#b33022]">
+          <span className="font-bold text-[#c9372c]">
             {totalCompletedAcrossLevels} / {totalCountAcrossLevels || 50}
           </span>
         </div>
       </div>
 
-      {/* JLPT Level Filter + Per-level Progress Strip */}
-      <Card className="relative overflow-hidden border-[1.5px] border-[#b99b63] bg-[#fdf9ee]/95 shadow-xs">
-        <BambooCordPins />
-        <CardContent className="space-y-3 p-3.5 sm:p-4">
+      {/* JLPT Level Filter */}
+      <Card>
+        <CardContent className="p-3.5 sm:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-1.5">
               {LEVELS.map((lvl) => {
@@ -288,20 +284,20 @@ export function ReadingHubClient({
                     type="button"
                     onClick={() => setLevelFilter(lvl)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
+                      "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                       selected
-                        ? "border-[#7b1f15] bg-[#b33022] text-[#fff9eb] shadow-2xs"
-                        : "border-[#ccb07b] bg-[#f7f2e5] text-[#2b1d14] hover:border-[#8c6534] hover:bg-[#efe3c6]",
+                        ? "border-[#c9372c] bg-[#c9372c] text-white"
+                        : "border-[#e2dcd0] bg-[#f8f6f1] text-[#171c21] hover:border-[#cfa96b] hover:bg-white",
                     )}
                   >
                     <span>{LEVEL_LABELS[lvl]}</span>
                     {stat && (
                       <span
                         className={cn(
-                          "rounded px-1.5 py-0.5 text-[10px]",
+                          "rounded-[4px] px-1.5 py-0.5 text-[10px]",
                           selected
-                            ? "bg-[#fff9eb]/20 text-[#fff9eb]"
-                            : "bg-[#e7d8b4] text-[#5e4124]",
+                            ? "bg-white/20 text-white"
+                            : "bg-[#ebe5d5] text-[#5c636a]",
                         )}
                       >
                         {stat.completed}/{stat.total}
@@ -320,12 +316,12 @@ export function ReadingHubClient({
                   onChange={(e) => setTopicQuery(e.target.value)}
                   placeholder="Lọc nhanh theo chủ đề (du lịch, công việc...)"
                   aria-label="Lọc bài đọc theo chủ đề"
-                  className="h-9 w-full rounded-xl border border-[#b99b63] bg-[#fffdf6] px-3 text-xs font-medium text-[#2b1d14] placeholder:text-[#8c6e4b] focus:border-[#2a543d] focus:outline-none sm:w-72"
+                  className="h-9 w-full rounded-md border border-[#e2dcd0] bg-[#f8f6f1] px-3 text-xs font-medium text-[#171c21] placeholder:text-[#7c838a] focus:border-[#1e6b52] focus:bg-white focus:outline-none sm:w-72"
                 />
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold text-[#6b4f39]">
+                <span className="text-[11px] font-semibold text-[#5c636a]">
                   Độ khó bộ bài:
                 </span>
                 {(
@@ -341,10 +337,10 @@ export function ReadingHubClient({
                     type="button"
                     onClick={() => setDifficultyFilter(opt.key)}
                     className={cn(
-                      "rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer",
+                      "rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
                       difficultyFilter === opt.key
-                        ? "border-[#1c3d2a] bg-[#2a543d] text-[#fff9eb]"
-                        : "border-[#ccb07b] bg-[#f7f2e5] text-[#4e3622] hover:bg-[#efe3c6]",
+                        ? "border-[#1e6b52] bg-[#1e6b52] text-white"
+                        : "border-[#e2dcd0] bg-[#f8f6f1] text-[#4a525a] hover:bg-white",
                     )}
                   >
                     {opt.label}
@@ -352,43 +348,6 @@ export function ReadingHubClient({
                 ))}
               </div>
             )}
-          </div>
-
-          <div className="grid min-h-[58px] grid-cols-2 gap-2 border-t border-[#e5d5b3] pt-3 sm:grid-cols-5">
-            {activeLevelProgress.length > 0
-              ? activeLevelProgress.map((lvlStat) => {
-                  const pct =
-                    lvlStat.total > 0
-                      ? Math.round((lvlStat.completed / lvlStat.total) * 100)
-                      : 0;
-                  return (
-                    <button
-                      key={lvlStat.level}
-                      type="button"
-                      onClick={() => setLevelFilter(lvlStat.level)}
-                      className="rounded-xl border border-[#dfc89a] bg-[#fbf6e8] p-2 text-left transition hover:border-[#8c6534] cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-extrabold text-[#2b1d14]">
-                        <span>JLPT {lvlStat.level}</span>
-                        <span className="text-[#2a543d]">
-                          {lvlStat.completed}/{lvlStat.total}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#e6d6b0]">
-                        <div
-                          className="h-full rounded-full bg-[#2a543d] transition-all duration-300"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </button>
-                  );
-                })
-              : LEVELS.slice(1).map((lvl) => (
-                  <div
-                    key={lvl}
-                    className="h-[46px] rounded-xl border border-[#e5d5b3] bg-[#fbf6e8]"
-                  />
-                ))}
           </div>
         </CardContent>
       </Card>
@@ -403,13 +362,13 @@ export function ReadingHubClient({
               {Array.from({ length: 9 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="h-44 animate-pulse rounded-2xl border border-[#d6c298] bg-[#f5ecd7]"
+                  className="h-44 animate-pulse rounded-lg border border-[#e2dcd0] bg-[#f4f1e8]"
                 />
               ))}
             </div>
           ) : passages.length === 0 ? (
-            <Card className="border-[#b99b63] bg-[#fdf9ee]">
-              <CardContent className="py-10 text-center text-sm text-[#6b4f39]">
+            <Card>
+              <CardContent className="py-10 text-center text-sm text-[#5c636a]">
                 Không tìm thấy bài đọc hiểu phù hợp với bộ lọc hiện tại.
               </CardContent>
             </Card>
@@ -422,42 +381,42 @@ export function ReadingHubClient({
                   <Link
                     key={passage.id}
                     href={`/reading/${passage.slug}`}
-                    className="group relative flex flex-col justify-between rounded-2xl border-[1.5px] border-[#b99b63] bg-[#fdf9ee] p-4 shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-[#b33022] hover:shadow-md"
+                    className="group relative flex flex-col justify-between rounded-lg border border-[#e2dcd0] bg-white p-4 shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors hover:border-[#c9372c]"
                   >
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-md bg-[#2b1d14] px-2 py-0.5 text-[11px] font-black text-[#fff9eb]">
+                          <span className="rounded-[4px] bg-[#171c21] px-2 py-0.5 text-[11px] font-bold text-white">
                             {passage.level} · Bài{" "}
                             {String(passage.orderIndex).padStart(2, "0")}
                           </span>
                           <span
                             className={cn(
-                              "rounded-md border px-2 py-0.5 text-[10px] font-bold",
+                              "rounded-[4px] border px-2 py-0.5 text-[10px] font-semibold",
                               isLong
-                                ? "border-[#b33022]/35 bg-[#fbeae7] text-[#9b2519]"
-                                : "border-[#2a543d]/35 bg-[#e6f0e9] text-[#214531]",
+                                ? "border-[#f0d0cb] bg-[#fdf3f1] text-[#c9372c]"
+                                : "border-[#b5d8c9] bg-[#eef7f2] text-[#1e6b52]",
                             )}
                           >
                             {isLong ? "Trường văn" : "Trung văn"}
                           </span>
                           {passage.locked ? (
-                            <span className="inline-flex items-center gap-0.5 rounded-md border border-[#d1b479] bg-[#f6ebd0] px-1.5 py-0.5 text-[10px] font-black text-[#7e541c]">
-                              <Lock className="h-2.5 w-2.5 text-[#b33022]" /> PRO
+                            <span className="inline-flex items-center gap-0.5 rounded-[4px] border border-[#e5d5b3] bg-[#faf6ea] px-1.5 py-0.5 text-[10px] font-bold text-[#8a5216]">
+                              <Lock className="h-2.5 w-2.5 text-[#c9372c]" /> PRO
                             </span>
                           ) : passage.isPro ? (
-                            <span className="inline-flex items-center gap-0.5 rounded-md border border-[#d1b479] bg-[#f6ebd0] px-1.5 py-0.5 text-[10px] font-black text-[#7e541c]">
+                            <span className="inline-flex items-center gap-0.5 rounded-[4px] border border-[#e5d5b3] bg-[#faf6ea] px-1.5 py-0.5 text-[10px] font-bold text-[#8a5216]">
                               <Crown className="h-2.5 w-2.5" /> PRO
                             </span>
                           ) : (
-                            <span className="rounded-md border border-[#a8c0a8] bg-[#e6efe5] px-1.5 py-0.5 text-[10px] font-extrabold text-[#2a543d]">
+                            <span className="rounded-[4px] border border-[#b5d8c9] bg-[#eef7f2] px-1.5 py-0.5 text-[10px] font-semibold text-[#1e6b52]">
                               Miễn phí
                             </span>
                           )}
                         </div>
 
                         {completed && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f0e9] px-2 py-0.5 text-[11px] font-extrabold text-[#214531]">
+                          <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#eef7f2] px-2 py-0.5 text-[11px] font-semibold text-[#1e6b52]">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             {passage.userProgress?.bestScore ?? 100}%
                           </span>
@@ -465,10 +424,10 @@ export function ReadingHubClient({
                       </div>
 
                       <div>
-                        <h2 className="line-clamp-2 text-sm font-extrabold text-[#1a0f08] group-hover:text-[#b33022] sm:text-base">
+                        <h2 className="line-clamp-2 text-sm font-bold text-[#171c21] group-hover:text-[#c9372c] sm:text-base">
                           {passage.titleVi}
                         </h2>
-                        <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-[#6b4f39]">
+                        <p className="mt-0.5 line-clamp-1 text-xs font-medium text-[#5c636a]">
                           <RubyText
                             content={passage.title}
                             showFurigana={false}
@@ -476,24 +435,24 @@ export function ReadingHubClient({
                         </p>
                       </div>
 
-                      <div className="inline-flex max-w-full items-center rounded-lg border border-[#e3d2ab] bg-[#f7f0dd] px-2 py-0.5 text-[11px] font-semibold text-[#5e4124]">
+                      <div className="inline-flex max-w-full items-center rounded-[4px] border border-[#e2dcd0] bg-[#faf8f4] px-2 py-0.5 text-[11px] font-medium text-[#5c636a]">
                         <span className="truncate">Chủ đề: {passage.topic}</span>
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between border-t border-[#e8d9b8] pt-3 text-[11px] font-bold text-[#6b4f39]">
+                    <div className="mt-4 flex items-center justify-between border-t border-[#ece7dc] pt-3 text-[11px] font-semibold text-[#5c636a]">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span className="inline-flex items-center gap-1">
-                          <FileText className="h-3.5 w-3.5 text-[#8c6534]" />
+                          <FileText className="h-3.5 w-3.5 text-[#8a6d46]" />
                           ~{passage.charCount} chữ
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5 text-[#8c6534]" />~
+                          <Clock className="h-3.5 w-3.5 text-[#8a6d46]" />~
                           {passage.estimatedMinutes} phút
                         </span>
                         <span>{passage.questionCount} câu</span>
                       </div>
-                      <span className="inline-flex items-center gap-1 font-extrabold text-[#b33022] group-hover:translate-x-0.5 transition-transform">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#c9372c] transition-transform group-hover:translate-x-0.5">
                         Đọc bài <ArrowRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -512,13 +471,13 @@ export function ReadingHubClient({
               {Array.from({ length: 9 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="h-48 animate-pulse rounded-2xl border border-[#d6c298] bg-[#f5ecd7]"
+                  className="h-48 animate-pulse rounded-lg border border-[#e2dcd0] bg-[#f4f1e8]"
                 />
               ))}
             </div>
           ) : sets.length === 0 ? (
-            <Card className="border-[#b99b63] bg-[#fdf9ee]">
-              <CardContent className="py-10 text-center text-sm text-[#6b4f39]">
+            <Card>
+              <CardContent className="py-10 text-center text-sm text-[#5c636a]">
                 Không tìm thấy bộ bài luyện dịch phù hợp với bộ lọc hiện tại.
               </CardContent>
             </Card>
@@ -536,54 +495,54 @@ export function ReadingHubClient({
                   <Link
                     key={set.id}
                     href={`/reading/translate/${set.slug}`}
-                    className="group relative flex flex-col justify-between rounded-2xl border-[1.5px] border-[#b99b63] bg-[#fdf9ee] p-4 shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-[#2a543d] hover:shadow-md"
+                    className="group relative flex flex-col justify-between rounded-lg border border-[#e2dcd0] bg-white p-4 shadow-[0_1px_3px_rgba(23,28,33,0.04)] transition-colors hover:border-[#1e6b52]"
                   >
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-md bg-[#2a543d] px-2 py-0.5 text-[11px] font-black text-[#fff9eb]">
+                          <span className="rounded-[4px] bg-[#1e6b52] px-2 py-0.5 text-[11px] font-bold text-white">
                             {set.level} · Bộ{" "}
                             {String(set.orderIndex).padStart(2, "0")}
                           </span>
                           <span
                             className={cn(
-                              "rounded-md border px-2 py-0.5 text-[10px] font-extrabold",
+                              "rounded-[4px] border px-2 py-0.5 text-[10px] font-semibold",
                               diffMeta.badgeClass,
                             )}
                           >
                             {diffMeta.label}
                           </span>
                           {set.locked ? (
-                            <span className="inline-flex items-center gap-0.5 rounded-md border border-[#d1b479] bg-[#f6ebd0] px-1.5 py-0.5 text-[10px] font-black text-[#7e541c]">
-                              <Lock className="h-2.5 w-2.5 text-[#b33022]" /> PRO
+                            <span className="inline-flex items-center gap-0.5 rounded-[4px] border border-[#e5d5b3] bg-[#faf6ea] px-1.5 py-0.5 text-[10px] font-bold text-[#8a5216]">
+                              <Lock className="h-2.5 w-2.5 text-[#c9372c]" /> PRO
                             </span>
                           ) : set.isPro ? (
-                            <span className="inline-flex items-center gap-0.5 rounded-md border border-[#d1b479] bg-[#f6ebd0] px-1.5 py-0.5 text-[10px] font-black text-[#7e541c]">
+                            <span className="inline-flex items-center gap-0.5 rounded-[4px] border border-[#e5d5b3] bg-[#faf6ea] px-1.5 py-0.5 text-[10px] font-bold text-[#8a5216]">
                               <Crown className="h-2.5 w-2.5" /> PRO
                             </span>
                           ) : (
-                            <span className="rounded-md border border-[#a8c0a8] bg-[#e6efe5] px-1.5 py-0.5 text-[10px] font-extrabold text-[#2a543d]">
+                            <span className="rounded-[4px] border border-[#b5d8c9] bg-[#eef7f2] px-1.5 py-0.5 text-[10px] font-semibold text-[#1e6b52]">
                               Miễn phí
                             </span>
                           )}
                         </div>
 
                         {set.setCompleted ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f0e9] px-2 py-0.5 text-[11px] font-extrabold text-[#214531]">
+                          <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#eef7f2] px-2 py-0.5 text-[11px] font-semibold text-[#1e6b52]">
                             <CheckCircle2 className="h-3.5 w-3.5" /> Hoàn thành
                           </span>
                         ) : (
-                          <span className="text-[11px] font-extrabold text-[#6b4f39]">
+                          <span className="text-[11px] font-semibold text-[#5c636a]">
                             {set.completedItems}/{set.totalItems} câu
                           </span>
                         )}
                       </div>
 
                       <div>
-                        <h2 className="line-clamp-2 text-sm font-extrabold text-[#1a0f08] group-hover:text-[#2a543d] sm:text-base">
+                        <h2 className="line-clamp-2 text-sm font-bold text-[#171c21] group-hover:text-[#1e6b52] sm:text-base">
                           {set.title}
                         </h2>
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#5e4124]">
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#5c636a]">
                           {set.description}
                         </p>
                       </div>
@@ -594,7 +553,7 @@ export function ReadingHubClient({
                           .map((g, idx) => (
                             <span
                               key={idx}
-                              className="rounded-md border border-[#d6c298] bg-[#f7f2e5] px-2 py-0.5 text-[11px] font-bold text-[#2b1d14]"
+                              className="rounded-[4px] border border-[#e2dcd0] bg-[#faf8f4] px-2 py-0.5 text-[11px] font-medium text-[#171c21]"
                             >
                               {g.pattern}
                             </span>
@@ -602,18 +561,18 @@ export function ReadingHubClient({
                       </div>
                     </div>
 
-                    <div className="mt-4 space-y-2 border-t border-[#e8d9b8] pt-3">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#e6d6b0]">
+                    <div className="mt-4 space-y-2 border-t border-[#ece7dc] pt-3">
+                      <div className="h-1.5 w-full overflow-hidden rounded-[4px] bg-[#f1eee6]">
                         <div
-                          className="h-full rounded-full bg-[#2a543d] transition-all duration-300"
+                          className="h-full rounded-[4px] bg-[#1e6b52] transition-all duration-300"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[11px] font-bold text-[#6b4f39]">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#5c636a]">
                         <span className="truncate pr-2">
                           Chủ đề: {set.topic}
                         </span>
-                        <span className="inline-flex shrink-0 items-center gap-1 font-extrabold text-[#2a543d] group-hover:translate-x-0.5 transition-transform">
+                        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#1e6b52] transition-transform group-hover:translate-x-0.5">
                           Luyện 7 câu <ArrowRight className="h-3.5 w-3.5" />
                         </span>
                       </div>
