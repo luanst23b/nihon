@@ -318,7 +318,7 @@ export default function HomePage() {
               type="button"
               onClick={() => setActiveLevel(lvl)}
               className={cn(
-                "rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                "min-h-9 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                 activeLevel === lvl
                   ? "border border-[#e2dcd0] bg-white text-[#171c21] shadow-2xs"
                   : "text-[#5c636a] hover:text-[#171c21]",

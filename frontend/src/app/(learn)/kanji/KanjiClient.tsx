@@ -384,7 +384,7 @@ export function KanjiClient({
                   type="button"
                   onClick={() => handleLevelChange(lvl)}
                   className={cn(
-                    "rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer",
+                    "min-h-9 rounded-lg px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
                     level === lvl
                       ? "bamboo-slat-active text-[#1a0f08]"
                       : "text-[#6b4f39] hover:text-[#1a0f08]",
@@ -427,7 +427,7 @@ export function KanjiClient({
                     setPage(1);
                   }}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all duration-150 cursor-pointer",
+                    "inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all duration-150 cursor-pointer",
                     tab === t.id
                       ? "bamboo-slat-active text-[#1a0f08]"
                       : "border-[#cbb78c] bg-[#fdf9ee] text-[#2b1d14] hover:border-[#8c6534] hover:bg-[#f4ebd3]",
@@ -505,7 +505,7 @@ export function KanjiClient({
                       size="sm"
                       variant={lessonPage === pNum ? "default" : "outline"}
                       onClick={() => setLessonPage(pNum)}
-                      className="h-7 rounded-lg px-3 text-xs"
+                      className="h-8.5 rounded-lg px-3 text-xs sm:h-7"
                     >
                       Phần {pNum}
                     </Button>

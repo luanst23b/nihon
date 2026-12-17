@@ -284,7 +284,7 @@ export function ReadingHubClient({
                     type="button"
                     onClick={() => setLevelFilter(lvl)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                      "inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                       selected
                         ? "border-[#c9372c] bg-[#c9372c] text-white"
                         : "border-[#e2dcd0] bg-[#f8f6f1] text-[#171c21] hover:border-[#cfa96b] hover:bg-white",

@@ -182,7 +182,7 @@ export function LessonDeck3DGrid({
               type="button"
               onClick={allButton.onClick}
               className={cn(
-                "rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-all active:translate-y-[1px] active:border-b-[2px] cursor-pointer",
+                "min-h-9 rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-all active:translate-y-[1px] active:border-b-[2px] cursor-pointer",
                 allButton.active ? p.allActive : p.allIdle,
               )}
             >
@@ -192,7 +192,7 @@ export function LessonDeck3DGrid({
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] px-3 py-1.5 text-xs font-extrabold text-[#2b1d14] transition-all hover:bg-[#efe3c6] active:translate-y-[1px] cursor-pointer"
+            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#cbb78c] border-b-[3px] bg-[#fdf9ee] px-3 py-1.5 text-xs font-extrabold text-[#2b1d14] transition-all hover:bg-[#efe3c6] active:translate-y-[1px] cursor-pointer"
           >
             {expanded ? (
               <>
@@ -222,7 +222,7 @@ export function LessonDeck3DGrid({
               ? item.title.replace(/^Bài\s+\d+\s*[·:\-–]\s*/i, "")
               : "";
             return (
-              <BambooPlaqueSpring key={item.key} className="min-w-[172px] shrink-0 sm:min-w-0">
+              <BambooPlaqueSpring key={item.key} className="min-w-[144px] shrink-0 sm:min-w-0">
                 <button
                   type="button"
                   onClick={item.onClick}

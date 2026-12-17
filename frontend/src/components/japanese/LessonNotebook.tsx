@@ -1531,8 +1531,8 @@ export function LessonNotebook({
   return (
     <div className="space-y-1.5">
       {/* Compact Whisper-Quiet Chapter Pill Strip (preserves E2E controls without boxy clutter) */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 px-1">
-        <div className="no-scrollbar flex flex-nowrap items-center gap-1 overflow-x-auto sm:flex-wrap">
+      <div className="flex flex-col gap-1.5 px-0.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-1">
+        <div className="grid w-full grid-cols-2 gap-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-1.5">
           {(
             [
               { key: "vocab", jpNum: "〇一", label: `Từ vựng (${totalVocab})` },
@@ -1553,7 +1553,7 @@ export function LessonNotebook({
               type="button"
               onClick={() => goTab(t.key)}
               className={cn(
-                "inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap transition cursor-pointer active:scale-[0.98]",
+                "inline-flex min-h-8.5 min-w-0 items-center justify-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-extrabold whitespace-nowrap transition cursor-pointer active:scale-[0.98] sm:justify-start sm:px-2.5",
                 activeTab === t.key
                   ? "border-[#e7c782]/60 bg-[#efe2c2] text-[#1a0f08] shadow-xs"
                   : "border-white/10 bg-white/[0.04] text-[#d5c7b4] hover:bg-white/10 hover:text-white",
@@ -1561,7 +1561,7 @@ export function LessonNotebook({
             >
               <span
                 className={cn(
-                  "rounded px-1 py-0.5 text-[10px] font-extrabold",
+                  "shrink-0 rounded px-1 py-0.5 text-[10px] font-extrabold",
                   activeTab === t.key
                     ? "bg-[#b33022] text-[#fff9eb]"
                     : "bg-white/10 text-[#f3dfb7]",
@@ -1569,11 +1569,11 @@ export function LessonNotebook({
               >
                 {t.jpNum}
               </span>
-              {t.label}
+              <span className="truncate">{t.label}</span>
               {visitedTabs.has(t.key) && (
                 <CheckCircle2
                   className={cn(
-                    "h-3 w-3",
+                    "h-3 w-3 shrink-0",
                     activeTab === t.key ? "text-[#2a543d]" : "text-[#79c996]",
                   )}
                 />
@@ -1582,8 +1582,8 @@ export function LessonNotebook({
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10.5px] font-bold text-[#bde8ca] sm:inline-flex">
+        <div className="flex items-center justify-between gap-1.5 sm:justify-end">
+          <span className="inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10.5px] font-bold text-[#bde8ca]">
             {partsDone}/4 phần
           </span>
           <button
@@ -1608,7 +1608,7 @@ export function LessonNotebook({
             type="button"
             onClick={() => goSpreadById("grammar-overview")}
             className={cn(
-              "rounded-xl border px-2.5 py-1 text-xs font-extrabold transition cursor-pointer",
+              "min-h-8 rounded-xl border px-2.5 py-1 text-xs font-extrabold transition cursor-pointer",
               displaySpread?.id === "grammar-overview"
                 ? "border-[#2a543d] bg-[#2a543d] text-white"
                 : "border-white/15 bg-white/[0.06] text-[#e8dccb] hover:bg-white/15",
@@ -1626,7 +1626,7 @@ export function LessonNotebook({
                 type="button"
                 onClick={() => goSpreadById(targetId)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl border px-2 py-1 text-left text-xs font-bold transition cursor-pointer",
+                  "inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-2 py-1 text-left text-xs font-bold transition cursor-pointer",
                   isActive
                     ? "border-[#e7c782] bg-[#efe2c2] text-[#1a0f08] shadow-xs"
                     : "border-white/15 bg-white/[0.06] text-[#f3eadc] hover:bg-white/15",

@@ -465,8 +465,8 @@ function SearchContent() {
                     onClick={() => setFilterType(tab.id)}
                     className={
                       active
-                        ? "rounded-full border border-[#1e6b52] bg-[#1e6b52] px-3.5 py-1 text-xs font-extrabold text-white shadow-2xs"
-                        : "rounded-full border border-[#e5dac5] bg-[#faf5ea] px-3.5 py-1 text-xs font-bold text-[#5c636a] transition hover:border-[#cfa96b] hover:text-[#1b2228]"
+                        ? "min-h-9 rounded-full border border-[#1e6b52] bg-[#1e6b52] px-3.5 py-1.5 text-xs font-extrabold text-white shadow-2xs cursor-pointer"
+                        : "min-h-9 rounded-full border border-[#e5dac5] bg-[#faf5ea] px-3.5 py-1.5 text-xs font-bold text-[#5c636a] transition hover:border-[#cfa96b] hover:text-[#1b2228] cursor-pointer"
                     }
                   >
                     {tab.label}
@@ -489,7 +489,7 @@ function SearchContent() {
             <button
               type="button"
               onClick={clearHistory}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#e5dac5] bg-[#faf5ea] px-2.5 py-1 text-xs font-bold text-[#c9372c] transition hover:bg-[#fff2f0]"
+              className="inline-flex min-h-8.5 items-center gap-1 rounded-lg border border-[#e5dac5] bg-[#faf5ea] px-2.5 py-1 text-xs font-bold text-[#c9372c] transition hover:bg-[#fff2f0] cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" /> Xóa tất cả
             </button>

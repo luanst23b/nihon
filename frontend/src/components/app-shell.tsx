@@ -255,12 +255,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="fixed inset-0 bg-[#1a0f08]/45 backdrop-blur-xs"
             onClick={() => setMobileMenu(false)}
           />
-          <div className="relative z-10 h-full w-64 max-w-[82vw] overflow-y-auto border-r-2 border-[#8c6534] shadow-2xl">
+          <div className="relative z-10 h-full w-64 max-w-[82vw] overflow-y-auto border-r border-[#e2dcd0] shadow-2xl">
             <button
               type="button"
               onClick={() => setMobileMenu(false)}
               aria-label="Đóng menu"
-              className="absolute top-3 right-3 z-20 rounded-lg border border-[#a88548] bg-[#f7f2e5] p-1.5 text-[#2b1d14] shadow-xs hover:bg-[#efe3c6]"
+              className="absolute top-3 right-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#171c21] shadow-xs hover:bg-[#f4f1e8] cursor-pointer"
             >
               <X className="h-4.5 w-4.5" />
             </button>
@@ -353,7 +353,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/games"
               title="Đấu trường Game học tiếng Nhật"
               aria-label="Đấu trường Game học tiếng Nhật"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#4a525a] transition hover:border-[#f0d0cb] hover:bg-[#fdf3f1] hover:text-[#c9372c]"
+              className="hidden h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#4a525a] transition hover:border-[#f0d0cb] hover:bg-[#fdf3f1] hover:text-[#c9372c] sm:inline-flex"
             >
               <Gamepad2 className="h-4 w-4" />
             </Link>
@@ -363,7 +363,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/flashcard"
               title="Thẻ Flashcard FSRS & Luyện nghe"
               aria-label="Thẻ Flashcard FSRS và Luyện nghe"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#4a525a] transition hover:border-[#b5d8c9] hover:bg-[#eef7f2] hover:text-[#1e6b52]"
+              className="hidden h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#4a525a] transition hover:border-[#b5d8c9] hover:bg-[#eef7f2] hover:text-[#1e6b52] sm:inline-flex"
             >
               <Headphones className="h-4 w-4" />
             </Link>
@@ -392,7 +392,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setAccountMenu((p) => !p)}
-                  className="flex items-center gap-2 rounded-md border border-[#e2dcd0] bg-white py-1 pr-2 pl-1.5 text-xs font-semibold text-[#171c21] transition hover:bg-[#f8f6f1] cursor-pointer"
+                  className="flex min-h-9 items-center gap-2 rounded-md border border-[#e2dcd0] bg-white py-1 pr-2 pl-1.5 text-xs font-semibold text-[#171c21] transition hover:bg-[#f8f6f1] cursor-pointer"
                 >
                   <ScholarChibiAvatar initial={userInitial} isPro={isPro} />
                   <div className="hidden min-w-0 text-left leading-tight sm:block">
@@ -476,7 +476,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ) : (
               <Link
                 href="/login"
-                className="flex items-center gap-1 rounded-md border border-[#e2dcd0] bg-white px-3 py-1.5 text-xs font-semibold text-[#171c21] transition hover:border-[#cfa96b] hover:bg-[#f8f6f1]"
+                className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[#e2dcd0] bg-white px-3 py-1.5 text-xs font-semibold text-[#171c21] transition hover:border-[#cfa96b] hover:bg-[#f8f6f1]"
               >
                 <span className="hidden sm:inline">Đăng nhập / Tài khoản</span>
                 <span className="sm:hidden">Đăng nhập</span>
@@ -486,7 +486,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="relative z-10 mx-auto w-full max-w-[1600px] flex-1 px-3.5 pt-4 pb-6 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
+        <main className="relative z-10 mx-auto w-full max-w-[1600px] flex-1 px-3.5 pt-4 pb-24 sm:px-6 sm:pt-6 sm:pb-24 lg:px-8 lg:pb-8">
           <div key={pathname} className="animate-page-enter">
             {children}
           </div>
@@ -506,7 +506,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => void dismissPlacementNotice(pathname !== "/")}
                 aria-label="Đóng thông báo"
-                className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#5c636a] transition hover:border-[#c9372c] hover:text-[#c9372c] cursor-pointer"
+                className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e2dcd0] bg-white text-[#5c636a] transition hover:border-[#c9372c] hover:text-[#c9372c] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -665,7 +665,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setChatMounted(true)}
           title="Mở trợ lý Haru Sensei AI"
           aria-label="Mở hộp thoại Haru AI Sensei"
-          className="group fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-11 w-11 items-center justify-center rounded-lg border border-[#2d5944] bg-gradient-to-br from-[#193b2c] to-[#12261d] text-white shadow-[0_6px_18px_rgba(18,38,29,0.34)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(18,38,29,0.42)] active:scale-95 lg:right-5 lg:bottom-5 cursor-pointer"
+          className="group fixed right-3 bottom-[calc(4.35rem+env(safe-area-inset-bottom))] z-40 flex h-10 w-10 items-center justify-center rounded-lg border border-[#2d5944] bg-gradient-to-br from-[#193b2c] to-[#12261d] text-white shadow-[0_6px_18px_rgba(18,38,29,0.34)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(18,38,29,0.42)] active:scale-95 sm:right-4 sm:h-11 sm:w-11 lg:right-5 lg:bottom-5 cursor-pointer"
         >
           <span className="text-sm font-bold tracking-tight text-[#fdf8ec]">
             春

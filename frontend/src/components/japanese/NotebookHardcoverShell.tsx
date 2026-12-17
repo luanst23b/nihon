@@ -125,62 +125,68 @@ export function NotebookHardcoverShell({
   return (
     <div className="space-y-1.5 bg-transparent">
       {/* Whisper-quiet Floating Studio Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-white/10 bg-black/25 px-2.5 py-1 text-xs text-[#f6eedb] opacity-85 shadow-sm backdrop-blur-sm transition-opacity hover:opacity-100 sm:px-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-1 rounded-2xl border border-white/10 bg-black/25 px-2 py-1.5 text-xs text-[#f6eedb] opacity-90 shadow-sm backdrop-blur-sm transition-opacity hover:opacity-100 sm:gap-1.5 sm:px-3.5 sm:py-1">
         {/* Left: Cover State Switcher */}
-        <div className="flex flex-wrap items-center gap-1 rounded-full bg-white/[0.06] p-1">
+        <div className="flex items-center gap-0.5 rounded-full bg-white/[0.06] p-0.5 sm:gap-1 sm:p-1">
           {(
             [
-              { id: "front", label: "Bìa trước" },
-              { id: "open", label: "Đang mở vở (2 trang)" },
-              { id: "back", label: "Bìa sau" },
+              { id: "front", label: "Bìa trước", shortLabel: "Bìa trước" },
+              { id: "open", label: "Đang mở vở (2 trang)", shortLabel: "Mở vở" },
+              { id: "back", label: "Bìa sau", shortLabel: "Bìa sau" },
             ] as const
           ).map((item) => (
             <button
               key={item.id}
               type="button"
+              aria-label={item.label}
               onClick={() => onChangeCoverMode(item.id)}
               className={cn(
-                "rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer sm:px-3",
+                "min-h-8 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer sm:px-3",
                 coverMode === item.id
                   ? "bg-[#b33022] text-white shadow-xs"
                   : "text-[#d2c5b6] hover:bg-white/10 hover:text-white",
               )}
             >
-              {item.label}
+              <span className="sm:hidden">{item.shortLabel}</span>
+              <span className="hidden sm:inline">{item.label}</span>
             </button>
           ))}
         </div>
 
         {/* Center: Read/Type vs Ink Pen Mode */}
-        <div className="flex flex-wrap items-center gap-1 rounded-full bg-white/[0.06] p-1">
+        <div className="flex items-center gap-0.5 rounded-full bg-white/[0.06] p-0.5 sm:gap-1 sm:p-1">
           <button
             type="button"
+            aria-label="Đọc & Gõ chữ"
             onClick={() => onToggleInkMode(false)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition cursor-pointer",
+              "inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer sm:gap-1.5 sm:px-3",
               !inkMode
                 ? "bg-[#efe2c2] text-[#1a0f08] shadow-xs"
                 : "text-[#d2c5b6] hover:bg-white/10 hover:text-white",
             )}
           >
-            <BookOpen className="h-3.5 w-3.5" />
-            Đọc &amp; Gõ chữ
+            <BookOpen className="h-3.5 w-3.5 shrink-0" />
+            <span className="sm:hidden">Đọc &amp; Gõ</span>
+            <span className="hidden sm:inline">Đọc &amp; Gõ chữ</span>
           </button>
           <button
             type="button"
+            aria-label="Bút mực viết tay"
             onClick={() => {
               if (coverMode !== "open") onChangeCoverMode("open");
               onToggleInkMode(true);
             }}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition cursor-pointer",
+              "inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer sm:gap-1.5 sm:px-3",
               inkMode
                 ? "bg-[#b33022] text-white shadow-xs"
                 : "text-[#d2c5b6] hover:bg-white/10 hover:text-white",
             )}
           >
-            <PenTool className="h-3.5 w-3.5" />
-            Bút mực viết tay
+            <PenTool className="h-3.5 w-3.5 shrink-0" />
+            <span className="sm:hidden">Bút mực</span>
+            <span className="hidden sm:inline">Bút mực viết tay</span>
           </button>
         </div>
 
@@ -192,7 +198,7 @@ export function NotebookHardcoverShell({
             title={paperSoundOn ? "Tắt tiếng lật giấy" : "Bật tiếng lật giấy"}
             aria-label={paperSoundOn ? "Tắt tiếng lật giấy" : "Bật tiếng lật giấy"}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer",
+              "inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer",
               paperSoundOn
                 ? "border-white/20 bg-white/10 text-[#f5e7c2]"
                 : "border-white/10 bg-transparent text-[#9d9184]",
@@ -211,7 +217,7 @@ export function NotebookHardcoverShell({
             onClick={() =>
               onChangeCoverMode(coverMode === "open" ? "front" : "open")
             }
-            className="inline-flex items-center gap-1 rounded-full bg-[#b33022] px-3 py-1 text-[11px] font-extrabold text-white shadow-xs transition hover:bg-[#99261a] cursor-pointer"
+            className="hidden min-h-8 items-center gap-1 rounded-full bg-[#b33022] px-3 py-1 text-[11px] font-extrabold text-white shadow-xs transition hover:bg-[#99261a] cursor-pointer sm:inline-flex"
           >
             {coverMode === "open" ? (
               <>

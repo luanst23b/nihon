@@ -39,7 +39,7 @@ export function JapaneseInput({
               type="button"
               onClick={() => setMode(m)}
               className={cn(
-                "rounded-md px-2.5 py-1 font-medium transition cursor-pointer",
+                "min-h-9 rounded-md px-3 py-1.5 font-medium transition cursor-pointer sm:min-h-8 sm:px-2.5 sm:py-1",
                 mode === m
                   ? "bg-white text-[#1c1917] shadow-xs"
                   : "text-[#6b645c] hover:text-[#1c1917]",

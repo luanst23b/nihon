@@ -411,29 +411,32 @@ export function LessonDetailClient({
       <div className="flex min-h-dvh w-full flex-col items-center justify-center px-2.5 py-2 text-[#f6eedb] sm:px-5 sm:py-3">
         <div className="mx-auto w-full max-w-[960px] space-y-1.5">
           {/* Ultra-minimal floating studio header: Back + H1 + Badge + Next Lesson */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
               <Link
                 href={`/courses?level=${lesson.course.level}`}
-                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-bold text-[#e6d7c4] transition hover:bg-white/15 hover:text-white"
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-bold text-[#e6d7c4] transition hover:bg-white/15 hover:text-white sm:px-3"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Lộ trình
               </Link>
-              <h1 className="truncate text-sm font-extrabold tracking-tight text-[#fff9eb] sm:text-base">
+              <h1 className="min-w-0 truncate text-sm font-extrabold tracking-tight text-[#fff9eb] sm:text-base">
                 {lesson.title}
               </h1>
               {lesson.locked || lesson.isPro ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#e7c782]/40 bg-[#e7c782]/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#f7dca0]">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#e7c782]/40 bg-[#e7c782]/15 px-2 py-0.5 text-[10px] font-extrabold text-[#f7dca0] sm:px-2.5 sm:text-[10.5px]">
                   {lesson.locked ? (
                     <Lock className="h-3 w-3" />
                   ) : (
                     <Crown className="h-3 w-3" />
                   )}
-                  {lesson.locked ? "KHÓA PRO · XEM TRƯỚC" : "HARU PRO"}
+                  <span className="sm:hidden">{lesson.locked ? "PRO" : "PRO"}</span>
+                  <span className="hidden sm:inline">
+                    {lesson.locked ? "KHÓA PRO · XEM TRƯỚC" : "HARU PRO"}
+                  </span>
                 </span>
               ) : (
-                <span className="rounded-full border border-[#6cb88a]/40 bg-[#2a543d]/60 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#d6f5df]">
+                <span className="shrink-0 rounded-full border border-[#6cb88a]/40 bg-[#2a543d]/60 px-2 py-0.5 text-[10px] font-extrabold text-[#d6f5df] sm:px-2.5 sm:text-[10.5px]">
                   MIỄN PHÍ
                 </span>
               )}

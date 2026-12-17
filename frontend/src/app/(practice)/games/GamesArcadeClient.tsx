@@ -336,7 +336,7 @@ export function GamesArcadeClient({
                     type="button"
                     onClick={() => setLevel(lvl)}
                     className={cn(
-                      "rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                      "min-h-9 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                       level === lvl
                         ? "bg-[#c9372c] text-white"
                         : "text-[#cfd5e6] hover:bg-white/10 hover:text-white",

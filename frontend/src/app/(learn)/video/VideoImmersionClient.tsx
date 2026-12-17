@@ -332,7 +332,7 @@ export function VideoImmersionClient() {
                     data-testid={`video-level-tab-${lvl}`}
                     onClick={() => handleSelectLevel(lvl)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition cursor-pointer",
+                      "inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition cursor-pointer",
                       active
                         ? "border-[#c9372c] bg-[#c9372c] text-white shadow-xs"
                         : "border-[#e5dac5] bg-[#fffdf9] text-[#1b2228] hover:border-[#cfa96b]",
@@ -442,7 +442,7 @@ export function VideoImmersionClient() {
           ) : (
             <div
               data-testid="video-episode-list"
-              className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
+              className="grid grid-cols-2 gap-2 lg:grid-cols-5"
             >
               {visibleEpisodes.map((ep) => {
                 const active = ep.id === activeEpisode.id;
@@ -453,7 +453,7 @@ export function VideoImmersionClient() {
                     type="button"
                     onClick={() => handleSelectEpisode(ep.id)}
                     className={cn(
-                      "flex flex-col justify-between gap-1 rounded-2xl border p-3 text-left transition cursor-pointer",
+                      "flex min-w-0 flex-col justify-between gap-1 rounded-2xl border p-2.5 text-left transition cursor-pointer sm:p-3",
                       active
                         ? "border-[#c9372c] bg-gradient-to-br from-white via-[#fff5f4] to-[#fdeae7] shadow-sm ring-1 ring-[#c9372c]/25"
                         : "border-[#e5dac5] bg-white hover:border-[#cfa96b]",
@@ -489,25 +489,25 @@ export function VideoImmersionClient() {
       </Card>
 
       {/* MAIN 2-COLUMN SPLIT: LEFT VIDEO PLAYER + RIGHT TRANSCRIPT & GRAMMAR BREAKDOWN */}
-      <div className="grid items-start gap-6 lg:grid-cols-12">
+      <div className="grid items-start gap-5 lg:grid-cols-12 lg:gap-6">
         {/* LEFT COLUMN: STICKY VIDEO PLAYER */}
-        <div className="space-y-4 lg:sticky lg:top-20 lg:col-span-6">
+        <div className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-span-6">
           <Card className="overflow-hidden border-[#e5dac5] bg-white">
-            <CardContent className="space-y-4 p-4 sm:p-5">
+            <CardContent className="min-w-0 space-y-4 p-3.5 sm:p-5">
               {/* Video Mode Toggle */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex rounded-xl border border-[#e5dac5] bg-[#faf5ea] p-1">
+                <div className="inline-flex max-w-full flex-wrap rounded-xl border border-[#e5dac5] bg-[#faf5ea] p-1">
                   <button
                     type="button"
                     onClick={() => setPlayerMode("sync")}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-extrabold transition cursor-pointer",
+                      "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer sm:px-3",
                       playerMode === "sync"
                         ? "bg-white text-[#c9372c] shadow-2xs"
                         : "text-[#5c636a]",
                     )}
                   >
-                    <Film className="h-3.5 w-3.5" /> Video Hội thoại Đồng bộ
+                    <Film className="h-3.5 w-3.5 shrink-0" /> Video Đồng bộ
                   </button>
                   <button
                     type="button"
@@ -516,13 +516,13 @@ export function VideoImmersionClient() {
                       setPlayerMode("youtube");
                     }}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-extrabold transition cursor-pointer",
+                      "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer sm:px-3",
                       playerMode === "youtube"
                         ? "bg-white text-[#c9372c] shadow-2xs"
                         : "text-[#5c636a]",
                     )}
                   >
-                    <Tv className="h-3.5 w-3.5" /> Nhúng link YouTube
+                    <Tv className="h-3.5 w-3.5 shrink-0" /> Nhúng YouTube
                   </button>
                 </div>
 
@@ -726,14 +726,14 @@ export function VideoImmersionClient() {
                         style={{ width: `${progressPct}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between gap-1 overflow-x-auto pb-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {activeEpisode.lines.map((ln, idx) => (
                         <button
                           key={ln.id}
                           type="button"
                           onClick={() => handleSelectSentence(idx)}
                           className={cn(
-                            "rounded-lg px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer",
+                            "min-h-8 rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer",
                             idx === activeLineIdx
                               ? "bg-[#c9372c] text-white"
                               : "bg-[#faf5ea] text-[#5c636a] hover:text-[#1b2228]",
@@ -788,7 +788,7 @@ export function VideoImmersionClient() {
                         type="button"
                         onClick={() => setLoopCurrent((l) => !l)}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition cursor-pointer",
+                          "inline-flex min-h-9 items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition cursor-pointer",
                           loopCurrent
                             ? "border-[#c9372c] bg-[#fff2f0] text-[#c9372c]"
                             : "border-[#e5dac5] bg-white text-[#5c636a]",
@@ -802,7 +802,7 @@ export function VideoImmersionClient() {
                         onClick={() =>
                           setSpeed((s) => (s === 1.0 ? 0.78 : s === 0.78 ? 1.18 : 1.0))
                         }
-                        className="rounded-xl border border-[#e5dac5] bg-[#faf5ea] px-2.5 py-1.5 text-xs font-extrabold text-[#1b2228] cursor-pointer"
+                        className="min-h-9 rounded-xl border border-[#e5dac5] bg-[#faf5ea] px-3 py-1.5 text-xs font-extrabold text-[#1b2228] cursor-pointer"
                       >
                         {speed}x
                       </button>
@@ -814,7 +814,7 @@ export function VideoImmersionClient() {
                             m === "bilingual" ? "jp" : m === "jp" ? "off" : "bilingual",
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#e5dac5] bg-white px-2.5 py-1.5 text-xs font-bold text-[#1e6b52] cursor-pointer"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#e5dac5] bg-white px-2.5 py-1.5 text-xs font-bold text-[#1e6b52] cursor-pointer"
                       >
                         <Captions className="h-3.5 w-3.5" />
                         {subMode === "bilingual"
@@ -831,7 +831,7 @@ export function VideoImmersionClient() {
                     <span className="inline-flex items-center gap-1.5 font-extrabold text-[#1b2228]">
                       <Mic className="h-3.5 w-3.5 text-[#c9372c]" /> Đóng vai Nhập vai (Shadowing):
                     </span>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-1.5">
                       {(
                         [
                           { id: "all", label: "Nghe cả 2" },
@@ -844,7 +844,7 @@ export function VideoImmersionClient() {
                           type="button"
                           onClick={() => setRoleplayMode(rp.id)}
                           className={cn(
-                            "rounded-lg border px-2 py-1 text-[11px] font-bold transition cursor-pointer",
+                            "min-h-8 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer",
                             roleplayMode === rp.id
                               ? "border-[#1e6b52] bg-[#e9f5ef] text-[#1e6b52]"
                               : "border-[#e5dac5] bg-white text-[#5c636a] hover:text-[#1b2228]",
@@ -867,12 +867,12 @@ export function VideoImmersionClient() {
         </div>
 
         {/* RIGHT COLUMN: BILINGUAL JAPANESE + VIETNAMESE + DETAILED SENTENCE GRAMMAR */}
-        <div className="space-y-4 lg:col-span-6">
+        <div className="min-w-0 space-y-4 lg:col-span-6">
           {/* Transcript Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e5dac5] bg-white px-4 py-3 shadow-2xs">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e5dac5] bg-white px-3.5 py-3 shadow-2xs sm:px-4">
+            <div className="min-w-0">
               <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1b2228] sm:text-base">
-                <BookOpen className="h-4.5 w-4.5 text-[#c9372c]" />
+                <BookOpen className="h-4.5 w-4.5 shrink-0 text-[#c9372c]" />
                 Kịch bản Song ngữ &amp; Giải thích Từng câu
               </h2>
               <p className="text-[11px] text-[#5c636a]">
@@ -885,7 +885,7 @@ export function VideoImmersionClient() {
                 type="button"
                 onClick={() => setRightTab("transcript")}
                 className={cn(
-                  "rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
+                  "min-h-9 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer",
                   rightTab === "transcript"
                     ? "border-[#1e6b52] bg-[#1e6b52] text-white"
                     : "border-[#e2dcd0] bg-white text-[#5c636a]",
@@ -897,7 +897,7 @@ export function VideoImmersionClient() {
                 type="button"
                 onClick={() => setRightTab("study-sheet")}
                 className={cn(
-                  "rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
+                  "min-h-9 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer",
                   rightTab === "study-sheet"
                     ? "border-[#8a5216] bg-[#8a5216] text-white"
                     : "border-[#e2dcd0] bg-white text-[#5c636a]",
@@ -909,7 +909,7 @@ export function VideoImmersionClient() {
                 type="button"
                 onClick={() => setRightTab("quiz")}
                 className={cn(
-                  "rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
+                  "min-h-9 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer",
                   rightTab === "quiz"
                     ? "border-[#c9372c] bg-[#c9372c] text-white"
                     : "border-[#e2dcd0] bg-white text-[#5c636a]",
@@ -923,7 +923,7 @@ export function VideoImmersionClient() {
                     type="button"
                     onClick={() => setShowFuri((v) => !v)}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
+                      "inline-flex min-h-9 items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer",
                       showFuri
                         ? "border-[#b5d8c9] bg-[#e9f5ef] text-[#1e6b52]"
                         : "border-[#e2dcd0] bg-white text-[#5c636a]",
@@ -936,7 +936,7 @@ export function VideoImmersionClient() {
                     type="button"
                     onClick={() => setShowRomaji((v) => !v)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
+                      "min-h-9 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer",
                       showRomaji
                         ? "border-[#e3cfa9] bg-[#faf5ea] text-[#9f7944]"
                         : "border-[#e2dcd0] bg-white text-[#5c636a]",
@@ -951,7 +951,7 @@ export function VideoImmersionClient() {
                       setRevealedLineIds(new Set());
                     }}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
+                      "inline-flex min-h-9 items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer",
                       hideViTranslation
                         ? "border-[#c9372c] bg-[#fdf3f1] text-[#c9372c]"
                         : "border-[#e2dcd0] bg-white text-[#5c636a]",
@@ -964,7 +964,7 @@ export function VideoImmersionClient() {
                     type="button"
                     onClick={() => setFocusCurrentOnly((v) => !v)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer",
+                      "min-h-9 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer",
                       focusCurrentOnly
                         ? "border-[#c9372c] bg-[#fff2f0] text-[#c9372c]"
                         : "border-[#e2dcd0] bg-white text-[#5c636a]",
