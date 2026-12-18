@@ -109,16 +109,13 @@ export function MotionReveal({
   className?: string;
 }) {
   const prefersReduced = useReducedMotion();
-  if (prefersReduced) {
-    return <div className={className}>{children}</div>;
-  }
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0.85, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.22,
-        delay,
+        duration: prefersReduced ? 0 : 0.22,
+        delay: prefersReduced ? 0 : delay,
         ease: [0.22, 1, 0.36, 1],
       }}
       className={className}
@@ -144,14 +141,11 @@ export function BambooSlipSpring({
   active?: boolean;
 }) {
   const prefersReduced = useReducedMotion();
-  if (prefersReduced) {
-    return <div className={className}>{children}</div>;
-  }
   return (
     <motion.div
       animate={{ x: active ? slideX : 0 }}
-      whileHover={{ x: slideX }}
-      whileTap={{ scale: 0.985, x: Math.max(1, slideX - 3) }}
+      whileHover={prefersReduced ? undefined : { x: slideX }}
+      whileTap={prefersReduced ? undefined : { scale: 0.985, x: Math.max(1, slideX - 3) }}
       transition={{
         type: "spring",
         stiffness: 460,
@@ -176,13 +170,10 @@ export function BambooPlaqueSpring({
   className?: string;
 }) {
   const prefersReduced = useReducedMotion();
-  if (prefersReduced) {
-    return <div className={className}>{children}</div>;
-  }
   return (
     <motion.div
-      whileHover={{ y: -3, scale: 1.012 }}
-      whileTap={{ scale: 0.98, y: 1 }}
+      whileHover={prefersReduced ? undefined : { y: -3, scale: 1.012 }}
+      whileTap={prefersReduced ? undefined : { scale: 0.98, y: 1 }}
       transition={{
         type: "spring",
         stiffness: 430,
@@ -207,9 +198,6 @@ export function MagicBorderBeam({
   className?: string;
   variant?: "vermilion" | "matcha" | "gold";
 }) {
-  const prefersReduced = useReducedMotion();
-  if (prefersReduced) return null;
-
   const gradient =
     variant === "matcha"
       ? "conic-gradient(from 0deg, transparent 0deg, rgba(42,84,61,0.78) 45deg, rgba(212,183,118,0.88) 85deg, transparent 130deg)"

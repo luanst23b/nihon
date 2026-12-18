@@ -478,4 +478,46 @@ describe('VoiceTutorService.processTurn', () => {
     expect(prompt).toContain('HƠI LÁO LÁO');
     expect(prompt).toContain('đọc thẳng thành tiếng');
   });
+
+  it('tailors opening dialogue and missions by scenarioId and targetLevel', async () => {
+    const svc = new VoiceTutorService(
+      {} as never,
+      new VoiceSessionService(),
+      new AiQuotaService(),
+    );
+
+    const turn = await svc.processTurn(
+      {
+        sessionId: 'scenariorest01',
+        startNew: true,
+        targetLevel: 'N3',
+        scenarioId: 'restaurant',
+      },
+      freeUser,
+    );
+
+    expect(turn.detectedLevel).toBe('N3');
+    expect(turn.replyJa).toContain('いらっしゃいませ');
+    expect(turn.missions).toHaveLength(3);
+    expect(turn.missions[0]?.titleVi).toContain('〜名／〜人');
+  });
+
+  it('injects shadowing prompt into turn context when shadowTargetJa is passed', () => {
+    const session = createEmptyVoiceSession('shadow0001');
+    const context = buildVoiceTurnContext(
+      {
+        lessonTitle: null,
+        courseLevel: 'N5',
+        vocab: [],
+        grammar: [],
+        dueWords: [],
+      },
+      session,
+      {
+        shadowTargetJa: 'すみません、トイレはどこですか。',
+      },
+    );
+    expect(context).toContain('CHẾ ĐỘ NHẠI PHÁT ÂM (SHADOWING)');
+    expect(context).toContain('すみません、トイレはどこですか。');
+  });
 });

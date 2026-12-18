@@ -475,7 +475,23 @@ export function ScholarHeroScroll({
       <div className="scholar-scroll-bg relative overflow-hidden rounded-xl px-5 py-5 sm:px-7 sm:py-6">
         <div
           aria-hidden="true"
+          style={{
+            background:
+              "radial-gradient(circle at 90% 18%, var(--haru-route-tint-a, rgba(232,125,146,0.14)) 0%, transparent 52%), radial-gradient(circle at 12% 92%, var(--haru-route-tint-b, rgba(30,107,82,0.12)) 0%, transparent 48%)",
+          }}
+          className="pointer-events-none absolute inset-0 transition-all duration-500"
+        />
+        <div
+          aria-hidden="true"
           className="haru-seigaiha-ink pointer-events-none absolute inset-0 opacity-45"
+        />
+        <div
+          aria-hidden="true"
+          style={{
+            background:
+              "linear-gradient(90deg, var(--haru-route-accent, #c9372c) 0%, #e6b84c 42%, var(--haru-route-secondary, #1e6b52) 78%, transparent 100%)",
+          }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] opacity-65 transition-all duration-500"
         />
         <span
           aria-hidden="true"
@@ -498,7 +514,10 @@ export function ScholarHeroScroll({
                 {(eyebrow || badges) && (
                   <div className="flex flex-wrap items-center gap-2">
                     {eyebrow && (
-                      <span className="text-[11px] font-bold tracking-widest text-[#c9372c] uppercase">
+                      <span
+                        style={{ color: "var(--haru-route-accent, #c9372c)" }}
+                        className="text-[11px] font-bold tracking-widest uppercase transition-colors duration-300"
+                      >
                         {eyebrow}
                       </span>
                     )}

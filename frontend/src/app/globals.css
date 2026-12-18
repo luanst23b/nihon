@@ -30,6 +30,15 @@
   --seal-bright: #dc463b;
   --bamboo-green: #1e6b52;
   --bamboo-leaf: #2a8165;
+
+  /* Dynamic Route Atmosphere Tokens (morphed smoothly per route) */
+  --haru-route-accent: #c9372c;
+  --haru-route-secondary: #1e6b52;
+  --haru-route-soft-bg: rgba(253, 243, 241, 0.92);
+  --haru-route-border: rgba(201, 55, 44, 0.35);
+  --haru-route-glow: rgba(201, 55, 44, 0.16);
+  --haru-route-tint-a: rgba(232, 125, 146, 0.14);
+  --haru-route-tint-b: rgba(30, 107, 82, 0.12);
 }
 
 @theme inline {
@@ -323,12 +332,40 @@ rt {
 }
 
 .scholar-scroll-bg {
-  background: linear-gradient(135deg, #ffffff 0%, #fcfbf7 55%, #f7f2e6 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(252, 251, 247, 0.92) 55%,
+    rgba(247, 242, 230, 0.9) 100%
+  );
   border: 1px solid #dfd7c6;
-  border-left: 3px solid #c9372c;
+  border-left: 3px solid var(--haru-route-accent, #c9372c);
   box-shadow:
     0 1px 2px rgba(23, 28, 33, 0.04),
-    0 10px 28px -14px rgba(24, 58, 41, 0.12);
+    0 12px 32px -14px var(--haru-route-glow, rgba(24, 58, 41, 0.14));
+  transition:
+    border-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.haru-luxury-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(252, 250, 245, 0.91) 100%
+  );
+  border: 1px solid rgba(223, 215, 198, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 12px 32px -16px rgba(23, 28, 33, 0.14),
+    0 8px 24px -16px var(--haru-route-glow, rgba(201, 55, 44, 0.12));
+  transition:
+    border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.haru-luxury-glass:hover {
+  border-color: var(--haru-route-border, rgba(201, 55, 44, 0.35));
 }
 
 .haru-lacquer-forest {
@@ -440,8 +477,42 @@ rt {
   will-change: transform;
 }
 
+@keyframes haru-shimmer-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.haru-shimmer-cta {
+  position: relative;
+  overflow: hidden;
+}
+
+.haru-shimmer-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.haru-shimmer-cta:hover::after {
+  animation: haru-shimmer-sweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .haru-border-beam-spinner {
+  .haru-border-beam-spinner,
+  .haru-shimmer-cta:hover::after {
     animation: none;
   }
 }
@@ -460,4 +531,412 @@ rt {
   .animate-sakura-drift {
     animation: none;
   }
+}
+
+/* ==========================================================================
+   Full-Web Spatial Transparent Mode (.haru-spatial-main)
+   Strips opaque paper/cream card fills so text and controls float directly
+   on top of the live 3D Earth -> Clouds -> Kyoto World background.
+   Explicitly preserves modals ([role="dialog"]) and paper notebooks.
+   Uses uniform :where() specificity so semantic pill tints layer cleanly.
+   ========================================================================== */
+.haru-spatial-main :where(
+  .bamboo-plaque,
+  .bamboo-plaque-active,
+  .bamboo-slat,
+  .bamboo-tube-grain,
+  .wood-plaque-frame,
+  .scholar-scroll-bg,
+  .haru-luxury-glass,
+  .haru-genkou-grid,
+  [class~="bg-white"],
+  [class*="bg-white/"],
+  [class*="bg-[#fff"],
+  [class*="bg-[#fef"],
+  [class*="bg-[#fde"],
+  [class*="bg-[#fdf"],
+  [class*="bg-[#fcf"],
+  [class*="bg-[#fce"],
+  [class*="bg-[#fbf"],
+  [class*="bg-[#fbe"],
+  [class*="bg-[#faf"],
+  [class*="bg-[#fae"],
+  [class*="bg-[#f9f"],
+  [class*="bg-[#f8f"],
+  [class*="bg-[#f8e"],
+  [class*="bg-[#f7f"],
+  [class*="bg-[#f7e"],
+  [class*="bg-[#f6f"],
+  [class*="bg-[#f6e"],
+  [class*="bg-[#f6d"],
+  [class*="bg-[#f5f"],
+  [class*="bg-[#f5e"],
+  [class*="bg-[#f4f"],
+  [class*="bg-[#f4e"],
+  [class*="bg-[#f3f"],
+  [class*="bg-[#f3e"],
+  [class*="bg-[#f2f"],
+  [class*="bg-[#f2e"],
+  [class*="bg-[#f1f"],
+  [class*="bg-[#f1e"],
+  [class*="bg-[#f1d"],
+  [class*="bg-[#eff"],
+  [class*="bg-[#efe"],
+  [class*="bg-[#eef"],
+  [class*="bg-[#eed"],
+  [class*="bg-[#edf"],
+  [class*="bg-[#ecf"],
+  [class*="bg-[#ebe"],
+  [class*="bg-[#eaf"],
+  [class*="bg-[#e9f"],
+  [class*="bg-[#e8d"],
+  [class*="bg-[#e7e"],
+  [class*="bg-[#e6f"],
+  [class*="bg-[#e6e"],
+  [class*="bg-[#e5f"],
+  [class*="bg-[#e5e"],
+  [class*="bg-[#e1e"],
+  [class*="bg-[#dff"],
+  [class*="bg-[#dfe"],
+  [class*="bg-[#dce"],
+  [class*="bg-[#d8e"],
+  [class*="bg-[#d7e"],
+  [class*="bg-[#d6e"],
+  [class*="bg-amber-50"],
+  [class*="bg-amber-100"],
+  [class*="bg-emerald-50"],
+  [class*="bg-emerald-200"],
+  [class*="bg-red-50"],
+  [class*="bg-red-100"],
+  [class*="bg-rose-50"],
+  [class*="bg-rose-200"],
+  [class*="bg-sky-50"],
+  [class*="bg-sky-100"],
+  [class*="from-white"],
+  [class*="via-white"],
+  [class*="to-white"],
+  [class*="from-[#fff"],
+  [class*="from-[#fdf"],
+  [class*="from-[#fcf"],
+  [class*="from-[#fce"],
+  [class*="from-[#fbf"],
+  [class*="from-[#fbe"],
+  [class*="from-[#faf"],
+  [class*="from-[#f8f"],
+  [class*="from-[#f7f"],
+  [class*="from-[#f7e"],
+  [class*="from-[#f6f"],
+  [class*="from-[#f6e"],
+  [class*="from-[#f5f"],
+  [class*="from-[#f5e"],
+  [class*="from-[#f4f"],
+  [class*="from-[#f4e"],
+  [class*="from-[#f3f"],
+  [class*="from-[#f3e"],
+  [class*="from-[#f2f"],
+  [class*="from-[#f2e"],
+  [class*="from-[#efe"],
+  [class*="from-[#eef"],
+  [class*="from-[#eaf"],
+  [class*="from-[#e6e"],
+  [class*="from-[#e5f"],
+  [class*="from-[#e4e"]
+):not([role="dialog"] *):not([data-haru-paper], [data-haru-paper] *):not([class*="bg-[#c9372c]"]):not([class*="bg-[#1e6b52]"]):not([class*="bg-[#b33022]"]):not([class*="bg-[#2a543d]"]):not([class*="bg-[#8c6534]"]):not([class*="bg-[#225243]"]):not([class*="bg-[#513a23]"]) {
+  background-color: rgba(11, 15, 25, 0.58);
+  background-image: none;
+  backdrop-filter: none;
+}
+
+.haru-spatial-main :where(button, a, span):is([class~="bg-white"], [class*="bg-[#ebe"], [class*="bg-[#f4f"]):not([role="dialog"] *):not([data-haru-paper] *):not([class*="level-pavilion"]) {
+  background-color: rgba(18, 24, 38, 0.58);
+}
+
+.haru-spatial-main :where(
+  [class*="bg-[#eef7f2]"],
+  [class*="bg-[#edf6f1]"],
+  [class*="bg-[#edf6f2]"],
+  [class*="bg-[#e6efe5]"],
+  [class*="bg-[#e6f0e9]"],
+  [class*="bg-[#e5f0ec]"],
+  [class*="bg-[#e9f5ef]"],
+  [class*="bg-[#e9f0e7]"],
+  [class*="bg-[#dcead9]"],
+  [class*="bg-[#d6e2d3]"],
+  [class*="bg-emerald-50"]
+):not([role="dialog"] *):not([data-haru-paper] *) {
+  background-color: rgba(21, 74, 56, 0.44);
+  border-color: rgba(156, 226, 190, 0.34);
+}
+
+.haru-spatial-main :where(
+  [class*="bg-[#fdf3f1]"],
+  [class*="bg-[#fdf2f0]"],
+  [class*="bg-[#fdf4f2]"],
+  [class*="bg-[#fdeae7]"],
+  [class*="bg-[#fbeae7]"],
+  [class*="bg-[#fae8e3]"],
+  [class*="bg-[#fff2f0]"],
+  [class*="bg-[#fde3df]"],
+  [class*="bg-[#fde4e0]"],
+  [class*="bg-red-50"],
+  [class*="bg-rose-50"]
+):not([role="dialog"] *):not([data-haru-paper] *) {
+  background-color: rgba(168, 46, 38, 0.42);
+  border-color: rgba(255, 182, 173, 0.34);
+}
+
+.haru-spatial-main :where(
+  [class*="bg-[#faf6ea]"],
+  [class*="bg-[#fef5e4]"],
+  [class*="bg-[#f8efd7]"],
+  [class*="bg-[#f6ebd0]"],
+  [class*="bg-[#faf3df]"],
+  [class*="bg-[#faf3e0]"],
+  [class*="bg-[#fdf3d7]"],
+  [class*="bg-[#f3e6c6]"],
+  [class*="bg-[#efe3c6]"],
+  [class*="bg-[#f7ecd0]"],
+  [class*="bg-[#fcf6e6]"],
+  [class*="bg-amber-50"]
+):not([role="dialog"] *):not([data-haru-paper] *) {
+  background-color: rgba(140, 102, 34, 0.38);
+  border-color: rgba(244, 208, 120, 0.36);
+}
+
+.haru-spatial-main :where(
+  [class*="bg-[#fdf2f6]"],
+  [class*="bg-[#f4f1fb]"],
+  [class*="bg-[#f2effb]"],
+  [class*="bg-[#edf6fa]"],
+  [class*="bg-[#eef4fa]"],
+  [class*="bg-[#e1ebf6]"],
+  [class*="bg-sky-50"]
+):not([role="dialog"] *):not([data-haru-paper] *) {
+  background-color: rgba(68, 72, 148, 0.40);
+  border-color: rgba(208, 191, 255, 0.32);
+}
+
+.haru-spatial-main :where(
+  [class*="border-[#e2dcd0]"],
+  [class*="border-[#dfd7c6]"],
+  [class*="border-[#ece7dc]"],
+  [class*="border-[#dcd5c7]"],
+  [class*="border-[#e5dac5]"],
+  [class*="border-[#e6dac6]"],
+  [class*="border-[#e8e2d5]"],
+  [class*="border-[#e6b8b1]"],
+  [class*="border-[#ebc4be]"],
+  [class*="border-[#e4dfd1]"],
+  [class*="border-[#e5d5b3]"],
+  [class*="border-[#cbb78c]"],
+  [class*="border-[#d6c297]"],
+  [class*="border-[#decb9f]"],
+  [class*="border-[#b99b63]"],
+  [class*="border-[#a8c0a8]"],
+  [class*="border-[#8ca88d]"],
+  [class*="border-[#b5d8c9]"],
+  [class*="border-[#9ec3ae]"],
+  [class*="border-[#8bbab3]"],
+  [class*="border-[#b7a5dc]"],
+  [class*="border-[#f0d0cb]"],
+  [class*="border-black/"]
+):not([role="dialog"] *):not([data-haru-paper] *) {
+  border-color: rgba(245, 239, 228, 0.16);
+}
+
+.haru-spatial-main :where([class*="text-[#171c21]/["]):not([role="dialog"] *):not([data-haru-paper] *) {
+  color: rgba(250, 246, 238, 0.055);
+  text-shadow: none;
+}
+
+.haru-spatial-main :where(
+  [class*="text-[#171c21]"],
+  [class*="text-[#1b2228]"],
+  [class*="text-[#2b1d14]"],
+  [class*="text-[#3f4750]"],
+  [class*="text-[#11161b]"],
+  [class*="text-[#12261d]"],
+  [class*="text-[#1a0f08]"],
+  [class*="text-[#1a231c]"],
+  [class*="text-[#1c1917]"],
+  [class*="text-[#1c2329]"],
+  [class*="text-[#1c241e]"],
+  [class*="text-[#1f2922]"],
+  [class*="text-[#1f3425]"],
+  [class*="text-[#2c3e35]"],
+  [class*="text-[#343c35]"],
+  [class*="text-[#374151]"],
+  [class*="text-[#38230c]"],
+  [class*="text-[#39423a]"],
+  [class*="text-[#3a2516]"],
+  [class*="text-[#3a3f45]"],
+  [class*="text-[#3a4249]"],
+  [class*="text-[#3b2516]"],
+  [class*="text-[#4a3a2a]"],
+  [class*="text-[#4b3828]"],
+  [class*="text-[#4e3622]"]
+):not([role="dialog"] *):not([data-haru-paper] *):not([class*="/["]) {
+  color: #faf6ee;
+  text-shadow: 0 1px 4px rgba(4, 7, 14, 0.62);
+}
+
+.haru-spatial-main :where(
+  [class*="text-[#5c636a]"],
+  [class*="text-[#4a525a]"],
+  [class*="text-[#6b4f39]"],
+  [class*="text-[#727981]"],
+  [class*="text-[#8c7b65]"],
+  [class*="text-[#7c838a]"],
+  [class*="text-[#454d46]"],
+  [class*="text-[#4f5851]"],
+  [class*="text-[#4f5861]"],
+  [class*="text-[#526053]"],
+  [class*="text-[#545d55]"],
+  [class*="text-[#58506b]"],
+  [class*="text-[#586059]"],
+  [class*="text-[#5a422e]"],
+  [class*="text-[#5a665b]"],
+  [class*="text-[#5c4f3d]"],
+  [class*="text-[#5c5340]"],
+  [class*="text-[#5c655d]"],
+  [class*="text-[#5e4124]"],
+  [class*="text-[#5e6f60]"],
+  [class*="text-[#626b63]"],
+  [class*="text-[#666e67]"],
+  [class*="text-[#6b645c]"],
+  [class*="text-[#7a5b35]"],
+  [class*="text-[#7a6434]"],
+  [class*="text-[#7a827b]"],
+  [class*="text-[#7d776b]"],
+  [class*="text-[#7e644c]"],
+  [class*="text-[#848d85]"],
+  [class*="text-[#8a6d46]"],
+  [class*="text-[#8a8275]"],
+  [class*="text-[#8c938c]"],
+  [class*="text-[#8c948c]"],
+  [class*="text-[#8c948d]"],
+  [class*="text-[#8c949c]"],
+  [class*="text-[#8d745a]"],
+  [class*="text-[#9aa09a]"],
+  [class*="text-[#9d9184]"]
+):not([role="dialog"] *):not([data-haru-paper] *):not([class*="/["]) {
+  color: #ddd6ca;
+  text-shadow: 0 1px 4px rgba(4, 7, 14, 0.56);
+}
+
+.haru-spatial-main :where(
+  [class*="text-[#1e6b52]"],
+  [class*="text-[#15523e]"],
+  [class*="text-[#16533f]"],
+  [class*="text-[#1a3a28]"],
+  [class*="text-[#1d3e2b]"],
+  [class*="text-[#1d462e]"],
+  [class*="text-[#1e4632]"],
+  [class*="text-[#1f422d]"],
+  [class*="text-[#1f4931]"],
+  [class*="text-[#1f4d36]"],
+  [class*="text-[#214531]"],
+  [class*="text-[#225243]"],
+  [class*="text-[#234832]"],
+  [class*="text-[#26563e]"],
+  [class*="text-[#2a543d]"],
+  [class*="text-[#2b5d44]"],
+  [class*="text-[#3b5241]"]
+):not([role="dialog"] *):not([data-haru-paper] *) {
+  color: #9ce2be;
+}
+
+.haru-spatial-main :where(
+  [class*="text-[#c9372c]"],
+  [class*="text-[#b33022]"],
+  [class*="text-[#9b2519]"],
+  [class*="text-[#9b281c]"],
+  [class*="text-[#9e221b]"],
+  [class*="text-[#9e261d]"],
+  [class*="text-[#a62d20]"],
+  [class*="text-[#872116]"],
+  [class*="text-[#8a2216]"],
+  [class*="text-[#8a3a24]"],
+  [class*="text-[#8a3a28]"],
+  [class*="text-[#8f2115]"],
+  [class*="text-[#7c1d13]"],
+  [class*="text-[#7a3c35]"],
+  [class*="text-[#4f221b]"],
+  [class*="text-[#5a2a1c]"],
+  [class*="text-[#991b1b]"]
+):not([role="dialog"] *):not([data-haru-paper] *) {
+  color: #ffb6ad;
+}
+
+.haru-spatial-main :where(
+  [class*="text-[#8a5216]"],
+  [class*="text-[#8d5c16]"],
+  [class*="text-[#9c6317]"],
+  [class*="text-[#9b6211]"],
+  [class*="text-[#b45f12]"],
+  [class*="text-[#7a5019]"],
+  [class*="text-[#6a4212]"],
+  [class*="text-[#6b4212]"],
+  [class*="text-[#6b481b]"],
+  [class*="text-[#6c521b]"],
+  [class*="text-[#6c5522]"],
+  [class*="text-[#6d4914]"],
+  [class*="text-[#6e521b]"],
+  [class*="text-[#7e541c]"],
+  [class*="text-[#855a0d]"],
+  [class*="text-[#8a5d19]"],
+  [class*="text-[#8a651d]"],
+  [class*="text-[#8c6534]"],
+  [class*="text-[#92400e]"],
+  [class*="text-[#966a1d]"],
+  [class*="text-[#9a7b49]"],
+  [class*="text-[#9b6e29]"],
+  [class*="text-[#9b7022]"],
+  [class*="text-[#9c8260]"],
+  [class*="text-[#9f6a16]"],
+  [class*="text-[#9f7944]"],
+  [class*="text-[#a88548]"],
+  [class*="text-[#b45309]"],
+  [class*="text-[#b58939]"],
+  [class*="text-[#b8860b]"],
+  [class*="text-[#b8872f]"],
+  [class*="text-[#b99b63]"],
+  [class*="text-[#4a3510]"],
+  [class*="text-[#543c11]"],
+  [class*="text-[#593c14]"],
+  [class*="text-[#5c3e12]"],
+  [class*="text-[#5c3e1b]"]
+):not([role="dialog"] *):not([data-haru-paper] *) {
+  color: #f4d078;
+}
+
+.haru-spatial-main :where(
+  [class*="text-[#1f3a5f]"],
+  [class*="text-[#1e3a5f]"],
+  [class*="text-[#0f5c7a]"],
+  [class*="text-[#2a5473]"]
+):not([role="dialog"] *):not([data-haru-paper] *) {
+  color: #a5d8ff;
+}
+
+.haru-spatial-main :where([class*="text-[#553894]"], [class*="text-[#5b3b9c]"], [class*="text-[#4a367a]"]):not([role="dialog"] *):not([data-haru-paper] *) {
+  color: #d0bfff;
+}
+
+.haru-spatial-main :where([class*="text-[#a32c55]"], [class*="text-[#9b2550]"], [class*="text-[#8f1f2f]"], [class*="text-[#5e243a]"]):not([role="dialog"] *):not([data-haru-paper] *) {
+  color: #f9bed4;
+}
+
+.haru-spatial-main rt:not([role="dialog"] *):not([data-haru-paper] *) {
+  color: #ddd6ca;
+}
+
+.haru-spatial-main :where(input, textarea, select):not([role="dialog"] *):not([data-haru-paper] *) {
+  background-color: rgba(11, 15, 25, 0.72);
+  color: #faf6ee;
+  border-color: rgba(245, 239, 228, 0.24);
+}
+
+.haru-spatial-main :where(input, textarea)::placeholder {
+  color: #c7bfaf;
 }

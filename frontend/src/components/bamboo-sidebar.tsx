@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   BookText,
@@ -153,7 +154,7 @@ export const BAMBOO_NAV_GROUPS: {
         href: "/games",
         label: "Game học",
         mobileLabel: "Trò chơi",
-        hint: "5 đấu trường 3D Matsuri",
+        hint: "8 mini-game · 4 đấu trường 3D",
         kanji: "遊",
         icon: Gamepad2,
         prefixes: ["/games"],
@@ -322,15 +323,15 @@ export function BambooSidebarContent({
     return (
       <div
         title="Nhấp vào thanh menu để mở"
-        className="flex h-full w-full flex-col items-center justify-between border-r border-[#dfd8ca]/90 bg-[#fcfbf7]/92 px-2 py-3.5 backdrop-blur-2xl select-none"
+        className="flex h-full w-full flex-col items-center justify-between border-r border-white/12 bg-[#060c1a]/78 px-2 py-3.5 text-slate-200 backdrop-blur-md select-none"
       >
         <div className="flex w-full flex-col items-center gap-2.5">
           {/* Compact Hanko Crest + Synced JLPT pill */}
           <div className="flex flex-col items-center gap-1">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#d94136] to-[#ab261c] text-lg font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_12px_-3px_rgba(176,43,32,0.38)] transition-transform duration-150 hover:scale-105">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#d94136] to-[#ab261c] text-lg font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_12px_-3px_rgba(176,43,32,0.48)] transition-transform duration-150 hover:scale-105">
               春
             </span>
-            <span className="rounded-[4px] border border-[#e2dcd0] bg-white px-1.5 py-0.5 text-[9px] leading-none font-extrabold tracking-wide text-[#1e6b52]">
+            <span className="rounded-[4px] border border-white/20 bg-white/12 px-1.5 py-0.5 text-[9px] leading-none font-extrabold tracking-wide text-[#8ce9c2]">
               {userJlptLevel}
             </span>
           </div>
@@ -344,7 +345,7 @@ export function BambooSidebarContent({
                 key={group.id}
                 className={cn(
                   "flex w-full flex-col items-center gap-1",
-                  gIdx > 0 && "border-t border-[#e5dfd2]/85 pt-2",
+                  gIdx > 0 && "border-t border-white/12 pt-2",
                 )}
               >
                 {group.items.map((rawItem) => {
@@ -358,16 +359,27 @@ export function BambooSidebarContent({
                       className={cn(
                         "group/rail relative flex h-9.5 w-10.5 items-center justify-center rounded-xl border transition-all duration-150",
                         active
-                          ? "border-[#e7bab3] bg-gradient-to-br from-[#fdf2f0] to-white text-[#c9372c] shadow-[0_2px_8px_-3px_rgba(201,55,44,0.28)]"
+                          ? "border-[#f27a71]/50 bg-[#c9372c]/24 text-[#ff938a] shadow-[0_2px_10px_-2px_rgba(201,55,44,0.42)]"
                           : isProSlip
-                            ? "border-[#e5d2a7] bg-gradient-to-br from-[#fdf7e6] to-white text-[#a96b14]"
-                            : "border-transparent text-[#4a525a] hover:border-[#e2dcd0] hover:bg-white hover:text-[#171c21]",
+                            ? "border-[#e5d2a7]/45 bg-[#e5d2a7]/16 text-[#f6d98a]"
+                            : "border-transparent text-slate-300 hover:border-white/22 hover:bg-white/12 hover:text-white",
                       )}
                     >
                       {active && (
-                        <span
+                        <motion.span
+                          layoutId="haru-rail-indicator"
+                          transition={{
+                            type: "spring",
+                            stiffness: 460,
+                            damping: 36,
+                            mass: 0.75,
+                          }}
                           aria-hidden="true"
-                          className="absolute top-2 bottom-2 -left-1.5 w-[3px] rounded-full bg-[#c9372c]"
+                          style={{
+                            backgroundColor: "var(--haru-route-accent, #c9372c)",
+                            boxShadow: "0 0 10px var(--haru-route-glow, rgba(201,55,44,0.35))",
+                          }}
+                          className="absolute top-1.5 bottom-1.5 -left-1.5 w-[3.5px] rounded-full"
                         />
                       )}
                       <item.icon className="h-[17px] w-[17px] shrink-0" strokeWidth={2} />
@@ -378,14 +390,14 @@ export function BambooSidebarContent({
             ))}
 
             {isAdmin && (
-              <div className="border-t border-[#e5dfd2]/85 pt-2">
+              <div className="border-t border-white/12 pt-2">
                 <div
                   aria-label="Quản trị"
                   className={cn(
                     "flex h-9.5 w-10.5 items-center justify-center rounded-xl border transition-all",
                     pathname.startsWith("/admin")
-                      ? "border-[#e7bab3] bg-[#fdf2f0] text-[#c9372c]"
-                      : "border-transparent text-[#4a525a] hover:border-[#e2dcd0] hover:bg-white",
+                      ? "border-[#f27a71]/50 bg-[#c9372c]/24 text-[#ff938a]"
+                      : "border-transparent text-slate-300 hover:border-white/22 hover:bg-white/12",
                   )}
                 >
                   <Shield className="h-[17px] w-[17px]" strokeWidth={2} />
@@ -396,21 +408,21 @@ export function BambooSidebarContent({
         </div>
 
         {/* Bottom Compact Status & Settings */}
-        <div className="flex w-full flex-col items-center gap-1.5 border-t border-[#e5dfd2]/85 pt-2.5">
+        <div className="flex w-full flex-col items-center gap-1.5 border-t border-white/12 pt-2.5">
           <div
             aria-label={isPro ? "Haru Pro đang bật" : "Nâng cấp Haru Pro"}
             className={cn(
               "flex h-9 w-10.5 items-center justify-center rounded-xl border text-[10px] font-black",
               isPro
-                ? "border-[#d9bd82] bg-gradient-to-br from-[#fdf7e6] to-[#f4e5c0] text-[#9b6211]"
-                : "border-[#2d5944] bg-[#162d22] text-[#ecc87c]",
+                ? "border-[#ecc87c]/60 bg-[#ecc87c]/22 text-[#f6d98a]"
+                : "border-white/20 bg-white/12 text-[#ecc87c]",
             )}
           >
             {isPro ? "PRO" : <Crown className="h-4 w-4" />}
           </div>
           <div
             aria-label="Cài đặt"
-            className="flex h-8.5 w-10.5 items-center justify-center rounded-xl text-[#5c636a] transition hover:bg-white hover:text-[#171c21]"
+            className="flex h-8.5 w-10.5 items-center justify-center rounded-xl text-slate-300 transition hover:bg-white/12 hover:text-white"
           >
             <Settings className="h-4 w-4" />
           </div>
@@ -427,14 +439,31 @@ export function BambooSidebarContent({
     const rowBody = (
       <div
         className={cn(
-          "group relative flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1 text-[12.5px] transition-all duration-150",
+          "group relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border px-2.5 py-1 text-[12.5px] transition-all duration-150",
           active
-            ? "border-[#ebc4be] border-l-[3px] border-l-[#c9372c] bg-gradient-to-r from-[#fdf2f0] via-[#fffaf9] to-white font-semibold text-[#171c21] shadow-[0_2px_8px_-4px_rgba(201,55,44,0.22)]"
+            ? "border-[#ebc4be] bg-gradient-to-r from-[#fdf2f0] via-[#fffaf9] to-white font-semibold text-[#171c21] shadow-[0_2px_8px_-4px_rgba(201,55,44,0.22)]"
             : isProSlip
               ? "border-[#e5d5ad] bg-gradient-to-r from-[#faf3df] to-[#fffcf4] font-semibold text-[#7a5019] hover:border-[#cfa96b] hover:translate-x-0.5"
               : "border-transparent font-medium text-[#3f4750] hover:translate-x-0.5 hover:border-[#e6e0d4] hover:bg-white/90 hover:text-[#171c21]",
         )}
       >
+        {active && (
+          <motion.span
+            layoutId="haru-drawer-indicator"
+            transition={{
+              type: "spring",
+              stiffness: 440,
+              damping: 34,
+              mass: 0.78,
+            }}
+            aria-hidden="true"
+            style={{
+              backgroundColor: "var(--haru-route-accent, #c9372c)",
+              boxShadow: "0 0 12px var(--haru-route-glow, rgba(201,55,44,0.3))",
+            }}
+            className="absolute inset-y-0 left-0 w-[3.5px] rounded-r-full"
+          />
+        )}
         <div className="flex min-w-0 items-center gap-2">
           <span
             className={cn(

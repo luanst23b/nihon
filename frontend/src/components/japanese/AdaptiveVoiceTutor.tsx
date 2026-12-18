@@ -4,17 +4,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ClipboardList,
   Crown,
   Hand,
   Keyboard,
   Languages,
   Lightbulb,
+  Maximize2,
   Mic,
+  Minimize2,
   Pause,
   Phone,
   PhoneOff,
+  Repeat,
   RotateCcw,
   Send,
   Sparkles,
@@ -41,8 +45,13 @@ import {
   LiveSenseiDesktopStage,
   type LiveVoicePreset,
   RecordedClipPlayer,
+  type SessionReviewCorrection,
+  type SessionReviewVocab,
   type SpeechPace,
+  VOICE_JLPT_LEVELS,
   type VoiceGender,
+  type VoiceJlptLevel,
+  VoiceSessionReviewModal,
 } from "@/components/japanese/VoiceLiveComponents";
 import { cn } from "@/lib/utils";
 
@@ -133,6 +142,52 @@ const LEVEL_STYLE: Record<VoiceLevel, string> = {
   N1: "bg-[#f1dde0] text-[#8f1f2f] border-[#d49aa3]",
 };
 
+const QUICK_PROMPT_CHIPS = [
+  "Hãy hỏi tôi tiếp theo nhé",
+  "Giải thích cấu trúc vừa dùng giúp tôi",
+  "Nói chậm và đơn giản hơn một chút",
+  "Cách người Nhật hay nói tự nhiên câu này?",
+];
+
+const GUEST_PREVIEW_ITEMS: ChatItem[] = [
+  {
+    id: "demo-s1",
+    role: "sensei",
+    text: "いらっしゃいませ！何名様ですか。きょうは みそラーメンが おすすめですよ。",
+    vi: "Xin chào quý khách! Quán mình đi mấy người ạ? Hôm nay món Miso Ramen rất ngon đấy ạ.",
+    suggested: {
+      ja: "ふたりです。みそラーメンを ふたつ おねがいします。",
+      reading: "ふたりです。みそラーメンを ふたつ おねがいします。",
+      vi: "Chúng tôi đi hai người. Cho tôi hai phần Miso Ramen nhé.",
+    },
+  },
+  {
+    id: "demo-u1",
+    role: "user",
+    text: "ふたりです。ラーメンを ひとつ おねがいします。",
+  },
+  {
+    id: "demo-s2",
+    role: "sensei",
+    text: "かしこまりました！ラーメンを おひとつですね。おのみものは いかがですか。",
+    vi: "Vâng rõ rồi ạ! Một phần ramen đúng không ạ? Quý khách có muốn gọi thêm đồ uống không?",
+    pronunciationScore: 86,
+    pronunciationTip:
+      "Khà khà, trôi chảy phết rồi đấy! Cơ mà chữ ひとつ nhớ bật nhẹ âm tsu cho dứt khoát đừng kéo lê thê nha.",
+    correction: {
+      hasError: true,
+      wrongSegment: "ラーメンを ひとつ おねがいします",
+      correctedSegment: "みそラーメンを ふたつ おねがいします",
+      explanationVi: "Quán hỏi mấy người (ふたり = 2 người) mà bạn gọi 1 tô dễ nhầm lắm nha, thêm lượng từ ふたつ sẽ khớp ngữ cảnh hơn.",
+      nativeAlternative: "みそラーメンふたつお願いします (Nói gọn kiểu dân bản xứ)",
+    },
+    hints: [
+      { word: "お飲み物", reading: "おのみもの", meaningVi: "đồ uống (lịch sự)" },
+      { word: "おすすめ", reading: "おすすめ", meaningVi: "món gợi ý / đặc biệt" },
+    ],
+  },
+];
+
 const NOT_HEARD_NOTICE =
   "Chưa nghe rõ giọng bạn, hãy nói gần mic hơn một chút nhé.";
 
@@ -165,6 +220,7 @@ export function AdaptiveVoiceTutor({
   const [items, setItems] = useState<ChatItem[]>([]);
   const [missions, setMissions] = useState<VoiceMission[]>([]);
   const [level, setLevel] = useState<VoiceLevel>("N5");
+  const [targetLevel, setTargetLevel] = useState<VoiceJlptLevel | undefined>(undefined);
   const [score, setScore] = useState(30);
   const [levelChange, setLevelChange] = useState<"up" | "down" | "same">("same");
   const [mode, setMode] = useState<InputMode>(compact ? "ptt" : "live");
@@ -180,6 +236,10 @@ export function AdaptiveVoiceTutor({
   const [coachFocus, setCoachFocus] = useState<CoachFocus>("pronunciation");
   const [readCoachingAloud, setReadCoachingAloud] = useState(true);
   const [activePresetId, setActivePresetId] = useState(LIVE_VOICE_PRESETS[0].id);
+  const [customTopicDraft, setCustomTopicDraft] = useState("");
+  const [shadowTarget, setShadowTarget] = useState<string | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [showVi, setShowVi] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -190,6 +250,7 @@ export function AdaptiveVoiceTutor({
   const orbPulseRef = useRef<HTMLDivElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const blobUrlsRef = useRef<string[]>([]);
+  const studioWrapRef = useRef<HTMLDivElement | null>(null);
 
   const quotaKey = ["voice-quota", token] as const;
   const quotaQuery = useQuery({
@@ -245,6 +306,41 @@ export function AdaptiveVoiceTutor({
   const activePreset =
     LIVE_VOICE_PRESETS.find((p) => p.id === activePresetId) ??
     LIVE_VOICE_PRESETS[0];
+
+  const effectiveInstruction =
+    activePresetId === "custom" && customTopicDraft.trim()
+      ? `Chủ đề riêng do học viên chọn: ${customTopicDraft.trim()}. Hãy nhập vai và hỏi đáp sát chủ đề này.`
+      : activePreset.instruction;
+
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) {
+        setIsExpanded(false);
+      }
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setIsExpanded(false);
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
+  const toggleExpandStudio = useCallback(() => {
+    const next = !isExpanded;
+    setIsExpanded(next);
+    const el = studioWrapRef.current;
+    if (typeof document !== "undefined" && el) {
+      if (next && !document.fullscreenElement && el.requestFullscreen) {
+        void el.requestFullscreen().catch(() => undefined);
+      } else if (!next && document.fullscreenElement === el) {
+        void document.exitFullscreen?.().catch(() => undefined);
+      }
+    }
+  }, [isExpanded]);
 
   const speakTurn = useCallback(
     async (params: {
@@ -326,7 +422,14 @@ export function AdaptiveVoiceTutor({
   );
 
   const startConversation = useCallback(
-    async (id: string) => {
+    async (
+      id: string,
+      overrides?: {
+        presetId?: string;
+        lvl?: VoiceJlptLevel;
+        instruction?: string;
+      },
+    ) => {
       if (!token) return;
       try {
         const res = await apiPost<VoiceTurn>(
@@ -337,7 +440,9 @@ export function AdaptiveVoiceTutor({
             startNew: true,
             speechPace,
             coachFocus,
-            customInstruction: activePreset.instruction,
+            targetLevel: overrides?.lvl ?? targetLevel,
+            scenarioId: overrides?.presetId ?? activePresetId,
+            customInstruction: overrides?.instruction ?? effectiveInstruction,
           },
           token,
         );
@@ -361,7 +466,16 @@ export function AdaptiveVoiceTutor({
         );
       }
     },
-    [activePreset.instruction, applyTurn, coachFocus, lessonId, speechPace, token],
+    [
+      activePresetId,
+      applyTurn,
+      coachFocus,
+      effectiveInstruction,
+      lessonId,
+      speechPace,
+      targetLevel,
+      token,
+    ],
   );
 
   useEffect(() => {
@@ -435,10 +549,14 @@ export function AdaptiveVoiceTutor({
             durationMs: payload.durationMs,
             speechPace,
             coachFocus,
-            customInstruction: activePreset.instruction,
+            targetLevel,
+            scenarioId: activePresetId,
+            shadowTargetJa: shadowTarget ?? undefined,
+            customInstruction: effectiveInstruction,
           },
           token,
         );
+        setShadowTarget(null);
         const d = res.data;
         applyTurn(d);
         const senseiItemId = `s-${Date.now()}`;
@@ -495,17 +613,20 @@ export function AdaptiveVoiceTutor({
       }
     },
     [
-      activePreset.instruction,
+      activePresetId,
       applyTurn,
       busy,
       coachFocus,
+      effectiveInstruction,
       handleTurnError,
       lessonId,
       liveStream,
       readCoachingAloud,
       sessionId,
+      shadowTarget,
       speakTurn,
       speechPace,
+      targetLevel,
       token,
     ],
   );
@@ -625,39 +746,272 @@ export function AdaptiveVoiceTutor({
     void sendTurn({ userSpeech: text });
   };
 
-  const resetConversation = () => {
-    if (liveActiveRef.current) stopLiveSession();
-    recorder.cancel();
-    stopJapaneseAudio();
-    blobUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
-    blobUrlsRef.current = [];
-    setItems([]);
-    setNotice(null);
-    setMissions([]);
-    setShowVi({});
-    setLevelChange("same");
-    setSessionId(newSessionId());
-  };
+  const resetConversationWith = useCallback(
+    (overrides?: { presetId?: string; lvl?: VoiceJlptLevel; instruction?: string }) => {
+      if (liveActiveRef.current) stopLiveSession();
+      recorder.cancel();
+      stopJapaneseAudio();
+      blobUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+      blobUrlsRef.current = [];
+      setItems([]);
+      setNotice(null);
+      setMissions([]);
+      setShowVi({});
+      setShadowTarget(null);
+      setLevelChange("same");
+      const nextId = newSessionId();
+      startedSessionRef.current = nextId;
+      setSessionId(nextId);
+      void startConversation(nextId, overrides);
+    },
+    [recorder, startConversation, stopLiveSession],
+  );
+
+  const resetConversation = () => resetConversationWith();
 
   const handleSelectPreset = (preset: LiveVoicePreset) => {
     setActivePresetId(preset.id);
     if (preset.pace) setSpeechPace(preset.pace);
     if (preset.focus) setCoachFocus(preset.focus);
+    if (token && preset.id !== "custom") {
+      resetConversationWith({
+        presetId: preset.id,
+        instruction: preset.instruction,
+      });
+    }
+  };
+
+  const handleSelectLevel = (lvl: VoiceJlptLevel) => {
+    setTargetLevel(lvl);
+    setLevel(lvl);
+    if (token) {
+      resetConversationWith({ lvl });
+    }
+  };
+
+  const sessionStats = useMemo(() => {
+    const userTurns = items.filter((m) => m.role === "user" && !m.pending).length;
+    const pronScores = items
+      .map((m) => m.pronunciationScore)
+      .filter((s): s is number => typeof s === "number");
+    const avgPronScore =
+      pronScores.length > 0
+        ? Math.round(pronScores.reduce((a, b) => a + b, 0) / pronScores.length)
+        : null;
+    const corrections: SessionReviewCorrection[] = items
+      .filter((m) => m.role === "sensei" && m.correction?.hasError)
+      .map((m) => ({
+        wrongSegment: m.correction?.wrongSegment ?? "",
+        correctedSegment: m.correction?.correctedSegment ?? "",
+        explanationVi: m.correction?.explanationVi ?? "",
+        nativeAlternative: m.correction?.nativeAlternative ?? "",
+      }))
+      .filter((c) => Boolean(c.correctedSegment));
+    const vocabMap = new Map<string, SessionReviewVocab>();
+    items.forEach((m) => {
+      m.hints?.forEach((h) => {
+        if (h.word && !vocabMap.has(h.word)) {
+          vocabMap.set(h.word, h);
+        }
+      });
+    });
+    return {
+      userTurns,
+      avgPronScore,
+      corrections,
+      vocabList: Array.from(vocabMap.values()),
+    };
+  }, [items]);
+
+  const startShadowingSentence = (sentenceJa: string) => {
+    setShadowTarget(sentenceJa);
+    void speakTurn({ replyJa: sentenceJa });
   };
 
   if (status !== "loading" && !token) {
+    if (compact) {
+      return (
+        <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-[#5e4124]">
+          <Mic className="h-8 w-8 text-[#b33022]" />
+          <p className="font-semibold">
+            Đăng nhập để trò chuyện trực tiếp với Haru Sensei
+          </p>
+          <Link
+            href="/login?callbackUrl=%2Fai-tutor"
+            className="rounded-full bg-[#2a543d] px-4 py-2 text-xs font-bold text-white"
+          >
+            Đăng nhập
+          </Link>
+        </div>
+      );
+    }
+
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-[#5e4124]">
-        <Mic className="h-8 w-8 text-[#b33022]" />
-        <p className="font-semibold">
-          Đăng nhập để trò chuyện trực tiếp với Haru Sensei
-        </p>
-        <Link
-          href="/login?callbackUrl=%2Fai-tutor"
-          className="rounded-full bg-[#2a543d] px-4 py-2 text-xs font-bold text-white"
-        >
-          Đăng nhập
-        </Link>
+      <div
+        ref={studioWrapRef}
+        className={cn(
+          "grid h-full min-h-0 bg-[#fdf9ee] lg:grid-cols-12",
+          isExpanded && "fixed inset-0 z-[70]",
+        )}
+      >
+        <div className="hidden min-w-0 min-h-0 lg:col-span-4 lg:block">
+          <LiveSenseiDesktopStage
+            liveActive={false}
+            liveStatus="off"
+            aiSpeaking={aiSpeaking}
+            busy={false}
+            callSeconds={0}
+            orbPulseRef={orbPulseRef}
+            speechPace={speechPace}
+            voiceGender={voiceGender}
+            coachFocus={coachFocus}
+            readCoachingAloud={readCoachingAloud}
+            activePresetId={activePresetId}
+            customTopicDraft={customTopicDraft}
+            canReviewSession={false}
+            isGuestPreview
+            onStartLive={() => undefined}
+            onStopLive={() => undefined}
+            onPauseLive={() => undefined}
+            onResumeLive={() => undefined}
+            onInterruptAi={() => undefined}
+            onCommitNow={() => undefined}
+            onChangePace={setSpeechPace}
+            onChangeGender={setVoiceGender}
+            onChangeCoachFocus={setCoachFocus}
+            onToggleReadAloud={() => setReadCoachingAloud((v) => !v)}
+            onSelectPreset={handleSelectPreset}
+            onChangeCustomTopic={setCustomTopicDraft}
+            onApplyCustomTopic={() => undefined}
+            onSelectLevel={handleSelectLevel}
+            onOpenReview={() => undefined}
+            level={level}
+            score={score}
+            levelChange="same"
+            missions={[
+              { id: 1, titleVi: "Báo số lượng người đi cùng bằng 〜名／〜人", completed: true },
+              { id: 2, titleVi: "Gọi 1 món ăn lịch sự với 〜をください", completed: false },
+              { id: 3, titleVi: "Hỏi món gợi ý hôm nay hoặc tính tiền", completed: false },
+            ]}
+            onReset={() => undefined}
+          />
+        </div>
+
+        <div className="flex min-w-0 min-h-0 flex-col bg-[#fdf9ee] lg:col-span-8">
+          <div className="flex items-center justify-between gap-2 border-b border-[#dfd2b5] bg-[#faf3e1] px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#b33022]" />
+              <span className="text-xs font-extrabold text-[#1a0f08]">
+                Xem trước Phòng Đàm Thoại Song Ngữ 1–1
+              </span>
+              <span className="rounded-full border border-[#d6c297] bg-white px-2 py-0.5 text-[10.5px] font-bold text-[#6b4f39]">
+                {level} · {activePreset.label}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={toggleExpandStudio}
+              className="hidden items-center gap-1 rounded-full border border-[#d9c79c] bg-white px-2.5 py-1 text-[11px] font-bold text-[#6b4f39] hover:bg-[#f4ebd3] cursor-pointer lg:inline-flex"
+            >
+              {isExpanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+              {isExpanded ? "Thu gọn" : "Toàn màn hình"}
+            </button>
+          </div>
+
+          <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto px-4 py-4 text-[13px] sm:px-5">
+            {GUEST_PREVIEW_ITEMS.map((m) =>
+              m.role === "user" ? (
+                <div key={m.id} className="flex justify-end">
+                  <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-br from-[#2b5d44] to-[#1e4632] px-3.5 py-2.5 text-white shadow-sm">
+                    <div className="text-[11px] font-semibold text-white/80">
+                      Mẫu giọng người học (chế độ Live rảnh tay)
+                    </div>
+                    <div className="text-[14px] font-medium">{m.text}</div>
+                  </div>
+                </div>
+              ) : (
+                <div key={m.id} className="flex flex-col items-start gap-2">
+                  <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-[#d9c9a6] bg-white px-4 py-3 shadow-2xs">
+                    <div className="text-[15px] leading-relaxed font-bold text-[#1a0f08]">
+                      {m.text}
+                    </div>
+                    {m.vi && (
+                      <div className="mt-1 border-t border-[#efe4ca] pt-1 text-[12.5px] text-[#5e4124]">
+                        {m.vi}
+                      </div>
+                    )}
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void speakTurn({ itemId: m.id, replyJa: m.text })}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#e6efe5] px-2.5 py-0.5 text-[11px] font-bold text-[#2a543d] hover:bg-[#d6e6d6] cursor-pointer"
+                      >
+                        <Volume2 className="h-3 w-3" />
+                        {speakingItemId === m.id ? "Đang phát..." : "Nghe thử giọng Sensei"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {m.pronunciationTip && (
+                    <div className="max-w-[90%] rounded-xl border border-[#a8c0a8] bg-[#f1f8f2] px-3 py-2 text-xs text-[#1f422d]">
+                      <div className="flex items-center justify-between gap-2 font-extrabold">
+                        <span>🎯 Nhận xét phát âm mẫu</span>
+                        <span className="rounded-full bg-[#2a543d] px-2 py-0.5 text-[10px] text-white">
+                          {m.pronunciationScore}/100 điểm
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#d6e6d6]">
+                        <div
+                          className="h-full rounded-full bg-[#2a543d]"
+                          style={{ width: `${m.pronunciationScore}%` }}
+                        />
+                      </div>
+                      <div className="mt-1 leading-snug">{m.pronunciationTip}</div>
+                    </div>
+                  )}
+
+                  {m.correction?.hasError && (
+                    <div className="max-w-[90%] rounded-xl border border-[#d9a899] bg-[#fbeee9] px-3 py-2 text-xs text-[#5a2a1c]">
+                      <div className="font-extrabold text-[#8a3a28]">
+                        Sửa ngữ cảnh &amp; gợi ý câu bản xứ
+                      </div>
+                      <div className="mt-0.5">
+                        <span className="text-[#8f1f2f] line-through">
+                          {m.correction.wrongSegment}
+                        </span>{" "}
+                        →{" "}
+                        <span className="font-bold text-[#2a543d]">
+                          {m.correction.correctedSegment}
+                        </span>
+                      </div>
+                      <div className="mt-0.5">{m.correction.explanationVi}</div>
+                      <div className="mt-0.5 text-[#6b4f39]">
+                        Người Nhật hay nói: <b>{m.correction.nativeAlternative}</b>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ),
+            )}
+          </div>
+
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-[#dfd2b5] bg-gradient-to-r from-[#f7eed7] via-[#fdf9ee] to-[#f4e8cd] px-4 py-3 sm:flex-row">
+            <div className="text-center sm:text-left">
+              <div className="text-xs font-extrabold text-[#1a0f08]">
+                Mở phòng đối thoại giọng nói Live 1–1 miễn phí mỗi ngày
+              </div>
+              <div className="text-[11px] text-[#6b4f39]">
+                Tự động chấm phát âm từng âm tiết, sửa lỗi ngay và đồng bộ từ vựng FSRS.
+              </div>
+            </div>
+            <Link
+              href="/login?callbackUrl=%2Fai-tutor"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#b33022] px-5 py-2 text-xs font-extrabold text-white shadow hover:bg-[#8f1f2f]"
+            >
+              <Mic className="h-3.5 w-3.5" /> Đăng nhập để nói ngay →
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -672,7 +1026,7 @@ export function AdaptiveVoiceTutor({
   const doneCount = missions.filter((m) => m.completed).length;
 
   const feedBlock = (
-    <div className="flex h-full min-h-0 flex-col bg-[#fdf9ee]">
+    <div className="flex h-full min-w-0 min-h-0 flex-col bg-[#fdf9ee]">
       {/* Compact Header (only when compact drawer OR <lg mobile screen) */}
       <div
         className={cn(
@@ -715,6 +1069,25 @@ export function AdaptiveVoiceTutor({
                 {quota.remaining}/{quota.limit} lượt
               </span>
             )}
+            {sessionStats.userTurns > 0 && (
+              <button
+                type="button"
+                onClick={() => setReviewOpen(true)}
+                className="inline-flex items-center gap-1 rounded-full border border-[#cbb78c] bg-white px-2 py-0.5 text-[10px] font-bold text-[#2a543d]"
+              >
+                <ClipboardList className="h-3 w-3" /> Tổng kết
+              </button>
+            )}
+            {!compact && (
+              <button
+                type="button"
+                onClick={toggleExpandStudio}
+                aria-label={isExpanded ? "Thu gọn" : "Toàn màn hình"}
+                className="rounded-full p-1 text-[#6b4f39] hover:bg-[#efe3c4]"
+              >
+                {isExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              </button>
+            )}
             <button
               type="button"
               onClick={resetConversation}
@@ -726,27 +1099,20 @@ export function AdaptiveVoiceTutor({
           </div>
         </div>
 
-        {/* Mobile/Compact pace + voice quick strip */}
+        {/* Mobile/Compact pace + level quick strip */}
         <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10.5px]">
           <div className="inline-flex rounded-lg border border-[#d6c297] bg-white/75 p-0.5 font-bold">
-            {(
-              [
-                { id: "slow", label: "0.8x Chậm" },
-                { id: "normal", label: "1.0x Vừa" },
-              ] as const
-            ).map((p) => (
+            {VOICE_JLPT_LEVELS.map((lvl) => (
               <button
-                key={p.id}
+                key={lvl}
                 type="button"
-                onClick={() => setSpeechPace(p.id)}
+                onClick={() => handleSelectLevel(lvl)}
                 className={cn(
                   "rounded px-1.5 py-0.5 transition",
-                  speechPace === p.id
-                    ? "bg-[#2a543d] text-white"
-                    : "text-[#6b4f39]",
+                  level === lvl ? "bg-[#2a543d] text-white" : "text-[#6b4f39]",
                 )}
               >
-                {p.label}
+                {lvl}
               </button>
             ))}
           </div>
@@ -756,9 +1122,28 @@ export function AdaptiveVoiceTutor({
             </span>
           )}
         </div>
+
+        {/* Mobile quick roleplay scenario strip */}
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 lg:hidden">
+          {LIVE_VOICE_PRESETS.filter((p) => p.id !== "custom").map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => handleSelectPreset(preset)}
+              className={cn(
+                "shrink-0 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold transition cursor-pointer",
+                activePresetId === preset.id
+                  ? "border-[#7b1f15] bg-[#b33022] text-white"
+                  : "border-[#d6c297] bg-white text-[#4a3a2a]",
+              )}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Desktop Right-Pane Subtle Header */}
+      {/* Desktop Right-Pane Header */}
       {!compact && (
         <div className="hidden items-center justify-between gap-2 border-b border-[#dfd2b5] bg-[#faf3e1] px-4 py-2 lg:flex">
           <div className="flex min-w-0 items-center gap-2">
@@ -767,12 +1152,22 @@ export function AdaptiveVoiceTutor({
               Bản ghi song ngữ trực tiếp
             </span>
             <span className="shrink-0 whitespace-nowrap rounded-full border border-[#d6c297] bg-white px-2 py-0.5 text-[10.5px] font-bold text-[#6b4f39]">
-              {activePreset.label}
+              {level} · {activePreset.label}
             </span>
           </div>
-          <span className="truncate text-[11px] font-semibold text-[#6b4f39]">
-            Bấm <b>▶ Nghe lại</b> trong bong bóng để so sánh phát âm
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="truncate text-[11px] font-semibold text-[#6b4f39]">
+              Bấm <b>Nhại theo</b> để Sensei chấm khớp từng âm tiết
+            </span>
+            <button
+              type="button"
+              onClick={toggleExpandStudio}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#d9c79c] bg-white px-2.5 py-1 text-[11px] font-bold text-[#6b4f39] hover:bg-[#f4ebd3] cursor-pointer"
+            >
+              {isExpanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+              {isExpanded ? "Thu gọn" : "Toàn màn hình"}
+            </button>
+          </div>
         </div>
       )}
 
@@ -836,6 +1231,19 @@ export function AdaptiveVoiceTutor({
                     <Volume2 className="h-3 w-3" />
                     {speakingItemId === m.id ? "Đang phát..." : "Nghe Sensei"}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => startShadowingSentence(m.text)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition cursor-pointer",
+                      shadowTarget === m.text
+                        ? "bg-[#b33022] text-white"
+                        : "bg-[#fbeae7] text-[#9b2519] hover:bg-[#f6d6cf]",
+                    )}
+                  >
+                    <Repeat className="h-3 w-3" />
+                    {shadowTarget === m.text ? "Đang nhại mẫu này" : "Nhại theo"}
+                  </button>
                   {m.vi && (
                     <button
                       type="button"
@@ -889,6 +1297,21 @@ export function AdaptiveVoiceTutor({
                     </div>
                   </div>
                   <div className="mt-0.5 leading-snug">{m.pronunciationTip}</div>
+                  {typeof m.pronunciationScore === "number" && (
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#d6e6d6]">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          m.pronunciationScore >= 85
+                            ? "bg-[#2a543d]"
+                            : m.pronunciationScore >= 65
+                              ? "bg-[#d99b38]"
+                              : "bg-[#b33022]",
+                        )}
+                        style={{ width: `${m.pronunciationScore}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1008,6 +1431,42 @@ export function AdaptiveVoiceTutor({
         </div>
       ) : (
         <div className="border-t border-[#dfd2b5] bg-[#f7eed7]/85 px-3 py-2.5">
+          {/* Active Shadowing Target Bar */}
+          {shadowTarget && (
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-[#d49aa3] bg-[#fff5f4] px-3 py-1.5 text-xs text-[#8f1f2f]">
+              <div className="min-w-0 truncate">
+                <b>🎯 Đang luyện nhại phát âm:</b> {shadowTarget}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShadowTarget(null)}
+                className="shrink-0 font-extrabold underline cursor-pointer"
+              >
+                Thoát nhại
+              </button>
+            </div>
+          )}
+
+          {/* Quick Prompt Reply Chips */}
+          {!busy && (
+            <div className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5">
+              {QUICK_PROMPT_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => {
+                    unlockAudioPlayback();
+                    stopJapaneseAudio();
+                    void sendTurn({ userSpeech: chip });
+                  }}
+                  className="shrink-0 rounded-full border border-[#d6c297] bg-white px-2.5 py-0.5 text-[10.5px] font-bold text-[#5e4124] hover:border-[#2a543d] hover:text-[#2a543d] cursor-pointer"
+                >
+                  + {chip}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* 3 Input Modes + Text Mode Switch */}
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex rounded-full border border-[#d9c79c] bg-white/80 p-0.5 text-[11px] font-bold">
@@ -1294,12 +1753,35 @@ export function AdaptiveVoiceTutor({
   );
 
   if (compact) {
-    return feedBlock;
+    return (
+      <>
+        {feedBlock}
+        <VoiceSessionReviewModal
+          open={reviewOpen}
+          onClose={() => setReviewOpen(false)}
+          level={level}
+          score={score}
+          turnsCount={sessionStats.userTurns}
+          avgPronScore={sessionStats.avgPronScore}
+          missionsDone={doneCount}
+          missionsTotal={missions.length}
+          corrections={sessionStats.corrections}
+          vocabList={sessionStats.vocabList}
+          onSpeakSample={(ja) => void speakTurn({ replyJa: ja })}
+        />
+      </>
+    );
   }
 
   return (
-    <div className="grid h-full min-h-0 bg-[#fdf9ee] lg:grid-cols-12">
-      <div className="hidden min-h-0 lg:col-span-4 lg:block">
+    <div
+      ref={studioWrapRef}
+      className={cn(
+        "grid h-full min-h-0 bg-[#fdf9ee] lg:grid-cols-12",
+        isExpanded && "fixed inset-0 z-[70]",
+      )}
+    >
+      <div className="hidden min-w-0 min-h-0 lg:col-span-4 lg:block">
         <LiveSenseiDesktopStage
           liveActive={liveActive}
           liveStatus={liveStream.liveStatus}
@@ -1312,6 +1794,8 @@ export function AdaptiveVoiceTutor({
           coachFocus={coachFocus}
           readCoachingAloud={readCoachingAloud}
           activePresetId={activePresetId}
+          customTopicDraft={customTopicDraft}
+          canReviewSession={sessionStats.userTurns > 0}
           onStartLive={() => void startLiveSession()}
           onStopLive={stopLiveSession}
           onPauseLive={() => liveStream.pauseLive()}
@@ -1323,6 +1807,15 @@ export function AdaptiveVoiceTutor({
           onChangeCoachFocus={setCoachFocus}
           onToggleReadAloud={() => setReadCoachingAloud((v) => !v)}
           onSelectPreset={handleSelectPreset}
+          onChangeCustomTopic={setCustomTopicDraft}
+          onApplyCustomTopic={() =>
+            resetConversationWith({
+              presetId: "custom",
+              instruction: effectiveInstruction,
+            })
+          }
+          onSelectLevel={handleSelectLevel}
+          onOpenReview={() => setReviewOpen(true)}
           level={level}
           score={score}
           levelChange={levelChange}
@@ -1334,7 +1827,20 @@ export function AdaptiveVoiceTutor({
           onReset={resetConversation}
         />
       </div>
-      <div className="min-h-0 lg:col-span-8">{feedBlock}</div>
+      <div className="min-w-0 min-h-0 lg:col-span-8">{feedBlock}</div>
+      <VoiceSessionReviewModal
+        open={reviewOpen}
+        onClose={() => setReviewOpen(false)}
+        level={level}
+        score={score}
+        turnsCount={sessionStats.userTurns}
+        avgPronScore={sessionStats.avgPronScore}
+        missionsDone={doneCount}
+        missionsTotal={missions.length}
+        corrections={sessionStats.corrections}
+        vocabList={sessionStats.vocabList}
+        onSpeakSample={(ja) => void speakTurn({ replyJa: ja })}
+      />
     </div>
   );
 }

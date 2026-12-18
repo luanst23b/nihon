@@ -4,16 +4,14 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Bookmark,
   BookOpen,
   Check,
-  Gamepad2,
   Gift,
-  Headphones,
-  Sparkles,
   Sun,
   Trophy,
   Volume2,
@@ -40,8 +38,15 @@ import {
 import { HaruSticker } from "@/components/japanese/HaruStickers";
 import {
   CountUpMetric,
-  MotionReveal,
+  SpotlightBentoCard,
 } from "@/components/japanese/ReactBitsMotion";
+import { Tilt3DCard } from "@/components/japanese/Interactive3D";
+import {
+  GsapScrollDepthReveal,
+  GsapStaggerShowcase,
+  TasteBorderBeam,
+} from "@/components/japanese/MotionEngine";
+import { HaruSkyFlight3DStage } from "@/components/japanese/HaruSkyFlight3DStage";
 
 const JapanJourneyGlobe3D = dynamic(
   () =>
@@ -293,161 +298,80 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* Hero Header + Level Toggle */}
+      {/* Hero Header + Level Toggle floating directly over the 3D Cosmos Background */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1e6b52]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#c9372c]" />
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#9ce2be] drop-shadow-[0_1px_6px_rgba(4,7,14,0.75)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#ff897d]" />
             <span>
               {greeting.jp} · {greeting.vi}, {displayName}
             </span>
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[#171c21] sm:text-[26px]">
+          <h1 className="text-xl font-bold tracking-tight text-[#faf6ee] drop-shadow-[0_2px_10px_rgba(4,7,14,0.78)] sm:text-[26px]">
             Haru Japanese — Nền tảng tự học tiếng Nhật bài bản JLPT N5 → N1
-            <Sun className="ml-1.5 inline-block h-5 w-5 align-text-bottom text-[#c9372c]" />
+            <Sun className="ml-1.5 inline-block h-5 w-5 align-text-bottom text-[#f4d078]" />
           </h1>
-          <p className="text-xs text-[#5c636a] sm:text-sm">
+          <p className="text-xs text-[#e8e1d5] drop-shadow-[0_1px_6px_rgba(4,7,14,0.78)] sm:text-sm">
             80 bài học, 8.660+ từ vựng, 956 ngữ pháp, 50 bài Đọc hiểu Trường văn &amp; 350 câu Luyện dịch Việt → Nhật.
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#e2dcd0] bg-[#f4f1e8] p-1">
+        <div className="inline-flex flex-wrap gap-1 rounded-lg border border-white/20 bg-black/45 p-1 backdrop-blur-md">
           {ALL_JLPT_LEVELS.map((lvl) => (
             <button
               key={lvl}
               type="button"
               onClick={() => setActiveLevel(lvl)}
               className={cn(
-                "min-h-9 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                "relative min-h-9 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                 activeLevel === lvl
-                  ? "border border-[#e2dcd0] bg-white text-[#171c21] shadow-2xs"
-                  : "text-[#5c636a] hover:text-[#171c21]",
+                  ? "text-white"
+                  : "text-[#d5e0ee] hover:text-white",
               )}
             >
-              {lvl}
+              {activeLevel === lvl && (
+                <motion.span
+                  layoutId="home-level-pill"
+                  transition={{
+                    type: "spring",
+                    stiffness: 480,
+                    damping: 36,
+                  }}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-md border border-[#f27a71]/55 bg-[#c9372c] shadow-sm"
+                />
+              )}
+              <span className="relative z-10">{lvl}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* Flagship Kyoto Forest Lacquer & Mt. Fuji Hero Showcase */}
-      <div className="haru-lacquer-forest haru-seigaiha relative overflow-hidden rounded-lg px-5 py-6 text-white sm:px-8 sm:py-8">
-        {/* Scenic Japanese Morning Mt. Fuji & Cherry Blossoms Illustration */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-75 sm:w-2/3"
-          style={{ backgroundImage: "url('/images/japan-hero-fuji.webp')" }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#12261d] via-[#12261d]/90 to-[#12261d]/30"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#ecc87c]/12 blur-3xl"
-        />
+      {/* Borderless Transparent 3D Earth-to-Kyoto Scroll Cinema Overlay */}
+      <HaruSkyFlight3DStage
+        activeLevel={activeLevel}
+        firstLessonSlug={firstLesson?.slug}
+        firstLessonTitle={firstLesson?.title}
+        onSkipToCurriculum={() => {
+          document
+            .getElementById("haru-curriculum-start")
+            ?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
 
-        <div className="relative z-10 grid items-center gap-6 md:grid-cols-12">
-          <div className="space-y-4 md:col-span-8">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-[4px] border border-[#f27a71]/40 bg-[#c9372c] px-2 text-xs font-bold text-white shadow-xs">
-                {activeLevel}
-              </span>
-              <span className="rounded-[4px] border border-[#ecc87c]/30 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-[#f3d89c] uppercase backdrop-blur-xs">
-                {JLPT_LEVEL_INFO[activeLevel].lessonRange}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/15 bg-white/10 px-2.5 py-0.5 text-xs font-medium text-[#f5f2ea] backdrop-blur-xs">
-                <Sparkles className="h-3.5 w-3.5 text-[#ecc87c]" />
-                Không gian học tiếng Nhật Haru
-              </span>
-            </div>
-
-            <h2 className="text-2xl leading-[1.15] font-bold tracking-tight text-[#fdfbf6] sm:text-[34px]">
-              Một chút kiên trì.
-              <br />
-              <span className="text-[#f3d89c] underline decoration-[#d94136] decoration-2 underline-offset-8">
-                Một bước gần Nhật Bản.
-              </span>
-            </h2>
-            <p className="max-w-xl text-sm leading-relaxed text-[#d7e2db] sm:text-[15px]">
-              {firstLesson
-                ? `Bài tiếp theo: ${firstLesson.title} — kết hợp từ vựng, ngữ pháp, luyện nghe Neural & đối thoại Haru AI.`
-                : "Bắt đầu Bài 01: Chào hỏi & giới thiệu — kết hợp từ vựng, ngữ pháp, luyện nghe & Haru AI."}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <Link
-                href={
-                  firstLesson ? `/lessons/${firstLesson.slug}` : "/courses"
-                }
-                className="inline-flex items-center gap-2 rounded-md border border-[#f27a71]/40 bg-gradient-to-b from-[#d94136] to-[#be3025] px-5 py-2.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-4px_rgba(201,55,44,0.55)] transition-all hover:-translate-y-0.5 hover:from-[#e04b3f] hover:to-[#c9372c] active:scale-[0.985]"
-              >
-                Bắt đầu học ngay <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/flashcard"
-                className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-xs transition-all hover:-translate-y-0.5 hover:bg-white/18"
-              >
-                <Headphones className="h-4 w-4 text-[#f3d89c]" />
-                Luyện nghe &amp; SRS
-              </Link>
-              <Link
-                href={`/games?level=${activeLevel}`}
-                className="inline-flex items-center gap-2 rounded-md border border-[#ecc87c]/35 bg-[#ecc87c]/14 px-4 py-2.5 text-sm font-semibold text-[#f8e4b5] backdrop-blur-xs transition-all hover:-translate-y-0.5 hover:bg-[#ecc87c]/22"
-              >
-                <Gamepad2 className="h-4 w-4 text-[#f3d89c]" />
-                Chơi Game học
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap gap-2 pt-1 text-xs font-medium text-[#eef4f0]">
-              <span className="rounded-md border border-white/15 bg-black/20 px-2.5 py-1 backdrop-blur-xs">
-                {HARU_STATS.lessons} bài N5 → N1
-              </span>
-              <span className="rounded-md border border-white/15 bg-black/20 px-2.5 py-1 backdrop-blur-xs">
-                {HARU_STATS.vocabularyFormatted} từ vựng + phát âm
-              </span>
-              <span className="rounded-md border border-white/15 bg-black/20 px-2.5 py-1 backdrop-blur-xs">
-                {HARU_STATS.grammarFormatted} ngữ pháp · {HARU_STATS.kanjiFormatted} KanjiVG
-              </span>
-              <span className="rounded-md border border-white/15 bg-black/20 px-2.5 py-1 backdrop-blur-xs">
-                {HARU_STATS.readingPassages} đọc hiểu · {HARU_STATS.translationItems} câu dịch
-              </span>
-            </div>
-          </div>
-
-          <div className="hidden flex-col items-end justify-center gap-2 md:col-span-4 md:flex">
-            <div className="flex items-center gap-4 rounded-lg border border-[#ecc87c]/45 bg-[#fdfbf6]/96 p-4 text-[#171c21] shadow-[0_20px_48px_-14px_rgba(0,0,0,0.48)]">
-              <div className="animate-float-slow">
-                <KanjiCube3D
-                  compact
-                  size={132}
-                  data={HERO_KANJI_CUBE[activeLevel]}
-                />
-              </div>
-              <div
-                className="font-jp text-xs font-bold tracking-[0.42em] text-[#5c636a] select-none"
-                style={{ writingMode: "vertical-rl" }}
-              >
-                毎日、少しずつ
-              </div>
-            </div>
-            <span className="rounded-[4px] border border-white/15 bg-black/35 px-2.5 py-0.5 text-[11px] font-medium text-[#f3d89c] backdrop-blur-xs">
-              Chạm để xoay khối Kanji 3D {activeLevel} ↻
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Personalized Daily Study Plan (Yesterday Recap + Today Deep-Linked Path) */}
-      <DailyStudyPlanCard />
+      {/* Pure transparent content directly over the 3D Space / Kyoto World Background */}
+      <div id="haru-curriculum-start" className="scroll-mt-20 space-y-6">
+        {/* Personalized Daily Study Plan (Yesterday Recap + Today Deep-Linked Path) */}
+        <GsapScrollDepthReveal>
+          <DailyStudyPlanCard />
+        </GsapScrollDepthReveal>
 
       {/* Main 2-column Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left 8 cols */}
         <div className="space-y-6 lg:col-span-8">
           {/* Lộ trình của bạn */}
-          <div className="space-y-4">
+          <GsapScrollDepthReveal className="space-y-4">
             <EditorialSectionHeader
               kanjiNum="〇一"
               title="Lộ trình của bạn"
@@ -477,21 +401,29 @@ export default function HomePage() {
               </span>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <GsapStaggerShowcase
+              triggerKey={activeLevel}
+              className="grid gap-4 sm:grid-cols-3"
+            >
               {lessons.slice(0, 3).map((lesson, idx) => {
                 const kanjiBadges = ["あ", "日", "話"];
                 const isFirst = idx === 0;
                 return (
-                  <Link
-                    key={lesson.id}
-                    href={`/lessons/${lesson.slug}`}
-                    className={cn(
-                      "group relative flex flex-col justify-between overflow-hidden rounded-lg border p-4.5 shadow-[0_1px_2px_rgba(23,28,33,0.04),0_8px_22px_-12px_rgba(24,58,41,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-12px_rgba(24,58,41,0.16)]",
-                      isFirst
-                        ? "border-[#e6b8b1] border-t-[3px] border-t-[#c9372c] bg-gradient-to-b from-[#fffaf9] to-white hover:border-[#c9372c]"
-                        : "border-[#e2dcd0] bg-white hover:border-[#cfa96b]",
-                    )}
-                  >
+                  <div key={lesson.id} data-stagger-item className="h-full">
+                    <Tilt3DCard maxTilt={5} scale={1.014} className="h-full rounded-lg">
+                      <SpotlightBentoCard
+                        className="h-full rounded-lg"
+                        spotlightColor="rgba(30, 107, 82, 0.09)"
+                      >
+                        <Link
+                          href={`/lessons/${lesson.slug}`}
+                          className={cn(
+                            "group relative flex h-full flex-col justify-between overflow-hidden rounded-lg border p-4.5 shadow-[0_1px_2px_rgba(23,28,33,0.04),0_8px_22px_-12px_rgba(24,58,41,0.08)] transition-colors duration-200 hover:shadow-[0_12px_28px_-12px_rgba(24,58,41,0.16)]",
+                            isFirst
+                              ? "border-[#e6b8b1] border-t-[3px] border-t-[#c9372c] bg-gradient-to-b from-[#fffaf9] to-white/95 hover:border-[#c9372c]"
+                              : "border-[#e2dcd0] bg-white/95 hover:border-[#cfa96b]",
+                          )}
+                        >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <span
@@ -540,11 +472,14 @@ export default function HomePage() {
                         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </div>
-                  </Link>
+                        </Link>
+                      </SpotlightBentoCard>
+                    </Tilt3DCard>
+                  </div>
                 );
               })}
-            </div>
-          </div>
+            </GsapStaggerShowcase>
+          </GsapScrollDepthReveal>
 
           {/* Hôm nay, bạn muốn học gì? — 8-Module Detailed Grid */}
           <div className="space-y-4">
@@ -562,7 +497,7 @@ export default function HomePage() {
               }
             />
 
-            <div className="grid gap-3.5 sm:grid-cols-2">
+            <GsapStaggerShowcase className="grid gap-3.5 sm:grid-cols-2">
               {[
                 {
                   badge: "探",
@@ -613,7 +548,7 @@ export default function HomePage() {
                   badge: "遊",
                   badgeCls: "bg-[#fef5e4] text-[#b45f12] border-[#edd09d]",
                   title: "Game học & Haru AI",
-                  desc: "5 minigame Matsuri tương tác, Đấu trường tốc độ & Giao tiếp Haru AI",
+                  desc: "8 minigame · 4 đấu trường 3D WebGL & Giao tiếp Haru AI",
                   cta: "Vào Đấu trường Game",
                   ctaCls: "text-[#c9372c]",
                   href: `/games?level=${activeLevel}`,
@@ -636,12 +571,17 @@ export default function HomePage() {
                   ctaCls: "text-[#0f5c7a]",
                   href: "/video",
                 },
-              ].map((card, idx) => (
-                <MotionReveal key={card.title} delay={idx * 0.025}>
-                  <Link
-                    href={card.href}
-                    className="group relative flex h-full items-center gap-4 overflow-hidden rounded-lg border border-[#e2dcd0] bg-white/98 px-4.5 py-4 shadow-[0_1px_2px_rgba(23,28,33,0.04),0_8px_20px_-12px_rgba(24,58,41,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#cfa96b] hover:shadow-[0_12px_28px_-14px_rgba(24,58,41,0.16)]"
-                  >
+              ].map((card) => (
+                <div key={card.title} data-stagger-item className="h-full">
+                  <Tilt3DCard maxTilt={4.5} scale={1.012} className="h-full rounded-lg">
+                    <SpotlightBentoCard
+                      className="h-full rounded-lg"
+                      spotlightColor="var(--haru-route-tint-a, rgba(201, 55, 44, 0.1))"
+                    >
+                      <Link
+                        href={card.href}
+                        className="group relative flex h-full items-center gap-4 overflow-hidden rounded-lg border border-[#e2dcd0] bg-white/95 px-4.5 py-4 shadow-[0_1px_2px_rgba(23,28,33,0.04),0_8px_20px_-12px_rgba(24,58,41,0.08)] transition-colors duration-200 hover:border-[#cfa96b] hover:shadow-[0_12px_28px_-14px_rgba(24,58,41,0.16)]"
+                      >
                     <span
                       aria-hidden="true"
                       className="font-jp pointer-events-none absolute right-2.5 -bottom-2 text-[58px] leading-none font-bold text-[#171c21]/[0.04] transition-all duration-300 select-none group-hover:scale-110 group-hover:text-[#c9372c]/[0.09]"
@@ -673,10 +613,12 @@ export default function HomePage() {
                         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </div>
                     </div>
-                  </Link>
-                </MotionReveal>
+                      </Link>
+                    </SpotlightBentoCard>
+                  </Tilt3DCard>
+                </div>
               ))}
-            </div>
+            </GsapStaggerShowcase>
           </div>
 
           {/* Featured Haru Matsuri Japanese Night Omatsuri Game Showcase */}
@@ -907,7 +849,9 @@ export default function HomePage() {
           </Card>
 
           {/* Interactive 3D Japan Archipelago & Cultural Phrases Globe (Cobe WebGL) */}
-          <JapanJourneyGlobe3D />
+          <GsapScrollDepthReveal>
+            <JapanJourneyGlobe3D />
+          </GsapScrollDepthReveal>
         </div>
 
         {/* Right 4 cols */}
@@ -1013,6 +957,32 @@ export default function HomePage() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Interactive 3D Kanji Cube Pedestal */}
+          <GsapScrollDepthReveal>
+            <TasteBorderBeam roundedClass="rounded-xl">
+              <div className="haru-luxury-glass flex flex-col items-center gap-3 rounded-[10px] p-4 text-center">
+                <div className="flex w-full items-center justify-between gap-2 border-b border-[#ece7dc] pb-2">
+                  <span className="inline-flex rounded border border-[#f0d0cb] bg-[#fdf3f1] px-2 py-0.5 text-[10px] font-bold text-[#c9372c]">
+                    HÁN TỰ 3D · {activeLevel}
+                  </span>
+                  <span className="text-xs font-bold text-[#171c21]">
+                    {HERO_KANJI_CUBE[activeLevel].char} · {HERO_KANJI_CUBE[activeLevel].sinoVi}
+                  </span>
+                </div>
+                <div className="animate-float-slow">
+                  <KanjiCube3D
+                    compact
+                    size={128}
+                    data={HERO_KANJI_CUBE[activeLevel]}
+                  />
+                </div>
+                <p className="text-xs leading-relaxed text-[#5c636a]">
+                  {HERO_KANJI_CUBE[activeLevel].meaningVi}. Chạm hoặc kéo để xoay khối lập phương 3D.
+                </p>
+              </div>
+            </TasteBorderBeam>
+          </GsapScrollDepthReveal>
 
           {/* Word of the day — Japanese Ema & Genkou Tablet */}
           <div className="relative overflow-hidden rounded-lg border border-[#e2dcd0] bg-gradient-to-b from-white via-[#fcfbf7] to-[#f8f3e8] shadow-[0_1px_2px_rgba(23,28,33,0.04),0_10px_24px_-12px_rgba(24,58,41,0.1)]">
@@ -1139,6 +1109,7 @@ export default function HomePage() {
             </CardContent>
           </Card>
         </div>
+      </div>
       </div>
     </div>
   );

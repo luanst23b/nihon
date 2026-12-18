@@ -8,6 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
   Box,
+  Crosshair,
+  Footprints,
   Gamepad2,
   Grid2x2,
   Headphones,
@@ -81,7 +83,54 @@ const VocabGames = dynamic(
   },
 );
 
-type GameMode = "rush" | "audio" | "sentence" | "arena3d" | "kana";
+const LanternShooter3DGame = dynamic(
+  () =>
+    import("@/components/games/LanternShooter3DGame").then(
+      (m) => m.LanternShooter3DGame,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[420px] animate-pulse rounded-lg border border-[#e2dcd0] bg-[#0f1829]/15" />
+    ),
+  },
+);
+
+const VocabStackTower3DGame = dynamic(
+  () =>
+    import("@/components/games/VocabStackTower3DGame").then(
+      (m) => m.VocabStackTower3DGame,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[420px] animate-pulse rounded-lg border border-[#e2dcd0] bg-[#f6f1e4]" />
+    ),
+  },
+);
+
+const ToriiGateRunner3DGame = dynamic(
+  () =>
+    import("@/components/games/ToriiGateRunner3DGame").then(
+      (m) => m.ToriiGateRunner3DGame,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[420px] animate-pulse rounded-lg border border-[#e2dcd0] bg-[#f4ead5]" />
+    ),
+  },
+);
+
+type GameMode =
+  | "rush"
+  | "audio"
+  | "sentence"
+  | "arena3d"
+  | "kana"
+  | "lantern3d"
+  | "stack3d"
+  | "runner3d";
 
 const GAME_MODES: {
   id: GameMode;
@@ -90,7 +139,44 @@ const GAME_MODES: {
   desc: string;
   icon: typeof Zap;
   accent: string;
+  is3d?: boolean;
 }[] = [
+  {
+    id: "lantern3d",
+    title: "Lồng đèn 3D Kyoto",
+    jp: "灯 3D",
+    desc: "Gõ & bắn lồng đèn WebGL",
+    icon: Crosshair,
+    accent: "text-[#c9372c]",
+    is3d: true,
+  },
+  {
+    id: "stack3d",
+    title: "Tháp Khối 3D Vật lý",
+    jp: "塔 3D",
+    desc: "Xếp tháp & cắt khối Cannon-es",
+    icon: Layers,
+    accent: "text-[#1e6b52]",
+    is3d: true,
+  },
+  {
+    id: "runner3d",
+    title: "Đấu trường Cổng 3D",
+    jp: "鳥居 3D",
+    desc: "Chạy chọn cổng trợ từ/nghĩa",
+    icon: Footprints,
+    accent: "text-[#b8872f]",
+    is3d: true,
+  },
+  {
+    id: "arena3d",
+    title: "Thẻ 3D & Kanji Cube",
+    jp: "立体",
+    desc: "Lật cặp 3D & Gõ phím Kana",
+    icon: Box,
+    accent: "text-[#9f7944]",
+    is3d: true,
+  },
   {
     id: "rush",
     title: "Săn chữ tốc độ",
@@ -114,14 +200,6 @@ const GAME_MODES: {
     desc: "Sắp xếp thẻ thành câu đúng",
     icon: Sparkles,
     accent: "text-[#1f3a5f]",
-  },
-  {
-    id: "arena3d",
-    title: "Thẻ 3D & Kanji Cube",
-    jp: "立体",
-    desc: "Lật cặp 3D & Gõ phím Kana",
-    icon: Box,
-    accent: "text-[#9f7944]",
   },
   {
     id: "kana",
@@ -248,7 +326,10 @@ export function GamesArcadeClient({
       m === "audio" ||
       m === "sentence" ||
       m === "arena3d" ||
-      m === "kana"
+      m === "kana" ||
+      m === "lantern3d" ||
+      m === "stack3d" ||
+      m === "runner3d"
     ) {
       setMode(m);
     }
@@ -291,7 +372,7 @@ export function GamesArcadeClient({
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5">
       <Suspense fallback={null}>
         <SearchParamsSync onSync={syncFromParams} />
       </Suspense>
@@ -308,14 +389,14 @@ export function GamesArcadeClient({
           className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#171d2e] via-[#171d2e]/90 to-[#171d2e]/30"
         />
 
-        <div className="relative z-10 flex flex-col justify-between gap-4 p-5 sm:p-7 lg:flex-row lg:items-center">
+        <div className="relative z-10 flex flex-col justify-between gap-3 p-4 sm:p-5 lg:flex-row lg:items-center">
           <div className="max-w-2xl space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#f27a71]/40 bg-[#c9372c] px-2 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase">
                 <Gamepad2 className="h-3 w-3" /> HARU MATSURI ARCADE
               </span>
               <span className="rounded-[4px] border border-[#ecc87c]/30 bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-[#f3d89c]">
-                5 mini-game · Vừa chơi vừa nhớ JLPT
+                8 mini-game · 4 Đấu trường 3D WebGL
               </span>
             </div>
 
@@ -396,8 +477,8 @@ export function GamesArcadeClient({
         </div>
       </div>
 
-      {/* 5 Game Mode Switcher */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+      {/* 8 Game Mode Switcher (4 WebGL 3D + 4 Classic Matsuri) */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {GAME_MODES.map((g) => {
           const active = mode === g.id;
           return (
@@ -409,15 +490,22 @@ export function GamesArcadeClient({
                 setMode(g.id);
               }}
               className={cn(
-                "flex flex-col justify-between gap-2 rounded-lg border p-3.5 text-left transition-all duration-150 cursor-pointer",
+                "flex flex-col justify-between gap-2 rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer",
                 active
                   ? "border-[#c9372c] border-t-[3px] border-t-[#c9372c] bg-[#fdf7f6] shadow-[0_8px_20px_-10px_rgba(201,55,44,0.25)]"
-                  : "border-[#e2dcd0] bg-white shadow-[0_1px_2px_rgba(23,28,33,0.04)] hover:-translate-y-0.5 hover:border-[#cfa96b] hover:shadow-md",
+                  : "border-[#e2dcd0] bg-white shadow-[0_1px_2px_rgba(23,28,33,0.04)] hover:border-[#cfa96b] hover:bg-[#fcfbf8] hover:shadow-md",
               )}
             >
-              <div className="flex items-center justify-between gap-2">
-                <g.icon className={cn("h-4.5 w-4.5", g.accent)} />
-                <span className="rounded-[4px] border border-[#e2dcd0] bg-[#faf8f4] px-1.5 py-0.5 text-[10px] font-bold text-[#5c636a]">
+              <div className="flex items-center justify-between gap-1.5">
+                <g.icon className={cn("h-4.5 w-4.5 shrink-0", g.accent)} />
+                <span
+                  className={cn(
+                    "rounded-[4px] border px-1.5 py-0.5 text-[10px] font-bold",
+                    g.is3d
+                      ? "border-[#f0d0cb] bg-[#fdf3f1] text-[#c9372c]"
+                      : "border-[#e2dcd0] bg-[#faf8f4] text-[#5c636a]",
+                  )}
+                >
                   {g.jp}
                 </span>
               </div>
@@ -435,6 +523,31 @@ export function GamesArcadeClient({
       </div>
 
       {/* Active Game Arena */}
+      {mode === "lantern3d" && (
+        <LanternShooter3DGame
+          key={`lantern3d-${level}-${vocabItems.length}`}
+          items={vocabItems}
+          levelLabel={level}
+          onEarnXp={handleEarnXp}
+        />
+      )}
+      {mode === "stack3d" && (
+        <VocabStackTower3DGame
+          key={`stack3d-${level}-${vocabItems.length}`}
+          items={vocabItems}
+          grammarItems={grammarItems}
+          levelLabel={level}
+          onEarnXp={handleEarnXp}
+        />
+      )}
+      {mode === "runner3d" && (
+        <ToriiGateRunner3DGame
+          key={`runner3d-${level}-${vocabItems.length}`}
+          items={vocabItems}
+          levelLabel={level}
+          onEarnXp={handleEarnXp}
+        />
+      )}
       {mode === "rush" && (
         <SpeedRushGame
           key={`rush-${level}-${vocabItems.length}`}

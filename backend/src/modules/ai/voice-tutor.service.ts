@@ -49,6 +49,13 @@ export const voiceTutorTurnSchema = z
     durationMs: z.number().int().min(0).max(180_000).optional(),
     speechPace: z.enum(['slow', 'normal', 'natural']).optional(),
     coachFocus: z.enum(['conversation', 'pronunciation']).optional(),
+    targetLevel: z.enum(['N5', 'N4', 'N3', 'N2', 'N1']).optional(),
+    scenarioId: z.string().trim().max(40).optional(),
+    shadowTargetJa: z
+      .string()
+      .max(240, 'Câu nhại tối đa 240 ký tự')
+      .transform((v) => sanitizePlainText(v))
+      .optional(),
     customInstruction: z
       .string()
       .max(200, 'Chỉ dẫn tối đa 200 ký tự')
@@ -282,37 +289,228 @@ function asText(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-export function buildDefaultMissions(ctx: LessonContext): VoiceMission[] {
-  const firstWord = ctx.vocab[0] ?? ctx.dueWords[0];
-  const firstGrammar = ctx.grammar[0];
-  return [
-    {
-      id: 1,
-      titleVi: firstWord
-        ? `Dùng từ mới 「${firstWord.word}」 trong một câu`
-        : 'Giới thiệu ngắn về bản thân bằng tiếng Nhật',
-      completed: false,
-    },
-    {
-      id: 2,
-      titleVi: firstGrammar
-        ? `Dùng mẫu câu 「${firstGrammar.pattern}」`
-        : 'Trả lời một câu hỏi của Haru Sensei bằng câu hoàn chỉnh',
-      completed: false,
-    },
-    {
-      id: 3,
-      titleVi: 'Hỏi ngược lại Haru Sensei một câu hỏi',
-      completed: false,
-    },
-  ];
+export function buildDefaultMissions(
+  ctx: LessonContext,
+  scenarioId?: string,
+): VoiceMission[] {
+  switch (scenarioId) {
+    case 'restaurant':
+      return [
+        {
+          id: 1,
+          titleVi: 'Báo số lượng người đi cùng bằng 〜名／〜人',
+          completed: false,
+        },
+        {
+          id: 2,
+          titleVi: 'Gọi 1 món ăn và 1 đồ uống lịch sự với 〜をください',
+          completed: false,
+        },
+        {
+          id: 3,
+          titleVi: 'Hỏi món gợi ý hôm nay hoặc tính tiền (お会計)',
+          completed: false,
+        },
+      ];
+    case 'interview':
+      return [
+        {
+          id: 1,
+          titleVi: 'Tự giới thiệu ngắn kèm điểm mạnh hoặc kinh nghiệm',
+          completed: false,
+        },
+        {
+          id: 2,
+          titleVi: 'Trình bày lý do ứng tuyển và số buổi rảnh mỗi tuần',
+          completed: false,
+        },
+        {
+          id: 3,
+          titleVi: 'Đặt lại một câu hỏi lịch sự cho nhà tuyển dụng',
+          completed: false,
+        },
+      ];
+    case 'hotel':
+      return [
+        {
+          id: 1,
+          titleVi: 'Làm thủ tục nhận phòng (チェックイン) theo tên đặt trước',
+          completed: false,
+        },
+        {
+          id: 2,
+          titleVi: 'Hỏi giờ ăn sáng hoặc mật khẩu Wi-Fi bằng thể lịch sự',
+          completed: false,
+        },
+        {
+          id: 3,
+          titleVi: 'Nhờ hỗ trợ gửi hành lý hoặc gợi ý điểm tham quan',
+          completed: false,
+        },
+      ];
+    case 'hospital':
+      return [
+        {
+          id: 1,
+          titleVi: 'Mô tả vị trí đau hoặc triệu chứng bằng 〜がいたいです',
+          completed: false,
+        },
+        {
+          id: 2,
+          titleVi: 'Nêu rõ triệu chứng bắt đầu từ lúc nào',
+          completed: false,
+        },
+        {
+          id: 3,
+          titleVi: 'Hỏi cách uống thuốc hoặc lưu ý kiêng cữ',
+          completed: false,
+        },
+      ];
+    case 'meeting':
+      return [
+        {
+          id: 1,
+          titleVi: 'Báo cáo tiến độ công việc hiện tại bằng 敬語 / です・ます',
+          completed: false,
+        },
+        {
+          id: 2,
+          titleVi:
+            'Nêu rõ một khó khăn hoặc đề xuất giải pháp bằng 〜てはどうでしょうか',
+          completed: false,
+        },
+        {
+          id: 3,
+          titleVi: 'Xác nhận lịch trình hoặc bước tiếp theo với đồng nghiệp',
+          completed: false,
+        },
+      ];
+    default: {
+      const firstWord = ctx.vocab[0] ?? ctx.dueWords[0];
+      const firstGrammar = ctx.grammar[0];
+      return [
+        {
+          id: 1,
+          titleVi: firstWord
+            ? `Dùng từ mới 「${firstWord.word}」 trong một câu`
+            : 'Giới thiệu ngắn về bản thân bằng tiếng Nhật',
+          completed: false,
+        },
+        {
+          id: 2,
+          titleVi: firstGrammar
+            ? `Dùng mẫu câu 「${firstGrammar.pattern}」`
+            : 'Trả lời một câu hỏi của Haru Sensei bằng câu hoàn chỉnh',
+          completed: false,
+        },
+        {
+          id: 3,
+          titleVi: 'Hỏi ngược lại Haru Sensei một câu hỏi',
+          completed: false,
+        },
+      ];
+    }
+  }
 }
 
-function buildOpening(level: VoiceLevel): {
+export function buildOpening(
+  level: VoiceLevel,
+  scenarioId?: string,
+  customInstruction?: string,
+): {
   replyJa: string;
   replyVi: string;
   suggestedReply: VoiceSuggestedReply;
 } {
+  if (scenarioId === 'restaurant') {
+    return {
+      replyJa:
+        'いらっしゃいませ！何名様ですか。きょうは みそラーメンが おすすめですよ。',
+      replyVi:
+        'Xin chào quý khách! Quán mình đi mấy người ạ? Hôm nay món Miso Ramen rất ngon đấy ạ.',
+      suggestedReply: {
+        ja: 'ふたりです。みそラーメンを ふたつ おねがいします。',
+        reading: 'ふたりです。みそラーメンを ふたつ おねがいします。',
+        vi: 'Chúng tôi đi hai người. Cho tôi hai phần Miso Ramen nhé.',
+      },
+    };
+  }
+  if (scenarioId === 'interview') {
+    return {
+      replyJa:
+        level === 'N5' || level === 'N4'
+          ? 'こんにちは。きょうは よろしく おねがいします。まず、おなまえと しゅみを おしえて ください。'
+          : '本日はお越しいただきありがとうございます。まずは簡単に自己紹介と志望動機をお願いいたします。',
+      replyVi:
+        level === 'N5' || level === 'N4'
+          ? 'Chào bạn, hôm nay rất vui được phỏng vấn bạn. Trước tiên hãy giới thiệu tên và sở thích nhé.'
+          : 'Cảm ơn bạn đã đến hôm nay. Trước tiên mời bạn giới thiệu ngắn gọn về bản thân và lý do ứng tuyển.',
+      suggestedReply: {
+        ja:
+          level === 'N5' || level === 'N4'
+            ? 'ミンと もうします。にほんの りょうりが すきで、この おみせで はたらきたいです。'
+            : 'ミンと申します。日本語の勉強を続けており、ぜひ御社で経験を積みたいと思い応募いたしました。',
+        reading:
+          level === 'N5' || level === 'N4'
+            ? 'みんと もうします。にほんの りょうりが すきで、この おみせで はたらきたいです。'
+            : 'みんともうします。にほんごのべんきょうをつづけており、ぜひおんしゃでけいけんをつみたいとおもいおうぼいたしました。',
+        vi: 'Tôi tên là Minh. Tôi yêu thích văn hóa Nhật và mong muốn được làm việc tại đây.',
+      },
+    };
+  }
+  if (scenarioId === 'hotel') {
+    return {
+      replyJa:
+        'ようこそ 京都の旅館へ。チェックインですか。ご予約のお名前をお願いします。',
+      replyVi:
+        'Chào mừng đến lữ quán Kyoto. Quý khách làm thủ tục nhận phòng ạ? Cho tôi xin tên đặt phòng nhé.',
+      suggestedReply: {
+        ja: 'はい、チェックインを おねがいします。ミンで よやくしました。',
+        reading: 'はい、チェックインを おねがいします。みんで よやくしました。',
+        vi: 'Vâng, cho tôi làm thủ tục nhận phòng. Tôi đặt dưới tên Minh.',
+      },
+    };
+  }
+  if (scenarioId === 'hospital') {
+    return {
+      replyJa:
+        'こんにちは。きょうは どうしましたか。いつごろから ちょうしが わるいですか。',
+      replyVi:
+        'Chào bạn. Hôm nay bạn bị làm sao thế? Bạn thấy không khỏe từ khoảng bao giờ?',
+      suggestedReply: {
+        ja: 'きのうの よるから のどが いたくて、ねつも すこし あります。',
+        reading: 'きのうの よるから のどが いたくて、ねつも すこし あります。',
+        vi: 'Từ tối hôm qua tôi bị đau họng và hơi sốt nhẹ.',
+      },
+    };
+  }
+  if (scenarioId === 'meeting') {
+    return {
+      replyJa:
+        'お疲れ様です。プロジェクトの進捗はいかがでしょうか。何か課題はありますか。',
+      replyVi:
+        'Chào bạn, cảm ơn đã vất vả. Tiến độ dự án thế nào rồi? Có gặp vướng mắc gì không?',
+      suggestedReply: {
+        ja: '現在、予定通り進んでいます。デザイン確認だけ今週中にお願いしたいです。',
+        reading:
+          'げんざい、よていどおりすすんでいます。デザインかくにんだけこんしゅうちゅうにおねがいしたいです。',
+        vi: 'Hiện tại vẫn đang đúng tiến độ ạ. Chỉ cần xác nhận phần thiết kế trong tuần này thôi ạ.',
+      },
+    };
+  }
+  if (scenarioId === 'custom' && customInstruction?.trim()) {
+    return {
+      replyJa:
+        'いいテーマですね！まずは あなたの いけんや じょうきょうを おしえて ください。',
+      replyVi: `Chủ đề「${customInstruction.trim()}」rất hay đấy! Hãy mở lời trước theo tình huống bạn chọn nhé.`,
+      suggestedReply: {
+        ja: 'きょうは このテーマについて はなしたいです。よろしくおねがいします。',
+        reading:
+          'きょうは このテーマについて はなしたいです。よろしくおねがいします。',
+        vi: 'Hôm nay tôi muốn trò chuyện về chủ đề này. Rất mong được Sensei giúp đỡ.',
+      },
+    };
+  }
   if (level === 'N5') {
     return {
       replyJa:
@@ -392,7 +590,7 @@ export function buildVoiceTurnContext(
   session: VoiceSessionState,
   prefs?: Pick<
     VoiceTutorTurnDto,
-    'speechPace' | 'coachFocus' | 'customInstruction'
+    'speechPace' | 'coachFocus' | 'customInstruction' | 'shadowTargetJa'
   >,
 ): string {
   const targetLevel = levelLabelForTurn(session);
@@ -407,6 +605,11 @@ export function buildVoiceTurnContext(
   if (prefs?.coachFocus === 'pronunciation') {
     lines.push(
       'TRỌNG TÂM SỬA PHÁT ÂM: Ưu tiên bắt lỗi phát âm/trường âm/ngắt hơi thật kỹ trong pronunciationTip với văn nói hơi láo láo cà khịa nhẹ, đọc lên nghe tự nhiên vui tai và gợi ý sửa ngay.',
+    );
+  }
+  if (prefs?.shadowTargetJa?.trim()) {
+    lines.push(
+      `CHẾ ĐỘ NHẠI PHÁT ÂM (SHADOWING): Học viên đang tập đọc lại câu mẫu「${prefs.shadowTargetJa.trim()}」. Hãy chấm pronunciationScore thật sát độ chính xác âm tiết/trường âm/âm ngắt so với câu mẫu và chỉ đúng từ bị ngọng hoặc nuốt âm.`,
     );
   }
   if (prefs?.customInstruction?.trim()) {
@@ -493,16 +696,27 @@ export class VoiceTutorService {
       createEmptyVoiceSession(
         dto.sessionId,
         dto.lessonId,
-        lessonCtx.courseLevel ?? lessonCtx.userJlptLevel ?? 'N5',
+        dto.targetLevel ??
+          lessonCtx.courseLevel ??
+          lessonCtx.userJlptLevel ??
+          'N5',
       );
 
+    if (dto.startNew && dto.targetLevel) {
+      session.detectedLevel = dto.targetLevel;
+    }
+
     if (dto.startNew || !existing) {
-      session.missions = buildDefaultMissions(lessonCtx);
+      session.missions = buildDefaultMissions(lessonCtx, dto.scenarioId);
     }
 
     // Lượt mở đầu: dựng cục bộ, không tốn Gemini và không trừ lượt nói.
     if (dto.startNew) {
-      const opening = buildOpening(session.detectedLevel);
+      const opening = buildOpening(
+        session.detectedLevel,
+        dto.scenarioId,
+        dto.customInstruction,
+      );
       await this.sessions.save(user.id, session);
       return {
         sessionId: session.sessionId,

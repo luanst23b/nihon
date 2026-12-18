@@ -27,16 +27,16 @@ export default function AiTutorPage() {
     <div className="mx-auto w-full max-w-[1400px] space-y-5">
       <ScholarHeroScroll
         sealKanji="師"
-        eyebrow="HARU AI SENSEI · STREAM IS LIVE & SỬA PHÁT ÂM N5 → N1"
-        title="Haru AI Live — Trò chuyện trực tiếp & Sửa phát âm 1–1"
-        description="Bật chế độ Nói trực tiếp (Live) để nói chuyện rảnh tay không cần bấm giữ. Sensei tự nhận diện ngừng nghỉ sau ~1.2s, cho phép nghe lại giọng mình trong từng bong bóng, chấm điểm phát âm và lồng ghép từ vựng FSRS bạn sắp quên."
+        eyebrow="HARU AI SENSEI · KYOTO LIVE STUDIO 1–1 N5 → N1"
+        title="Haru AI Live — Phòng Đàm Thoại & Sửa Phát Âm 1–1"
+        description="Phòng luyện nói trực tiếp rảnh tay (Live VAD), chọn 8 tình huống nhập vai thực tế, luyện nhại từng câu (Shadowing) kèm bảng tổng kết lỗi sai và từ vựng FSRS."
         badges={
           <>
             <Badge className="border-[#b33022]/30 bg-[#fbeae7] text-[#9b2519]">
-              <Mic className="mr-1 h-3 w-3" /> Live VAD rảnh tay &amp; Ngắt lời tức thì
+              <Mic className="mr-1 h-3 w-3" /> Live VAD · 8 Tình huống nhập vai
             </Badge>
             <Badge className="border-[#2a543d]/30 bg-[#e6f0e9] text-[#214531]">
-              <Sparkles className="mr-1 h-3 w-3" /> Song ngữ JP–VI &amp; Sửa phát âm
+              <Sparkles className="mr-1 h-3 w-3" /> Shadowing &amp; Tổng kết phát âm
             </Badge>
           </>
         }
@@ -62,7 +62,7 @@ export default function AiTutorPage() {
       />
 
       <Card className="overflow-hidden border border-[#e2dcd0] bg-white">
-        <CardContent className="h-[min(600px,calc(100dvh-235px))] min-h-[480px] p-0 lg:h-[min(620px,calc(100dvh-215px))]">
+        <CardContent className="h-[min(650px,calc(100dvh-210px))] min-h-[520px] p-0 lg:h-[min(660px,calc(100dvh-230px))]">
           <DynamicAdaptiveVoiceTutor active />
         </CardContent>
       </Card>
