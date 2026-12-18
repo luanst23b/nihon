@@ -338,7 +338,7 @@ export default function PricingPage() {
 
       {/* 3 Pricing Plans Grid */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="flex flex-wrap items-end justify-between gap-2 rounded-xl border border-[#e2dcd0] bg-[#fffcf6]/82 px-4 py-3 shadow-xs">
           <div>
             <h2 className="text-xl font-extrabold text-[#1a0f08]">
               Chọn gói học phù hợp với bạn

@@ -298,25 +298,25 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* Hero Header + Level Toggle floating directly over the 3D Cosmos Background */}
+      {/* Hero Header + Level Toggle floating directly over Sunlit 3D Japan Background */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#9ce2be] drop-shadow-[0_1px_6px_rgba(4,7,14,0.75)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#ff897d]" />
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-[#165a44] drop-shadow-[0_1px_10px_rgba(255,252,246,0.92)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#c9372c]" />
             <span>
               {greeting.jp} · {greeting.vi}, {displayName}
             </span>
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[#faf6ee] drop-shadow-[0_2px_10px_rgba(4,7,14,0.78)] sm:text-[26px]">
+          <h1 className="text-xl font-bold tracking-tight text-[#141923] drop-shadow-[0_1px_12px_rgba(255,252,246,0.94)] sm:text-[26px]">
             Haru Japanese — Nền tảng tự học tiếng Nhật bài bản JLPT N5 → N1
-            <Sun className="ml-1.5 inline-block h-5 w-5 align-text-bottom text-[#f4d078]" />
+            <Sun className="ml-1.5 inline-block h-5 w-5 align-text-bottom text-[#c88218]" />
           </h1>
-          <p className="text-xs text-[#e8e1d5] drop-shadow-[0_1px_6px_rgba(4,7,14,0.78)] sm:text-sm">
+          <p className="text-xs font-medium text-[#29323f] drop-shadow-[0_1px_10px_rgba(255,252,246,0.92)] sm:text-sm">
             80 bài học, 8.660+ từ vựng, 956 ngữ pháp, 50 bài Đọc hiểu Trường văn &amp; 350 câu Luyện dịch Việt → Nhật.
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap gap-1 rounded-lg border border-white/20 bg-black/45 p-1 backdrop-blur-md">
+        <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#171c21]/14 bg-[#fffcf6]/82 p-1 shadow-xs backdrop-blur-md">
           {ALL_JLPT_LEVELS.map((lvl) => (
             <button
               key={lvl}
@@ -326,7 +326,7 @@ export default function HomePage() {
                 "relative min-h-9 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                 activeLevel === lvl
                   ? "text-white"
-                  : "text-[#d5e0ee] hover:text-white",
+                  : "text-[#3b434d] hover:text-[#141923]",
               )}
             >
               {activeLevel === lvl && (
@@ -338,7 +338,7 @@ export default function HomePage() {
                     damping: 36,
                   }}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-md border border-[#f27a71]/55 bg-[#c9372c] shadow-sm"
+                  className="absolute inset-0 rounded-md border border-[#ab261c]/45 bg-[#c9372c] shadow-sm"
                 />
               )}
               <span className="relative z-10">{lvl}</span>
@@ -363,7 +363,9 @@ export default function HomePage() {
       <div id="haru-curriculum-start" className="scroll-mt-20 space-y-6">
         {/* Personalized Daily Study Plan (Yesterday Recap + Today Deep-Linked Path) */}
         <GsapScrollDepthReveal>
-          <DailyStudyPlanCard />
+          <div data-spotlight-card="">
+            <DailyStudyPlanCard />
+          </div>
         </GsapScrollDepthReveal>
 
       {/* Main 2-column Grid */}
@@ -409,7 +411,7 @@ export default function HomePage() {
                 const kanjiBadges = ["あ", "日", "話"];
                 const isFirst = idx === 0;
                 return (
-                  <div key={lesson.id} data-stagger-item className="h-full">
+                  <div key={lesson.id} data-stagger-item className="h-full rounded-lg">
                     <Tilt3DCard maxTilt={5} scale={1.014} className="h-full rounded-lg">
                       <SpotlightBentoCard
                         className="h-full rounded-lg"
@@ -809,7 +811,8 @@ export default function HomePage() {
           </div>
 
           {/* Ready for JLPT CTA */}
-          <Card>
+          <div data-spotlight-card="">
+            <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -847,15 +850,18 @@ export default function HomePage() {
               </Link>
             </CardContent>
           </Card>
+          </div>
 
           {/* Interactive 3D Japan Archipelago & Cultural Phrases Globe (Cobe WebGL) */}
           <GsapScrollDepthReveal>
-            <JapanJourneyGlobe3D />
+            <div data-spotlight-card="">
+              <JapanJourneyGlobe3D />
+            </div>
           </GsapScrollDepthReveal>
         </div>
 
         {/* Right 4 cols */}
-        <div className="space-y-5 lg:col-span-4">
+        <div data-spotlight-group="" className="space-y-5 lg:col-span-4">
           {/* Today Goal Ring */}
           <Card>
             <CardContent className="space-y-4 p-5">

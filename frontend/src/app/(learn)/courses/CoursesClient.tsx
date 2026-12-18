@@ -669,7 +669,7 @@ export function CoursesClient({
       {/* TẦNG 1: ĐẠI SẢNH CHỌN CẤP ĐỘ N5 -> N1 ĐỈNH CAO */}
       {viewMode === "pavilion" && (
         <section className="space-y-5" data-testid="courses-level-pavilion">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-[#e2dcd0] bg-[#fffcf6]/82 px-4 py-3 shadow-xs">
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#e2dcd0] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1e6b52]">
                 <Compass className="h-3.5 w-3.5 text-[#c9372c]" />

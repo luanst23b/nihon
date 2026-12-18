@@ -323,15 +323,15 @@ export function BambooSidebarContent({
     return (
       <div
         title="Nhấp vào thanh menu để mở"
-        className="flex h-full w-full flex-col items-center justify-between border-r border-white/12 bg-[#060c1a]/78 px-2 py-3.5 text-slate-200 backdrop-blur-md select-none"
+        className="flex h-full w-full flex-col items-center justify-between border-r border-[#dfd8ca] bg-[#fffdf8]/86 px-2 py-3.5 text-[#3b434d] backdrop-blur-md select-none"
       >
         <div className="flex w-full flex-col items-center gap-2.5">
           {/* Compact Hanko Crest + Synced JLPT pill */}
           <div className="flex flex-col items-center gap-1">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#d94136] to-[#ab261c] text-lg font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_12px_-3px_rgba(176,43,32,0.48)] transition-transform duration-150 hover:scale-105">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#d94136] to-[#ab261c] text-lg font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_12px_-3px_rgba(176,43,32,0.42)] transition-transform duration-150 hover:scale-105">
               春
             </span>
-            <span className="rounded-[4px] border border-white/20 bg-white/12 px-1.5 py-0.5 text-[9px] leading-none font-extrabold tracking-wide text-[#8ce9c2]">
+            <span className="rounded-[4px] border border-[#165a44]/24 bg-[#e8f4ee] px-1.5 py-0.5 text-[9px] leading-none font-extrabold tracking-wide text-[#165a44]">
               {userJlptLevel}
             </span>
           </div>
@@ -345,7 +345,7 @@ export function BambooSidebarContent({
                 key={group.id}
                 className={cn(
                   "flex w-full flex-col items-center gap-1",
-                  gIdx > 0 && "border-t border-white/12 pt-2",
+                  gIdx > 0 && "border-t border-[#e5dfd2] pt-2",
                 )}
               >
                 {group.items.map((rawItem) => {
@@ -359,10 +359,10 @@ export function BambooSidebarContent({
                       className={cn(
                         "group/rail relative flex h-9.5 w-10.5 items-center justify-center rounded-xl border transition-all duration-150",
                         active
-                          ? "border-[#f27a71]/50 bg-[#c9372c]/24 text-[#ff938a] shadow-[0_2px_10px_-2px_rgba(201,55,44,0.42)]"
+                          ? "border-[#c9372c]/28 bg-[#fdf2f1] text-[#b8291f] shadow-[0_2px_10px_-2px_rgba(184,41,31,0.18)]"
                           : isProSlip
-                            ? "border-[#e5d2a7]/45 bg-[#e5d2a7]/16 text-[#f6d98a]"
-                            : "border-transparent text-slate-300 hover:border-white/22 hover:bg-white/12 hover:text-white",
+                            ? "border-[#d8be89]/55 bg-[#fcf5e3] text-[#874e10]"
+                            : "border-transparent text-[#4b5563] hover:border-[#dfd8ca] hover:bg-[#f5f0e6]/80 hover:text-[#141923]",
                       )}
                     >
                       {active && (
@@ -390,14 +390,14 @@ export function BambooSidebarContent({
             ))}
 
             {isAdmin && (
-              <div className="border-t border-white/12 pt-2">
+              <div className="border-t border-[#e5dfd2] pt-2">
                 <div
                   aria-label="Quản trị"
                   className={cn(
                     "flex h-9.5 w-10.5 items-center justify-center rounded-xl border transition-all",
                     pathname.startsWith("/admin")
-                      ? "border-[#f27a71]/50 bg-[#c9372c]/24 text-[#ff938a]"
-                      : "border-transparent text-slate-300 hover:border-white/22 hover:bg-white/12",
+                      ? "border-[#c9372c]/28 bg-[#fdf2f1] text-[#b8291f]"
+                      : "border-transparent text-[#4b5563] hover:border-[#dfd8ca] hover:bg-[#f5f0e6]/80 hover:text-[#141923]",
                   )}
                 >
                   <Shield className="h-[17px] w-[17px]" strokeWidth={2} />
@@ -408,21 +408,21 @@ export function BambooSidebarContent({
         </div>
 
         {/* Bottom Compact Status & Settings */}
-        <div className="flex w-full flex-col items-center gap-1.5 border-t border-white/12 pt-2.5">
+        <div className="flex w-full flex-col items-center gap-1.5 border-t border-[#e5dfd2] pt-2.5">
           <div
             aria-label={isPro ? "Haru Pro đang bật" : "Nâng cấp Haru Pro"}
             className={cn(
               "flex h-9 w-10.5 items-center justify-center rounded-xl border text-[10px] font-black",
               isPro
-                ? "border-[#ecc87c]/60 bg-[#ecc87c]/22 text-[#f6d98a]"
-                : "border-white/20 bg-white/12 text-[#ecc87c]",
+                ? "border-[#d8be89]/65 bg-[#fcf5e3] text-[#874e10]"
+                : "border-[#dfd8ca] bg-[#f7f3ea] text-[#874e10]",
             )}
           >
             {isPro ? "PRO" : <Crown className="h-4 w-4" />}
           </div>
           <div
             aria-label="Cài đặt"
-            className="flex h-8.5 w-10.5 items-center justify-center rounded-xl text-slate-300 transition hover:bg-white/12 hover:text-white"
+            className="flex h-8.5 w-10.5 items-center justify-center rounded-xl text-[#4b5563] transition hover:bg-[#f5f0e6]/80 hover:text-[#141923]"
           >
             <Settings className="h-4 w-4" />
           </div>

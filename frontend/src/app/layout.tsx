@@ -93,7 +93,7 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} ${notoSansJp.variable} h-full antialiased`}
+      className={`${beVietnamPro.variable} ${notoSansJp.variable} min-h-full antialiased`}
     >
       <body className="min-h-full bg-[#f9f8f4] text-[#1c241e]">
         <Providers>{children}</Providers>

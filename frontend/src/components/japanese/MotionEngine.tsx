@@ -82,9 +82,9 @@ export function RouteAtmosphereBadge({ className }: { className?: string }) {
           className
         )}
         style={{
-          borderColor: "var(--haru-route-border, rgba(245, 239, 228, 0.2))",
-          backgroundColor: "rgba(11, 16, 29, 0.72)",
-          color: "#faf6ee",
+          borderColor: "var(--haru-route-border, rgba(23, 28, 33, 0.14))",
+          backgroundColor: "rgba(255, 252, 246, 0.84)",
+          color: "#141923",
         }}
       >
         <span
@@ -96,7 +96,7 @@ export function RouteAtmosphereBadge({ className }: { className?: string }) {
         >
           {atmosphere.kanji}
         </span>
-        <span className="max-w-[140px] truncate tracking-tight text-[#faf6ee]">
+        <span className="max-w-[140px] truncate tracking-tight text-[#141923]">
           {atmosphere.nameVi}
         </span>
       </motion.div>
@@ -299,7 +299,10 @@ export function SmoothScrollProvider({ enabled = true }: { enabled?: boolean }) 
     gsap.registerPlugin(ScrollTrigger);
 
     const lenis = new Lenis({
-      duration: 1.12,
+      wrapper: window,
+      content: document.body,
+      naiveDimensions: true,
+      duration: 1.0,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       wheelMultiplier: 0.95,
@@ -315,6 +318,19 @@ export function SmoothScrollProvider({ enabled = true }: { enabled?: boolean }) 
     lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);
 
+    let resizeTimer = 0;
+    const syncDimensions = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        lenis.resize();
+        ScrollTrigger.refresh();
+      }, 60);
+    };
+
+    const bodyObserver = new ResizeObserver(syncDimensions);
+    bodyObserver.observe(document.body);
+    window.visualViewport?.addEventListener("resize", syncDimensions);
+
     const onTick = (time: number) => {
       lenis.raf(time * 1000);
     };
@@ -322,6 +338,9 @@ export function SmoothScrollProvider({ enabled = true }: { enabled?: boolean }) 
     gsap.ticker.lagSmoothing(0);
 
     return () => {
+      window.clearTimeout(resizeTimer);
+      bodyObserver.disconnect();
+      window.visualViewport?.removeEventListener("resize", syncDimensions);
       gsap.ticker.remove(onTick);
       lenis.destroy();
       lenisRef.current = null;
@@ -332,11 +351,196 @@ export function SmoothScrollProvider({ enabled = true }: { enabled?: boolean }) 
     if (!enabled) return;
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true });
+      lenisRef.current.resize();
     }
     ScrollTrigger.refresh();
   }, [pathname, enabled]);
 
   return null;
+}
+
+function findSpotlightCard(startEl: EventTarget | null, mainEl: HTMLElement): HTMLElement | null {
+  if (!(startEl instanceof HTMLElement)) return null;
+  if (!mainEl.contains(startEl)) return null;
+  if (
+    startEl.closest(
+      '[role="dialog"], [data-haru-paper], #haru-sky-flight-track, header, nav, aside, footer'
+    )
+  ) {
+    return null;
+  }
+
+  let curr: HTMLElement | null = startEl;
+  while (curr && curr !== mainEl) {
+    const parent: HTMLElement | null = curr.parentElement;
+    if (!parent) break;
+
+    const isExplicitCard = curr.hasAttribute("data-spotlight-card");
+    const isGridChild =
+      (parent.classList.contains("grid") || parent.hasAttribute("data-spotlight-group")) &&
+      !parent.classList.contains("lg:grid-cols-12");
+
+    if (isExplicitCard || isGridChild) {
+      const rect = curr.getBoundingClientRect();
+      const hasInnerCardGrid = Boolean(
+        curr.querySelector('[class*="sm:grid-cols-"], [class*="md:grid-cols-"], [class*="lg:grid-cols-"]')
+      );
+      if (
+        !hasInnerCardGrid &&
+        rect.width >= 130 &&
+        rect.height >= 82 &&
+        rect.height <= window.innerHeight * 0.92
+      ) {
+        return curr;
+      }
+    }
+
+    curr = parent;
+  }
+  return null;
+}
+
+function setCardChainAncestors(card: HTMLElement, mainEl: HTMLElement, active: boolean) {
+  const cardH = card.getBoundingClientRect().height;
+  let p = card.parentElement;
+  while (p && p !== mainEl) {
+    if (active) {
+      const cs = window.getComputedStyle(p);
+      const createsContext =
+        cs.transform !== "none" ||
+        cs.willChange === "transform" ||
+        cs.opacity !== "1" ||
+        cs.filter !== "none" ||
+        (cs.position !== "static" && cs.zIndex !== "auto");
+      if (createsContext && p.getBoundingClientRect().height <= cardH * 1.25) {
+        p.setAttribute("data-haru-spot-ancestor", "1");
+      }
+    } else {
+      p.removeAttribute("data-haru-spot-ancestor");
+    }
+    p = p.parentElement;
+  }
+}
+
+/**
+ * Interactive stage spotlight beam rendered inside `<main>`:
+ * Highlights the hovered learning card cleanly while softly dimming all surrounding items.
+ */
+export function HaruStageSpotlight() {
+  const beamRef = useRef<HTMLDivElement | null>(null);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches) return;
+
+    const beamEl = beamRef.current;
+    const mainEl = beamEl?.closest(".haru-spatial-main") as HTMLElement | null;
+    if (!beamEl || !mainEl) return;
+
+    let activeCard: HTMLElement | null = null;
+    let activeParent: HTMLElement | null = null;
+    let lastClientX = -1;
+    let lastClientY = -1;
+    let rafId = 0;
+
+    const clearHighlight = () => {
+      if (activeCard) {
+        activeCard.removeAttribute("data-haru-lit");
+        setCardChainAncestors(activeCard, mainEl, false);
+        activeCard = null;
+      }
+      if (activeParent) {
+        activeParent.removeAttribute("data-haru-spot-parent");
+        activeParent = null;
+      }
+      beamEl.setAttribute("data-active", "0");
+    };
+
+    const applyHighlightAtPoint = (cx: number, cy: number) => {
+      const target = document.elementFromPoint(cx, cy);
+      const nextCard = findSpotlightCard(target, mainEl);
+
+      if (!nextCard) {
+        clearHighlight();
+        return;
+      }
+
+      if (nextCard !== activeCard) {
+        if (activeCard) {
+          activeCard.removeAttribute("data-haru-lit");
+          setCardChainAncestors(activeCard, mainEl, false);
+        }
+        if (activeParent && activeParent !== nextCard.parentElement) {
+          activeParent.removeAttribute("data-haru-spot-parent");
+        }
+        activeCard = nextCard;
+        activeCard.setAttribute("data-haru-lit", "1");
+        setCardChainAncestors(activeCard, mainEl, true);
+
+        const parent = activeCard.parentElement;
+        if (parent && parent !== mainEl) {
+          activeParent = parent;
+          activeParent.setAttribute("data-haru-spot-parent", "1");
+        }
+      }
+
+      const rect = nextCard.getBoundingClientRect();
+      const spotR = Math.round(Math.max(250, Math.min(460, Math.max(rect.width, rect.height) * 0.92)));
+      beamEl.style.setProperty("--spot-x", `${Math.round(cx)}px`);
+      beamEl.style.setProperty("--spot-y", `${Math.round(cy)}px`);
+      beamEl.style.setProperty("--spot-r", `${spotR}px`);
+      nextCard.style.setProperty("--card-x", `${Math.round(cx - rect.left)}px`);
+      nextCard.style.setProperty("--card-y", `${Math.round(cy - rect.top)}px`);
+      beamEl.setAttribute("data-active", "1");
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" && e.pointerType !== "pen" && e.pointerType !== "") return;
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => applyHighlightAtPoint(lastClientX, lastClientY));
+    };
+
+    const onScrollOrLeave = () => {
+      if (lastClientX < 0 || lastClientY < 0) {
+        clearHighlight();
+        return;
+      }
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => applyHighlightAtPoint(lastClientX, lastClientY));
+    };
+
+    const onDocLeave = () => {
+      lastClientX = -1;
+      lastClientY = -1;
+      clearHighlight();
+    };
+
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("mouseleave", onDocLeave, { passive: true });
+    window.addEventListener("scroll", onScrollOrLeave, { passive: true });
+    window.addEventListener("blur", onDocLeave);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      document.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("mouseleave", onDocLeave);
+      window.removeEventListener("scroll", onScrollOrLeave);
+      window.removeEventListener("blur", onDocLeave);
+      clearHighlight();
+    };
+  }, [pathname]);
+
+  return (
+    <div
+      ref={beamRef}
+      aria-hidden="true"
+      data-active="0"
+      className="haru-stage-spotlight pointer-events-none fixed inset-0 z-15 transition-opacity duration-300"
+    />
+  );
 }
 
 /**
@@ -388,7 +592,7 @@ export function GsapScrollDepthReveal({
   }, []);
 
   return (
-    <div ref={elRef} className={cn("will-change-transform", className)}>
+    <div ref={elRef} className={cn(className)}>
       {children}
     </div>
   );
