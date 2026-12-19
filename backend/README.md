@@ -1,98 +1,40 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Haru Japanese — Backend API (`NestJS 11 + Prisma + Redis`)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Dịch vụ REST & SSE API phục vụ nền tảng học tiếng Nhật **Haru Japanese** (`prefix: /api`, cổng mặc định `3001`).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Kiến trúc chính
 
-## Description
+- **Framework:** NestJS `^11.0.1` (Express adapter) với `GlobalExceptionFilter`, `ResponseInterceptor` (`{ data, meta? }`), `ZodValidationPipe`.
+- **Database ORM:** Prisma `^6.19.3` trên PostgreSQL (`backend/prisma/schema.prisma`, `16` models, `7` enums).
+- **Cache & Rate Limit:** `RedisService` (`ioredis`) kết hợp fallback RAM tự động khi không kết nối Redis (`CacheService`, brute-force lockout, quota AI/TTS, phiên Voice Tutor).
+- **Bảo mật:** JWT Bearer + `RolesGuard`, `x-oauth-bridge-secret` (tách biệt qua `OAUTH_BRIDGE_SECRET` hoặc `JWT_SECRET`), `timingSafeCompare`, xác thực `Authorization: Apikey` cho Webhook SePay, rate-limit theo IP và đường dẫn.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Biến môi trường
 
-## Project setup
+Tham khảo đầy đủ danh sách biến trong [`.env.example`](.env.example). Các nhóm chính:
+- `DATABASE_URL`, `REDIS_URL`
+- `JWT_SECRET`, `OAUTH_BRIDGE_SECRET`, `JWT_EXPIRES_IN`, `FRONTEND_URL`
+- `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_DAILY_LIMIT_*`, `VOICE_DAILY_LIMIT_*`
+- `ENABLE_PRO_BILLING`, `SEPAY_WEBHOOK_SECRET`, `SEPAY_BANK_CODE`, `BANK_NAME`, `SEPAY_ACCOUNT_NUMBER`, `SEPAY_ACCOUNT_NAME`
 
-```bash
-$ npm install
+## Lệnh phát triển & kiểm tra
+
+```powershell
+# Khởi tạo Prisma Client & kiểm tra schema
+npx prisma generate
+npx prisma db push
+
+# Chạy server phát triển / production
+npm run start:dev
+npm run start:prod
+
+# Kiểm tra TypeScript, Lint, Unit Test và Build
+npx tsc --noEmit
+npm run lint
+npm test
+npm run build
 ```
 
-## Compile and run the project
+## Đồng bộ giáo trình không làm mất dữ liệu người dùng
 
-```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
-```
-
-## Run tests
-
-```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- Sử dụng `npm run seed:sync-curriculum` (thay cho `prisma db seed` phá hủy) để đồng bộ giáo trình 80 bài, từ vựng (`orderIndex`), ngữ pháp (`difficulty`, `orderIndex`) mà vẫn giữ nguyên ID bảng và thẻ SRS FSRS của học viên.

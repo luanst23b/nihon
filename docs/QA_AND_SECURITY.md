@@ -1,6 +1,6 @@
 # Hướng Dẫn QA, E2E & Kiểm Thử Bảo Mật (Local & CI)
 
-> **Cảnh báo an toàn:** Chỉ chạy các công cụ bắn tải (`k6`) và quét lỗ hổng (`nuclei`, `OWASP ZAP`) trên môi trường **local (`127.0.0.1`)**. Tuyệt đối **không** nhắm vào domain Production (`nihon-ebon.vercel.app`, `nihon-l6tz.onrender.com`) hay database Neon Production.
+> **Cảnh báo an toàn:** Chỉ chạy các công cụ bắn tải (`k6`) và quét lỗ hổng (`nuclei`, `OWASP ZAP`) trên môi trường **local (`127.0.0.1`)**. Tuyệt đối **không** nhắm vào domain Production hay database Production.
 
 ---
 
@@ -19,7 +19,7 @@ File cấu hình: `.github/workflows/ci-security.yml` — tự động kích ho�
 
 ## 2. Chạy Playwright E2E trên Local
 
-Bộ test nằm trong `e2e/haru-core.spec.ts` (6 kịch bản cốt lõi) cùng `e2e/global-teardown.ts` tự động xóa toàn bộ tài khoản có tiền tố `e2e-test-*` khỏi PostgreSQL local sau khi chạy xong.
+Bộ test nằm trong `e2e/` (`16` kịch bản trong `e2e/haru-core.spec.ts` và `e2e/reading-translation.spec.ts`) cùng `e2e/global-teardown.ts` tự động xóa toàn bộ tài khoản có tiền tố `e2e-test-*` khỏi PostgreSQL local sau khi chạy xong.
 
 ### Chuẩn bị & chạy lần đầu (Windows PowerShell)
 
