@@ -93,16 +93,12 @@ export type ReportTransferDto = z.infer<typeof reportTransferSchema>;
 export type BankWebhookDto = z.infer<typeof bankWebhookSchema>;
 export type SepayWebhookDto = z.infer<typeof sepayWebhookSchema>;
 
-const BANK_CODE = process.env.SEPAY_BANK_CODE || process.env.BANK_CODE || 'MB';
-const BANK_NAME = process.env.BANK_NAME || 'MB Bank (Ngân hàng Quân Đội)';
-const BANK_ACCOUNT_NO =
-  process.env.SEPAY_ACCOUNT_NUMBER ||
-  process.env.BANK_ACCOUNT_NO ||
-  '0000000000';
-const BANK_ACCOUNT_NAME =
-  process.env.SEPAY_ACCOUNT_NAME ||
-  process.env.BANK_ACCOUNT_NAME ||
-  'HARU PRO ACCOUNT';
+export interface PublicBankInfo {
+  bankCode: string;
+  bankName: string;
+  accountNo: string;
+  accountName: string;
+}
 
 @Injectable()
 export class BillingService {
@@ -112,6 +108,24 @@ export class BillingService {
     private readonly prisma: PrismaService,
     @Optional() private readonly cache?: CacheService,
   ) {}
+
+  getBankConfig(): PublicBankInfo {
+    const bankCode =
+      process.env.SEPAY_BANK_CODE?.trim() ||
+      process.env.BANK_CODE?.trim() ||
+      'MB';
+    const bankName =
+      process.env.BANK_NAME?.trim() || 'MB Bank (Ngân hàng Quân Đội)';
+    const accountNo =
+      process.env.SEPAY_ACCOUNT_NUMBER?.trim() ||
+      process.env.BANK_ACCOUNT_NO?.trim() ||
+      '0000000000';
+    const accountName =
+      process.env.SEPAY_ACCOUNT_NAME?.trim() ||
+      process.env.BANK_ACCOUNT_NAME?.trim() ||
+      'HARU JAPANESE PRO';
+    return { bankCode, bankName, accountNo, accountName };
+  }
 
   private extractOrderTransferCode(rawText: string): string | null {
     const normalized = rawText.toUpperCase();
@@ -204,15 +218,16 @@ export class BillingService {
       },
     });
 
+    const bank = this.getBankConfig();
     return {
       order,
       paymentInfo: {
-        bankName: BANK_NAME,
-        accountNo: BANK_ACCOUNT_NO,
-        accountName: BANK_ACCOUNT_NAME,
+        bankName: bank.bankName,
+        accountNo: bank.accountNo,
+        accountName: bank.accountName,
         amountVnd: plan.priceVnd,
         transferContent: transferCode,
-        qrImageUrl: `https://img.vietqr.io/image/${BANK_CODE}-${BANK_ACCOUNT_NO}-compact2.png?amount=${plan.priceVnd}&addInfo=${encodeURIComponent(transferCode)}`,
+        qrImageUrl: `https://img.vietqr.io/image/${bank.bankCode}-${bank.accountNo}-compact2.png?amount=${plan.priceVnd}&addInfo=${encodeURIComponent(transferCode)}`,
       },
     };
   }
@@ -238,10 +253,11 @@ export class BillingService {
       throw new BadRequestException('Đơn hàng đã bị hủy, vui lòng tạo đơn mới');
     }
 
+    const bank = this.getBankConfig();
     const timestamp = new Date().toLocaleString('vi-VN');
     const detailNote = dto.senderNote?.trim()
       ? `Đã báo CK (${timestamp}): ${dto.senderNote.trim()}`
-      : `Học viên đã báo chuyển khoản lúc ${timestamp} — Chờ Admin đối soát MB Bank ${BANK_ACCOUNT_NO}`;
+      : `Học viên đã báo chuyển khoản lúc ${timestamp} — Chờ Admin đối soát ${bank.bankName} ${bank.accountNo}`;
 
     const updated = await this.prisma.subscriptionOrder.update({
       where: { id: orderId },
@@ -458,7 +474,7 @@ export class BillingService {
       const incomingAccount = this.normalizeAccountNumber(dto.accountNumber);
       if (incomingAccount !== expectedAccount) {
         this.logger.warn(
-          `SePay webhook account mismatch: got=${dto.accountNumber ?? 'empty'} expected=${process.env.SEPAY_ACCOUNT_NUMBER}`,
+          `SePay webhook account mismatch: received=${dto.accountNumber ?? 'empty'}`,
         );
         return {
           success: true,

@@ -6,8 +6,22 @@ const API_URL =
   process.env.INTERNAL_API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
   "http://localhost:3001/api";
-const BRIDGE_SECRET =
-  process.env.JWT_SECRET || "nihon-dev-jwt-secret-change-in-production";
+
+function resolveBridgeSecret(): string {
+  const configured =
+    process.env.OAUTH_BRIDGE_SECRET?.trim() ||
+    process.env.JWT_SECRET?.trim() ||
+    "";
+  if (process.env.NODE_ENV === "production") {
+    if (!configured || configured.length < 16) {
+      throw new Error(
+        "OAUTH_BRIDGE_SECRET or JWT_SECRET (>= 16 chars) is required in production",
+      );
+    }
+    return configured;
+  }
+  return configured || "nihon-dev-jwt-secret-fallback";
+}
 
 const providers: NextAuthOptions["providers"] = [
   CredentialsProvider({
@@ -78,7 +92,7 @@ export const authOptions: NextAuthOptions = {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "x-oauth-bridge-secret": BRIDGE_SECRET,
+            "x-oauth-bridge-secret": resolveBridgeSecret(),
           },
           body: JSON.stringify({
             email: user.email,
@@ -116,7 +130,7 @@ export const authOptions: NextAuthOptions = {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "x-oauth-bridge-secret": BRIDGE_SECRET,
+              "x-oauth-bridge-secret": resolveBridgeSecret(),
             },
             body: JSON.stringify({
               email: user.email,

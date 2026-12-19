@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { Prisma, PrismaClient, JlptLevel, PlanTier, Role, TestType } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { COURSES_SEED, KANJI_EXTRA_SEED } from './seed-data-n5-n4';
@@ -241,8 +242,28 @@ const BASE_KANJI = [
 async function main() {
   console.log('Seeding FULL 80-lesson N5–N1 Haru Japanese database...');
 
-  const adminPasswordHash = await bcrypt.hash('CHANGE_ME_ADMIN_PASS', 10);
-  const studentPasswordHash = await bcrypt.hash('CHANGE_ME_STUDENT_PASS', 10);
+  const isProd = process.env.NODE_ENV === 'production';
+  const rawAdminPass = process.env.SEED_ADMIN_PASSWORD?.trim();
+  const rawStudentPass = process.env.SEED_STUDENT_PASSWORD?.trim();
+  if (isProd && (!rawAdminPass || !rawStudentPass)) {
+    throw new Error(
+      'Refusing to seed default accounts in production without SEED_ADMIN_PASSWORD and SEED_STUDENT_PASSWORD.',
+    );
+  }
+
+  const adminPassword =
+    rawAdminPass || `Dev-${randomBytes(12).toString('base64url')}`;
+  const studentPassword =
+    rawStudentPass || `Dev-${randomBytes(12).toString('base64url')}`;
+
+  if (!rawAdminPass || !rawStudentPass) {
+    console.log(
+      'Generated ephemeral dev seed password(s); set SEED_ADMIN_PASSWORD / SEED_STUDENT_PASSWORD in backend/.env to customize.',
+    );
+  }
+
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
+  const studentPasswordHash = await bcrypt.hash(studentPassword, 10);
   const oneYearLater = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
 
   const admin = await prisma.user.upsert({

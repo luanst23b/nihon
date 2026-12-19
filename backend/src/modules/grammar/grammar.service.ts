@@ -13,20 +13,27 @@ import {
 } from '../../common/utils/pagination';
 import { PrismaService } from '../../prisma/prisma.service';
 
-export const createGrammarSchema = z.object({
+const grammarBaseFields = {
   pattern: z.string().min(1),
   meaningVi: z.string().min(1),
   explanation: z.string().min(1),
   structure: z.string().optional(),
-  examples: z.array(z.object({ jp: z.string(), vi: z.string() })).default([]),
-  level: z.nativeEnum(JlptLevel).default(JlptLevel.N5),
-  isPro: z.boolean().optional().default(false),
+  examples: z.array(z.object({ jp: z.string(), vi: z.string() })),
+  level: z.nativeEnum(JlptLevel),
+  isPro: z.boolean().optional(),
   orderIndex: z.number().int().min(1).optional(),
   difficulty: z.number().int().min(1).max(3).optional(),
   lessonId: z.string().optional(),
+};
+
+export const createGrammarSchema = z.object({
+  ...grammarBaseFields,
+  examples: z.array(z.object({ jp: z.string(), vi: z.string() })).default([]),
+  level: z.nativeEnum(JlptLevel).default(JlptLevel.N5),
+  isPro: z.boolean().optional().default(false),
 });
 
-export const updateGrammarSchema = createGrammarSchema.partial();
+export const updateGrammarSchema = z.object(grammarBaseFields).partial();
 
 export const checkExerciseSchema = z.object({
   exerciseId: z.string().min(1),

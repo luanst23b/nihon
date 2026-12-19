@@ -26,7 +26,9 @@ describe('BillingService & Verification Security', () => {
     expect(next).toBeNull();
   });
 
-  it('creates PENDING order with MB Bank 0000000000 VietQR info', async () => {
+  it('creates PENDING order with configured VietQR info', async () => {
+    process.env.SEPAY_BANK_CODE = 'MB';
+    process.env.SEPAY_ACCOUNT_NUMBER = '9999888877';
     const mockPrisma = {
       subscriptionOrder: {
         create: jest
@@ -42,8 +44,10 @@ describe('BillingService & Verification Security', () => {
       paymentMethod: 'VIETQR',
     });
     expect(res.order.status).toBe('PENDING');
-    expect(res.paymentInfo.accountNo).toBe('0000000000');
-    expect(res.paymentInfo.qrImageUrl).toContain('MB-0000000000');
+    expect(res.paymentInfo.accountNo).toBe('9999888877');
+    expect(res.paymentInfo.qrImageUrl).toContain('MB-9999888877');
+    delete process.env.SEPAY_BANK_CODE;
+    delete process.env.SEPAY_ACCOUNT_NUMBER;
   });
 
   it('keeps order PENDING when student reports transfer (does not auto-upgrade)', async () => {
@@ -205,7 +209,7 @@ describe('BillingService & Verification Security', () => {
     const svc = new BillingService(mockPrisma as unknown as PrismaService);
     await svc.handleSepayWebhook('Apikey sepay-real-secret', {
       id: '99881122',
-      accountNumber: '0000000000',
+      accountNumber: '9999888877',
       content: 'NIHON-YR365A',
       transferType: 'in',
       transferAmount: 799000,
@@ -293,7 +297,7 @@ describe('BillingService & Verification Security', () => {
       const res = await svc.handleSepayWebhook('Apikey sepay-real-secret', {
         id: '90003',
         gateway: 'MBBank',
-        accountNumber: '0000000000',
+        accountNumber: '9999888877',
         content: 'CHUYEN KHOAN NIHON-UNDER1',
         transferType: 'in',
         transferAmount: 50000,
@@ -311,7 +315,7 @@ describe('BillingService & Verification Security', () => {
 
     it('activates PRO once for valid SePay webhook (including stripped hyphen) and stays idempotent on replay', async () => {
       process.env.SEPAY_WEBHOOK_SECRET = 'sepay-real-secret';
-      process.env.SEPAY_ACCOUNT_NUMBER = '0000000000';
+      process.env.SEPAY_ACCOUNT_NUMBER = '9999888877';
 
       const orders = [
         {
@@ -429,7 +433,7 @@ describe('BillingService & Verification Security', () => {
         id: '88776655',
         gateway: 'MBBank',
         transactionDate: '2026-12-10 21:05:00',
-        accountNumber: '0000000000',
+        accountNumber: '9999888877',
         content: 'MBVCB.998877.NIHONXYZ789.CT TU BANK',
         transferType: 'in',
         transferAmount: 99000,

@@ -42,7 +42,12 @@ export class AuthController {
     @Headers('x-oauth-bridge-secret') bridgeSecret: string | undefined,
     @Body(new ZodValidationPipe(oauthSyncSchema)) dto: OAuthSyncDto,
   ) {
-    const expected = resolveJwtSecret(this.config.get<string>('JWT_SECRET'));
+    const dedicatedBridge = this.config
+      .get<string>('OAUTH_BRIDGE_SECRET')
+      ?.trim();
+    const expected =
+      dedicatedBridge ||
+      resolveJwtSecret(this.config.get<string>('JWT_SECRET'));
     if (!timingSafeCompare(bridgeSecret, expected)) {
       throw new UnauthorizedException('Invalid OAuth bridge signature');
     }

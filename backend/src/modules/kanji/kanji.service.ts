@@ -13,18 +13,25 @@ import {
   RADICAL_DEFINITIONS,
 } from './kanji-radicals';
 
-export const createKanjiSchema = z.object({
+const kanjiBaseFields = {
   char: z.string().min(1).max(2),
-  onyomi: z.string().default(''),
-  kunyomi: z.string().default(''),
+  onyomi: z.string(),
+  kunyomi: z.string(),
   sinoVi: z.string().min(1),
   meaningVi: z.string().min(1),
   strokeCount: z.number().int().min(1).max(40),
   strokesSvg: z.array(z.string()).optional(),
+  level: z.nativeEnum(JlptLevel),
+};
+
+export const createKanjiSchema = z.object({
+  ...kanjiBaseFields,
+  onyomi: z.string().default(''),
+  kunyomi: z.string().default(''),
   level: z.nativeEnum(JlptLevel).default(JlptLevel.N5),
 });
 
-export const updateKanjiSchema = createKanjiSchema.partial();
+export const updateKanjiSchema = z.object(kanjiBaseFields).partial();
 
 export type CreateKanjiDto = z.infer<typeof createKanjiSchema>;
 export type UpdateKanjiDto = z.infer<typeof updateKanjiSchema>;

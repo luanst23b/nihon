@@ -19,6 +19,25 @@ export default function AdminOrdersPage() {
   >("ALL");
   const [actionMsg, setActionMsg] = useState<string | null>(null);
 
+  const { data: billingConfigRes } = useQuery({
+    queryKey: ["billing-config"],
+    queryFn: () =>
+      apiGet<{
+        paymentBank?: {
+          bankCode: string;
+          bankName: string;
+          accountNo: string;
+          accountName: string;
+        };
+      }>("/billing/config"),
+  });
+  const paymentBank = billingConfigRes?.data?.paymentBank ?? {
+    bankCode: "MB",
+    bankName: "Ngân hàng cấu hình",
+    accountNo: "Đang cập nhật",
+    accountName: "HARU JAPANESE PRO",
+  };
+
   const { data, isLoading } = useQuery({
     queryKey: ["admin-orders", session?.accessToken],
     queryFn: () =>
@@ -39,7 +58,9 @@ export default function AdminOrdersPage() {
     mutationFn: (id: string) =>
       apiPatch(
         `/admin/orders/${id}/reject`,
-        { reason: "Admin đối soát MB Bank 0000000000 chưa thấy tiền về" },
+        {
+          reason: `Admin đối soát ${paymentBank.bankName} ${paymentBank.accountNo} chưa thấy tiền về`,
+        },
         session?.accessToken,
       ),
     onSuccess: () => {
@@ -80,14 +101,14 @@ export default function AdminOrdersPage() {
             <Landmark className="h-5 w-5 text-[#2b5d44]" />
             <div>
               <div className="font-bold text-[#1c241e]">
-                Tài khoản nhận tiền: MB Bank ·{" "}
+                Tài khoản nhận tiền: {paymentBank.bankName} ·{" "}
                 <span className="font-mono text-sm text-[#2b5d44]">
-                  0000000000
+                  {paymentBank.accountNo}
                 </span>
               </div>
               <div className="text-[#526053]">
                 Chỉ bấm &ldquo;Đã nhận tiền → Duyệt Pro&rdquo; sau khi đối chiếu
-                đúng mã chuyển khoản (NIHON-...) và số tiền trên app MB Bank.
+                đúng mã chuyển khoản (NIHON-...) và số tiền trên ứng dụng ngân hàng.
               </div>
             </div>
           </div>

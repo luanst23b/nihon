@@ -56,12 +56,25 @@ export default function PricingPage() {
   const { data: billingConfigRes } = useQuery({
     queryKey: ["billing-config"],
     queryFn: () =>
-      apiGet<{ proPaymentsEnabled: boolean; freeAccessOpen: boolean }>(
-        "/billing/config",
-      ),
+      apiGet<{
+        proPaymentsEnabled: boolean;
+        freeAccessOpen: boolean;
+        paymentBank?: {
+          bankCode: string;
+          bankName: string;
+          accountNo: string;
+          accountName: string;
+        };
+      }>("/billing/config"),
   });
   const proPaymentsEnabled =
     billingConfigRes?.data?.proPaymentsEnabled ?? true;
+  const paymentBank = billingConfigRes?.data?.paymentBank ?? {
+    bankCode: "MB",
+    bankName: "Ngân hàng cấu hình",
+    accountNo: "Đang cập nhật",
+    accountName: "HARU JAPANESE PRO",
+  };
 
   const { data: plansRes } = useQuery({
     queryKey: ["billing-plans"],
@@ -668,7 +681,8 @@ export default function PricingPage() {
               1. Giao dịch điện tử &amp; Giá niêm yết (NĐ 52/2013 &amp; NĐ 85/2021)
             </div>
             <p className="mt-1 text-[#6b4f39]">
-              Công khai đơn giá VNĐ, số tài khoản MB Bank 0000000000 và nội dung
+              Công khai đơn giá VNĐ, thông tin tài khoản thụ hưởng (
+              {paymentBank.bankName} · {paymentBank.accountNo}) và nội dung
               chuyển khoản riêng từng đơn. Không thu phí ẩn, không tự động trừ
               tiền gia hạn.
             </p>
@@ -764,12 +778,12 @@ export default function PricingPage() {
                           setCheckoutData({
                             order: o,
                             paymentInfo: {
-                              bankName: "MB Bank (Ngân hàng Quân Đội)",
-                              accountNo: "0000000000",
-                              accountName: "HARU PRO ACCOUNT",
+                              bankName: paymentBank.bankName,
+                              accountNo: paymentBank.accountNo,
+                              accountName: paymentBank.accountName,
                               amountVnd: o.amountVnd,
                               transferContent: o.transferCode,
-                              qrImageUrl: `https://img.vietqr.io/image/MB-0000000000-compact2.png?amount=${o.amountVnd}&addInfo=${encodeURIComponent(o.transferCode)}`,
+                              qrImageUrl: `https://img.vietqr.io/image/${paymentBank.bankCode}-${paymentBank.accountNo}-compact2.png?amount=${o.amountVnd}&addInfo=${encodeURIComponent(o.transferCode)}`,
                             },
                           });
                         }}

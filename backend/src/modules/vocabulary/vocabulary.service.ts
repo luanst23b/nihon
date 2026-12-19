@@ -9,7 +9,7 @@ import {
 } from '../../common/utils/pagination';
 import { PrismaService } from '../../prisma/prisma.service';
 
-export const createVocabSchema = z.object({
+const vocabBaseFields = {
   word: z.string().min(1),
   reading: z.string().min(1),
   romaji: z.string().optional(),
@@ -18,11 +18,16 @@ export const createVocabSchema = z.object({
   exampleJp: z.string().optional(),
   exampleVi: z.string().optional(),
   audioUrl: z.string().optional(),
-  level: z.nativeEnum(JlptLevel).default(JlptLevel.N5),
+  level: z.nativeEnum(JlptLevel),
   lessonId: z.string().optional(),
+};
+
+export const createVocabSchema = z.object({
+  ...vocabBaseFields,
+  level: z.nativeEnum(JlptLevel).default(JlptLevel.N5),
 });
 
-export const updateVocabSchema = createVocabSchema.partial();
+export const updateVocabSchema = z.object(vocabBaseFields).partial();
 
 export type CreateVocabDto = z.infer<typeof createVocabSchema>;
 export type UpdateVocabDto = z.infer<typeof updateVocabSchema>;

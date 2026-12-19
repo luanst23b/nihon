@@ -57,6 +57,9 @@ const planSchema = z.object({
   plan: z.nativeEnum(PlanTier),
   durationDays: z.number().int().positive().optional(),
 });
+const rejectOrderSchema = z.object({
+  reason: z.string().trim().max(300).optional(),
+});
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
@@ -196,7 +199,11 @@ export class AdminController {
   }
 
   @Patch('orders/:id/reject')
-  rejectOrder(@Param('id') id: string, @Body() body?: { reason?: string }) {
+  rejectOrder(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(rejectOrderSchema))
+    body?: { reason?: string },
+  ) {
     return this.billingService.rejectOrder(id, body?.reason);
   }
 }

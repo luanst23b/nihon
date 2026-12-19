@@ -75,6 +75,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           code = 'DATABASE_ERROR';
       }
       this.logger.warn(`Prisma error ${exception.code}: ${exception.message}`);
+    } else if (exception instanceof Prisma.PrismaClientValidationError) {
+      statusCode = HttpStatus.BAD_REQUEST;
+      message = 'Tham số truy vấn không hợp lệ';
+      code = 'INVALID_QUERY_PARAM';
+      this.logger.warn(`Prisma validation error: ${exception.message}`);
     } else if (exception instanceof Error) {
       this.logger.error(exception.message, exception.stack);
     }

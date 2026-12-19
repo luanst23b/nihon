@@ -39,6 +39,7 @@ export class BillingController {
     return {
       proPaymentsEnabled,
       freeAccessOpen: !proPaymentsEnabled,
+      paymentBank: this.billingService.getBankConfig(),
     };
   }
 
@@ -90,7 +91,7 @@ export class BillingController {
   confirm() {
     throw new ForbiddenException({
       message:
-        'Không thể tự kích hoạt Pro khi chưa nhận được tiền. Vui lòng chuyển khoản về MB Bank 0000000000 và chờ Admin xác nhận.',
+        'Không thể tự kích hoạt Pro khi chưa nhận được tiền. Vui lòng chuyển khoản đúng mã QR đơn hàng để hệ thống SePay hoặc Admin xác nhận.',
       code: 'ADMIN_VERIFICATION_REQUIRED',
     });
   }
