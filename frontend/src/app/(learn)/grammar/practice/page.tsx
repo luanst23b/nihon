@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
+import { HARU_STATS } from "@/lib/curriculum-meta";
 import { ScholarHeroScroll } from "@/components/japanese/BambooMotifs";
 import { JapaneseInput } from "@/components/japanese/JapaneseInput";
 import { ProPaywallCard } from "@/components/pro-paywall";
@@ -261,7 +262,7 @@ function GrammarPracticeContent() {
       {lockedCount > 0 && (
         <ProPaywallCard
           title={`Còn ${lockedCount} bài tập ngữ pháp N5 → N1 đang chờ mở khóa`}
-          description="Nâng cấp gói Pro để luyện tập trọn bộ 1.595+ bài tập từ thể て, kính ngữ đến các cấu trúc văn viết N3–N1."
+          description={`Nâng cấp gói Pro để luyện tập trọn bộ ${HARU_STATS.exercisesFormatted}+ bài tập từ thể て, kính ngữ đến các cấu trúc văn viết N3–N1.`}
         />
       )}
 

@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import {
-  BambooCordPins,
   BambooSlipBundleIcon,
   BambooStalkProgress,
   CalligraphyBrushRibbon,
@@ -419,7 +418,6 @@ export function DailyStudyPlanCard({
                           : "bamboo-plaque hover:border-[#8c6534]",
                       )}
                     >
-                      <BambooCordPins variant="sides" active={!done && idx === 0} />
                       <button
                         type="button"
                         onClick={() => {

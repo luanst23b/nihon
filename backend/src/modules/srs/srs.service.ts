@@ -9,8 +9,7 @@ import { JlptLevel } from '@prisma/client';
 import { CacheService } from '../../common/cache/cache.service';
 import { isProBillingEnabled } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
-import { calculateFsrs, type FsrsCardState } from './fsrs';
-import { type Sm2Quality } from './sm2';
+import { calculateFsrs, type FsrsCardState, type FsrsRating } from './fsrs';
 
 @Injectable()
 export class SrsService {
@@ -178,7 +177,7 @@ export class SrsService {
     };
   }
 
-  async reviewCard(userId: string, vocabId: string, quality: Sm2Quality) {
+  async reviewCard(userId: string, vocabId: string, quality: FsrsRating) {
     const vocab = await this.prisma.vocabulary.findUnique({
       where: { id: vocabId },
       select: { id: true },

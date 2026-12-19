@@ -97,35 +97,6 @@ export function SpotlightBentoCard({
 }
 
 /**
- * Staggered entrance animation following Haru's 180-240ms ease-out discipline.
- */
-export function MotionReveal({
-  children,
-  delay = 0,
-  className,
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  const prefersReduced = useReducedMotion();
-  return (
-    <motion.div
-      initial={{ opacity: 0.85, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{
-        duration: prefersReduced ? 0 : 0.22,
-        delay: prefersReduced ? 0 : delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-/**
  * Tactile wooden bamboo-slip spring physics for horizontal navigation slips
  * and Chặng study bars: feels like gently pulling a real tied bamboo strip.
  */

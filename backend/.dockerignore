@@ -5,6 +5,12 @@ dist
 backups
 uploads
 coverage
+test
+**/*.spec.ts
+**/*.test.ts
+prisma/.vocab-cache
+prisma/.kanjivg-cache
+.tmp-survey
 *.log
 .git
 .gitignore

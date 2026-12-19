@@ -2453,7 +2453,7 @@ export class AiService {
       links.push({ label: 'Xem Kanji 3D', href: '/kanji' });
     }
 
-    const lessonMention = replyText.match(/\bBài\s*0?([1-9]|[1-4]\d|50)\b/i);
+    const lessonMention = replyText.match(/\bBài\s*0?([1-9]|[1-7]\d|80)\b/i);
     if (lessonMention && this.prisma?.lesson?.findFirst && links.length < 3) {
       const order = Number(lessonMention[1]);
       const found = await this.prisma.lesson

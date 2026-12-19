@@ -52,110 +52,6 @@ export function CarvedSealStamp({
 }
 
 /**
- * Hemp cord tie stitch piercing through bamboo slip slots (SVG vector).
- */
-export function HempCordTie({
-  active = false,
-  className,
-}: {
-  active?: boolean;
-  className?: string;
-}) {
-  const strokeMain = active ? "#b33022" : "#7c582b";
-  const strokeHi = active ? "#df604e" : "#b88f55";
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 18 28"
-      className={cn("h-6 w-3.5 shrink-0 select-none", className)}
-      fill="none"
-    >
-      {/* Vertical cord passing behind/front */}
-      <path
-        d="M9 0V28"
-        stroke={strokeMain}
-        strokeWidth="2.4"
-        strokeDasharray="3 1.5"
-      />
-      {/* Cross knot */}
-      <ellipse
-        cx="9"
-        cy="14"
-        rx="5.5"
-        ry="3.2"
-        fill={strokeMain}
-        stroke="#4a3115"
-        strokeWidth="0.9"
-      />
-      <path
-        d="M5 13.5C7 11.8 11 11.8 13 13.5"
-        stroke={strokeHi}
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-/**
- * Minimal architectural no-op scroll cap retained for component API compatibility.
- */
-export function BambooScrollEndCap({
-  side: _side,
-  className: _className,
-}: {
-  side: "left" | "right";
-  className?: string;
-}) {
-  void _side;
-  void _className;
-  return null;
-}
-
-/**
- * Antique bronze hanging scholar bell icon for top header notifications.
- */
-export function BronzeBellIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 28 28"
-      className={cn("h-5 w-5", className)}
-      fill="none"
-    >
-      {/* Cord loop */}
-      <path d="M14 2V6" stroke="#7c582b" strokeWidth="2" strokeLinecap="round" />
-      {/* Bell body */}
-      <path
-        d="M8.5 11.5C8.5 8.4 10.9 6 14 6C17.1 6 19.5 8.4 19.5 11.5V16.5L21.5 19.5H6.5L8.5 16.5V11.5Z"
-        fill="url(#bronzeBellGrad)"
-        stroke="#5d3d1b"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      {/* Highlight */}
-      <path
-        d="M11 10.5C11 9.1 12.1 8 13.5 8"
-        stroke="#fff3cf"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        opacity="0.7"
-      />
-      {/* Clapper */}
-      <circle cx="14" cy="21.5" r="2" fill="#8c6534" stroke="#4a3115" strokeWidth="1" />
-      <defs>
-        <linearGradient id="bronzeBellGrad" x1="7" y1="6" x2="21" y2="20" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#e6c477" />
-          <stop offset="0.55" stopColor="#b88940" />
-          <stop offset="1" stopColor="#7a5321" />
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
-/**
  * Chibi ancient scholar portrait inside round wooden frame.
  */
 export function ScholarChibiAvatar({
@@ -428,25 +324,6 @@ export function CalligraphyBrushRibbon({
 }
 
 /**
- * Full-viewport sunlit Japanese Kyoto Pagoda, Sakura & Mt. Fuji Washi wallpaper backdrop.
- */
-export function ScholarStudyInkWashBackdrop() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-    >
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-92"
-        style={{ backgroundImage: "url('/images/japan-fullweb-bg.webp')" }}
-      />
-      {/* Gentle bright Washi veil keeps central content crisp while edges show blossoms & Fuji */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_56%_45%,rgba(250,247,240,0.68)_0%,rgba(250,247,240,0.34)_62%,rgba(250,247,240,0.16)_100%)]" />
-    </div>
-  );
-}
-
-/**
  * Reusable Architectural Japanese Washi Editorial Hero Banner.
  */
 export function ScholarHeroScroll({
@@ -551,20 +428,5 @@ export function ScholarHeroScroll({
       </div>
     </div>
   );
-}
-
-/**
- * Clean architectural no-op stud helper retained for backwards compatibility.
- */
-export function BambooCordPins({
-  variant: _variant = "corners",
-  active: _active = false,
-}: {
-  variant?: "corners" | "sides";
-  active?: boolean;
-}) {
-  void _variant;
-  void _active;
-  return null;
 }
 

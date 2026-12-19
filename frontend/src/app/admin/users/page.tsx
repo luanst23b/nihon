@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Crown, Shield, ShieldCheck, UserCheck } from "lucide-react";
 import { apiGet, apiPatch } from "@/lib/api-client";
+import { HARU_STATS } from "@/lib/curriculum-meta";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,8 +18,8 @@ const ACCESS_MATRIX = [
     variant: "default" as const,
     permissions: [
       "Học đầy đủ Bài 01–03 (Từ vựng, Ngữ pháp, Bài tập, Đề kiểm tra)",
-      "Luyện nghe từ vựng Bài 01–03, tra từ điển & xem trước Bài 04–50",
-      "Chưa lưu tiến độ, SRS SM-2 và bảng điểm cá nhân",
+      "Luyện nghe từ vựng Bài 01–03, tra từ điển & xem trước Bài 04–80",
+      "Chưa lưu tiến độ, FSRS SRS và bảng điểm cá nhân",
     ],
   },
   {
@@ -27,7 +28,7 @@ const ACCESS_MATRIX = [
     variant: "primary" as const,
     permissions: [
       "Mọi quyền của Khách + lưu tiến độ bài học & streak",
-      "Ôn Flashcard SRS (SM-2) với bộ từ vựng Bài 01–03",
+      "Ôn Flashcard SRS (FSRS) với bộ từ vựng Bài 01–03",
       "Làm Đề tổng hợp JLPT N5 (50 câu) & Giữa kỳ 復習 Bài 01–13",
     ],
   },
@@ -36,9 +37,9 @@ const ACCESS_MATRIX = [
     badge: "STUDENT · PRO",
     variant: "warning" as const,
     permissions: [
-      "Mở khóa trọn bộ 80 bài Haru JLPT N5 → N1 (Bài 01–80)",
-      "Nạp tất cả 2.190 từ vựng vào SRS & Nghe hội thoại cả 80 bài",
-      "Mở toàn bộ 1.595 bài tập chi tiết, 1.116 KanjiVG & 89 bộ đề thi JLPT",
+      `Mở khóa trọn bộ ${HARU_STATS.lessons} bài Haru JLPT N5 → N1 (Bài 01–${HARU_STATS.lessons})`,
+      `Nạp toàn bộ ${HARU_STATS.vocabularyFormatted} từ vựng vào SRS & Nghe hội thoại cả ${HARU_STATS.lessons} bài`,
+      `Mở toàn bộ ${HARU_STATS.exercisesFormatted} bài tập chi tiết, ${HARU_STATS.kanjiFormatted} KanjiVG & ${HARU_STATS.tests} bộ đề thi JLPT`,
     ],
   },
   {

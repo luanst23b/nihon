@@ -13,12 +13,12 @@ import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { hasProAccess } from '../../common/utils/access';
-import { Sm2Quality } from './sm2';
+import { type FsrsRating } from './fsrs';
 import { SrsService } from './srs.service';
 
 const reviewSchema = z.object({
   vocabId: z.string().min(1),
-  quality: z.number().refine((v): v is Sm2Quality => [0, 3, 4, 5].includes(v), {
+  quality: z.number().refine((v): v is FsrsRating => [0, 3, 4, 5].includes(v), {
     message: 'quality phải là 0, 3, 4 hoặc 5',
   }),
 });

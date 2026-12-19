@@ -24,7 +24,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
-import { speakJapanese } from "@/lib/japanese";
+import { speakJapanese, stopJapaneseAudio } from "@/lib/japanese";
 import { CarvedSealStamp } from "@/components/japanese/BambooMotifs";
 import { ColdStartNotice } from "@/components/japanese/ColdStartNotice";
 import { RubyText, stripRubyTags } from "@/components/japanese/RubyText";
@@ -170,6 +170,7 @@ export function ReadingPassageClient({
     if (!passage) return;
     if (playingParaIdx !== null) {
       playCancelledRef.current = true;
+      stopJapaneseAudio();
       setPlayingParaIdx(null);
       return;
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { BambooCordPins, CarvedSealStamp } from "@/components/japanese/BambooMotifs";
+import { CarvedSealStamp } from "@/components/japanese/BambooMotifs";
 import { cn } from "@/lib/utils";
 
 const BOOK_HIGHLIGHTS = [
@@ -29,8 +29,6 @@ export function BookLeftCoverPage({
         className,
       )}
     >
-      <BambooCordPins variant="corners" />
-
       {/* Traditional layered left bamboo-spine cord accents */}
       <div
         aria-hidden="true"
@@ -107,8 +105,6 @@ export function BookClosedFrontCover({ className }: { className?: string }) {
         className,
       )}
     >
-      <BambooCordPins variant="corners" active />
-
       {/* Vertical binding hemp cords down the closed cover */}
       <div
         aria-hidden="true"

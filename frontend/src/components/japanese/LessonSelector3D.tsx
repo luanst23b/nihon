@@ -8,7 +8,6 @@ import {
   ChevronUp,
   Layers,
 } from "lucide-react";
-import { BambooCordPins } from "@/components/japanese/BambooMotifs";
 import { BambooPlaqueSpring } from "@/components/japanese/ReactBitsMotion";
 import { cn } from "@/lib/utils";
 
@@ -232,7 +231,6 @@ export function LessonDeck3DGrid({
                     item.selected ? p.tileActive : p.tileIdle,
                   )}
                 >
-                  <BambooCordPins variant="sides" active={item.selected} />
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5">
                       <span

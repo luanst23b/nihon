@@ -159,31 +159,6 @@ export function Tilt3DCard({
   );
 }
 
-/**
- * Multi-layer Z-depth wrapper inside Tilt3DCard (inspired by Atropos data-atropos-offset).
- */
-export function Tilt3DLayer({
-  children,
-  depth = 18,
-  className,
-}: {
-  children: React.ReactNode;
-  depth?: number;
-  className?: string;
-}) {
-  return (
-    <div
-      className={className}
-      style={{
-        transform: `translateZ(${depth}px)`,
-        transformStyle: "preserve-3d",
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
 export interface KanjiCubeData {
   char: string;
   reading: string;

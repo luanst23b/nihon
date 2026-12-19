@@ -118,7 +118,7 @@ export default function QuizPage() {
       <div className="mx-auto max-w-3xl px-4 py-12">
         <ProPaywallCard
           title="Đề thi JLPT dành riêng cho thành viên Pro"
-          description="Nâng cấp gói Pro để làm không giới hạn các đề thi 50 câu N5/N4 chuyên sâu và trọn bộ kiểm tra Bài 04–50."
+          description="Nâng cấp gói Pro để làm không giới hạn các đề thi chuẩn JLPT N5–N1 chuyên sâu và trọn bộ kiểm tra Bài 04–80."
         />
       </div>
     );
