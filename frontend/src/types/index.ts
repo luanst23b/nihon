@@ -268,6 +268,7 @@ export interface SrsCard {
   difficulty?: number;
   state?: string;
   reps?: number;
+  lastReviewedAt?: string | null;
   dueDate: string;
   vocabulary: Vocabulary;
 }

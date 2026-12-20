@@ -104,6 +104,58 @@ describe('ReadingService', () => {
       expect(res.matchedTokens).toContain('昨日');
       expect(res.missingHints).toContain('図書館');
     });
+
+    it('accepts mixed Kanji + Hiragana answers via Kana-canonical projection', () => {
+      const res = gradeTranslationLayer1({
+        userAnswer: 'きのうは図書館で日本語をべんきょうしました。',
+        sampleAnswers,
+        keyTokens,
+      });
+
+      expect(res.matchScore).toBe(100);
+      expect(res.status).toBe('EXACT');
+      expect(res.passed).toBe(true);
+    });
+
+    it('recognizes polite/plain inflection equivalents and multi-reading Kanji', () => {
+      const plainRes = gradeTranslationLayer1({
+        userAnswer: '昨日は図書館で日本語を勉強した。',
+        sampleAnswers,
+        keyTokens,
+      });
+      expect(plainRes.passed).toBe(true);
+      expect(plainRes.matchScore).toBeGreaterThanOrEqual(85);
+      expect(plainRes.matchedTokens).toContain('勉強しました');
+
+      const multiReadingRes = gradeTranslationLayer1({
+        userAnswer: 'あすコーヒーをのみます。',
+        sampleAnswers: [
+          {
+            ja: '明日コーヒーを飲みます。',
+            ruby: '明日[あした]コーヒーを飲[の]みます。',
+          },
+          {
+            ja: '明日こーひーを飲みます。',
+            ruby: '明日[あす]こーひーを飲[の]みます。',
+          },
+        ],
+        keyTokens: ['明日', 'コーヒー', '飲みます'],
+      });
+      expect(multiReadingRes.matchScore).toBe(100);
+      expect(multiReadingRes.passed).toBe(true);
+    });
+
+    it('penalizes keyword-stuffed spam answers instead of granting a false pass', () => {
+      const stuffed = gradeTranslationLayer1({
+        userAnswer:
+          '昨日 図書館 勉強しました 関係ない文章をたくさん入れて長くするテスト用のダミー文字列です',
+        sampleAnswers,
+        keyTokens,
+      });
+
+      expect(stuffed.passed).toBe(false);
+      expect(stuffed.matchScore).toBeLessThan(70);
+    });
   });
 
   describe('Reading comprehension grading', () => {

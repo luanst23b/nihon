@@ -18,6 +18,11 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiQuotaService, type VoiceQuotaStatus } from './ai-quota.service';
 import {
+  classifyHttpFailure,
+  parseLlmJsonObject,
+  sharedLlmCircuitBreaker,
+} from './llm-circuit-breaker';
+import {
   createEmptyVoiceSession,
   pushRecurringError,
   trimVoiceTurns,
@@ -1075,9 +1080,15 @@ export class VoiceTutorService {
     contents.push({ role: 'user', parts });
 
     const started = Date.now();
-    for (const model of this.getModels()) {
+    const rankedModels = sharedLlmCircuitBreaker.selectOrderedModels(
+      'gemini',
+      this.getModels(),
+    );
+    for (const model of rankedModels) {
       const remaining = 26_000 - (Date.now() - started);
       if (remaining < 3_000) break;
+      const endpointKey = `gemini:${model}`;
+      const attemptStarted = Date.now();
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
@@ -1103,6 +1114,10 @@ export class VoiceTutorService {
           },
         );
         if (!res.ok) {
+          sharedLlmCircuitBreaker.recordFailure(
+            endpointKey,
+            classifyHttpFailure(res.status),
+          );
           this.logger.warn(`Voice tutor Gemini (${model}) HTTP ${res.status}`);
           continue;
         }
@@ -1117,11 +1132,16 @@ export class VoiceTutorService {
           .join('')
           .trim();
         if (!text) continue;
-        const parsed = JSON.parse(text) as unknown;
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          return parsed as Record<string, unknown>;
+        const parsed = parseLlmJsonObject(text);
+        if (parsed) {
+          sharedLlmCircuitBreaker.recordSuccess(
+            endpointKey,
+            Date.now() - attemptStarted,
+          );
+          return parsed;
         }
       } catch (err) {
+        sharedLlmCircuitBreaker.recordFailure(endpointKey, 'server_or_timeout');
         this.logger.warn(`Voice tutor Gemini (${model}): ${String(err)}`);
       }
     }

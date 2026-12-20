@@ -1,6 +1,15 @@
 import { JlptLevel, TestType } from '@prisma/client';
 import { CacheService } from '../../common/cache/cache.service';
 import type { PrismaService } from '../../prisma/prisma.service';
+import {
+  estimateAbilityEap,
+  irt3plFisherInfo,
+  irt3plProbability,
+  posteriorProbabilityAbove,
+  recencyWeightedAverage,
+  selectNextItemMfi,
+  thetaToDisplayScore,
+} from './irt-engine';
 import { TestsService } from './tests.service';
 
 describe('TestsService.gradeAnswers & Adaptive JLPT Engine', () => {
@@ -103,5 +112,50 @@ describe('TestsService.gradeAnswers & Adaptive JLPT Engine', () => {
     expect(step3.finished).toBe(true);
     expect(step3.correctCount).toBe(2);
     expect(step3.estimatedPassProbability).toBeGreaterThan(20);
+  });
+
+  it('estimates higher ability for solving hard items than easy items (IRT 3PL)', () => {
+    const hardSolved = estimateAbilityEap([
+      { a: 1.4, b: 1.2, c: 0.25, isCorrect: true },
+      { a: 1.3, b: 0.8, c: 0.25, isCorrect: true },
+    ]);
+    const easySolved = estimateAbilityEap([
+      { a: 1.2, b: -1.1, c: 0.25, isCorrect: true },
+      { a: 1.2, b: -0.9, c: 0.25, isCorrect: true },
+    ]);
+
+    expect(hardSolved.theta).toBeGreaterThan(easySolved.theta);
+    expect(thetaToDisplayScore(hardSolved.theta)).toBeGreaterThan(
+      thetaToDisplayScore(easySolved.theta),
+    );
+    expect(posteriorProbabilityAbove(hardSolved, 0)).toBeGreaterThan(
+      posteriorProbabilityAbove(easySolved, 0),
+    );
+    expect(thetaToDisplayScore(0)).toBe(50);
+  });
+
+  it('respects 3PL guessing asymptote and Maximum Fisher Information selection', () => {
+    expect(irt3plProbability(-8, { a: 1.4, b: 0, c: 0.25 })).toBeCloseTo(
+      0.25,
+      3,
+    );
+    expect(irt3plFisherInfo(0.8, { a: 1.4, b: 0.8, c: 0.25 })).toBeGreaterThan(
+      irt3plFisherInfo(0.8, { a: 1.4, b: -1.2, c: 0.25 }),
+    );
+
+    const pickedHigh = selectNextItemMfi(
+      [
+        { id: 'easy', a: 1.2, b: -1.0, c: 0.25, categoryLabel: 'Từ vựng' },
+        { id: 'mid', a: 1.3, b: 0.0, c: 0.25, categoryLabel: 'Ngữ pháp' },
+        { id: 'hard', a: 1.4, b: 1.0, c: 0.25, categoryLabel: 'Thi thử' },
+      ],
+      1.1,
+    );
+    expect(pickedHigh?.id).toBe('hard');
+
+    // Recency weighting gives newer attempts more influence than older ones
+    expect(recencyWeightedAverage([92, 85, 50, 40])).toBeGreaterThan(
+      recencyWeightedAverage([40, 50, 85, 92]),
+    );
   });
 });

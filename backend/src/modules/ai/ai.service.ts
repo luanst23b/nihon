@@ -21,6 +21,10 @@ import {
 } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiQuotaService, type AiQuotaStatus } from './ai-quota.service';
+import {
+  classifyHttpFailure,
+  sharedLlmCircuitBreaker,
+} from './llm-circuit-breaker';
 
 export interface AiTranslationReviewResult {
   score: number;
@@ -2602,9 +2606,15 @@ export class AiService {
     const geminiKey = process.env.GEMINI_API_KEY;
     if (geminiKey && !opts.abortSignal?.aborted) {
       const contents = this.buildGeminiContents(opts.history, opts.userText);
-      for (const model of this.getGeminiModels()) {
+      const rankedModels = sharedLlmCircuitBreaker.selectOrderedModels(
+        'gemini',
+        this.getGeminiModels(),
+      );
+      for (const model of rankedModels) {
         if (opts.abortSignal?.aborted) break;
+        const endpointKey = `gemini:${model}`;
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(geminiKey)}`;
+        const startedAt = Date.now();
         try {
           const res = await fetch(url, {
             method: 'POST',
@@ -2623,6 +2633,10 @@ export class AiService {
             signal: combineSignal(20_000),
           });
           if (!res.ok || !res.body) {
+            sharedLlmCircuitBreaker.recordFailure(
+              endpointKey,
+              classifyHttpFailure(res.status),
+            );
             if (res.status === 429 || res.status >= 500) {
               opts.onOverloaded?.();
             }
@@ -2667,9 +2681,19 @@ export class AiService {
             }
           }
           if (fullText.trim()) {
+            sharedLlmCircuitBreaker.recordSuccess(
+              endpointKey,
+              Date.now() - startedAt,
+            );
             return { text: fullText.trim(), provider: 'gemini' };
           }
         } catch (err) {
+          if (!opts.abortSignal?.aborted) {
+            sharedLlmCircuitBreaker.recordFailure(
+              endpointKey,
+              'server_or_timeout',
+            );
+          }
           opts.onOverloaded?.();
           this.logger.warn(`Gemini stream (${model}): ${String(err)}`);
         }
@@ -2678,6 +2702,9 @@ export class AiService {
 
     for (const cfg of this.getOpenAiCompatibleConfigs()) {
       if (!cfg.key || opts.abortSignal?.aborted) continue;
+      const endpointKey = `${cfg.provider}:${cfg.model}`;
+      if (!sharedLlmCircuitBreaker.tryAcquire(endpointKey)) continue;
+      const startedAt = Date.now();
       try {
         const res = await fetch(cfg.url, {
           method: 'POST',
@@ -2699,6 +2726,10 @@ export class AiService {
           signal: combineSignal(15_000),
         });
         if (!res.ok || !res.body) {
+          sharedLlmCircuitBreaker.recordFailure(
+            endpointKey,
+            classifyHttpFailure(res.status),
+          );
           if (res.status === 429 || res.status >= 500) {
             opts.onOverloaded?.();
           }
@@ -2735,9 +2766,19 @@ export class AiService {
           }
         }
         if (fullText.trim()) {
+          sharedLlmCircuitBreaker.recordSuccess(
+            endpointKey,
+            Date.now() - startedAt,
+          );
           return { text: fullText.trim(), provider: cfg.provider };
         }
       } catch (err) {
+        if (!opts.abortSignal?.aborted) {
+          sharedLlmCircuitBreaker.recordFailure(
+            endpointKey,
+            'server_or_timeout',
+          );
+        }
         opts.onOverloaded?.();
         this.logger.warn(`${cfg.provider} stream fallback: ${String(err)}`);
       }
@@ -2784,7 +2825,10 @@ export class AiService {
     const chainStart = Date.now();
     const maxChainMs = isVoicePurpose ? 16_000 : 20_000;
     if (geminiKey && !opts.skipPrimaryProviders) {
-      const modelsToTry = this.getGeminiModels();
+      const modelsToTry = sharedLlmCircuitBreaker.selectOrderedModels(
+        'gemini',
+        this.getGeminiModels(),
+      );
       const contents = this.buildGeminiContents(
         opts.history,
         opts.userText,
@@ -2793,6 +2837,7 @@ export class AiService {
 
       for (const model of modelsToTry) {
         if (Date.now() - chainStart > maxChainMs) break;
+        const endpointKey = `gemini:${model}`;
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`;
 
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -2802,6 +2847,7 @@ export class AiService {
             remainingMs,
             isVoicePurpose ? (opts.inlineAudio ? 9_500 : 8_000) : 11_000,
           );
+          const startedAt = Date.now();
           try {
             const res = await fetch(url, {
               method: 'POST',
@@ -2824,21 +2870,37 @@ export class AiService {
             });
             if (res.ok) {
               const json = (await res.json()) as {
-                candidates?: { content?: { parts?: { text?: string }[] } }[];
+                candidates?: {
+                  content?: { parts?: { text?: string; thought?: boolean }[] };
+                }[];
               };
               const text = (json.candidates?.[0]?.content?.parts ?? [])
+                .filter((p) => !p.thought)
                 .map((p) => p.text ?? '')
                 .join('')
                 .trim();
-              if (text) return { text, provider: 'gemini' };
+              if (text) {
+                sharedLlmCircuitBreaker.recordSuccess(
+                  endpointKey,
+                  Date.now() - startedAt,
+                );
+                return { text, provider: 'gemini' };
+              }
               break;
             }
+            const failureKind = classifyHttpFailure(res.status);
+            sharedLlmCircuitBreaker.recordFailure(endpointKey, failureKind);
             this.logger.warn(
               `Gemini (${model}) HTTP ${res.status} on attempt ${attempt + 1}`,
             );
-            if (res.status < 500 && res.status !== 429) break;
+            // Fast-fail to next healthy model on 429/404/4xx instead of burning retries
+            if (failureKind !== 'server_or_timeout') break;
             if (Date.now() - chainStart > 7_000) break;
           } catch (err) {
+            sharedLlmCircuitBreaker.recordFailure(
+              endpointKey,
+              'server_or_timeout',
+            );
             this.logger.warn(
               `Gemini (${model}) attempt ${attempt + 1}: ${String(err)}`,
             );
@@ -2864,6 +2926,9 @@ export class AiService {
 
     for (const cfg of openaiConfigs) {
       if (!cfg.key) continue;
+      const endpointKey = `${cfg.provider}:${cfg.model}`;
+      if (!sharedLlmCircuitBreaker.tryAcquire(endpointKey)) continue;
+      const startedAt = Date.now();
       try {
         const res = await fetch(cfg.url, {
           method: 'POST',
@@ -2891,9 +2956,21 @@ export class AiService {
             choices?: { message?: { content?: string } }[];
           };
           const text = json.choices?.[0]?.message?.content?.trim();
-          if (text) return { text, provider: cfg.provider };
+          if (text) {
+            sharedLlmCircuitBreaker.recordSuccess(
+              endpointKey,
+              Date.now() - startedAt,
+            );
+            return { text, provider: cfg.provider };
+          }
+        } else {
+          sharedLlmCircuitBreaker.recordFailure(
+            endpointKey,
+            classifyHttpFailure(res.status),
+          );
         }
       } catch (err) {
+        sharedLlmCircuitBreaker.recordFailure(endpointKey, 'server_or_timeout');
         this.logger.warn(`${cfg.provider} fallback: ${String(err)}`);
       }
     }

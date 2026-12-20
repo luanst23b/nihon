@@ -9,6 +9,13 @@ import { z } from 'zod';
 import { CacheService } from '../../common/cache/cache.service';
 import { isProBillingEnabled } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  estimateAbilityEap,
+  posteriorProbabilityAbove,
+  recencyWeightedAverage,
+  selectNextItemMfi,
+  thetaToDisplayScore,
+} from './irt-engine';
 
 export const startAdaptiveSchema = z.object({
   level: z.nativeEnum(JlptLevel).default(JlptLevel.N5),
@@ -33,6 +40,12 @@ interface AdaptivePoolItem {
   explanation: string | null;
   tier: 1 | 2 | 3;
   categoryLabel: string;
+  /** 3PL IRT discrimination parameter (a) */
+  irtA: number;
+  /** 3PL IRT difficulty parameter (b, logit scale) */
+  irtB: number;
+  /** 3PL IRT pseudo-guessing parameter (c) */
+  irtC: number;
 }
 
 interface AdaptiveSessionState {
@@ -42,6 +55,8 @@ interface AdaptiveSessionState {
   targetCount: number;
   currentTier: 1 | 2 | 3;
   theta: number;
+  thetaLogit: number;
+  thetaSe: number;
   askedIds: string[];
   pool: AdaptivePoolItem[];
   results: {
@@ -227,11 +242,21 @@ export class TestsService {
     const opts = Array.isArray(q.options)
       ? q.options.map((x) => String(x))
       : [];
+    const isComplexStructure =
+      /（\u3000）.*（\u3000）|★|sắp xếp|đoạn văn|下線|正しいもの/i.test(
+        q.prompt,
+      );
+    const kanjiCount = (q.prompt.match(/[\u4e00-\u9faf]/g) ?? []).length;
+    const avgOptionLen =
+      opts.length > 0
+        ? opts.reduce((sum, opt) => sum + opt.length, 0) / opts.length
+        : 0;
+
     let tier: 1 | 2 | 3 = 2;
     if (
       q.test.type === TestType.MOCK_JLPT ||
       q.prompt.length > 105 ||
-      /（\u3000）.*（\u3000）|sắp xếp|đoạn văn/i.test(q.prompt)
+      isComplexStructure
     ) {
       tier = 3;
     } else if (
@@ -240,6 +265,38 @@ export class TestsService {
     ) {
       tier = 1;
     }
+
+    // Calibrate continuous 3PL IRT parameters (a, b, c) anchored by tier and
+    // refined with linguistic complexity (prompt length, Kanji load, distractors).
+    const baseB = tier === 1 ? -0.95 : tier === 2 ? 0.0 : 0.95;
+    const lengthAdj = (Math.min(140, q.prompt.length) - 55) / 280;
+    const kanjiAdj = Math.min(0.22, kanjiCount * 0.025);
+    const optionAdj = Math.min(0.12, Math.max(0, avgOptionLen - 4) * 0.015);
+    const fineAdj = Math.max(
+      -0.35,
+      Math.min(0.35, lengthAdj + kanjiAdj + optionAdj),
+    );
+    const irtB = Number(
+      Math.max(-1.6, Math.min(1.8, baseB + fineAdj)).toFixed(3),
+    );
+
+    const baseA: Record<TestType, number> = {
+      VOCAB: 1.15,
+      KANJI: 1.2,
+      GRAMMAR: 1.32,
+      LISTENING: 1.28,
+      MOCK_JLPT: 1.45,
+    };
+    const irtA = Number(
+      Math.min(
+        1.75,
+        (baseA[q.test.type] ?? 1.25) + (isComplexStructure ? 0.1 : 0),
+      ).toFixed(3),
+    );
+    const irtC =
+      opts.length >= 2
+        ? Number(Math.min(0.35, 1 / opts.length).toFixed(3))
+        : 0.25;
 
     const typeLabels: Record<TestType, string> = {
       VOCAB: 'Từ vựng',
@@ -258,28 +315,57 @@ export class TestsService {
       explanation: q.explanation,
       tier,
       categoryLabel: typeLabels[q.test.type] ?? 'Tổng hợp',
+      irtA,
+      irtB,
+      irtC,
     };
   }
 
   private pickNextAdaptiveQuestion(
     pool: AdaptivePoolItem[],
     askedIds: string[],
-    targetTier: 1 | 2 | 3,
+    thetaLogit: number,
+    results: AdaptiveSessionState['results'] = [],
+    preferTier2Start = false,
   ): AdaptivePoolItem | null {
     const asked = new Set(askedIds);
     const remaining = pool.filter((q) => !asked.has(q.id));
     if (remaining.length === 0) return null;
 
-    const exact = remaining.filter((q) => q.tier === targetTier);
     const candidates =
-      exact.length > 0
-        ? exact
-        : remaining.sort(
-            (a, b) =>
-              Math.abs(a.tier - targetTier) - Math.abs(b.tier - targetTier),
-          );
-    const pick = candidates[Math.floor(Math.random() * candidates.length)];
-    return pick ?? remaining[0];
+      preferTier2Start && remaining.some((q) => q.tier === 2)
+        ? remaining.filter((q) => q.tier === 2)
+        : remaining;
+
+    const categoryCounts: Record<string, number> = {};
+    for (const r of results) {
+      categoryCounts[r.categoryLabel] =
+        (categoryCounts[r.categoryLabel] ?? 0) + 1;
+    }
+    const recentCategory =
+      results.length > 0
+        ? results[results.length - 1].categoryLabel
+        : undefined;
+
+    const picked = selectNextItemMfi(
+      candidates.map((item) => ({
+        id: item.id,
+        a: item.irtA,
+        b: item.irtB,
+        c: item.irtC,
+        categoryLabel: item.categoryLabel,
+        ref: item,
+      })),
+      thetaLogit,
+      {
+        recentCategory,
+        categoryCounts,
+        totalAsked: results.length,
+        exposureTopK: 3,
+      },
+    );
+
+    return picked?.ref ?? remaining[0];
   }
 
   async startAdaptiveTest(
@@ -309,7 +395,7 @@ export class TestsService {
 
     const pool = rawQuestions.map((q) => this.classifyAdaptiveItem(q));
     const targetCount = Math.min(dto.questionCount, pool.length);
-    const firstQ = this.pickNextAdaptiveQuestion(pool, [], 2);
+    const firstQ = this.pickNextAdaptiveQuestion(pool, [], 0, [], true);
     if (!firstQ) {
       throw new NotFoundException('Không thể khởi tạo câu hỏi đầu tiên');
     }
@@ -320,8 +406,10 @@ export class TestsService {
       userKey,
       level: dto.level,
       targetCount,
-      currentTier: 2,
-      theta: 50,
+      currentTier: firstQ.tier,
+      theta: thetaToDisplayScore(0),
+      thetaLogit: 0,
+      thetaSe: 1.0,
       askedIds: [firstQ.id],
       pool,
       results: [],
@@ -375,15 +463,25 @@ export class TestsService {
       categoryLabel: currentQ.categoryLabel,
     });
 
-    if (isCorrect) {
-      const gain = currentQ.tier === 3 ? 10 : currentQ.tier === 2 ? 7 : 5;
-      state.theta = Math.min(99, state.theta + gain);
-      state.currentTier = Math.min(3, currentQ.tier + 1) as 1 | 2 | 3;
-    } else {
-      const drop = currentQ.tier === 1 ? 8 : currentQ.tier === 2 ? 6 : 4;
-      state.theta = Math.max(12, state.theta - drop);
-      state.currentTier = Math.max(1, currentQ.tier - 1) as 1 | 2 | 3;
-    }
+    const poolById = new Map(state.pool.map((item) => [item.id, item]));
+    const irtResponses = state.results.map((r) => {
+      const item = poolById.get(r.questionId);
+      return {
+        a: item?.irtA ?? 1.25,
+        b: item?.irtB ?? (r.tier === 1 ? -0.95 : r.tier === 3 ? 0.95 : 0),
+        c: item?.irtC ?? 0.25,
+        isCorrect: r.isCorrect,
+      };
+    });
+
+    const eap = estimateAbilityEap(irtResponses, {
+      priorMean: 0,
+      priorSd: 1.0,
+    });
+    state.thetaLogit = eap.theta;
+    state.thetaSe = eap.se;
+    state.theta = thetaToDisplayScore(eap.theta);
+    state.currentTier = eap.theta >= 0.45 ? 3 : eap.theta <= -0.45 ? 1 : 2;
 
     const done = state.results.length >= state.targetCount;
     const nextQ = done
@@ -391,7 +489,8 @@ export class TestsService {
       : this.pickNextAdaptiveQuestion(
           state.pool,
           state.askedIds,
-          state.currentTier,
+          state.thetaLogit,
+          state.results,
         );
 
     if (nextQ) {
@@ -420,9 +519,16 @@ export class TestsService {
       state.results.length > 0
         ? Math.round((correctCount / state.results.length) * 100)
         : 0;
+    const posteriorPassPct = posteriorProbabilityAbove(eap, 0.05) * 100;
+    const irtWeight = Math.min(0.85, 0.55 + state.results.length * 0.03);
     const estimatedPassProbability = Math.max(
       10,
-      Math.min(98, Math.round(state.theta * 0.65 + scorePercent * 0.35)),
+      Math.min(
+        98,
+        Math.round(
+          posteriorPassPct * irtWeight + scorePercent * (1 - irtWeight),
+        ),
+      ),
     );
 
     const tierStats = ([1, 2, 3] as const).map((tier) => {
@@ -530,12 +636,10 @@ export class TestsService {
         : 0;
     const vocabPct =
       totalVocab > 0 ? Math.round((masteredVocab / totalVocab) * 100) : 0;
-    const quizAvg =
-      attempts.length > 0
-        ? Math.round(
-            attempts.reduce((sum, a) => sum + a.score, 0) / attempts.length,
-          )
-        : 0;
+    const quizAvg = recencyWeightedAverage(
+      attempts.map((a) => a.score),
+      0.78,
+    );
 
     const readinessScore = Math.min(
       100,

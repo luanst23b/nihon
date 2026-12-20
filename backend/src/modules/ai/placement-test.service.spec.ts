@@ -127,4 +127,61 @@ describe('PlacementTestService', () => {
     expect(createAttempt).toHaveBeenCalledTimes(1);
     expect(invalidateSpy).toHaveBeenCalledWith('progress:summary:u-1');
   });
+
+  it('prevents lucky N1/N2 guesses from inflating beginner level (IRT 3PL guessing robustness)', async () => {
+    delete process.env.GEMINI_API_KEY;
+    const { prisma } = makeMockPrisma();
+    const svc = new PlacementTestService(prisma, new CacheService());
+
+    // Misses almost all N5/N4/N3, hits both N1 items by lucky guessing
+    const reportLucky = await svc.submitAssessment('u-lucky', {
+      answers: {
+        'gv-n5-1': 1,
+        'gv-n1-1': 1,
+        'gv-n1-2': 0,
+      },
+      writtenText: '日本語日本語日本語日本語日本語日本語日本語',
+      spokenText: '',
+    });
+
+    expect(reportLucky.detectedLevel).toBe(JlptLevel.N5);
+    // Repeated Kanji spam should be penalized rather than scoring near 100
+    expect(reportLucky.skillScores.speakingWriting).toBeLessThan(40);
+  });
+
+  it('places strong N5+N4+N3 learners into N3 via Bayesian IRT EAP', async () => {
+    delete process.env.GEMINI_API_KEY;
+    const { prisma } = makeMockPrisma();
+    const svc = new PlacementTestService(prisma, new CacheService());
+
+    const reportN3 = await svc.submitAssessment('u-n3', {
+      answers: {
+        'gv-n5-1': 1,
+        'gv-n5-2': 0,
+        'gv-n5-3': 0,
+        'gv-n5-4': 2,
+        'gv-n4-1': 2,
+        'gv-n4-2': 1,
+        'gv-n4-3': 2,
+        'gv-n3-1': 1,
+        'gv-n3-2': 3,
+        'rd-n5-1': 2,
+        'rd-n5-2': 1,
+        'rd-n4-1': 1,
+        'rd-n4-2': 1,
+        'rd-n3-1': 2,
+        'ls-n5-1': 1,
+        'ls-n5-2': 2,
+        'ls-n4-1': 2,
+        'ls-n4-2': 1,
+        'ls-n3-1': 1,
+      },
+      writtenText:
+        '先生に丁寧に教えていただいたおかげで、日本語が話せるようになりました。',
+      spokenText: '毎日ニュースを聞きながら、表現を増やすようにしています。',
+    });
+
+    expect(reportN3.detectedLevel).toBe(JlptLevel.N3);
+    expect(reportN3.skillScores.speakingWriting).toBeGreaterThanOrEqual(55);
+  });
 });

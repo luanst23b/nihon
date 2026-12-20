@@ -10,6 +10,16 @@ import { CacheService } from '../../common/cache/cache.service';
 import { sanitizePlainText } from '../../common/security/security.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
+  estimateAbilityEap,
+  posteriorIntervalProbability,
+  type IrtResponse,
+} from '../tests/irt-engine';
+import {
+  classifyHttpFailure,
+  parseLlmJsonObject,
+  sharedLlmCircuitBreaker,
+} from './llm-circuit-breaker';
+import {
   PLACEMENT_MCQ_BANK,
   PLACEMENT_SPEAKING_PROMPT,
   PLACEMENT_WRITING_PROMPT,
@@ -123,17 +133,65 @@ function asStringArray(val: unknown, fallback: string[]): string[] {
   return cleaned.length > 0 ? cleaned : fallback;
 }
 
+const TIER_IRT_DIFFICULTY: Record<PlacementTier, number> = {
+  N5: -1.55,
+  N4: -0.55,
+  N3: 0.4,
+  N2: 1.25,
+  N1: 2.05,
+};
+
 function estimateJapaneseTextComplexity(text: string): number {
   const clean = text.trim();
   if (!clean) return 0;
-  const kanjiCount = (clean.match(/[\u4e00-\u9faf]/g) ?? []).length;
-  const kanaCount = (clean.match(/[\u3040-\u30ff]/g) ?? []).length;
-  const jpChars = kanjiCount + kanaCount;
-  if (jpChars === 0) return Math.min(30, clean.length);
-  return Math.min(
-    100,
-    30 + Math.min(40, jpChars * 1.4) + Math.min(30, kanjiCount * 4),
+
+  const kanjiMatches = clean.match(/[\u4e00-\u9faf]/g) ?? [];
+  const kanaMatches = clean.match(/[\u3040-\u30ff]/g) ?? [];
+  const jpChars = kanjiMatches.length + kanaMatches.length;
+  if (jpChars === 0) return Math.min(25, Math.round(clean.length * 0.6));
+
+  const uniqueKanji = new Set(kanjiMatches).size;
+  const uniqueJpChars = new Set([...kanjiMatches, ...kanaMatches]).size;
+  // Lexical diversity guard prevents score gaming via repeated characters
+  const diversityRatio = Math.min(
+    1,
+    uniqueJpChars / Math.max(1, Math.min(jpChars, 28)),
   );
+
+  let score = 20;
+  // Length & unique Kanji depth
+  score += Math.min(26, jpChars * 0.75);
+  score += Math.min(20, uniqueKanji * 2.8);
+
+  // Clause connectors & discourse complexity (N4 -> N1)
+  const connectorPatterns = [
+    /ので|から|けれど|けど|のに|ながら|ても|たら|なら/g,
+    /ために|ように|について|にとって|おかげで|せいで|一方|はず|わけ/g,
+  ];
+  let connectorHits = 0;
+  for (const pat of connectorPatterns) {
+    connectorHits += (clean.match(pat) ?? []).length;
+  }
+  score += Math.min(14, connectorHits * 5);
+
+  // Advanced inflection & keigo markers
+  const n4PlusPatterns =
+    /てみ|てい|てしま|てお|られ|させ|なければ|つもり|ようと思|ことができ|たいです|たいと思/g;
+  const n3PlusPatterns =
+    /いただ|くださ|おっしゃ|いらっしゃ|ざるを得|にほかなら|にあたり|いかん|極み|つつ|ものの|にもかかわらず/g;
+  const n4Hits = (clean.match(n4PlusPatterns) ?? []).length;
+  const n3Hits = (clean.match(n3PlusPatterns) ?? []).length;
+  score += Math.min(10, n4Hits * 4);
+  score += Math.min(12, n3Hits * 6);
+
+  // Multi-clause / multi-sentence punctuation
+  const clauseBreaks = (clean.match(/[、。！？]/g) ?? []).length;
+  score += Math.min(6, clauseBreaks * 2);
+
+  // Apply repetition penalty if text is heavily repetitive
+  const adjusted =
+    diversityRatio < 0.45 ? score * (0.45 + diversityRatio) : score;
+  return Math.max(0, Math.min(100, Math.round(adjusted)));
 }
 
 @Injectable()
@@ -252,18 +310,37 @@ export class PlacementTestService {
     const skillMax = { grammar_vocab: 0, reading: 0, listening: 0 };
     const missedTags: string[] = [];
     const passedTags: string[] = [];
+    const irtResponses: IrtResponse[] = [];
 
     for (const q of PLACEMENT_MCQ_BANK) {
       tierMax[q.tier] += q.weight;
       skillMax[q.skill] += q.weight;
       const picked = answers[q.id];
-      if (picked === q.correctIndex) {
+      const isCorrect = picked === q.correctIndex;
+      if (isCorrect) {
         tierEarned[q.tier] += q.weight;
         skillEarned[q.skill] += q.weight;
         passedTags.push(`${q.tier}: ${q.grammarTag}`);
       } else {
         missedTags.push(`${q.tier}: ${q.grammarTag}`);
       }
+
+      // Calibrate 3PL IRT item parameters from tier, weight & option count
+      const baseB = TIER_IRT_DIFFICULTY[q.tier];
+      const skillOffset =
+        q.skill === 'listening' ? 0.08 : q.skill === 'reading' ? 0.04 : 0;
+      const a = Number((1.22 + Math.min(0.65, q.weight / 55)).toFixed(3));
+      const c =
+        q.options.length >= 2
+          ? Number(Math.min(0.35, 1 / q.options.length).toFixed(3))
+          : 0.25;
+
+      irtResponses.push({
+        a,
+        b: Number((baseB + skillOffset).toFixed(3)),
+        c,
+        isCorrect,
+      });
     }
 
     const toPct = (e: number, m: number) =>
@@ -284,29 +361,51 @@ export class PlacementTestService {
     const readingPct = toPct(skillEarned.reading, skillMax.reading);
     const listeningPct = toPct(skillEarned.listening, skillMax.listening);
 
-    // Xác định trình độ trần hợp lý từ điểm thực tế từng bậc
+    // Bayesian IRT 3PL EAP ability estimation across all 25 multi-skill items.
+    // Wide Normal(0, 1.35^2) prior avoids shrinking N5 beginners or N1 veterans
+    // toward the middle while neutralizing lucky high-tier guesses via c = 0.25.
+    const eap = estimateAbilityEap(irtResponses, {
+      priorMean: 0,
+      priorSd: 1.35,
+      minTheta: -3.5,
+      maxTheta: 3.5,
+      gridPoints: 81,
+    });
+
+    const tierPosteriors: Record<PlacementTier, number> = {
+      N5: Math.round(posteriorIntervalProbability(eap, -3.51, -0.5) * 100),
+      N4: Math.round(posteriorIntervalProbability(eap, -0.5, 0.45) * 100),
+      N3: Math.round(posteriorIntervalProbability(eap, 0.45, 1.25) * 100),
+      N2: Math.round(posteriorIntervalProbability(eap, 1.25, 2.0) * 100),
+      N1: Math.round(posteriorIntervalProbability(eap, 2.0, 3.51) * 100),
+    };
+
+    // Map Bayesian EAP theta + foundational mastery guardrails to JLPT level
     let psychometricLevel: JlptLevel = JlptLevel.N5;
-    if (tierBreakdown.N5 >= 55 && tierBreakdown.N4 >= 55) {
+    if (eap.theta >= -0.5 && tierBreakdown.N5 >= 50 && tierBreakdown.N4 >= 45) {
       psychometricLevel = JlptLevel.N4;
     }
     if (
       psychometricLevel === JlptLevel.N4 &&
-      tierBreakdown.N4 >= 65 &&
-      tierBreakdown.N3 >= 55
+      eap.theta >= 0.45 &&
+      tierBreakdown.N4 >= 55 &&
+      tierBreakdown.N3 >= 50
     ) {
       psychometricLevel = JlptLevel.N3;
     }
     if (
       psychometricLevel === JlptLevel.N3 &&
-      tierBreakdown.N3 >= 65 &&
-      tierBreakdown.N2 >= 60
+      eap.theta >= 1.25 &&
+      tierBreakdown.N3 >= 55 &&
+      tierBreakdown.N2 >= 50
     ) {
       psychometricLevel = JlptLevel.N2;
     }
     if (
       psychometricLevel === JlptLevel.N2 &&
-      tierBreakdown.N2 >= 75 &&
-      tierBreakdown.N1 >= 80
+      eap.theta >= 2.0 &&
+      tierBreakdown.N2 >= 65 &&
+      tierBreakdown.N1 >= 50
     ) {
       psychometricLevel = JlptLevel.N1;
     }
@@ -317,6 +416,9 @@ export class PlacementTestService {
       readingPct,
       listeningPct,
       psychometricLevel,
+      irtTheta: eap.theta,
+      irtSe: eap.se,
+      tierPosteriors,
       missedTags,
       passedTags,
     };
@@ -362,7 +464,8 @@ export class PlacementTestService {
       `- Đọc hiểu: ${metrics.readingPct}%`,
       `- Nghe hiểu: ${metrics.listeningPct}%`,
       `- Độ vững từng cấp độ: N5=${metrics.tierBreakdown.N5}%, N4=${metrics.tierBreakdown.N4}%, N3=${metrics.tierBreakdown.N3}%, N2=${metrics.tierBreakdown.N2}%, N1=${metrics.tierBreakdown.N1}%`,
-      `- Ngưỡng gợi ý trắc nghiệm: ${metrics.psychometricLevel}`,
+      `- Ước lượng năng lực Bayesian IRT 3PL EAP: theta=${metrics.irtTheta} (±${metrics.irtSe} SE), phân phối hậu nghiệm P(N5)=${metrics.tierPosteriors.N5}%, P(N4)=${metrics.tierPosteriors.N4}%, P(N3)=${metrics.tierPosteriors.N3}%, P(N2)=${metrics.tierPosteriors.N2}%, P(N1)=${metrics.tierPosteriors.N1}%`,
+      `- Ngưỡng gợi ý trắc nghiệm IRT: ${metrics.psychometricLevel}`,
       `- Điểm đã làm tốt: ${metrics.passedTags.slice(0, 6).join('; ') || 'Chưa vững câu nào'}`,
       `- Điểm còn hổng: ${metrics.missedTags.slice(0, 6).join('; ') || 'Không đáng kể'}`,
       '',
@@ -386,7 +489,13 @@ export class PlacementTestService {
 
     parts.push({ text: promptText });
 
-    for (const model of this.getModels()) {
+    const rankedModels = sharedLlmCircuitBreaker.selectOrderedModels(
+      'gemini',
+      this.getModels(),
+    );
+    for (const model of rankedModels) {
+      const endpointKey = `gemini:${model}`;
+      const attemptStarted = Date.now();
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
@@ -406,6 +515,10 @@ export class PlacementTestService {
           },
         );
         if (!res.ok) {
+          sharedLlmCircuitBreaker.recordFailure(
+            endpointKey,
+            classifyHttpFailure(res.status),
+          );
           this.logger.warn(`Placement Gemini (${model}) HTTP ${res.status}`);
           continue;
         }
@@ -420,11 +533,16 @@ export class PlacementTestService {
           .join('')
           .trim();
         if (!text) continue;
-        const parsed: unknown = JSON.parse(text);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          return parsed as Record<string, unknown>;
+        const parsed = parseLlmJsonObject(text);
+        if (parsed) {
+          sharedLlmCircuitBreaker.recordSuccess(
+            endpointKey,
+            Date.now() - attemptStarted,
+          );
+          return parsed;
         }
       } catch (err) {
+        sharedLlmCircuitBreaker.recordFailure(endpointKey, 'server_or_timeout');
         this.logger.warn(`Placement Gemini (${model}): ${String(err)}`);
       }
     }
