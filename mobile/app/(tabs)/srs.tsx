@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Flame,
   Layers,
+  Lightbulb,
   LogIn,
   Mic,
   PlusCircle,
@@ -21,6 +22,7 @@ import {
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  Extrapolation,
   FadeIn,
   interpolate,
   runOnJS,
@@ -33,7 +35,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { haruApi } from '@/src/api/haru-api';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
 import { StudyFlashcardDeck } from '@/src/components/study/StudyFlashcardDeck';
-import { Button, Card, Progress, Text } from '@/src/components/ui';
+import { VocabSceneIllustration } from '@/src/components/study/VocabSceneIllustration';
+import { Badge, Button, Card, Progress, Text } from '@/src/components/ui';
 import { ALL_JLPT_LEVELS } from '@/src/lib/curriculum-meta';
 import {
   hapticError,
@@ -46,6 +49,7 @@ import {
   previewFsrsIntervalDays,
   type Sm2Quality,
 } from '@/src/lib/srs';
+import { resolveVocabularyExamples } from '@/src/lib/vocab-examples';
 import { useAuthStore } from '@/src/stores/auth-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { JlptLevel } from '@/src/types';
@@ -122,6 +126,7 @@ export default function SrsTabScreen() {
   }, [user?.jlptLevel]);
 
   const [flipped, setFlipped] = useState(false);
+  const [showSrsHint, setShowSrsHint] = useState(false);
   const [inSession, setInSession] = useState(true);
   const [reviewedInRun, setReviewedInRun] = useState(0);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -185,6 +190,7 @@ export default function SrsTabScreen() {
     else hapticSuccess();
 
     setFlipped(false);
+    setShowSrsHint(false);
     setReviewedInRun((n) => n + 1);
     translateX.value = 0;
     reviewMutation.mutate({ vocabId: currentCard.vocabId, quality });
@@ -230,6 +236,14 @@ export default function SrsTabScreen() {
     };
   });
 
+  const srsGoodBadgeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(translateX.value, [18, 90], [0, 1], Extrapolation.CLAMP),
+  }));
+
+  const srsForgetBadgeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(translateX.value, [-90, -18], [1, 0], Extrapolation.CLAMP),
+  }));
+
   const cardShadow = isDark ? {} : HARU_CARD_SHADOW;
   const newCardsCount = dueCards.filter(
     (c) => (c.reps ?? c.repetitions ?? 0) === 0,
@@ -246,6 +260,8 @@ export default function SrsTabScreen() {
     const cardProgress = Math.round(
       ((reviewedInRun + 1) / Math.max(1, sessionTotal)) * 100,
     );
+    const srsExamples = resolveVocabularyExamples(currentCard.vocabulary);
+    const srsHintText = `${currentCard.vocabulary.word} ${currentCard.vocabulary.meaningVi} ${currentCard.vocabulary.sinoVi ?? ''}`;
 
     return (
       <SafeAreaView
@@ -344,35 +360,106 @@ export default function SrsTabScreen() {
               <GestureDetector gesture={panGesture}>
                 <Animated.View style={containerStyle}>
                   <Pressable
+                    testID="srs-card-pressable"
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      flipped
+                        ? 'Thẻ ôn SRS đang mở đáp án'
+                        : 'Thẻ ôn SRS, chạm để xem nghĩa và ví dụ'
+                    }
                     onPress={handleToggleReveal}
                     style={[
                       {
-                        minHeight: 370,
-                        borderRadius: 22,
-                        borderWidth: 1,
-                        borderColor: tokens.border,
+                        minHeight: 400,
+                        borderRadius: 24,
+                        borderWidth: 1.5,
+                        borderColor: flipped ? tokens.primary : tokens.border,
                         backgroundColor: tokens.card,
-                        padding: 20,
+                        padding: 18,
                         justifyContent: 'space-between',
+                        gap: 12,
                       },
                       cardShadow,
                     ]}
                   >
-                    <View className="flex-row items-center justify-between">
-                      <View
-                        style={{
-                          borderRadius: 9999,
-                          backgroundColor: tokens.warmSand,
-                          paddingHorizontal: 12,
-                          paddingVertical: 5,
-                        }}
+                    <Animated.View
+                      pointerEvents="none"
+                      style={[
+                        srsGoodBadgeStyle,
+                        {
+                          position: 'absolute',
+                          top: 16,
+                          left: 16,
+                          zIndex: 10,
+                          borderRadius: 10,
+                          borderWidth: 2,
+                          borderColor: tokens.primary,
+                          backgroundColor: tokens.primaryTint,
+                          paddingHorizontal: 10,
+                          paddingVertical: 4,
+                          transform: [{ rotate: '-8deg' }],
+                        },
+                      ]}
+                    >
+                      <Text
+                        className="font-sans-bold text-xs uppercase"
+                        style={{ color: tokens.primary }}
                       >
-                        <Text
-                          className="font-sans-semibold text-xs"
-                          style={{ color: tokens.textPrimary }}
+                        TỐT ✓
+                      </Text>
+                    </Animated.View>
+
+                    <Animated.View
+                      pointerEvents="none"
+                      style={[
+                        srsForgetBadgeStyle,
+                        {
+                          position: 'absolute',
+                          top: 16,
+                          right: 16,
+                          zIndex: 10,
+                          borderRadius: 10,
+                          borderWidth: 2,
+                          borderColor: tokens.accent,
+                          backgroundColor: isDark ? '#361B1A' : '#FDF2F1',
+                          paddingHorizontal: 10,
+                          paddingVertical: 4,
+                          transform: [{ rotate: '8deg' }],
+                        },
+                      ]}
+                    >
+                      <Text
+                        className="font-sans-bold text-xs uppercase"
+                        style={{ color: tokens.accent }}
+                      >
+                        QUÊN ↺
+                      </Text>
+                    </Animated.View>
+
+                    <View className="flex-row items-center justify-between">
+                      <View className="flex-row flex-wrap items-center gap-1.5">
+                        <View
+                          style={{
+                            borderRadius: 9999,
+                            backgroundColor: tokens.warmSand,
+                            paddingHorizontal: 12,
+                            paddingVertical: 5,
+                          }}
                         >
-                          JLPT {currentCard.vocabulary.level}
-                        </Text>
+                          <Text
+                            className="font-sans-bold text-xs"
+                            style={{ color: tokens.textPrimary }}
+                          >
+                            JLPT {currentCard.vocabulary.level}
+                          </Text>
+                        </View>
+                        {currentCard.vocabulary.pitchPattern ? (
+                          <Badge variant="outline">
+                            <Text>
+                              Ngữ điệu [{currentCard.vocabulary.pitchPattern}]
+                            </Text>
+                          </Badge>
+                        ) : null}
                       </View>
                       <SpeakButton
                         text={
@@ -383,44 +470,56 @@ export default function SrsTabScreen() {
                       />
                     </View>
 
-                    <View className="items-center gap-2 py-4">
+                    <VocabSceneIllustration
+                      hintText={srsHintText}
+                      kind="vocab"
+                      variant="card"
+                    />
+
+                    <View className="items-center gap-1.5 py-2">
                       {currentCard.vocabulary.reading !==
                         currentCard.vocabulary.word && (
                         <Text
                           className="font-jp text-base"
-                          style={{ color: tokens.textSecondary }}
+                          style={{ color: tokens.primary }}
                         >
                           {currentCard.vocabulary.reading}
                         </Text>
                       )}
                       <Text
-                        className="text-center font-jp-bold text-[44px] leading-tight"
+                        className="text-center font-jp-bold text-[42px] leading-tight"
                         style={{ color: tokens.textPrimary }}
                       >
                         {currentCard.vocabulary.word}
                       </Text>
 
-                      {currentCard.vocabulary.sinoVi && (
-                        <View
-                          style={{
-                            marginTop: 4,
-                            borderRadius: 9999,
-                            backgroundColor: isDark ? '#5C442B' : '#63462D',
-                            paddingHorizontal: 14,
-                            paddingVertical: 4,
-                          }}
-                        >
-                          <Text className="font-sans-bold text-[11px] uppercase tracking-wide text-white">
-                            {currentCard.vocabulary.sinoVi}
-                          </Text>
-                        </View>
-                      )}
+                      <View className="mt-1 flex-row flex-wrap items-center justify-center gap-1.5">
+                        {currentCard.vocabulary.romaji ? (
+                          <Badge variant="outline">
+                            <Text>{currentCard.vocabulary.romaji}</Text>
+                          </Badge>
+                        ) : null}
+                        {currentCard.vocabulary.sinoVi ? (
+                          <View
+                            style={{
+                              borderRadius: 9999,
+                              backgroundColor: isDark ? '#5C442B' : '#63462D',
+                              paddingHorizontal: 14,
+                              paddingVertical: 4,
+                            }}
+                          >
+                            <Text className="font-sans-bold text-[11px] uppercase tracking-wide text-white">
+                              {currentCard.vocabulary.sinoVi}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
                     </View>
 
                     {flipped ? (
                       <Animated.View
                         entering={FadeIn.duration(180)}
-                        className="gap-3.5"
+                        className="gap-3"
                       >
                         <View
                           style={{
@@ -435,42 +534,124 @@ export default function SrsTabScreen() {
                         >
                           {currentCard.vocabulary.meaningVi}
                         </Text>
-                        {currentCard.vocabulary.exampleJp && (
+                        {srsExamples.length > 0 && (
+                          <View className="gap-2">
+                            {srsExamples.map((ex, idx) => (
+                              <View
+                                key={idx}
+                                style={{
+                                  borderRadius: 14,
+                                  backgroundColor: tokens.exampleBg,
+                                  borderLeftWidth: 3,
+                                  borderLeftColor: tokens.primary,
+                                  padding: 12,
+                                  gap: 4,
+                                }}
+                              >
+                                <View className="flex-row items-center justify-between gap-2">
+                                  <Text
+                                    className="font-sans-bold text-[10px] uppercase tracking-wider"
+                                    style={{ color: tokens.primary }}
+                                  >
+                                    Ví dụ minh họa
+                                  </Text>
+                                  <SpeakButton text={ex.jp} compact size="sm" />
+                                </View>
+                                <Text
+                                  className="font-jp-bold text-sm leading-snug"
+                                  style={{ color: tokens.textPrimary }}
+                                >
+                                  {ex.jp}
+                                </Text>
+                                <Text
+                                  className="text-xs leading-relaxed"
+                                  style={{ color: tokens.textSecondary }}
+                                >
+                                  {ex.vi}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        )}
+                        {currentCard.vocabulary.kanji &&
+                          currentCard.vocabulary.kanji.length > 0 && (
+                            <View className="flex-row flex-wrap justify-center gap-1.5">
+                              {currentCard.vocabulary.kanji.slice(0, 4).map((k) => (
+                                <Badge key={k.id} variant="matcha">
+                                  <Text>
+                                    {k.char} · {k.sinoVi} ({k.meaningVi})
+                                  </Text>
+                                </Badge>
+                              ))}
+                            </View>
+                          )}
+                      </Animated.View>
+                    ) : (
+                      <View className="gap-2.5 pt-2">
+                        {showSrsHint && srsExamples[0] && (
                           <View
                             style={{
                               borderRadius: 12,
                               backgroundColor: tokens.exampleBg,
                               borderLeftWidth: 3,
-                              borderLeftColor: tokens.primary,
-                              padding: 12,
-                              gap: 4,
+                              borderLeftColor: tokens.gold,
+                              padding: 10,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 8,
                             }}
                           >
                             <Text
-                              className="font-jp-bold text-sm"
+                              className="flex-1 font-jp-bold text-xs"
                               style={{ color: tokens.textPrimary }}
                             >
-                              {currentCard.vocabulary.exampleJp}
+                              {srsExamples[0].jp}
                             </Text>
-                            {currentCard.vocabulary.exampleVi && (
-                              <Text
-                                className="text-xs"
-                                style={{ color: tokens.textSecondary }}
-                              >
-                                {currentCard.vocabulary.exampleVi}
-                              </Text>
-                            )}
+                            <SpeakButton
+                              text={srsExamples[0].jp}
+                              compact
+                              size="sm"
+                            />
                           </View>
                         )}
-                      </Animated.View>
-                    ) : (
-                      <View className="items-center pt-4">
-                        <Text
-                          className="text-xs"
-                          style={{ color: tokens.textSecondary }}
-                        >
-                          Chạm thẻ để xem nghĩa · Vuốt trái/phải để đánh giá
-                        </Text>
+
+                        <View className="flex-row items-center justify-between gap-2">
+                          <Text
+                            className="flex-1 text-xs"
+                            style={{ color: tokens.textSecondary }}
+                          >
+                            Chạm thẻ để xem nghĩa · Vuốt trái/phải để đánh giá
+                          </Text>
+                          {srsExamples[0] && (
+                            <Pressable
+                              onPress={(e) => {
+                                e.stopPropagation();
+                                hapticLight();
+                                setShowSrsHint((v) => !v);
+                              }}
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 4,
+                                borderRadius: 9999,
+                                backgroundColor: tokens.goldTint,
+                                paddingHorizontal: 10,
+                                paddingVertical: 5,
+                              }}
+                            >
+                              <Lightbulb size={13} color={tokens.gold} />
+                              <Text
+                                className="font-sans-bold text-[11px]"
+                                style={{
+                                  color: isDark ? '#F5C469' : '#7D5411',
+                                }}
+                              >
+                                {showSrsHint ? 'Ẩn câu' : 'Gợi ý ví dụ'}
+                              </Text>
+                            </Pressable>
+                          )}
+                        </View>
                       </View>
                     )}
                   </Pressable>

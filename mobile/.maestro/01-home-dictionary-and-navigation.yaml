@@ -1,0 +1,38 @@
+appId: com.harujapanese.app
+name: Home Dashboard, JLPT Sync, Universal Dictionary & Bottom Tabs
+tags:
+  - smoke
+  - ui
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Haru Japanese"
+- assertVisible: "Tra từ vựng, Kanji, ngữ pháp..."
+
+# Switch JLPT level pills cleanly on Home
+- tapOn: "N4"
+- assertVisible: "Học bài ngay"
+- tapOn: "N5"
+
+# Open Universal Dictionary bottom sheet, verify empty state on first use, search and check history
+- tapOn:
+    id: "home-search-pill"
+- assertVisible: "Từ điển Vạn năng Haru"
+- assertVisible: "Chưa có lịch sử tra cứu trên tài khoản này."
+- tapOn:
+    id: "universal-dict-input"
+- inputText: "さくら"
+- extendedWaitUntil:
+    visible: "Hoa anh đào"
+    timeout: 8000
+- eraseText: 10
+- assertVisible: "Lịch sử tra cứu"
+- back
+
+# Navigate bottom tabs smoothly
+- tapOn: "Bài học"
+- assertVisible: "Lộ trình 80 bài học"
+- tapOn: "Kanji"
+- assertVisible: "Tập viết Kanji"
+- tapOn: "Trang chủ"
+

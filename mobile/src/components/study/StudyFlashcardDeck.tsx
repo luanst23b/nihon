@@ -1,8 +1,9 @@
-import { Check, RotateCcw, Shuffle } from 'lucide-react-native';
+import { Check, Lightbulb, RotateCcw, Shuffle } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  Extrapolation,
   FadeIn,
   interpolate,
   runOnJS,
@@ -12,6 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
+import { VocabSceneIllustration } from '@/src/components/study/VocabSceneIllustration';
 import { Badge, Button, Card, Progress, Text } from '@/src/components/ui';
 import { parseGrammarGuide } from '@/src/lib/grammar-parser';
 import { getGrammarTierMeta } from '@/src/lib/grammar-tier';
@@ -20,6 +22,7 @@ import {
   hapticLight,
   hapticSuccess,
 } from '@/src/lib/haptics';
+import { resolveVocabularyExamples } from '@/src/lib/vocab-examples';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { Grammar, Vocabulary } from '@/src/types';
 
@@ -27,14 +30,17 @@ type DeckItem =
   | { kind: 'vocab'; id: string; item: Vocabulary }
   | { kind: 'grammar'; id: string; item: Grammar };
 
+const EMPTY_VOCAB: Vocabulary[] = [];
+const EMPTY_GRAMMAR: Grammar[] = [];
+
 /**
  * Interactive stacked paper Flashcard deck supporting BOTH Vocabulary and Grammar cards,
  * with tap-to-reveal answer, swipe left/right (re-queue vs mastered), and shuffle.
  */
 export function StudyFlashcardDeck({
   mode,
-  vocabItems = [],
-  grammarItems = [],
+  vocabItems = EMPTY_VOCAB,
+  grammarItems = EMPTY_GRAMMAR,
 }: {
   mode: 'vocab' | 'grammar';
   vocabItems?: Vocabulary[];
@@ -49,15 +55,24 @@ export function StudyFlashcardDeck({
     return grammarItems.map((item) => ({ kind: 'grammar', id: item.id, item }));
   }, [mode, vocabItems, grammarItems]);
 
+  const deckSignature = useMemo(
+    () => `${mode}:${initialDeck.map((d) => d.id).join(',')}`,
+    [mode, initialDeck],
+  );
+
   const [queue, setQueue] = useState<DeckItem[]>(initialDeck);
   const [masteredCount, setMasteredCount] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [showFrontHint, setShowFrontHint] = useState(false);
 
   useEffect(() => {
     setQueue(initialDeck);
     setMasteredCount(0);
     setFlipped(false);
-  }, [initialDeck]);
+    setShowFrontHint(false);
+    // Reset deck only when card identities or mode actually change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deckSignature]);
 
   const translateX = useSharedValue(0);
 
@@ -70,6 +85,7 @@ export function StudyFlashcardDeck({
     else hapticError();
 
     setFlipped(false);
+    setShowFrontHint(false);
     translateX.value = 0;
 
     setQueue((prev) => {
@@ -87,6 +103,7 @@ export function StudyFlashcardDeck({
   const resetDeck = (shuffled = false) => {
     hapticLight();
     setFlipped(false);
+    setShowFrontHint(false);
     setMasteredCount(0);
     translateX.value = 0;
     if (!shuffled) {
@@ -132,6 +149,14 @@ export function StudyFlashcardDeck({
       ],
     };
   });
+
+  const rememberBadgeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(translateX.value, [18, 90], [0, 1], Extrapolation.CLAMP),
+  }));
+
+  const retryBadgeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(translateX.value, [-90, -18], [1, 0], Extrapolation.CLAMP),
+  }));
 
   const cardShadow = isDark ? {} : HARU_CARD_SHADOW;
 
@@ -199,6 +224,13 @@ export function StudyFlashcardDeck({
     current.kind === 'grammar'
       ? getGrammarTierMeta(current.item.difficulty)
       : null;
+  const vocabExamples =
+    current.kind === 'vocab' ? resolveVocabularyExamples(current.item) : [];
+  const grammarExamples = parsedGrammar?.examples.slice(0, 2) ?? [];
+  const illustrationHint =
+    current.kind === 'vocab'
+      ? `${current.item.word} ${current.item.meaningVi} ${current.item.sinoVi ?? ''}`
+      : `${current.item.pattern} ${current.item.meaningVi}`;
 
   return (
     <View className="gap-4">
@@ -240,40 +272,117 @@ export function StudyFlashcardDeck({
         <View
           style={{
             position: 'absolute',
-            left: 14,
-            right: 14,
-            bottom: -9,
+            left: 16,
+            right: 16,
+            bottom: -14,
             height: 36,
-            borderRadius: 20,
+            borderRadius: 24,
             backgroundColor: tokens.card,
             borderWidth: 1,
             borderColor: tokens.border,
-            opacity: 0.72,
+            opacity: 0.45,
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            left: 10,
+            right: 10,
+            bottom: -7,
+            height: 36,
+            borderRadius: 24,
+            backgroundColor: tokens.card,
+            borderWidth: 1,
+            borderColor: tokens.border,
+            opacity: 0.78,
           }}
         />
         <GestureDetector gesture={panGesture}>
           <Animated.View style={animatedCardStyle}>
             <Pressable
+              testID="flashcard-pressable"
+              accessibilityRole="button"
+              accessibilityLabel={
+                flipped
+                  ? 'Thẻ Flashcard đang mở đáp án, chạm để lật lại'
+                  : 'Thẻ Flashcard, chạm để xem nghĩa và ví dụ'
+              }
               onPress={() => {
                 hapticLight();
                 setFlipped((v) => !v);
               }}
               style={[
                 {
-                  minHeight: 330,
-                  borderRadius: 22,
-                  borderWidth: 1,
-                  borderColor: tokens.border,
+                  minHeight: 375,
+                  borderRadius: 24,
+                  borderWidth: 1.5,
+                  borderColor: flipped ? tokens.primary : tokens.border,
                   backgroundColor: tokens.card,
-                  padding: 20,
+                  padding: 18,
                   justifyContent: 'space-between',
+                  gap: 12,
                 },
                 cardShadow,
               ]}
             >
+              {/* Swipe Feedback Stamps */}
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  rememberBadgeStyle,
+                  {
+                    position: 'absolute',
+                    top: 16,
+                    left: 16,
+                    zIndex: 10,
+                    borderRadius: 10,
+                    borderWidth: 2,
+                    borderColor: tokens.primary,
+                    backgroundColor: tokens.primaryTint,
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    transform: [{ rotate: '-8deg' }],
+                  },
+                ]}
+              >
+                <Text
+                  className="font-sans-bold text-xs uppercase"
+                  style={{ color: tokens.primary }}
+                >
+                  ĐÃ NHỚ ✓
+                </Text>
+              </Animated.View>
+
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  retryBadgeStyle,
+                  {
+                    position: 'absolute',
+                    top: 16,
+                    right: 16,
+                    zIndex: 10,
+                    borderRadius: 10,
+                    borderWidth: 2,
+                    borderColor: tokens.accent,
+                    backgroundColor: isDark ? '#361B1A' : '#FDF2F1',
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    transform: [{ rotate: '8deg' }],
+                  },
+                ]}
+              >
+                <Text
+                  className="font-sans-bold text-xs uppercase"
+                  style={{ color: tokens.accent }}
+                >
+                  ÔN LẠI ↺
+                </Text>
+              </Animated.View>
+
               {/* Top Row */}
               <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center gap-2">
+                <View className="flex-row flex-wrap items-center gap-1.5">
                   <View
                     style={{
                       borderRadius: 9999,
@@ -294,6 +403,11 @@ export function StudyFlashcardDeck({
                       <Text>{grammarTier.label}</Text>
                     </Badge>
                   )}
+                  {current.kind === 'vocab' && current.item.pitchPattern ? (
+                    <Badge variant="outline">
+                      <Text>Ngữ điệu [{current.item.pitchPattern}]</Text>
+                    </Badge>
+                  ) : null}
                 </View>
 
                 <SpeakButton
@@ -306,42 +420,56 @@ export function StudyFlashcardDeck({
                 />
               </View>
 
+              {/* Japanese Visual Scene Illustration */}
+              <VocabSceneIllustration
+                hintText={illustrationHint}
+                kind={current.kind}
+                variant="card"
+              />
+
               {/* Card Front */}
               {current.kind === 'vocab' ? (
-                <View className="items-center gap-2 py-4">
+                <View className="items-center gap-1.5 py-2">
                   {current.item.reading !== current.item.word && (
                     <Text
                       className="font-jp text-base"
-                      style={{ color: tokens.textSecondary }}
+                      style={{ color: tokens.primary }}
                     >
                       {current.item.reading}
                     </Text>
                   )}
                   <Text
-                    className="text-center font-jp-bold text-[40px] leading-tight"
+                    className="text-center font-jp-bold text-[38px] leading-tight"
                     style={{ color: tokens.textPrimary }}
                   >
                     {current.item.word}
                   </Text>
-                  {current.item.sinoVi && (
-                    <View
-                      style={{
-                        borderRadius: 9999,
-                        backgroundColor: isDark ? '#5C442B' : '#63462D',
-                        paddingHorizontal: 13,
-                        paddingVertical: 4,
-                      }}
-                    >
-                      <Text className="font-sans-bold text-[11px] uppercase tracking-wider text-white">
-                        {current.item.sinoVi}
-                      </Text>
-                    </View>
-                  )}
+                  <View className="mt-1 flex-row flex-wrap items-center justify-center gap-1.5">
+                    {current.item.romaji ? (
+                      <Badge variant="outline">
+                        <Text>{current.item.romaji}</Text>
+                      </Badge>
+                    ) : null}
+                    {current.item.sinoVi ? (
+                      <View
+                        style={{
+                          borderRadius: 9999,
+                          backgroundColor: isDark ? '#5C442B' : '#63462D',
+                          paddingHorizontal: 12,
+                          paddingVertical: 4,
+                        }}
+                      >
+                        <Text className="font-sans-bold text-[11px] uppercase tracking-wider text-white">
+                          {current.item.sinoVi}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
               ) : (
-                <View className="items-center gap-3 py-4">
+                <View className="items-center gap-2.5 py-2">
                   <Text
-                    className="text-center font-jp-bold text-[24px] leading-snug"
+                    className="text-center font-jp-bold text-[23px] leading-snug"
                     style={{ color: tokens.primary }}
                   >
                     {current.item.pattern}
@@ -373,7 +501,7 @@ export function StudyFlashcardDeck({
                 </View>
               )}
 
-              {/* Card Back Reveal */}
+              {/* Card Back Reveal OR Context Hint on Front */}
               {flipped ? (
                 <Animated.View
                   entering={FadeIn.duration(170)}
@@ -387,42 +515,68 @@ export function StudyFlashcardDeck({
                     }}
                   />
                   <Text
-                    className="text-center font-sans-bold text-[19px]"
+                    className="text-center font-sans-bold text-[20px]"
                     style={{ color: tokens.textPrimary }}
                   >
                     {current.item.meaningVi}
                   </Text>
 
-                  {current.kind === 'vocab' && current.item.exampleJp ? (
-                    <View
-                      style={{
-                        borderRadius: 12,
-                        backgroundColor: tokens.exampleBg,
-                        borderLeftWidth: 3,
-                        borderLeftColor: tokens.primary,
-                        padding: 12,
-                        gap: 3,
-                      }}
-                    >
-                      <Text
-                        className="font-jp-bold text-[13px]"
-                        style={{ color: tokens.textPrimary }}
-                      >
-                        {current.item.exampleJp}
-                      </Text>
-                      {current.item.exampleVi && (
-                        <Text
-                          className="text-xs"
-                          style={{ color: tokens.textSecondary }}
+                  {current.kind === 'vocab' && vocabExamples.length > 0 ? (
+                    <View className="gap-2">
+                      {vocabExamples.map((ex, idx) => (
+                        <View
+                          key={idx}
+                          style={{
+                            borderRadius: 14,
+                            backgroundColor: tokens.exampleBg,
+                            borderLeftWidth: 3,
+                            borderLeftColor: tokens.primary,
+                            padding: 12,
+                            gap: 4,
+                          }}
                         >
-                          {current.item.exampleVi}
-                        </Text>
-                      )}
+                          <View className="flex-row items-center justify-between gap-2">
+                            <Text
+                              className="font-sans-bold text-[10px] uppercase tracking-wider"
+                              style={{ color: tokens.primary }}
+                            >
+                              Ví dụ minh họa
+                            </Text>
+                            <SpeakButton text={ex.jp} compact size="sm" />
+                          </View>
+                          <Text
+                            className="font-jp-bold text-[13px] leading-snug"
+                            style={{ color: tokens.textPrimary }}
+                          >
+                            {ex.jp}
+                          </Text>
+                          <Text
+                            className="text-xs leading-relaxed"
+                            style={{ color: tokens.textSecondary }}
+                          >
+                            {ex.vi}
+                          </Text>
+                        </View>
+                      ))}
                     </View>
                   ) : null}
 
+                  {current.kind === 'vocab' &&
+                    current.item.kanji &&
+                    current.item.kanji.length > 0 && (
+                      <View className="flex-row flex-wrap justify-center gap-1.5">
+                        {current.item.kanji.slice(0, 4).map((k) => (
+                          <Badge key={k.id} variant="matcha">
+                            <Text>
+                              {k.char} · {k.sinoVi} ({k.meaningVi})
+                            </Text>
+                          </Badge>
+                        ))}
+                      </View>
+                    )}
+
                   {current.kind === 'grammar' && parsedGrammar ? (
-                    <View className="gap-2.5">
+                    <View className="gap-2">
                       {parsedGrammar.essenceSummary[0] ? (
                         <Text
                           className="text-center text-xs leading-relaxed"
@@ -431,10 +585,11 @@ export function StudyFlashcardDeck({
                           {parsedGrammar.essenceSummary[0]}
                         </Text>
                       ) : null}
-                      {parsedGrammar.examples[0] ? (
+                      {grammarExamples.map((ex, idx) => (
                         <View
+                          key={idx}
                           style={{
-                            borderRadius: 12,
+                            borderRadius: 14,
                             backgroundColor: tokens.exampleBg,
                             borderLeftWidth: 3,
                             borderLeftColor: tokens.primary,
@@ -444,35 +599,102 @@ export function StudyFlashcardDeck({
                         >
                           <View className="flex-row items-center justify-between gap-2">
                             <Text
-                              className="flex-1 font-jp-bold text-xs"
+                              className="flex-1 font-jp-bold text-xs leading-snug"
                               style={{ color: tokens.textPrimary }}
                             >
-                              「{parsedGrammar.examples[0].jp}」
+                              「{ex.jp}」
                             </Text>
-                            <SpeakButton
-                              text={parsedGrammar.examples[0].jp}
-                              compact
-                              size="sm"
-                            />
+                            <SpeakButton text={ex.jp} compact size="sm" />
                           </View>
                           <Text
                             className="text-xs"
                             style={{ color: tokens.textSecondary }}
                           >
-                            {parsedGrammar.examples[0].vi}
+                            {ex.vi}
                           </Text>
                         </View>
-                      ) : null}
+                      ))}
                     </View>
                   ) : null}
                 </Animated.View>
               ) : (
-                <Text
-                  className="pt-2 text-center text-xs"
-                  style={{ color: tokens.textSecondary }}
-                >
-                  Chạm thẻ để xem nghĩa · Vuốt trái (ôn lại) / phải (đã nhớ)
-                </Text>
+                <View className="gap-2.5 pt-1">
+                  {showFrontHint &&
+                    ((current.kind === 'vocab' && vocabExamples[0]) ||
+                      (current.kind === 'grammar' && grammarExamples[0])) && (
+                      <View
+                        style={{
+                          borderRadius: 12,
+                          backgroundColor: tokens.exampleBg,
+                          borderLeftWidth: 3,
+                          borderLeftColor: tokens.gold,
+                          padding: 10,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                        }}
+                      >
+                        <Text
+                          className="flex-1 font-jp-bold text-xs"
+                          style={{ color: tokens.textPrimary }}
+                        >
+                          {current.kind === 'vocab'
+                            ? vocabExamples[0]?.jp
+                            : grammarExamples[0]?.jp}
+                        </Text>
+                        <SpeakButton
+                          text={
+                            current.kind === 'vocab'
+                              ? vocabExamples[0]?.jp || ''
+                              : grammarExamples[0]?.jp || ''
+                          }
+                          compact
+                          size="sm"
+                        />
+                      </View>
+                    )}
+
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text
+                      className="flex-1 text-xs"
+                      style={{ color: tokens.textSecondary }}
+                    >
+                      Chạm thẻ để lật xem nghĩa · Vuốt trái/phải
+                    </Text>
+
+                    {((current.kind === 'vocab' && vocabExamples[0]) ||
+                      (current.kind === 'grammar' && grammarExamples[0])) && (
+                      <Pressable
+                        testID="flashcard-hint-button"
+                        accessibilityRole="button"
+                        accessibilityLabel="Xem gợi ý câu ví dụ"
+                        onPress={(e) => {
+                          e?.stopPropagation?.();
+                          hapticLight();
+                          setShowFrontHint((v) => !v);
+                        }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                          borderRadius: 9999,
+                          backgroundColor: tokens.goldTint,
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                        }}
+                      >
+                        <Lightbulb size={13} color={tokens.gold} />
+                        <Text
+                          className="font-sans-bold text-[11px]"
+                          style={{ color: isDark ? '#F5C469' : '#7D5411' }}
+                        >
+                          {showFrontHint ? 'Ẩn câu' : 'Gợi ý ví dụ'}
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
               )}
             </Pressable>
           </Animated.View>
@@ -482,6 +704,9 @@ export function StudyFlashcardDeck({
       {/* Requeue vs Mastered Buttons */}
       <View className="flex-row gap-3">
         <Pressable
+          testID="flashcard-retry-button"
+          accessibilityRole="button"
+          accessibilityLabel="Ôn lại sau"
           onPress={() => advanceDeck(false)}
           style={{
             flex: 1,
@@ -506,6 +731,9 @@ export function StudyFlashcardDeck({
         </Pressable>
 
         <Pressable
+          testID="flashcard-known-button"
+          accessibilityRole="button"
+          accessibilityLabel="Đã nhớ"
           onPress={() => advanceDeck(true)}
           style={{
             flex: 1,

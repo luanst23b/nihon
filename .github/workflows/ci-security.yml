@@ -25,6 +25,29 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  semgrep-scan:
+    name: SAST Security Scan (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep SAST & Custom Mobile/API Rules
+        run: >
+          semgrep scan
+          --config .semgrep.yml
+          --config p/typescript
+          --config p/nodejs
+          --config p/react
+          --config p/security-audit
+          --exclude node_modules
+          --exclude dist
+          --exclude .expo
+          --error
+          backend/src mobile/src mobile/app
+
   vuln-scan:
     name: Dependency & Config Scan (Trivy)
     runs-on: ubuntu-latest
@@ -83,7 +106,7 @@ jobs:
         run: npm run build
 
   mobile-check:
-    name: Mobile Typecheck & Expo Metro Bundle
+    name: Mobile Typecheck, UI/UX Tests & Expo Metro Bundle
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -107,6 +130,9 @@ jobs:
 
       - name: TypeScript typecheck
         run: npx tsc --noEmit
+
+      - name: Run React Native UI/UX & Accessibility tests
+        run: npm test
 
       - name: Verify Android Metro bundle
         run: npx expo export --platform android --output-dir .expo-ci-build

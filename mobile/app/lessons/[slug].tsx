@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Layers,
   MessageCircle,
   Pause,
   Play,
@@ -23,6 +24,7 @@ import { ProGateCard } from '@/src/components/study/ProGateCard';
 import { RubyText } from '@/src/components/study/RubyText';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
 import { StudyFlashcardDeck } from '@/src/components/study/StudyFlashcardDeck';
+import { VocabSceneIllustration } from '@/src/components/study/VocabSceneIllustration';
 import {
   Badge,
   Button,
@@ -34,6 +36,7 @@ import { speakJapaneseText, stopJapaneseSpeech } from '@/src/lib/audio';
 import { parseGrammarGuide } from '@/src/lib/grammar-parser';
 import { getGrammarTierMeta } from '@/src/lib/grammar-tier';
 import { hapticLight, hapticSelection, hapticSuccess } from '@/src/lib/haptics';
+import { resolveVocabularyExamples } from '@/src/lib/vocab-examples';
 import { useAuthStore } from '@/src/stores/auth-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 
@@ -428,93 +431,190 @@ export default function LessonDetailScreen() {
                 })}
               </ScrollView>
 
-              {/* Tab 1: Từ vựng (Mockup #5) */}
+              {/* Tab 1: Từ vựng — Illustrated Washi Cards */}
               {section === 'vocab' && (
                 <View className="gap-3">
-                  {lesson.vocabulary.map((v, idx) => (
-                    <Card key={v.id} className="gap-2.5 p-4">
-                      <View className="flex-row items-start justify-between gap-3">
-                        <View className="flex-1 gap-1">
-                          <View className="flex-row flex-wrap items-baseline gap-2">
-                            <Text
-                              className="font-sans-bold text-xs"
-                              style={{ color: tokens.textSecondary }}
-                            >
-                              #{String(idx + 1).padStart(2, '0')}
-                            </Text>
-                            <Text
-                              className="font-jp-bold text-[22px]"
-                              style={{ color: tokens.textPrimary }}
-                            >
-                              {v.word}
-                            </Text>
-                            {showFurigana && v.reading !== v.word && (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      borderRadius: 16,
+                      backgroundColor: tokens.warmSand,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
+                    }}
+                  >
+                    <Text
+                      className="font-sans-bold text-xs"
+                      style={{ color: tokens.textPrimary }}
+                    >
+                      {lesson.vocabulary.length} từ vựng chuẩn bài
+                    </Text>
+                    <Pressable
+                      onPress={() => {
+                        hapticSelection();
+                        setFlashcardMode('vocab');
+                        setSection('flashcard');
+                      }}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 5,
+                        borderRadius: 9999,
+                        backgroundColor: tokens.primary,
+                        paddingHorizontal: 12,
+                        paddingVertical: 6,
+                      }}
+                    >
+                      <Layers size={13} color="#FFFFFF" />
+                      <Text className="font-sans-bold text-[11px] text-white">
+                        Ôn Flashcard →
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {lesson.vocabulary.map((v, idx) => {
+                    const examples = resolveVocabularyExamples(v);
+                    const hint = `${v.word} ${v.meaningVi} ${v.sinoVi ?? ''}`;
+                    return (
+                      <Card
+                        key={v.id}
+                        className="gap-3 p-4"
+                        style={{ borderRadius: 20 }}
+                      >
+                        <View className="flex-row items-center gap-3">
+                          <VocabSceneIllustration
+                            hintText={hint}
+                            kind="vocab"
+                            variant="compact"
+                          />
+
+                          <View className="flex-1 gap-0.5">
+                            <View className="flex-row flex-wrap items-baseline gap-1.5">
                               <Text
-                                className="font-jp text-sm"
-                                style={{ color: tokens.primary }}
+                                className="font-sans-bold text-[11px]"
+                                style={{ color: tokens.textSecondary }}
                               >
-                                （{v.reading}）
+                                #{String(idx + 1).padStart(2, '0')}
                               </Text>
-                            )}
+                              <Text
+                                className="font-jp-bold text-[22px]"
+                                style={{ color: tokens.textPrimary }}
+                              >
+                                {v.word}
+                              </Text>
+                              {showFurigana && v.reading !== v.word && (
+                                <Text
+                                  className="font-jp text-sm"
+                                  style={{ color: tokens.primary }}
+                                >
+                                  （{v.reading}）
+                                </Text>
+                              )}
+                            </View>
+
+                            <View className="flex-row flex-wrap items-center gap-1.5">
+                              {v.romaji ? (
+                                <Text
+                                  className="text-xs"
+                                  style={{ color: tokens.textSecondary }}
+                                >
+                                  {v.romaji}
+                                  {v.pitchPattern ? ` · [${v.pitchPattern}]` : ''}
+                                </Text>
+                              ) : null}
+                              {v.sinoVi ? (
+                                <View
+                                  style={{
+                                    borderRadius: 9999,
+                                    backgroundColor: isDark
+                                      ? '#5C442B'
+                                      : '#745333',
+                                    paddingHorizontal: 9,
+                                    paddingVertical: 2.5,
+                                  }}
+                                >
+                                  <Text className="font-sans-bold text-[10px] uppercase tracking-wider text-white">
+                                    {v.sinoVi}
+                                  </Text>
+                                </View>
+                              ) : null}
+                            </View>
                           </View>
 
-                          {v.sinoVi && (
-                            <View
-                              style={{
-                                alignSelf: 'flex-start',
-                                borderRadius: 9999,
-                                backgroundColor: isDark ? '#5C442B' : '#745333',
-                                paddingHorizontal: 10,
-                                paddingVertical: 3,
-                              }}
-                            >
-                              <Text className="font-sans-bold text-[10px] uppercase tracking-wider text-white">
-                                {v.sinoVi}
-                              </Text>
-                            </View>
-                          )}
+                          <SpeakButton text={v.word || v.reading} compact />
                         </View>
 
-                        <SpeakButton text={v.word || v.reading} compact />
-                      </View>
-
-                      <Text
-                        className="font-sans-bold text-[15px]"
-                        style={{ color: tokens.textPrimary }}
-                      >
-                        {v.meaningVi}
-                      </Text>
-
-                      {v.exampleJp && (
                         <View
                           style={{
                             borderRadius: 12,
-                            backgroundColor: tokens.exampleBg,
-                            borderLeftWidth: 3,
-                            borderLeftColor: tokens.primary,
+                            backgroundColor: tokens.primaryTint,
                             paddingHorizontal: 12,
-                            paddingVertical: 10,
-                            gap: 3,
+                            paddingVertical: 8,
                           }}
                         >
                           <Text
-                            className="font-jp-bold text-[13px]"
-                            style={{ color: tokens.textPrimary }}
+                            className="font-sans-bold text-[15px]"
+                            style={{ color: tokens.primary }}
                           >
-                            {v.exampleJp}
+                            {v.meaningVi}
                           </Text>
-                          {v.exampleVi && (
-                            <Text
-                              className="text-xs"
-                              style={{ color: tokens.textSecondary }}
-                            >
-                              {v.exampleVi}
-                            </Text>
-                          )}
                         </View>
-                      )}
-                    </Card>
-                  ))}
+
+                        {examples.length > 0 && (
+                          <View className="gap-2">
+                            {examples.map((ex, eIdx) => (
+                              <View
+                                key={eIdx}
+                                style={{
+                                  borderRadius: 14,
+                                  backgroundColor: tokens.exampleBg,
+                                  borderLeftWidth: 3,
+                                  borderLeftColor: tokens.primary,
+                                  paddingHorizontal: 12,
+                                  paddingVertical: 10,
+                                  gap: 4,
+                                }}
+                              >
+                                <View className="flex-row items-center justify-between gap-2">
+                                  <Text
+                                    className="flex-1 font-jp-bold text-[13px] leading-snug"
+                                    style={{ color: tokens.textPrimary }}
+                                  >
+                                    {ex.jp}
+                                  </Text>
+                                  <SpeakButton
+                                    text={ex.jp}
+                                    compact
+                                    size="sm"
+                                  />
+                                </View>
+                                <Text
+                                  className="text-xs leading-relaxed"
+                                  style={{ color: tokens.textSecondary }}
+                                >
+                                  {ex.vi}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        )}
+
+                        {v.kanji && v.kanji.length > 0 && (
+                          <View className="flex-row flex-wrap gap-1.5">
+                            {v.kanji.slice(0, 4).map((k) => (
+                              <Badge key={k.id} variant="outline">
+                                <Text>
+                                  {k.char} · {k.sinoVi} ({k.meaningVi})
+                                </Text>
+                              </Badge>
+                            ))}
+                          </View>
+                        )}
+                      </Card>
+                    );
+                  })}
                 </View>
               )}
 

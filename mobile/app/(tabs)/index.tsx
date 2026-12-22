@@ -370,6 +370,9 @@ export default function HomeTabScreen() {
 
         {/* Rounded Pill Search Bar */}
         <Pressable
+          testID="home-search-pill"
+          accessibilityRole="button"
+          accessibilityLabel="Mở Từ điển Vạn năng Haru"
           onPress={() => {
             hapticLight();
             lookupSheetRef.current?.present();
@@ -784,6 +787,8 @@ export default function HomeTabScreen() {
       >
         <View className="gap-4">
           <Input
+            testID="universal-dict-input"
+            accessibilityLabel="Ô nhập từ khóa tra từ điển"
             value={quickQuery}
             onChangeText={setQuickQuery}
             placeholder="Nhập tiếng Nhật, đã chia thể (食べられない), romaji hoặc Việt..."

@@ -1,0 +1,31 @@
+appId: com.harujapanese.app
+name: SRS Tabs, Interactive Mini-Games & Profile Theme Switcher
+tags:
+  - regression
+  - games
+---
+- launchApp
+
+# Mini-game launch from Bento Grid
+- scrollUntilVisible:
+    element: "Mini-game Nhật ngữ"
+    direction: DOWN
+- tapOn: "Mini-game Nhật ngữ"
+- assertVisible: "Lồng đèn Kyoto"
+- tapOn: "Tháp câu"
+- assertVisible: "Hoàn tác"
+- tapOn: "Trợ từ"
+- assertVisible: "Đấu trường Trợ từ"
+- back
+
+# SRS screen 3-tab check
+- tapOn: "Ôn SRS"
+- assertVisible: "Ôn tập & Flashcard"
+- tapOn: "Thẻ Ngữ pháp"
+- assertVisible: "Đã nhớ 0"
+
+# Profile Dark/Light mode toggle
+- tapOn: "Hồ sơ"
+- tapOn: "Tối"
+- tapOn: "Sáng"
+

@@ -1,0 +1,35 @@
+appId: com.harujapanese.app
+name: Lesson Vocabulary Illustrations, Spoken Examples & Flashcard Deck
+tags:
+  - regression
+  - flashcard
+---
+- launchApp
+- tapOn: "Bài học"
+- extendedWaitUntil:
+    visible: "Bài 01: Chào hỏi & giới thiệu bản thân"
+    timeout: 8000
+- tapOn: "Bài 01: Chào hỏi & giới thiệu bản thân"
+
+# Tab Từ vựng: verify illustrated cards & spoken examples
+- assertVisible: "Ôn Flashcard →"
+- assertVisible: "Hình ảnh gợi nhớ|Tôi"
+
+# Switch to Flashcard tab inside Lesson
+- tapOn: "Ôn Flashcard →"
+- assertVisible: "Đã nhớ 0"
+- assertVisible: "Hình ảnh gợi nhớ"
+
+# Test front hint example toggle + card flip + swipe/rating actions
+- tapOn: "Gợi ý ví dụ"
+- tapOn:
+    id: "flashcard-pressable"
+- assertVisible: "Ví dụ minh họa"
+- tapOn: "Đã nhớ"
+- assertVisible: "Đã nhớ 1"
+
+# Switch to Grammar Flashcard mode
+- tapOn:
+    text: "Thẻ Ngữ pháp.*"
+- assertVisible: "Hình ảnh gợi nhớ"
+

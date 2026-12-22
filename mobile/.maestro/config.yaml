@@ -1,0 +1,11 @@
+flows:
+  - 01-home-dictionary-and-navigation.yaml
+  - 02-lesson-vocab-flashcard-audio.yaml
+  - 03-srs-games-and-profile.yaml
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - 01-home-dictionary-and-navigation
+    - 02-lesson-vocab-flashcard-audio
+    - 03-srs-games-and-profile
+
