@@ -10,6 +10,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { PlanTier } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { randomUUID } from 'crypto';
 import { RedisService } from '../../common/redis/redis.service';
 import { normalizeUserPlan } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -19,6 +20,16 @@ const MAX_FAILED_LOGINS = 5;
 const LOCK_DURATION_MS = 5 * 60_000;
 const LOCK_WINDOW_SEC = Math.ceil(LOCK_DURATION_MS / 1000);
 const MAX_MEMORY_FAILED_RECORDS = 10_000;
+const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_MEMORY_REFRESH_RECORDS = 20_000;
+
+interface RefreshTokenPayload {
+  sub: string;
+  email: string;
+  role: string;
+  jti: string;
+  typ: string;
+}
 
 @Injectable()
 export class AuthService {
@@ -26,6 +37,10 @@ export class AuthService {
   private readonly failedAttempts = new Map<
     string,
     { count: number; lockedUntil?: number }
+  >();
+  private readonly memoryRefreshTokens = new Map<
+    string,
+    { userId: string; expiresAt: number }
   >();
 
   constructor(
@@ -56,8 +71,10 @@ export class AuthService {
       select: this.userSelect(),
     });
 
+    const tokens = await this.issueTokenPair(user.id, user.email, user.role);
+
     return {
-      accessToken: this.signUser(user.id, user.email, user.role),
+      ...tokens,
       user: this.formatSafeUser(user),
     };
   }
@@ -98,8 +115,10 @@ export class AuthService {
       createdAt: user.createdAt,
     });
 
+    const tokens = await this.issueTokenPair(user.id, user.email, user.role);
+
     return {
-      accessToken: this.signUser(user.id, user.email, user.role),
+      ...tokens,
       user: safeUser,
     };
   }
@@ -120,10 +139,68 @@ export class AuthService {
       select: this.userSelect(),
     });
 
+    const tokens = await this.issueTokenPair(user.id, user.email, user.role);
+
     return {
-      accessToken: this.signUser(user.id, user.email, user.role),
+      ...tokens,
       user: this.formatSafeUser(user),
     };
+  }
+
+  async refreshSession(rawRefreshToken: string) {
+    let payload: RefreshTokenPayload;
+    try {
+      payload = this.jwt.verify<RefreshTokenPayload>(rawRefreshToken);
+    } catch {
+      throw new UnauthorizedException({
+        message: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại',
+        code: 'INVALID_REFRESH_TOKEN',
+      });
+    }
+
+    if (!payload?.sub || !payload?.jti || payload?.typ !== 'refresh') {
+      throw new UnauthorizedException({
+        message: 'Refresh token không hợp lệ',
+        code: 'INVALID_REFRESH_TOKEN',
+      });
+    }
+
+    const activeUserId = await this.consumeRefreshJti(payload.jti);
+    if (!activeUserId || activeUserId !== payload.sub) {
+      throw new UnauthorizedException({
+        message: 'Refresh token đã bị thu hồi hoặc đã sử dụng',
+        code: 'REFRESH_TOKEN_REVOKED',
+      });
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: this.userSelect(),
+    });
+    if (!user) {
+      throw new UnauthorizedException('Tài khoản không còn tồn tại');
+    }
+
+    const tokens = await this.issueTokenPair(user.id, user.email, user.role);
+    return {
+      ...tokens,
+      user: this.formatSafeUser(user),
+    };
+  }
+
+  async logout(rawRefreshToken?: string) {
+    if (!rawRefreshToken) {
+      return { loggedOut: true };
+    }
+    try {
+      const payload = this.jwt.verify<RefreshTokenPayload>(rawRefreshToken);
+      if (payload?.jti && payload?.typ === 'refresh') {
+        await this.consumeRefreshJti(payload.jti);
+      }
+    } catch {
+      // Ignore expired/invalid refresh tokens on logout
+    }
+    return { loggedOut: true };
   }
 
   async getMe(userId: string) {
@@ -238,8 +315,51 @@ export class AuthService {
     }
   }
 
-  private signUser(id: string, email: string, role: string) {
-    return this.jwt.sign({ sub: id, email, role });
+  private async issueTokenPair(id: string, email: string, role: string) {
+    const accessToken = this.jwt.sign({ sub: id, email, role });
+    const jti = randomUUID();
+    const refreshToken = this.jwt.sign(
+      { sub: id, email, role, jti, typ: 'refresh' },
+      { expiresIn: '30d' },
+    );
+
+    const redisKey = `auth:rt:${jti}`;
+    if (this.redis?.isConnected()) {
+      await this.redis.set(redisKey, id, REFRESH_TTL_MS);
+    } else {
+      if (this.memoryRefreshTokens.size >= MAX_MEMORY_REFRESH_RECORDS) {
+        const now = Date.now();
+        for (const [k, v] of this.memoryRefreshTokens) {
+          if (v.expiresAt <= now) {
+            this.memoryRefreshTokens.delete(k);
+          }
+        }
+      }
+      this.memoryRefreshTokens.set(jti, {
+        userId: id,
+        expiresAt: Date.now() + REFRESH_TTL_MS,
+      });
+    }
+
+    return { accessToken, refreshToken };
+  }
+
+  private async consumeRefreshJti(jti: string): Promise<string | null> {
+    const redisKey = `auth:rt:${jti}`;
+    if (this.redis?.isConnected()) {
+      const userId = await this.redis.get(redisKey);
+      if (userId) {
+        await this.redis.del(redisKey);
+        return userId;
+      }
+      return null;
+    }
+
+    const record = this.memoryRefreshTokens.get(jti);
+    if (!record) return null;
+    this.memoryRefreshTokens.delete(jti);
+    if (record.expiresAt <= Date.now()) return null;
+    return record.userId;
   }
 
   private userSelect() {

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Controller,
   Get,
+  Logger,
   Query,
   Req,
   Res,
@@ -19,10 +20,12 @@ import { AudioService } from './audio.service';
 
 @Controller('audio')
 export class AudioController {
+  private readonly logger = new Logger(AudioController.name);
+
   constructor(private readonly audioService: AudioService) {}
 
   @UseGuards(OptionalJwtAuthGuard)
-  @Get('tts')
+  @Get(['tts', 'tts.mp3'])
   async tts(
     @Query('text') text: string | undefined,
     @Query('lang') lang: string | undefined,
@@ -36,6 +39,7 @@ export class AudioController {
       throw new BadRequestException('Thiếu nội dung text cần phát âm');
     }
 
+    const startedAt = Date.now();
     const safeLang = lang === 'vi' ? 'vi' : 'ja';
     const safeGender = gender === 'male' ? 'male' : 'female';
     const safeStyle = style === 'sensei' ? 'sensei' : 'neutral';
@@ -68,15 +72,64 @@ export class AudioController {
       },
     );
     if (!audio) {
+      this.logger.warn(
+        `TTS unavailable lang=${safeLang} len=${text.trim().length}`,
+      );
       throw new ServiceUnavailableException(
-        'Dịch vụ phát âm tạm bận, sử dụng giọng trình duyệt thay thế',
+        'Dịch vụ phát âm tạm bận, sử dụng giọng thiết bị thay thế',
       );
     }
 
+    const total = audio.buffer.byteLength;
+    const rangeHeader = req?.headers?.range;
+
+    this.logger.log(
+      `TTS ok lang=${safeLang} style=${safeStyle} len=${text.trim().length} bytes=${total} range=${rangeHeader ?? 'full'} ${Date.now() - startedAt}ms`,
+    );
+
     res.setHeader('Content-Type', audio.contentType);
-    res.setHeader('Content-Length', String(audio.buffer.byteLength));
+    res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+
+    if (typeof rangeHeader === 'string' && rangeHeader.startsWith('bytes=')) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+      if (match && (match[1] !== '' || match[2] !== '')) {
+        let start: number;
+        let end: number;
+        if (match[1] === '') {
+          const suffix = Number.parseInt(match[2], 10);
+          start = Math.max(0, total - suffix);
+          end = total - 1;
+        } else {
+          start = Number.parseInt(match[1], 10);
+          end = match[2]
+            ? Math.min(Number.parseInt(match[2], 10), total - 1)
+            : total - 1;
+        }
+
+        if (
+          Number.isNaN(start) ||
+          Number.isNaN(end) ||
+          start > end ||
+          start >= total
+        ) {
+          res.status(416);
+          res.setHeader('Content-Range', `bytes */${total}`);
+          res.end();
+          return;
+        }
+
+        const chunk = audio.buffer.subarray(start, end + 1);
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+        res.setHeader('Content-Length', String(chunk.byteLength));
+        res.send(chunk);
+        return;
+      }
+    }
+
+    res.setHeader('Content-Length', String(total));
     res.send(audio.buffer);
   }
 }

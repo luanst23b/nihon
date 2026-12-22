@@ -1057,7 +1057,16 @@ export class VoiceTutorService {
     const parts: GeminiVoicePart[] = [];
 
     if (dto.audioBase64) {
-      const mime = (dto.audioMimeType || 'audio/webm').split(';')[0].trim();
+      const rawMime = (dto.audioMimeType || 'audio/webm')
+        .split(';')[0]
+        .trim()
+        .toLowerCase();
+      const mime =
+        rawMime === 'audio/m4a' ||
+        rawMime === 'audio/x-m4a' ||
+        rawMime === 'audio/mp4a-latm'
+          ? 'audio/mp4'
+          : rawMime;
       // Đặt audio lên đầu trước ngữ cảnh để mô hình nghe và chép nguyên văn TRƯỚC khi sinh phản hồi.
       parts.push({ inlineData: { mimeType: mime, data: dto.audioBase64 } });
       parts.push({

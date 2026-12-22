@@ -1,0 +1,283 @@
+import { apiClient } from '@/src/lib/api-client';
+import type { MobileUser } from '@/src/stores/auth-store';
+import type {
+  AdaptiveTestAnswerResponse,
+  AdaptiveTestStartResponse,
+  ApiEnvelope,
+  Course,
+  Grammar,
+  GrammarExercise,
+  JlptLevel,
+  JlptReadinessSummary,
+  Kanji,
+  KanjiFiltersResponse,
+  LeaderboardResponse,
+  LessonDetail,
+  MobileEntitlement,
+  PersonalizedDailyPlan,
+  PlacementMcqItem,
+  PlacementReport,
+  PlacementStatus,
+  ProgressSummary,
+  ProPlanOption,
+  ReadingLevelProgress,
+  ReadingPassageDetail,
+  ReadingPassageSummary,
+  ReadingSubmitResult,
+  SrsCard,
+  TestDetail,
+  TestGradeResult,
+  TestSummary,
+  TranslationCheckResult,
+  TranslationSetDetail,
+  TranslationSetSummary,
+  UniversalDictionaryEntry,
+  UserProfile,
+  Vocabulary,
+  VoiceQuotaStatus,
+  VoiceTutorTurnResponse,
+} from '@/src/types';
+
+async function getData<T>(url: string, params?: Record<string, unknown>) {
+  const res = await apiClient.get<ApiEnvelope<T>>(url, { params });
+  return res.data.data;
+}
+
+async function getEnvelope<T>(url: string, params?: Record<string, unknown>) {
+  const res = await apiClient.get<ApiEnvelope<T>>(url, { params });
+  return res.data;
+}
+
+async function postData<T>(url: string, body?: unknown) {
+  const res = await apiClient.post<ApiEnvelope<T>>(url, body);
+  return res.data.data;
+}
+
+async function patchData<T>(url: string, body?: unknown) {
+  const res = await apiClient.patch<ApiEnvelope<T>>(url, body);
+  return res.data.data;
+}
+
+async function deleteData<T>(url: string) {
+  const res = await apiClient.delete<ApiEnvelope<T>>(url);
+  return res.data.data;
+}
+
+export interface AuthResponsePayload {
+  accessToken: string;
+  refreshToken?: string;
+  user: MobileUser;
+}
+
+export const haruApi = {
+  // --- Auth & Account ---
+  login: (email: string, password: string) =>
+    postData<AuthResponsePayload>('/auth/login', { email, password }),
+  register: (payload: {
+    email: string;
+    password: string;
+    name?: string;
+    jlptLevel?: JlptLevel;
+    acceptedPrivacy?: boolean;
+  }) => postData<AuthResponsePayload>('/auth/register', payload),
+  refreshToken: (refreshToken: string) =>
+    postData<AuthResponsePayload>('/auth/refresh', { refreshToken }),
+  logout: (refreshToken?: string | null) =>
+    postData<{ loggedOut: boolean }>('/auth/logout', {
+      refreshToken: refreshToken || undefined,
+    }),
+  getMe: () => getData<MobileUser>('/auth/me'),
+  updateProfile: (payload: { name?: string; jlptLevel?: JlptLevel }) =>
+    patchData<UserProfile>('/users/me', payload),
+  deleteAccount: () => deleteData<{ deleted: boolean }>('/users/me'),
+
+  // --- Curriculum & Search ---
+  getCourses: (level?: JlptLevel) =>
+    getData<Course[]>('/courses', level ? { level } : undefined),
+  getLesson: (slug: string) => getData<LessonDetail>(`/lessons/${slug}`),
+  getVocabulary: (params?: {
+    level?: JlptLevel;
+    lessonId?: string;
+    q?: string;
+    page?: number;
+    limit?: number;
+  }) => getEnvelope<Vocabulary[]>('/vocabulary', params),
+  getGrammar: (params?: {
+    level?: JlptLevel;
+    lessonId?: string;
+    q?: string;
+    page?: number;
+    limit?: number;
+  }) => getEnvelope<Grammar[]>('/grammar', params),
+  checkGrammarExercise: (exerciseId: string, answer: string) =>
+    postData<{
+      isCorrect: boolean;
+      correctAnswer: string;
+      explanation: string;
+    }>('/grammar/exercises/check', { exerciseId, answer }),
+  getGrammarPractice: (level?: JlptLevel) =>
+    getData<GrammarExercise[]>(
+      '/grammar/exercises/practice',
+      level ? { level } : undefined,
+    ),
+  universalLookup: async (q: string, type = 'all') => {
+    const raw = await getData<{
+      vocabulary?: Vocabulary[];
+      vocab?: Vocabulary[];
+      kanji?: Kanji[];
+      grammar?: Grammar[];
+    }>('/search', { q, type });
+    return {
+      vocab: Array.isArray(raw?.vocabulary)
+        ? raw.vocabulary
+        : Array.isArray(raw?.vocab)
+          ? raw.vocab
+          : [],
+      kanji: Array.isArray(raw?.kanji) ? raw.kanji : [],
+      grammar: Array.isArray(raw?.grammar) ? raw.grammar : [],
+    };
+  },
+  lookupUniversalEntry: (q: string, type = 'all') =>
+    getData<UniversalDictionaryEntry>('/search/universal', { q, type }),
+
+  // --- Kanji ---
+  getKanjiFilters: (level?: JlptLevel) =>
+    getData<KanjiFiltersResponse>('/kanji/filters', level ? { level } : undefined),
+  getKanjiList: (params?: {
+    level?: JlptLevel;
+    q?: string;
+    lessonId?: string;
+    radical?: string;
+    page?: number;
+    limit?: number;
+  }) => getEnvelope<Kanji[]>('/kanji', { ...params, lite: '1' }),
+  getKanjiDetail: (id: string) => getData<Kanji>(`/kanji/${id}`),
+
+  // --- SRS & Progress ---
+  getDueCards: async (limit = 20): Promise<SrsCard[]> => {
+    const raw = await getData<
+      | SrsCard[]
+      | { cards?: SrsCard[]; stats?: { dueCount: number; totalCards: number } }
+    >('/srs/due', { limit });
+    return Array.isArray(raw)
+      ? raw
+      : Array.isArray(raw?.cards)
+        ? raw.cards
+        : [];
+  },
+  enrollLessonSrs: (lessonId: string) =>
+    postData<{ enrolled: number }>(`/srs/enroll/${lessonId}`),
+  enrollLevelSrs: (level: JlptLevel) =>
+    postData<{ enrolled: number }>(`/srs/enroll-level/${level}?limit=20`),
+  reviewSrsCard: (vocabId: string, quality: 0 | 3 | 4 | 5) =>
+    postData<SrsCard>('/srs/review', { vocabId, quality }),
+  getProgressSummary: () => getData<ProgressSummary>('/progress/summary'),
+  getDailyPlan: () => getData<PersonalizedDailyPlan>('/progress/daily-plan'),
+  getLeaderboard: (level?: JlptLevel | 'ALL') =>
+    getData<LeaderboardResponse>(
+      '/progress/leaderboard',
+      level && level !== 'ALL' ? { level } : undefined,
+    ),
+  completeLesson: (lessonId: string) =>
+    postData<{ status: string }>('/progress/complete', {
+      lessonId,
+      status: 'COMPLETED',
+    }),
+
+  // --- Reading & Translation ---
+  getReadingPassages: (level?: JlptLevel) =>
+    getData<{
+      items: ReadingPassageSummary[];
+      levelProgress: ReadingLevelProgress[];
+    }>('/reading/passages', level ? { level } : undefined),
+  getReadingPassage: (slug: string) =>
+    getData<ReadingPassageDetail>(`/reading/passages/${slug}`),
+  submitReadingPassage: (slug: string, answers: Record<string, number>) =>
+    postData<ReadingSubmitResult>(`/reading/passages/${slug}/submit`, {
+      answers,
+    }),
+  getTranslationSets: (level?: JlptLevel) =>
+    getData<{
+      items: TranslationSetSummary[];
+      levelProgress: ReadingLevelProgress[];
+    }>(
+      '/reading/translation-sets',
+      level ? { level } : undefined,
+    ),
+  getTranslationSet: (slug: string) =>
+    getData<TranslationSetDetail>(`/reading/translation-sets/${slug}`),
+  checkTranslationItem: (
+    itemId: string,
+    userAnswer: string,
+    useAiReview = false,
+  ) =>
+    postData<TranslationCheckResult>(`/reading/translation-items/${itemId}/check`, {
+      userAnswer,
+      useAiReview,
+    }),
+
+  // --- Tests & Adaptive IRT ---
+  listTests: (level?: JlptLevel) =>
+    getData<TestSummary[]>('/tests', level ? { level } : undefined),
+  getReadiness: (level: JlptLevel) =>
+    getData<JlptReadinessSummary>(`/tests/readiness/${level}`),
+  getTestDetail: (testId: string) => getData<TestDetail>(`/tests/${testId}`),
+  submitTestAttempt: (
+    testId: string,
+    answers: { questionId: string; answer: string }[],
+  ) => postData<TestGradeResult>(`/tests/${testId}/attempt`, { answers }),
+  startAdaptiveTest: (level: JlptLevel, questionCount = 10) =>
+    postData<AdaptiveTestStartResponse>('/tests/adaptive/start', {
+      level,
+      questionCount,
+    }),
+  answerAdaptiveTest: (sessionId: string, questionId: string, answer: string) =>
+    postData<AdaptiveTestAnswerResponse>('/tests/adaptive/answer', {
+      sessionId,
+      questionId,
+      answer,
+    }),
+
+  // --- AI Tutor, Voice Tutor & Placement Test ---
+  getVoiceTutorQuota: () => getData<VoiceQuotaStatus>('/ai/voice-tutor/quota'),
+  sendVoiceTutorTurn: (payload: {
+    sessionId: string;
+    lessonId?: string;
+    startNew?: boolean;
+    audioBase64?: string;
+    audioMimeType?: string;
+    userSpeech?: string;
+    durationMs?: number;
+    speechPace?: 'slow' | 'normal' | 'natural';
+    coachFocus?: 'conversation' | 'pronunciation';
+    targetLevel?: JlptLevel;
+    scenarioId?: string;
+  }) => postData<VoiceTutorTurnResponse>('/ai/voice-tutor/turn', payload),
+  chatWithSensei: (payload: {
+    message: string;
+    history?: { role: 'user' | 'assistant'; content: string }[];
+  }) =>
+    postData<{ reply: string; provider: string }>('/ai/chat', payload),
+  getPlacementQuestions: () =>
+    getData<{
+      mcqItems: PlacementMcqItem[];
+      writingPrompt: { titleVi: string; instructionVi: string };
+      speakingPrompt: { titleVi: string; promptJa: string; promptReading: string; promptVi: string };
+    }>('/ai/placement-test/questions'),
+  getPlacementStatus: () =>
+    getData<PlacementStatus>('/ai/placement-test/status'),
+  dismissPlacementTest: () =>
+    postData<{ dismissed: boolean }>('/ai/placement-test/dismiss'),
+  submitPlacementTest: (payload: {
+    answers: Record<string, number>;
+    writtenText?: string;
+    spokenText?: string;
+    spokenAudioBase64?: string;
+    spokenAudioMimeType?: string;
+  }) => postData<PlacementReport>('/ai/placement-test/submit', payload),
+
+  // --- Mobile Entitlement & Billing ---
+  getPlans: () => getData<ProPlanOption[]>('/billing/plans'),
+  getMobileEntitlement: () => getData<MobileEntitlement>('/billing/entitlement'),
+};
+

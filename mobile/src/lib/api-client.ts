@@ -1,0 +1,127 @@
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+import { secureStorage } from './storage';
+
+function resolveApiBaseUrl(): string {
+  const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (fromEnv) return fromEnv.replace(/\/+$/, '');
+
+  const fromExtra = Constants.expoConfig?.extra?.apiBaseUrl as
+    | string
+    | undefined;
+  if (fromExtra && !fromExtra.includes('localhost')) {
+    return fromExtra.replace(/\/+$/, '');
+  }
+
+  // In Expo Go / Dev Client on physical Wi-Fi devices, use the Metro host LAN IP automatically
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    Constants.expoGoConfig?.debuggerHost ||
+    '';
+  const metroHost = hostUri.split(':')[0]?.trim();
+  if (
+    Platform.OS !== 'web' &&
+    metroHost &&
+    metroHost !== 'localhost' &&
+    metroHost !== '127.0.0.1'
+  ) {
+    return `http://${metroHost}:3001/api`;
+  }
+
+  // Android emulator routes host localhost via 10.0.2.2
+  if (Platform.OS === 'android') {
+    return 'http://10.0.2.2:3001/api';
+  }
+  return 'http://localhost:3001/api';
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
+
+export class ApiError extends Error {
+  statusCode: number;
+  code: string;
+
+  constructor(statusCode: number, message: string, code = 'API_ERROR') {
+    super(message);
+    this.name = 'ApiError';
+    this.statusCode = statusCode;
+    this.code = code;
+  }
+}
+
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 30_000,
+  headers: {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  },
+});
+
+let inMemoryAccessToken: string | null = null;
+let refreshHandler: (() => Promise<string | null>) | null = null;
+let refreshInFlight: Promise<string | null> | null = null;
+
+export function setInMemoryAccessToken(token: string | null) {
+  inMemoryAccessToken = token;
+}
+
+export function registerTokenRefreshHandler(
+  handler: (() => Promise<string | null>) | null,
+) {
+  refreshHandler = handler;
+}
+
+apiClient.interceptors.request.use(
+  async (config: InternalAxiosRequestConfig) => {
+    const token = inMemoryAccessToken ?? (await secureStorage.getAccessToken());
+    if (token && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+);
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError<{ message?: string; code?: string }>) => {
+    const original = error.config as
+      | (InternalAxiosRequestConfig & { _retry?: boolean })
+      | undefined;
+
+    if (
+      error.response?.status === 401 &&
+      original &&
+      !original._retry &&
+      refreshHandler &&
+      !original.url?.includes('/auth/login') &&
+      !original.url?.includes('/auth/refresh')
+    ) {
+      original._retry = true;
+      try {
+        if (!refreshInFlight) {
+          refreshInFlight = refreshHandler().finally(() => {
+            refreshInFlight = null;
+          });
+        }
+        const newToken = await refreshInFlight;
+        if (newToken) {
+          original.headers.Authorization = `Bearer ${newToken}`;
+          return apiClient(original);
+        }
+      } catch {
+        // Fall through to typed ApiError
+      }
+    }
+
+    const status = error.response?.status ?? 500;
+    const message =
+      error.response?.data?.message ||
+      error.message ||
+      'Không thể kết nối đến máy chủ Haru API';
+    const code = error.response?.data?.code || 'NETWORK_ERROR';
+    return Promise.reject(new ApiError(status, message, code));
+  },
+);
+

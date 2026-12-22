@@ -115,4 +115,67 @@ describe('AuthService brute-force lock', () => {
       svc.login({ email: 'mem@haru.jp', password: 'WrongPassword!' }),
     ).rejects.toThrow(HttpException);
   });
+
+  it('issues, rotates, and revokes single-use refresh tokens cleanly', async () => {
+    const activeUser = {
+      id: 'u-mob-1',
+      email: 'mobile@haru.jp',
+      name: 'Mobile Learner',
+      avatarUrl: null,
+      role: 'STUDENT',
+      plan: 'FREE',
+      proExpiresAt: null,
+      jlptLevel: 'N5',
+      streakDays: 3,
+      createdAt: new Date(),
+    };
+    const mockPrisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue(activeUser),
+        upsert: jest.fn().mockResolvedValue(activeUser),
+      },
+    } as unknown as PrismaService;
+
+    const issuedPayloads = new Map<string, Record<string, unknown>>();
+    let counter = 0;
+    const mockJwt = {
+      sign: jest.fn((payload: Record<string, unknown>) => {
+        if (payload.typ === 'refresh') {
+          counter += 1;
+          const tok = `rt-${counter}`;
+          issuedPayloads.set(tok, payload);
+          return tok;
+        }
+        return `at-${counter + 1}`;
+      }),
+      verify: jest.fn((token: string) => {
+        const found = issuedPayloads.get(token);
+        if (!found) throw new Error('invalid token');
+        return found;
+      }),
+    } as unknown as JwtService;
+
+    const authSvc = new AuthService(mockPrisma, mockJwt);
+    const loginRes = await authSvc.syncOAuth({
+      email: 'mobile@haru.jp',
+      name: 'Mobile Learner',
+    });
+    expect(loginRes.refreshToken).toBe('rt-1');
+
+    // Rotate refresh token rt-1 -> rt-2
+    const rotated = await authSvc.refreshSession('rt-1');
+    expect(rotated.refreshToken).toBe('rt-2');
+    expect(rotated.user.id).toBe('u-mob-1');
+
+    // Replaying consumed rt-1 must be rejected
+    await expect(authSvc.refreshSession('rt-1')).rejects.toThrow(
+      UnauthorizedException,
+    );
+
+    // Logout revokes active rt-2
+    await authSvc.logout('rt-2');
+    await expect(authSvc.refreshSession('rt-2')).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
 });

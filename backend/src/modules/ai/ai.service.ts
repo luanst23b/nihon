@@ -353,7 +353,7 @@ const STOP_WORDS = new Set([
 ]);
 
 const HARU_PLATFORM_OVERVIEW = [
-  'Nền tảng **Haru Japanese (JLPT N5 → N1)**: lộ trình 80 bài (N5: 01–25 · N4: 26–50 · N3: 51–60 · N2: 61–70 · N1: 71–80), kho 8.660+ từ vựng, 956 mẫu ngữ pháp (2.630+ bài tập), 2.161 Kanji chuẩn nét KanjiVG & 3D, 50 bài Đọc hiểu Trường văn, 350 câu Luyện dịch Việt → Nhật, Flashcard FSRS và 95 bộ đề thi JLPT.',
+  'Nền tảng **Haru Japanese (JLPT N5 → N1)**: lộ trình 80 bài (N5: 01–25 · N4: 26–50 · N3: 51–60 · N2: 61–70 · N1: 71–80), kho 7.871 từ vựng, 828 mẫu ngữ pháp (2.630+ bài tập), 2.161 Kanji chuẩn nét trên giấy viết Nhật Bản, 50 bài Đọc hiểu Trường văn, 350 câu Luyện dịch Việt → Nhật, Flashcard FSRS, Mini-game phản xạ và 95 bộ đề thi JLPT.',
   'Gói miễn phí học đầy đủ 3 bài N5 đầu tiên (Bài 01–03), từ vựng & ngữ pháp mở rộng N5–N4, Kanji và Haru AI hằng ngày; Haru Pro (1 Tháng 99.000đ / 1 Năm 799.000đ) mở khóa toàn bộ 80 bài, kho nâng cao N3–N1, Đối thoại AI trực tiếp và AI Sinh Bài Nghe.',
 ].join('\n');
 
@@ -3401,7 +3401,7 @@ export class AiService {
           : 'Hãy trò chuyện ấm áp, tự nhiên, sâu sắc như một người thầy/cô giáo tiếng Nhật thực thụ ngay từ lượt đầu tiên.';
 
     const audioRule = inlineAudio
-      ? 'ÂM THANH ĐẦU VÀO: Nghe kỹ đoạn ghi âm đính kèm (nếu có kèm gợi ý transcript từ trình duyệt hãy dùng để đối chiếu chính tả nhưng ưu tiên giọng thật trong audio), ghi chính xác lời nói vào `"transcript"`, xác định `"detectedLang": "vi" | "ja"`. Chỉ đặt `"transcript": ""` nếu audio thuần nhiễu im lặng không có lời nói.'
+      ? 'ÂM THANH ĐẦU VÀO: Nghe kỹ đoạn ghi âm đính kèm (nếu có kèm gợi ý transcript từ thiết bị hãy dùng để đối chiếu chính tả nhưng ưu tiên giọng thật trong audio), ghi chính xác lời nói vào `"transcript"`, xác định `"detectedLang": "vi" | "ja"`. Chỉ đặt `"transcript": ""` nếu audio thuần nhiễu im lặng không có lời nói.'
       : '';
 
     const systemPrompt = isTeacherNatural

@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Modern Washi Stationery (Light Mode) */
+    --background: 40 33% 97%;
+    --foreground: 24 10% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 24 10% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 24 10% 10%;
+    --primary: 162 50% 25%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 38 33% 93%;
+    --secondary-foreground: 24 10% 10%;
+    --muted: 38 25% 93%;
+    --muted-foreground: 32 6% 40%;
+    --accent: 3 57% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 3 57% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 38 27% 90%;
+    --input: 38 24% 87%;
+    --ring: 162 50% 25%;
+  }
+
+  .dark {
+    /* Tranquil Night Shoji (Dark Mode) */
+    --background: 210 9% 9%;
+    --foreground: 38 38% 93%;
+    --card: 210 13% 13%;
+    --card-foreground: 38 38% 93%;
+    --popover: 210 13% 14%;
+    --popover-foreground: 38 38% 93%;
+    --primary: 160 50% 46%;
+    --primary-foreground: 156 30% 10%;
+    --secondary: 213 11% 16%;
+    --secondary-foreground: 38 38% 93%;
+    --muted: 213 11% 16%;
+    --muted-foreground: 37 10% 62%;
+    --accent: 3 79% 63%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 3 78% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 215 12% 20%;
+    --input: 215 12% 22%;
+    --ring: 160 50% 46%;
+  }
+}

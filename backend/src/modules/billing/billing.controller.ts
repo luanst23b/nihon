@@ -55,6 +55,21 @@ export class BillingController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('entitlement')
+  entitlement(@CurrentUser() user: AuthUser) {
+    return this.billingService.getMobileEntitlement(user.id);
+  }
+
+  @Post('webhooks/revenuecat')
+  @HttpCode(HttpStatus.OK)
+  revenueCatWebhook(
+    @Headers('authorization') authHeader: string | undefined,
+    @Body() payload: unknown,
+  ) {
+    return this.billingService.handleRevenueCatWebhook(authHeader, payload);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post('checkout')
   checkout(
     @CurrentUser() user: AuthUser,

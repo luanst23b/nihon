@@ -63,6 +63,9 @@ async function bootstrap() {
     .split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+  if (process.env.NODE_ENV !== 'production') {
+    corsOrigins.push('http://localhost:8081', 'http://127.0.0.1:8081');
+  }
   const allowedOriginSet = new Set(corsOrigins);
 
   app.setGlobalPrefix('api');

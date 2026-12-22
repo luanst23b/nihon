@@ -58,7 +58,39 @@ export interface PersonalizedDailyPlan {
   todayTasks: DailyPlanTask[];
 }
 
+export interface LeaderboardEntry {
+  rank: number;
+  id: string;
+  displayName: string;
+  jlptLevel: JlptLevel;
+  isPro: boolean;
+  streakDays: number;
+  completedLessons: number;
+  learnedVocab: number;
+  xp: number;
+  isMe: boolean;
+}
+
+export interface LeaderboardResponse {
+  levelFilter: JlptLevel | 'ALL';
+  totalUsers: number;
+  entries: LeaderboardEntry[];
+  myRank: LeaderboardEntry | null;
+  formulaVi: string;
+}
+
 const DAILY_STUDY_TARGET_MINUTES = 120;
+const LEADERBOARD_CACHE_TTL_MS = 60_000;
+
+function maskDisplayName(name: string | null, email: string): string {
+  const cleanName = name?.trim();
+  if (cleanName) return cleanName;
+  const local = email.split('@')[0]?.trim() || '';
+  if (local.length >= 2) {
+    return `${local.slice(0, 2)}***`;
+  }
+  return 'Học viên Haru';
+}
 
 @Injectable()
 export class ProgressService {
@@ -967,6 +999,148 @@ export class ProgressService {
         highlights,
       },
       todayTasks: finalTasks,
+    };
+  }
+
+  async getLeaderboard(params: {
+    level?: string;
+    currentUserId?: string;
+  }): Promise<LeaderboardResponse> {
+    const validLevels = new Set<string>(['N5', 'N4', 'N3', 'N2', 'N1']);
+    const normalizedLevel = params.level?.trim().toUpperCase();
+    const parsedLevel =
+      normalizedLevel && validLevels.has(normalizedLevel)
+        ? (normalizedLevel as JlptLevel)
+        : undefined;
+    const levelFilter: JlptLevel | 'ALL' = parsedLevel ?? 'ALL';
+
+    const cacheKey = `progress:leaderboard:v1:${levelFilter}`;
+    const computeRanked = async (): Promise<
+      Omit<LeaderboardEntry, 'isMe'>[]
+    > => {
+      const [users, progressGroups, srsGroups, practiceGroups, quizGroups] =
+        await Promise.all([
+          this.prisma.user.findMany({
+            where: parsedLevel ? { jlptLevel: parsedLevel } : undefined,
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              jlptLevel: true,
+              plan: true,
+              proExpiresAt: true,
+              streakDays: true,
+              role: true,
+              createdAt: true,
+            },
+          }),
+          this.prisma.userProgress.groupBy({
+            by: ['userId'],
+            where: { status: ProgressStatus.COMPLETED },
+            _count: { id: true },
+          }),
+          this.prisma.srsCard.groupBy({
+            by: ['userId'],
+            where: { reps: { gt: 0 } },
+            _count: { id: true },
+          }),
+          this.prisma.userPracticeAttempt.groupBy({
+            by: ['userId'],
+            where: { passed: true },
+            _count: { id: true },
+          }),
+          this.prisma.testAttempt.groupBy({
+            by: ['userId'],
+            where: { score: { gte: 60 } },
+            _count: { id: true },
+          }),
+        ]);
+
+      const completedMap = new Map(
+        progressGroups.map((g) => [g.userId, g._count.id]),
+      );
+      const srsMap = new Map(srsGroups.map((g) => [g.userId, g._count.id]));
+      const practiceMap = new Map(
+        practiceGroups.map((g) => [g.userId, g._count.id]),
+      );
+      const quizMap = new Map(quizGroups.map((g) => [g.userId, g._count.id]));
+
+      const now = Date.now();
+      const raw = users.map((u) => {
+        const completedLessons = completedMap.get(u.id) ?? 0;
+        const learnedVocab = srsMap.get(u.id) ?? 0;
+        const passedPractice = practiceMap.get(u.id) ?? 0;
+        const passedQuizzes = quizMap.get(u.id) ?? 0;
+        const xp =
+          completedLessons * 120 +
+          learnedVocab * 15 +
+          passedPractice * 40 +
+          passedQuizzes * 80 +
+          u.streakDays * 25;
+
+        const isPro =
+          u.role === 'ADMIN' ||
+          (u.plan === 'PRO' &&
+            (!u.proExpiresAt || u.proExpiresAt.getTime() > now));
+
+        return {
+          id: u.id,
+          displayName: maskDisplayName(u.name, u.email),
+          jlptLevel: u.jlptLevel,
+          isPro,
+          streakDays: u.streakDays,
+          completedLessons,
+          learnedVocab,
+          xp,
+          createdAtMs: u.createdAt.getTime(),
+        };
+      });
+
+      raw.sort(
+        (a, b) =>
+          b.xp - a.xp ||
+          b.streakDays - a.streakDays ||
+          b.completedLessons - a.completedLessons ||
+          a.createdAtMs - b.createdAtMs,
+      );
+
+      return raw.map((item, idx) => ({
+        rank: idx + 1,
+        id: item.id,
+        displayName: item.displayName,
+        jlptLevel: item.jlptLevel,
+        isPro: item.isPro,
+        streakDays: item.streakDays,
+        completedLessons: item.completedLessons,
+        learnedVocab: item.learnedVocab,
+        xp: item.xp,
+      }));
+    };
+
+    const ranked = this.cache
+      ? await this.cache.getOrSet(
+          cacheKey,
+          computeRanked,
+          LEADERBOARD_CACHE_TTL_MS,
+        )
+      : await computeRanked();
+
+    const withMe = ranked.map((entry) => ({
+      ...entry,
+      isMe: Boolean(params.currentUserId && entry.id === params.currentUserId),
+    }));
+
+    const myRank = params.currentUserId
+      ? (withMe.find((e) => e.isMe) ?? null)
+      : null;
+
+    return {
+      levelFilter,
+      totalUsers: withMe.length,
+      entries: withMe.slice(0, 30),
+      myRank,
+      formulaVi:
+        'XP = Bài học × 120 + Thẻ SRS × 15 + Thực hành × 40 + Kiểm tra × 80 + Chuỗi ngày × 25',
     };
   }
 }

@@ -447,9 +447,16 @@ export class PlacementTestService {
     const parts: GeminiPart[] = [];
 
     if (dto.spokenAudioBase64) {
-      const mime = (dto.spokenAudioMimeType || 'audio/webm')
+      const rawMime = (dto.spokenAudioMimeType || 'audio/webm')
         .split(';')[0]
-        .trim();
+        .trim()
+        .toLowerCase();
+      const mime =
+        rawMime === 'audio/m4a' ||
+        rawMime === 'audio/x-m4a' ||
+        rawMime === 'audio/mp4a-latm'
+          ? 'audio/mp4'
+          : rawMime;
       parts.push({
         inlineData: { mimeType: mime, data: dto.spokenAudioBase64 },
       });

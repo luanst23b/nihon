@@ -17,10 +17,7 @@ const LEVELS: JlptLevel[] = [
 ];
 
 function normalizePatternKey(pattern: string): string {
-  return pattern
-    .replace(/[（(][^）)]*[）)]/g, '')
-    .replace(/[\s〜～・/「」[\]]/g, '')
-    .trim();
+  return pattern.replace(/[〜~～\s（）()・/「」[\]]+/g, '').toLowerCase().trim();
 }
 
 async function getGrammarStats(): Promise<
@@ -92,6 +89,7 @@ async function seedGrammarBank() {
 
   // Giữ nguyên hoàn toàn các mẫu gắn với 80 bài học gốc; chỉ quản lý/cập nhật nhóm standalone (lessonId: null)
   const lessonLinkedExactKeys = new Set<string>();
+  const lessonLinkedNormKeys = new Set<string>();
   const standaloneByExactKey = new Map<
     string,
     (typeof existingAll)[number]
@@ -103,9 +101,11 @@ async function seedGrammarBank() {
 
   for (const row of existingAll) {
     const exactKey = `${row.level}::${row.pattern.trim()}`;
-    const normKey = `${row.level}::${normalizePatternKey(row.pattern)}`;
+    const globalNormKey = normalizePatternKey(row.pattern);
+    const normKey = `${row.level}::${globalNormKey}`;
     if (row.lessonId !== null) {
       lessonLinkedExactKeys.add(exactKey);
+      if (globalNormKey) lessonLinkedNormKeys.add(globalNormKey);
     } else {
       standaloneByExactKey.set(exactKey, row);
       standaloneByNormalizedKey.set(normKey, row);
@@ -120,9 +120,13 @@ async function seedGrammarBank() {
 
   for (const item of allSeeds) {
     const exactKey = `${item.level}::${item.pattern.trim()}`;
-    const normKey = `${item.level}::${normalizePatternKey(item.pattern)}`;
+    const globalNormKey = normalizePatternKey(item.pattern);
+    const normKey = `${item.level}::${globalNormKey}`;
 
-    if (lessonLinkedExactKeys.has(exactKey)) {
+    if (
+      lessonLinkedExactKeys.has(exactKey) ||
+      (globalNormKey && lessonLinkedNormKeys.has(globalNormKey))
+    ) {
       skippedLessonDup += 1;
       continue;
     }

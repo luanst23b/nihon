@@ -11,8 +11,12 @@ import { PlanTier, SubscriptionStatus } from '@prisma/client';
 import { z } from 'zod';
 import { CacheService } from '../../common/cache/cache.service';
 import { timingSafeCompare } from '../../common/security/security.util';
-import { normalizeUserPlan } from '../../common/utils/access';
+import {
+  isProBillingEnabled,
+  normalizeUserPlan,
+} from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RevenueCatIapProvider } from './revenuecat.provider';
 
 export interface ProPlanOption {
   code: 'PRO_MONTHLY' | 'PRO_YEARLY';
@@ -30,7 +34,7 @@ export const PRO_PLANS: ProPlanOption[] = [
     priceVnd: 99000,
     durationDays: 30,
     features: [
-      'Mở khóa toàn bộ 80 bài học N5 → N1 (8.660+ từ vựng & 956 mẫu ngữ pháp)',
+      'Mở khóa toàn bộ 80 bài học N5 → N1 (7.871 từ vựng & 828 mẫu ngữ pháp)',
       'Mở khóa 50 bài Đọc hiểu (mở sẵn 5 bài N5) & 350 câu Luyện dịch Việt → Nhật',
       'Mở khóa 2.630+ bài tập tương tác & 95 bộ đề thi JLPT N5–N1',
       'Ôn tập SRS & đối thoại giọng nói Haru AI không giới hạn',
@@ -107,6 +111,7 @@ export class BillingService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly cache?: CacheService,
+    @Optional() private readonly revenueCat?: RevenueCatIapProvider,
   ) {}
 
   getBankConfig(): PublicBankInfo {
@@ -740,6 +745,164 @@ export class BillingService {
     );
 
     return { order: updatedOrder, user: updatedUser };
+  }
+
+  async getMobileEntitlement(userId: string) {
+    const gateway = this.revenueCat ?? new RevenueCatIapProvider();
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, plan: true, proExpiresAt: true },
+    });
+    const effectivePlan = normalizeUserPlan(
+      user?.plan ?? PlanTier.FREE,
+      user?.proExpiresAt ?? null,
+    );
+    const billingEnforced = isProBillingEnabled();
+    const isPro = !billingEnforced || effectivePlan === PlanTier.PRO;
+
+    return {
+      plan: effectivePlan,
+      isPro,
+      billingEnforced,
+      proExpiresAt: user?.proExpiresAt ?? null,
+      provider: gateway.providerName,
+      iapConfigured: gateway.isConfigured(),
+      products: gateway.getProductCatalog(),
+    };
+  }
+
+  async handleRevenueCatWebhook(
+    authHeader: string | undefined,
+    payload: unknown,
+  ) {
+    const gateway = this.revenueCat ?? new RevenueCatIapProvider();
+    gateway.verifyWebhookAuth(authHeader);
+
+    const ev = gateway.parseWebhookEvent(payload);
+    if (
+      !ev ||
+      ev.kind === 'IGNORE' ||
+      ev.kind === 'CANCELLATION' ||
+      ev.kind === 'UNCANCELLATION'
+    ) {
+      return {
+        success: true,
+        ignored: true,
+        kind: ev?.kind ?? 'IGNORE',
+      };
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: ev.userId },
+      select: { id: true, plan: true, proExpiresAt: true },
+    });
+    if (!user) {
+      this.logger.warn(
+        `RevenueCat webhook skipped: user ${ev.userId} not found`,
+      );
+      return {
+        success: true,
+        ignored: true,
+        reason: 'USER_NOT_FOUND',
+      };
+    }
+
+    if (ev.kind === 'EXPIRATION') {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { plan: PlanTier.FREE },
+      });
+      await this.cache?.invalidatePrefixesAsync(
+        `auth:user:${user.id}`,
+        `progress:summary:${user.id}`,
+      );
+      return {
+        success: true,
+        expired: true,
+        userId: user.id,
+      };
+    }
+
+    const idempotencyKey = `rc:${ev.transactionId}`;
+    const txResult = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.subscriptionOrder.findUnique({
+        where: { sepayTransactionId: idempotencyKey },
+      });
+      if (existing) {
+        return { duplicate: true, order: existing, user: null };
+      }
+
+      const freshUser = await tx.user.findUnique({
+        where: { id: user.id },
+        select: { proExpiresAt: true },
+      });
+      const calculatedExpiry = this.calculateNextExpiry(
+        freshUser?.proExpiresAt ?? null,
+        ev.durationDays,
+      );
+      const storeExpiry =
+        ev.expiresAtMs && ev.expiresAtMs > Date.now()
+          ? new Date(ev.expiresAtMs)
+          : null;
+      const nextExpiry =
+        storeExpiry &&
+        (!calculatedExpiry ||
+          storeExpiry.getTime() > calculatedExpiry.getTime())
+          ? storeExpiry
+          : calculatedExpiry;
+
+      const transferCode = `RC-${
+        ev.transactionId
+          .replace(/[^A-Za-z0-9]/g, '')
+          .slice(0, 16)
+          .toUpperCase() || Date.now().toString(36).toUpperCase()
+      }`;
+
+      const order = await tx.subscriptionOrder.create({
+        data: {
+          userId: user.id,
+          planCode: ev.planCode,
+          amountVnd: ev.amountVndEquivalent,
+          paymentMethod: ev.store,
+          status: SubscriptionStatus.ACTIVE,
+          transferCode,
+          sepayTransactionId: idempotencyKey,
+          gateway: 'REVENUECAT',
+          referenceCode: ev.productId,
+          paidAt: new Date(),
+          note: `IAP ${ev.kind} (${ev.store}) · ${ev.productId}`,
+        },
+      });
+
+      const updatedUser = await tx.user.update({
+        where: { id: user.id },
+        data: { plan: PlanTier.PRO, proExpiresAt: nextExpiry },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          plan: true,
+          proExpiresAt: true,
+        },
+      });
+
+      return { duplicate: false, order, user: updatedUser };
+    });
+
+    if (!txResult.duplicate) {
+      await this.cache?.invalidatePrefixesAsync(
+        `auth:user:${user.id}`,
+        `progress:summary:${user.id}`,
+      );
+    }
+
+    return {
+      success: true,
+      duplicate: txResult.duplicate,
+      order: txResult.order,
+      user: txResult.user,
+    };
   }
 
   listAllOrdersAdmin() {

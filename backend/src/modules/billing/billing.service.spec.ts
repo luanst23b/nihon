@@ -522,4 +522,102 @@ describe('BillingService & Verification Security', () => {
       expect(txClient.user.update).not.toHaveBeenCalled();
     });
   });
+
+  describe('Mobile IAP Abstraction (RevenueCat)', () => {
+    afterEach(() => {
+      delete process.env.REVENUECAT_WEBHOOK_AUTH;
+    });
+
+    it('rejects unauthenticated RevenueCat webhook calls and grants Pro idempotently once authorized', async () => {
+      process.env.REVENUECAT_WEBHOOK_AUTH = 'rc-secret-token';
+
+      let existingOrder: Record<string, unknown> | null = null;
+      const userUpdate = jest.fn().mockResolvedValue({
+        id: 'u-iap-1',
+        email: 'iap@haru.jp',
+        name: 'IAP Learner',
+        role: 'STUDENT',
+        plan: 'PRO',
+        proExpiresAt: new Date(Date.now() + 365 * 86_400_000),
+      });
+
+      const txClient = {
+        subscriptionOrder: {
+          findUnique: jest.fn(() => Promise.resolve(existingOrder)),
+          create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
+            existingOrder = { id: 'ord-rc-1', ...data };
+            return Promise.resolve(existingOrder);
+          }),
+        },
+        user: {
+          findUnique: jest.fn().mockResolvedValue({ proExpiresAt: null }),
+          update: userUpdate,
+        },
+      };
+
+      const mockPrisma = {
+        user: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'u-iap-1',
+            plan: 'FREE',
+            proExpiresAt: null,
+          }),
+        },
+        $transaction: jest.fn((cb: (tx: typeof txClient) => unknown) =>
+          cb(txClient),
+        ),
+      } as unknown as PrismaService;
+
+      const svc = new BillingService(mockPrisma);
+
+      await expect(
+        svc.handleRevenueCatWebhook('Bearer wrong-secret', {
+          event: {
+            id: 'ev-1',
+            type: 'INITIAL_PURCHASE',
+            app_user_id: 'u-iap-1',
+          },
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      const first = await svc.handleRevenueCatWebhook(
+        'Bearer rc-secret-token',
+        {
+          event: {
+            id: 'ev-1',
+            type: 'INITIAL_PURCHASE',
+            app_user_id: 'u-iap-1',
+            product_id: 'haru_pro_yearly',
+            transaction_id: 'apple-tx-991',
+            store: 'APP_STORE',
+          },
+        },
+      );
+      expect(first).toMatchObject({ success: true, duplicate: false });
+      expect(userUpdate).toHaveBeenCalledTimes(1);
+
+      const duplicate = await svc.handleRevenueCatWebhook(
+        'Bearer rc-secret-token',
+        {
+          event: {
+            id: 'ev-1',
+            type: 'INITIAL_PURCHASE',
+            app_user_id: 'u-iap-1',
+            product_id: 'haru_pro_yearly',
+            transaction_id: 'apple-tx-991',
+            store: 'APP_STORE',
+          },
+        },
+      );
+      expect(duplicate).toMatchObject({ success: true, duplicate: true });
+      expect(userUpdate).toHaveBeenCalledTimes(1);
+
+      const entitlement = await svc.getMobileEntitlement('u-iap-1');
+      expect(entitlement.products).toEqual({
+        monthly: 'haru_pro_monthly',
+        yearly: 'haru_pro_yearly',
+      });
+      expect(entitlement.iapConfigured).toBe(true);
+    });
+  });
 });

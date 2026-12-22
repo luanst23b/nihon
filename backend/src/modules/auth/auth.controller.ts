@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Headers,
+  HttpCode,
+  HttpStatus,
   Post,
   UnauthorizedException,
   UseGuards,
@@ -16,8 +18,20 @@ import {
   resolveJwtSecret,
   timingSafeCompare,
 } from '../../common/security/security.util';
-import { loginSchema, oauthSyncSchema, registerSchema } from './auth.schemas';
-import type { LoginDto, OAuthSyncDto, RegisterDto } from './auth.schemas';
+import {
+  loginSchema,
+  logoutSchema,
+  oauthSyncSchema,
+  refreshTokenSchema,
+  registerSchema,
+} from './auth.schemas';
+import type {
+  LoginDto,
+  LogoutDto,
+  OAuthSyncDto,
+  RefreshTokenDto,
+  RegisterDto,
+} from './auth.schemas';
 import { AuthService } from './auth.service';
 
 @Controller('auth')
@@ -33,8 +47,23 @@ export class AuthController {
   }
 
   @Post('login')
+  @HttpCode(HttpStatus.OK)
   login(@Body(new ZodValidationPipe(loginSchema)) dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  refresh(
+    @Body(new ZodValidationPipe(refreshTokenSchema)) dto: RefreshTokenDto,
+  ) {
+    return this.authService.refreshSession(dto.refreshToken);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  logout(@Body(new ZodValidationPipe(logoutSchema)) dto: LogoutDto) {
+    return this.authService.logout(dto.refreshToken);
   }
 
   @Post('oauth')

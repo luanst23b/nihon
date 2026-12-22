@@ -32,6 +32,16 @@ export const oauthSyncSchema = z.object({
   avatarUrl: z.string().url().optional().or(z.literal('')),
 });
 
+export const refreshTokenSchema = z.object({
+  refreshToken: z.string().min(16, 'Refresh token không hợp lệ'),
+});
+
+export const logoutSchema = z.object({
+  refreshToken: z.string().min(1).optional(),
+});
+
 export type RegisterDto = z.infer<typeof registerSchema>;
 export type LoginDto = z.infer<typeof loginSchema>;
 export type OAuthSyncDto = z.infer<typeof oauthSyncSchema>;
+export type RefreshTokenDto = z.infer<typeof refreshTokenSchema>;
+export type LogoutDto = z.infer<typeof logoutSchema>;

@@ -1,109 +1,145 @@
-# Haru Japanese (`nihon`)
+# Haru Japanese — Mobile Learning Platform (iOS & Android + NestJS API)
 
-Nền tảng tự học tiếng Nhật toàn diện từ **JLPT N5 đến N1**, kết hợp giáo trình chuẩn hóa theo sách giáo khoa, **Vở học 3D lật trang**, thuật toán ghi nhớ ngắt quãng **FSRS**, **Gia sư Giọng nói AI Thích ứng**, không gian **WebGL 3D**, và cổng thanh toán tự động **SePay + VietQR**.
+Ứng dụng di động tự học tiếng Nhật bài bản từ **JLPT N5 đến N1**, xây dựng thuần Native cho **App Store (iOS)** và **Google Play (Android)** bằng **React Native + Expo Router**, kết nối với **NestJS + Prisma (PostgreSQL) + Redis** backend.
 
----
-
-## Tổng quan tính năng chính
-
-- **Lộ trình 80 bài học JLPT N5 → N1:**
-  - `80` bài học (`N5`: Bài 01–25, `N4`: Bài 26–50, `N3`: Bài 51–60, `N2`: Bài 61–70, `N1`: Bài 71–80), giữ nguyên tắc thuần Hiragana/Katakana ở Bài 01–10 và mở dần Kanji theo số nét từ Bài 11.
-  - **`8.666` từ vựng** kèm phát âm Neural TTS & Pitch Accent, **`956` mẫu ngữ pháp** (giải thích 4 tầng Dễ → Khó) + **`2.630` bài tập**, **`2.161` chữ Kanji** (`KanjiVG` luyện viết nét SVG + `58` bộ thủ), **`95` bộ đề thi** + bài thi thích ứng **IRT CAT**.
-- **Đọc hiểu Trường văn & Luyện dịch Việt → Nhật (`/reading`):** `50` bài đọc hiểu (bật/tắt Furigana, dịch song song từng đoạn, tô sáng dẫn chứng) và `50` bộ / `350` câu luyện dịch chấm 2 lớp (deterministic + AI Sensei).
-- **Xưởng Chia thể 14 dạng (`/conjugation`) & Rạp Video Song ngữ (`/video`):** Engine chia thể tự động, sổ tay trợ từ/số đếm/kính ngữ và `50` tập hội thoại song ngữ (`10` tập/cấp N5–N1).
-- **Từ điển Tra cứu Hợp nhất (`/search`) & Ôn tập FSRS Offline PWA (`/flashcard`):** Tách thể động từ/tính từ, tra cứu phổ quát AI, lưu lịch sử, Service Worker (`/sw.js`) & đồng bộ thẻ ôn tập khi ngoại tuyến.
-- **Hệ sinh thái AI Haru Sensei (`/ai-tutor`, `/placement-test`):** Test đầu vào 4 kỹ năng tự động đồng bộ cấp độ JLPT, Gia sư giọng nói thích ứng (`MediaRecorder` + phiên Redis 10 lượt + quota ngày UTC+7), chat SSE và phân tích điểm yếu.
-- **Đấu trường Game 3D Matsuri (`/games`):** `4` đấu trường WebGL 3D (`three`, `cannon-es`) và `4` mini-game phản xạ từ vựng/trợ từ/Kana.
-- **Thương mại hóa & Quản trị (`/pricing`, `/admin/*`):** Gói `Pro 1 Tháng` / `Pro 1 Năm` tích hợp QR VietQR và Webhook đối soát tự động SePay (idempotent `$transaction`), RBAC `GUEST` / `STUDENT` (`FREE`/`PRO`) / `ADMIN`.
+> Phiên bản Web Next.js cũ đã được lưu trữ an toàn tại Git tag `archive-web-v1`.
 
 ---
 
-## Kiến trúc & Công nghệ
+## Tính năng cốt lõi trên Mobile
 
-| Tầng | Công nghệ sử dụng |
-| --- | --- |
-| **Frontend (`frontend/`)** | Next.js `16.5.0` (App Router, Turbopack), React `19.3.1`, TypeScript `^5`, Tailwind CSS `4.3.3`, NextAuth `^4.24.15` (`jwt`), TanStack Query `^5.108.4`, Zustand `^5.1.0`, Three.js / `cannon-es` / `ogl` / `cobe`, GSAP, Framer Motion, Lenis |
-| **Backend (`backend/`)** | NestJS `^11.0.1` (`Express`), TypeScript `^5.7.3`, Prisma ORM `^6.19.3`, Passport JWT, `bcryptjs`, `zod` `^4.6.7`, `wanakana`, `msedge-tts` |
-| **Cơ sở dữ liệu & Cache** | PostgreSQL (`16-alpine` dev / `18-alpine` prod), Redis (`7-alpine` qua `ioredis`, tự động fallback RAM cục bộ nếu ngắt Redis) |
-| **Hạ tầng & Kiểm thử** | Docker Compose, Nginx Reverse Proxy (`nginx/default.conf`), GitHub Actions CI (`gitleaks`, `trivy`), Playwright E2E (`16` kịch bản), Jest, k6 |
-
-> Xem chi tiết đầy đủ route, API endpoints, schema Prisma, sơ đồ luồng dữ liệu Mermaid và đánh giá rủi ro kỹ thuật tại [docs/SYSTEM_MAP.md](docs/SYSTEM_MAP.md).
+- **Lộ trình 80 bài học N5 → N1:** Sổ tay bài học tối ưu đọc dọc trên di động, chia tab **Từ vựng · Ngữ pháp · Hội thoại · Bài đọc · Flashcard**, hỗ trợ bật/tắt Furigana, phát âm tiếng Nhật (`msedge-tts` qua `expo-audio` + `expo-speech` dự phòng) và nạp hàng loạt vào SRS.
+- **Ôn tập FSRS-5, Thẻ nhớ cảm ứng & Mini-game:** Thẻ lật và vuốt trái/phải 60fps cho cả Từ vựng & Ngữ pháp, bảng xếp hạng XP & chuỗi ngày, cùng 3 Mini-game luyện Kana/Kanji, Tháp từ vựng-ngữ pháp và Đấu trường trợ từ.
+- **2.161 KanjiVG & Tập viết trên giấy Nhật:** Hiển thị thứ tự nét động và tô mực trực tiếp chuẩn thứ tự nét.
+- **Gia sư AI Haru Sensei & Voice Tutor:** Thu âm giọng nói `.m4a` siêu nhẹ bằng `expo-audio` (có kiểm tra độ dài tối thiểu & ngưỡng im lặng), gửi Gemini Multimodal phân tích trình độ, sửa lỗi ngữ pháp và phản hồi bằng giọng đọc Nhật; kèm chat AI 24/7 và Từ điển AI vạn năng có lưu lịch sử tra cứu.
+- **Đọc hiểu, Luyện dịch & Chia thể 14 dạng:** 50 bài đọc hiểu trường văn (highlight dẫn chứng), 350 câu luyện dịch chấm 2 lớp, Xưởng chia thể offline (`japanese-conjugator`) và 50 tập hội thoại song ngữ.
+- **Thi thử thích ứng IRT 3PL & Test 4 kỹ năng:** Ước lượng năng lực theo thời gian thực bằng Bayesian IRT EAP + Maximum Fisher Information và tự động đồng bộ cấp độ JLPT toàn ứng dụng (7.871 từ vựng & 828 mẫu ngữ pháp chuẩn hóa).
+- **Xác thực & Tuân thủ App Store / Google Play:** JWT Access Token + Refresh Token xoay vòng một lần lưu trong `expo-secure-store`, hỗ trợ xóa tài khoản vĩnh viễn (`DELETE /api/users/me`) và abstraction In-App Purchase (**RevenueCat**).
 
 ---
 
-## Cấu trúc thư mục
+## Cấu trúc dự án
 
 ```text
 nihon/
-├── frontend/                  # Ứng dụng Next.js 16 (cổng 3000)
-├── backend/                   # REST & SSE API NestJS 11 + Prisma (cổng 3001/api)
-├── e2e/                       # Bộ kiểm thử Playwright E2E (16 tests)
-├── docs/                      # Tài liệu hệ thống, API, ERD, QA & Security
-├── nginx/                     # Cấu hình Nginx reverse proxy & gzip cho production
-├── scripts/                   # Kịch bản đo tải k6
-├── docker-compose.yml         # PostgreSQL 16 + Redis 7 cho môi trường phát triển
-├── docker-compose.prod.yml    # Full stack production (postgres, redis, backend, frontend, nginx)
-├── .env.prod.example          # Mẫu biến môi trường production
-└── DEPLOY_PRODUCTION.md       # Hướng dẫn triển khai Docker + Nginx trên VPS
+├── backend/                   # NestJS 11 API + Prisma (PostgreSQL) + Redis
+│   ├── prisma/                # Schema 19 bảng + seed giáo trình 80 bài N5→N1
+│   └── src/modules/           # auth (JWT + Refresh), users (DELETE /me), billing (IAP/RevenueCat),
+│                              # lessons, vocabulary, grammar, kanji, srs (FSRS-5), tests (IRT 3PL),
+│                              # reading, ai (Voice Tutor, Placement), audio (TTS)
+├── mobile/                    # React Native + Expo SDK 58 + Expo Router (TypeScript)
+│   ├── app/                   # 5 Tab chính (Trang chủ, Bài học, Ôn SRS, Kanji, Hồ sơ) & Stack routes
+│   ├── src/
+│   │   ├── api/               # Axios client tự refresh JWT + React Query hooks
+│   │   ├── components/        # react-native-reusables UI + Bottom Sheet + Skia Kanji Pad
+│   │   ├── data/              # 50 tập hội thoại song ngữ N5→N1
+│   │   ├── lib/               # FSRS-5, Chia thể tiếng Nhật, expo-audio, haptics, SecureStore
+│   │   ├── stores/            # Zustand (auth, theme Dark/Light)
+│   │   └── theme/             # Bảng màu Washi / Shoji (Light & Dark mode)
+│   ├── app.json               # Cấu hình Bundle ID iOS/Android, quyền Micro & Splash
+│   └── eas.json               # Profiles EAS Build (development / preview / production)
+├── docker-compose.yml         # PostgreSQL 16 + Redis 7 cho môi trường dev
+├── docker-compose.prod.yml    # Backend API + PostgreSQL 18 + Redis 7 cho production
+└── package.json               # Scripts quản trị backend & mobile
 ```
 
 ---
 
-## Hướng dẫn cài đặt & chạy cục bộ (Local Development)
+## Hướng dẫn chạy cục bộ (Backend + Mobile)
 
-### 1. Khởi tạo PostgreSQL và Redis bằng Docker
+### 1. Khởi chạy PostgreSQL & Redis + Chuẩn bị Backend
 
 ```powershell
+# 1. Bật PostgreSQL & Redis bằng Docker
 Set-Location E:\web2244\nihon
 docker compose up -d
-```
 
-### 2. Cấu hình biến môi trường
-
-Sao chép các file mẫu thành file cục bộ (tuyệt đối không commit file `.env` thật lên Git):
-- Backend: sao chép `backend/.env.example` -> `backend/.env` và cập nhật `DATABASE_URL`, `JWT_SECRET` (ngẫu nhiên `>= 32` ký tự), `GEMINI_API_KEY`, cấu hình `SEPAY_*`.
-- Frontend: sao chép `frontend/.env.example` -> `frontend/.env.local` và cập nhật `NEXTAUTH_SECRET`, `JWT_SECRET` (hoặc `OAUTH_BRIDGE_SECRET` khớp với Backend), `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (nếu dùng Google OAuth).
-
-### 3. Khởi tạo Schema & Seed dữ liệu giáo trình
-
-```powershell
+# 2. Cấu hình biến môi trường Backend
 Set-Location E:\web2244\nihon\backend
+Copy-Item .env.example .env
+# Mở backend/.env để điền DATABASE_URL, JWT_SECRET (>=32 ký tự), GEMINI_API_KEY, REVENUECAT_WEBHOOK_AUTH...
+
+# 3. Cài thư viện, đẩy schema Prisma & seed dữ liệu mẫu
 npm ci
 npx prisma generate
 npx prisma db push
 npx prisma db execute --file prisma/pg_trgm.sql --schema prisma/schema.prisma
-```
-
-Để seed dữ liệu mẫu ở môi trường phát triển (`NODE_ENV=development`), đặt `SEED_ADMIN_PASSWORD` và `SEED_STUDENT_PASSWORD` trong `backend/.env` trước khi chạy:
-
-```powershell
 npx prisma db seed
+
+# 4. Chạy Backend API (http://localhost:3001/api)
+npm run start:dev
 ```
 
-### 4. Khởi chạy Backend & Frontend
+### 2. Chạy Mobile App trên Expo Go / Emulator / Thiết bị thật
 
 ```powershell
-# Terminal 1 — Backend API (http://localhost:3001/api)
-Set-Location E:\web2244\nihon\backend
-npm run start:dev
+Set-Location E:\web2244\nihon\mobile
+Copy-Item .env.example .env
+# Đặt EXPO_PUBLIC_API_URL phù hợp:
+# - Android Emulator: http://10.0.2.2:3001/api
+# - iOS Simulator:    http://localhost:3001/api
+# - Điện thoại thật:  http://<IP_LAN_CUA_BAN>:3001/api
 
-# Terminal 2 — Frontend Web (http://localhost:3000)
-Set-Location E:\web2244\nihon\frontend
 npm ci
-npm run dev
+npx expo start
+```
+
+- Nhấn **`a`** để mở trên Android Emulator, **`i`** để mở trên iOS Simulator (macOS), hoặc quét mã QR trên **Development Build** / **Expo Go**.
+- Lưu ý: các module native như `@shopify/react-native-skia` và In-App Purchase hoạt động tối ưu nhất trên **EAS Development Build**.
+
+---
+
+## Build & Phát hành lên App Store và Google Play (`EAS Build`)
+
+### 1. Cài EAS CLI & Đăng nhập Expo
+
+```powershell
+npm install -g eas-cli
+eas login
+Set-Location E:\web2244\nihon\mobile
+eas init
+```
+
+### 2. Tạo Development Build (cài trực tiếp lên máy test tính năng Native/Skia/Audio)
+
+```powershell
+eas build --profile development --platform android
+eas build --profile development --platform ios
+```
+
+### 3. Build thử nghiệm nội bộ (`preview` — ra file `.apk` Android)
+
+```powershell
+eas build --profile preview --platform android
+```
+
+### 4. Build Production & Nộp Store (`App Store` + `CH Play`)
+
+```powershell
+# Tạo file Android App Bundle (.aab) và iOS Archive (.ipa)
+eas build --profile production --platform android
+eas build --profile production --platform ios
+
+# Đẩy bản build lên Google Play Console & App Store Connect
+eas submit --platform android --profile production
+eas submit --platform ios --profile production
 ```
 
 ---
 
-## Kiểm thử & Triển khai Production
+## Kiểm thử dự án
 
-- **Kiểm thử chất lượng & bảo mật:** Xem hướng dẫn chạy Jest, TypeScript, ESLint, Playwright E2E và k6 tại [docs/QA_AND_SECURITY.md](docs/QA_AND_SECURITY.md).
-- **Triển khai Production:** Xem quy trình dựng container Docker Compose + Nginx + HTTPS tại [DEPLOY_PRODUCTION.md](DEPLOY_PRODUCTION.md).
+```powershell
+# Backend: typecheck, lint, 145 unit tests & build
+Set-Location E:\web2244\nihon\backend
+npx tsc --noEmit
+npm run lint
+npm test
+npm run build
 
----
-
-## Quy ước Bảo mật Repository
-
-- Không lưu khóa bí mật (`JWT_SECRET`, `OAUTH_BRIDGE_SECRET`, `NEXTAUTH_SECRET`, `GEMINI_API_KEY`, `SEPAY_WEBHOOK_SECRET`), mật khẩu tài khoản quản trị hay số tài khoản ngân hàng thật vào mã nguồn công khai hoặc file `.env.example`.
-- Mọi secret triển khai đọc qua biến môi trường runtime (`.env`, `.env.local`, `.env.prod`) đã được loại trừ trong `.gitignore` và `.dockerignore`.
-- Pipeline `.github/workflows/ci-security.yml` tự động chạy **Gitleaks** (quét toàn bộ lịch sử Git) và **Trivy** (quét lỗ hổng phụ thuộc) trên mọi pull request và lần đẩy lên `main`.
+# Mobile: typecheck & đóng gói thử Metro Android / iOS
+Set-Location E:\web2244\nihon\mobile
+npx tsc --noEmit
+npx expo export --platform android --output-dir .expo-verify-android
+npx expo export --platform ios --output-dir .expo-verify-ios
+```

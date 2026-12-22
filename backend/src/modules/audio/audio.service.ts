@@ -523,7 +523,7 @@ export class AudioService implements OnModuleDestroy {
         {
           code: 'TTS_DAILY_QUOTA_EXCEEDED',
           message: actor.userId
-            ? `Bạn đã đạt giới hạn ${limit} lượt phát âm AI mới hôm nay, đang chuyển sang giọng trình duyệt.`
+            ? `Bạn đã đạt giới hạn ${limit} lượt phát âm AI mới hôm nay, đang chuyển sang giọng thiết bị.`
             : 'Khách vãng lai đã hết lượt phát âm AI miễn phí hôm nay. Đăng nhập để nghe thêm nhé!',
           retryAfterSeconds: secondsUntilMidnight,
         },

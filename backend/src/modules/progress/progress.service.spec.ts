@@ -265,4 +265,66 @@ describe('ProgressService Personalized Daily Study Plan', () => {
       svc.markLessonStatus('u-free', 'l-4', ProgressStatus.COMPLETED),
     ).rejects.toThrow(ForbiddenException);
   });
+
+  it('computes leaderboard ranking with XP aggregation and privacy email masking', async () => {
+    const mockPrisma = {
+      user: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'u-1',
+            name: null,
+            email: 'minhanh@example.com',
+            jlptLevel: JlptLevel.N4,
+            plan: 'FREE',
+            proExpiresAt: null,
+            streakDays: 2,
+            role: 'STUDENT',
+            createdAt: new Date('2026-01-01T00:00:00Z'),
+          },
+          {
+            id: 'u-2',
+            name: 'Luân Sensei',
+            email: 'luan@example.com',
+            jlptLevel: JlptLevel.N5,
+            plan: 'PRO',
+            proExpiresAt: null,
+            streakDays: 10,
+            role: 'STUDENT',
+            createdAt: new Date('2026-01-02T00:00:00Z'),
+          },
+        ]),
+      },
+      userProgress: {
+        groupBy: jest.fn().mockResolvedValue([
+          { userId: 'u-2', _count: { id: 3 } },
+          { userId: 'u-1', _count: { id: 1 } },
+        ]),
+      },
+      srsCard: {
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ userId: 'u-2', _count: { id: 20 } }]),
+      },
+      userPracticeAttempt: {
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
+      testAttempt: {
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ userId: 'u-2', _count: { id: 2 } }]),
+      },
+    } as unknown as PrismaService;
+
+    const svc = new ProgressService(mockPrisma, new CacheService());
+    const board = await svc.getLeaderboard({ currentUserId: 'u-1' });
+
+    expect(board.totalUsers).toBe(2);
+    expect(board.entries[0]?.displayName).toBe('Luân Sensei');
+    expect(board.entries[0]?.rank).toBe(1);
+    expect(board.entries[0]?.xp).toBe(3 * 120 + 20 * 15 + 2 * 80 + 10 * 25);
+    expect(board.entries[0]?.isPro).toBe(true);
+    expect(board.entries[1]?.displayName).toBe('mi***');
+    expect(board.entries[1]?.isMe).toBe(true);
+    expect(board.myRank?.rank).toBe(2);
+  });
 });

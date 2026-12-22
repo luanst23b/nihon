@@ -9,12 +9,21 @@ node_modules/
 
 # Build outputs & IDE caches
 dist/
-.next/
 out/
 coverage/
+mobile/.expo/
+mobile/dist/
+mobile/.expo-verify*/
+mobile/android/
+mobile/ios/
 
 # OS & editor junk
 .vs/
+.vscode/
+**/.vscode/
+**/.claude/
+*.slnx
+AUDIT_REPORT.md
 .DS_Store
 Thumbs.db
 desktop.ini
@@ -29,12 +38,3 @@ backend/.tmp-survey/
 backups/
 *.log
 npm-debug.log*
-
-# Playwright & QA artifacts
-playwright-report/
-test-results/
-blob-report/
-playwright/.cache/
-playwright/.auth/
-
-

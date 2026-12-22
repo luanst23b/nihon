@@ -132,9 +132,11 @@ export class UsersService {
     await this.prisma.user.delete({
       where: { id: userId },
     });
-    this.cache?.invalidatePrefix(`auth:user:${userId}`);
-    this.cache?.invalidatePrefix(`progress:summary:${userId}`);
-    this.cache?.invalidatePrefix(`ai:userctx:${userId}`);
+    await this.cache?.invalidatePrefixesAsync(
+      `auth:user:${userId}`,
+      `progress:summary:${userId}`,
+      `ai:userctx:${userId}`,
+    );
     return { deleted: true };
   }
 }

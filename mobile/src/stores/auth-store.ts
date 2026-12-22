@@ -1,0 +1,118 @@
+import { create } from 'zustand';
+import {
+  apiClient,
+  registerTokenRefreshHandler,
+  setInMemoryAccessToken,
+} from '../lib/api-client';
+import { secureStorage } from '../lib/storage';
+import type { ApiEnvelope, JlptLevel } from '../types';
+
+export interface MobileUser {
+  id: string;
+  email: string;
+  name: string | null;
+  avatarUrl: string | null;
+  role: 'STUDENT' | 'ADMIN';
+  plan: 'FREE' | 'PRO';
+  proExpiresAt: string | null;
+  jlptLevel: JlptLevel;
+  streakDays: number;
+}
+
+interface AuthState {
+  user: MobileUser | null;
+  accessToken: string | null;
+  hydrated: boolean;
+  setSession: (
+    user: MobileUser,
+    accessToken: string,
+    refreshToken?: string | null,
+  ) => Promise<void>;
+  setUser: (user: MobileUser | null) => void;
+  signOut: () => Promise<void>;
+  hydrate: () => Promise<void>;
+}
+
+export const useAuthStore = create<AuthState>((set) => {
+  const clearAll = async () => {
+    setInMemoryAccessToken(null);
+    await secureStorage.clearTokens();
+    set({ user: null, accessToken: null, hydrated: true });
+  };
+
+  registerTokenRefreshHandler(async () => {
+    const rt = await secureStorage.getRefreshToken();
+    if (!rt) {
+      await clearAll();
+      return null;
+    }
+    try {
+      const res = await apiClient.post<
+        ApiEnvelope<{
+          accessToken: string;
+          refreshToken?: string;
+          user: MobileUser;
+        }>
+      >('/auth/refresh', { refreshToken: rt });
+      const payload = res.data.data;
+      setInMemoryAccessToken(payload.accessToken);
+      await secureStorage.saveTokens(
+        payload.accessToken,
+        payload.refreshToken,
+      );
+      set({
+        user: payload.user,
+        accessToken: payload.accessToken,
+        hydrated: true,
+      });
+      return payload.accessToken;
+    } catch {
+      await clearAll();
+      return null;
+    }
+  });
+
+  return {
+    user: null,
+    accessToken: null,
+    hydrated: false,
+    setSession: async (user, accessToken, refreshToken) => {
+      setInMemoryAccessToken(accessToken);
+      await secureStorage.saveTokens(accessToken, refreshToken);
+      set({ user, accessToken, hydrated: true });
+    },
+    setUser: (user) => set({ user }),
+    signOut: async () => {
+      const rt = await secureStorage.getRefreshToken();
+      if (rt) {
+        void apiClient
+          .post('/auth/logout', { refreshToken: rt })
+          .catch(() => undefined);
+      }
+      await clearAll();
+    },
+    hydrate: async () => {
+      const token = await secureStorage.getAccessToken();
+      if (!token) {
+        setInMemoryAccessToken(null);
+        set({ user: null, accessToken: null, hydrated: true });
+        return;
+      }
+
+      setInMemoryAccessToken(token);
+      set({ accessToken: token });
+      try {
+        const res = await apiClient.get<ApiEnvelope<MobileUser>>('/auth/me');
+        set({ user: res.data.data, hydrated: true });
+      } catch {
+        // Interceptor tries token refresh automatically if expired; otherwise reset
+        const currentToken = await secureStorage.getAccessToken();
+        if (!currentToken) {
+          await clearAll();
+        } else {
+          set({ hydrated: true });
+        }
+      }
+    },
+  };
+});
