@@ -16,6 +16,7 @@ export type RedisConnectionStatus = 'connected' | 'fallback_memory';
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
   private client: Redis | null = null;
+  private subClient: Redis | null = null;
   private connected = false;
   private startupWarned = false;
   private destroyed = false;
@@ -95,6 +96,15 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     this.destroyed = true;
     this.connected = false;
+    const subClient = this.subClient;
+    this.subClient = null;
+    if (subClient) {
+      try {
+        subClient.disconnect(false);
+      } catch {
+        // ignore subscriber cleanup failure
+      }
+    }
     const client = this.client;
     this.client = null;
     if (!client) return;
@@ -188,6 +198,43 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     } catch (err) {
       this.handleRuntimeFailure(err);
       return null;
+    }
+  }
+
+  async publish(channel: string, message: string): Promise<void> {
+    if (!this.isConnected() || !this.client) return;
+    try {
+      await this.client.publish(channel, message);
+    } catch (err) {
+      this.handleRuntimeFailure(err);
+    }
+  }
+
+  async subscribe(
+    channel: string,
+    handler: (message: string) => void,
+  ): Promise<void> {
+    if (!this.isConnected() || !this.client || this.destroyed) return;
+    try {
+      if (!this.subClient) {
+        const sub = this.client.duplicate({
+          enableOfflineQueue: false,
+          maxRetriesPerRequest: 1,
+        });
+        sub.on('error', () => {
+          // Keep main thread safe if Pub/Sub reconnects fail
+        });
+        await sub.connect();
+        this.subClient = sub;
+      }
+      this.subClient.on('message', (incomingChannel, payload) => {
+        if (incomingChannel === channel) {
+          handler(payload);
+        }
+      });
+      await this.subClient.subscribe(channel);
+    } catch (err) {
+      this.handleRuntimeFailure(err);
     }
   }
 

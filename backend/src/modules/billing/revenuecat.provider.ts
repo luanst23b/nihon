@@ -21,6 +21,7 @@ const revenueCatEnvelopeSchema = z.object({
     transaction_id: z.string().optional(),
     original_transaction_id: z.string().optional(),
     store: z.string().optional(),
+    environment: z.string().optional(),
     expiration_at_ms: z.number().nullable().optional(),
   }),
 });
@@ -138,6 +139,14 @@ export class RevenueCatIapProvider implements IapGatewayProvider {
             ? 'STRIPE'
             : 'UNKNOWN';
 
+    const envUpper = (ev.environment || '').trim().toUpperCase();
+    const environment: 'PRODUCTION' | 'SANDBOX' | 'UNKNOWN' =
+      envUpper === 'PRODUCTION'
+        ? 'PRODUCTION'
+        : envUpper === 'SANDBOX'
+          ? 'SANDBOX'
+          : 'UNKNOWN';
+
     return {
       provider: 'REVENUECAT',
       kind,
@@ -148,6 +157,7 @@ export class RevenueCatIapProvider implements IapGatewayProvider {
       durationDays: planMeta.durationDays,
       amountVndEquivalent: planMeta.amountVndEquivalent,
       store,
+      environment,
       expiresAtMs: ev.expiration_at_ms ?? null,
     };
   }

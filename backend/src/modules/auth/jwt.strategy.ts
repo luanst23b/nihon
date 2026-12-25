@@ -5,12 +5,16 @@ import { PlanTier, Role } from '@prisma/client';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { CacheService } from '../../common/cache/cache.service';
 import { resolveJwtSecret } from '../../common/security/security.util';
+import { TokenRevocationService } from '../../common/security/token-revocation.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface JwtPayload {
   sub: string;
   email: string;
   role: 'STUDENT' | 'ADMIN';
+  iat?: number;
+  iatMs?: number;
+  tv?: number;
 }
 
 interface CachedAuthUser {
@@ -19,6 +23,7 @@ interface CachedAuthUser {
   role: Role;
   plan: PlanTier;
   proExpiresAtMs: number | null;
+  tokenVersion?: number;
 }
 
 @Injectable()
@@ -27,6 +32,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     config: ConfigService,
     private readonly prisma: PrismaService,
     @Optional() private readonly cache?: CacheService,
+    @Optional() private readonly tokenRevocation?: TokenRevocationService,
   ) {
     const secretOrKey = resolveJwtSecret(config.get<string>('JWT_SECRET'));
     super({
@@ -37,6 +43,20 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload) {
+    const tokenIssuedAtMs =
+      typeof payload.iatMs === 'number'
+        ? payload.iatMs
+        : typeof payload.iat === 'number'
+          ? payload.iat * 1000
+          : 0;
+    if (
+      await this.tokenRevocation?.isTokenRevoked(payload.sub, tokenIssuedAtMs)
+    ) {
+      throw new UnauthorizedException(
+        'Phiên đăng nhập đã bị thu hồi sau khi thay đổi mật khẩu hoặc xóa tài khoản',
+      );
+    }
+
     const cacheKey = `auth:user:${payload.sub}`;
     let user = (await this.cache?.getAsync<CachedAuthUser>(cacheKey)) ?? null;
 
@@ -49,6 +69,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
           role: true,
           plan: true,
           proExpiresAt: true,
+          tokenVersion: true,
         },
       });
       if (!dbUser) {
@@ -62,8 +83,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         proExpiresAtMs: dbUser.proExpiresAt
           ? dbUser.proExpiresAt.getTime()
           : null,
+        tokenVersion: dbUser.tokenVersion,
       };
       await this.cache?.setAsync(cacheKey, user, 15_000);
+    }
+
+    if (
+      typeof user.tokenVersion === 'number' &&
+      (payload.tv ?? 1) !== user.tokenVersion
+    ) {
+      throw new UnauthorizedException(
+        'Phiên đăng nhập đã bị thu hồi sau khi thay đổi mật khẩu hoặc bảo mật tài khoản',
+      );
     }
 
     const isExpired =

@@ -20,9 +20,6 @@ export interface Layer1GradeResult {
 const RUBY_SINGLE_RE =
   /([\u4E00-\u9FAF\u3400-\u4DBF々〆ヶヵ0-9０-９]+)\[([^\]\n]+)\]/g;
 
-const RUBY_RUN_RE =
-  /(?:[\u4E00-\u9FAF\u3400-\u4DBF々〆ヶヵ0-9０-９]+\[[^\]\n]+\])+/g;
-
 const PUNCT_AND_SPACE_RE =
   /[\s\u3000、。,.!?！？「」『』（）()・〜～~:;：；\-ー－]+/g;
 
@@ -115,21 +112,23 @@ export function buildKanjiToKanaReadings(
   for (const ruby of rubies) {
     if (!ruby) continue;
 
-    // 1. Từng token riêng: 図書館[としょかん] -> 図書館 => としょかん
+    // 1 & 2. Token riêng và chuỗi Kanji[kana] liên tiếp: 毎[まい]朝[あさ] -> 毎朝 => まいあさ
     let match: RegExpExecArray | null;
     RUBY_SINGLE_RE.lastIndex = 0;
+    let runPlain = '';
+    let runKana = '';
+    let prevEnd = -1;
     while ((match = RUBY_SINGLE_RE.exec(ruby)) !== null) {
       addPair(match[1], match[2]);
-    }
-
-    // 2. Chuỗi Kanji[kana] liên tiếp: 毎[まい]朝[あさ] -> 毎朝 => まいあさ
-    RUBY_RUN_RE.lastIndex = 0;
-    let runMatch: RegExpExecArray | null;
-    while ((runMatch = RUBY_RUN_RE.exec(ruby)) !== null) {
-      const segment = runMatch[0];
-      const plainSeg = toPlainJapaneseFromRuby(segment);
-      const kanaSeg = toPureKanaFromRuby(segment);
-      addPair(plainSeg, kanaSeg);
+      if (match.index === prevEnd) {
+        runPlain += match[1];
+        runKana += match[2];
+        addPair(runPlain, runKana);
+      } else {
+        runPlain = match[1];
+        runKana = match[2];
+      }
+      prevEnd = RUBY_SINGLE_RE.lastIndex;
     }
   }
 

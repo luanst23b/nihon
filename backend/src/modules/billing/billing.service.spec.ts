@@ -619,5 +619,40 @@ describe('BillingService & Verification Security', () => {
       });
       expect(entitlement.iapConfigured).toBe(true);
     });
+
+    it('rejects RevenueCat SANDBOX receipts in production environment', async () => {
+      process.env.REVENUECAT_WEBHOOK_AUTH = 'rc-secret-token';
+      const prevEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      const findUser = jest.fn();
+      const mockPrisma = {
+        user: { findUnique: findUser },
+      } as unknown as PrismaService;
+      const svc = new BillingService(mockPrisma);
+
+      try {
+        const res = await svc.handleRevenueCatWebhook(
+          'Bearer rc-secret-token',
+          {
+            event: {
+              id: 'ev-sandbox-1',
+              type: 'INITIAL_PURCHASE',
+              app_user_id: 'u-sandbox-1',
+              product_id: 'haru_pro_monthly',
+              transaction_id: 'sandbox-tx-1',
+              environment: 'SANDBOX',
+            },
+          },
+        );
+        expect(res).toMatchObject({
+          success: true,
+          ignored: true,
+          reason: 'SANDBOX_REJECTED_IN_PRODUCTION',
+        });
+        expect(findUser).not.toHaveBeenCalled();
+      } finally {
+        process.env.NODE_ENV = prevEnv;
+      }
+    });
   });
 });

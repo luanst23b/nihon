@@ -14,6 +14,7 @@ import {
   createRateLimitMiddleware,
   securityHeadersMiddleware,
 } from './common/security/security.middleware';
+import { resolveTrustProxy } from './common/security/security.util';
 
 function gzipMiddleware(req: Request, res: Response, next: NextFunction) {
   const acceptEncoding = req.headers['accept-encoding'] || '';
@@ -51,7 +52,7 @@ async function bootstrap() {
   const redisService = app.get(RedisService, { strict: false });
 
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  app.set('trust proxy', resolveTrustProxy());
   app.use(
     helmet({
       contentSecurityPolicy: false,

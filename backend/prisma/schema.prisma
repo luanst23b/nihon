@@ -62,6 +62,7 @@ model User {
   aiMemoryNote  String?
   avatarUrl     String?
   role          Role                @default(STUDENT)
+  tokenVersion  Int                 @default(1)
   plan          PlanTier            @default(FREE)
   proExpiresAt  DateTime?
   jlptLevel     JlptLevel           @default(N5)

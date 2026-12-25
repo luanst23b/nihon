@@ -19,11 +19,14 @@ import { UsersService } from './users.service';
 
 const avatarUrlSchema = z
   .string()
-  .max(450_000, 'Ảnh đại diện vượt quá kích thước cho phép')
+  .max(
+    100_000,
+    'Ảnh đại diện vượt quá kích thước cho phép (tối đa ~75 KB sau nén)',
+  )
   .refine(
     (val) =>
-      val.startsWith('haru-preset://') ||
-      /^https:\/\/.+/.test(val) ||
+      (val.startsWith('haru-preset://') && val.length <= 256) ||
+      (/^https:\/\/.+/.test(val) && val.length <= 1024) ||
       /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(val),
     'Định dạng ảnh đại diện không hợp lệ',
   );

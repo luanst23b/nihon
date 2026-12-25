@@ -10,7 +10,12 @@ describe('UsersService account rules & password', () => {
     const oldHash = await bcrypt.hash('HaruPass123', 4);
     const updateMock = jest.fn<
       Promise<{ id: string }>,
-      [{ where: { id: string }; data: { passwordHash: string } }]
+      [
+        {
+          where: { id: string };
+          data: { passwordHash: string; tokenVersion: { increment: number } };
+        },
+      ]
     >(() => Promise.resolve({ id: 'u1' }));
     const invalidateMock = jest
       .fn<Promise<void>, [...string[]]>()
@@ -53,6 +58,7 @@ describe('UsersService account rules & password', () => {
     expect(res.updated).toBe(true);
     const firstUpdateArg = updateMock.mock.calls[0]?.[0];
     expect(firstUpdateArg?.where).toEqual({ id: 'u1' });
+    expect(firstUpdateArg?.data.tokenVersion).toEqual({ increment: 1 });
     await expect(
       bcrypt.compare('NewHaruPass99', firstUpdateArg?.data.passwordHash ?? ''),
     ).resolves.toBe(true);

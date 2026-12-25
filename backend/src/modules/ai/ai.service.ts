@@ -362,11 +362,15 @@ const HARU_PLATFORM_OVERVIEW = [
  */
 function safeEvaluateArithmetic(raw: string): number | null {
   const normalized = raw
+    .slice(0, 200)
     .toLowerCase()
-    .replace(/(\d+(?:\.\d+)?)\s*cộng\s*(\d+(?:\.\d+)?)/g, '$1+$2')
-    .replace(/(\d+(?:\.\d+)?)\s*trừ\s*(\d+(?:\.\d+)?)/g, '$1-$2')
-    .replace(/(\d+(?:\.\d+)?)\s*(?:nhân|x)\s*(\d+(?:\.\d+)?)/g, '$1*$2')
-    .replace(/(\d+(?:\.\d+)?)\s*(?:chia|:)\s*(\d+(?:\.\d+)?)/g, '$1/$2')
+    .replace(/\bcộng\b/g, '+')
+    .replace(/\btrừ\b/g, '-')
+    .replace(/\bnhân\b/g, '*')
+    .replace(/(\d)x(\d)/g, '$1*$2')
+    .replace(/\bx\b/g, '*')
+    .replace(/\bchia\b/g, '/')
+    .replace(/:/g, '/')
     .replace(/=/g, '')
     .replace(/bằng bao nhiêu\??|là bao nhiêu\??|bao nhiêu\??/g, '')
     .trim();
@@ -377,7 +381,7 @@ function safeEvaluateArithmetic(raw: string): number | null {
   if (/[a-zà-ỹ\u3040-\u9faf]{3,}/i.test(withoutMathWords)) {
     return null;
   }
-  if (!/[\d][\s+\-*/%().]*[+\-*/%][\s\d().]+/.test(normalized)) {
+  if (!/\d[\d\s+\-*/%().]*[+\-*/%][\d\s+\-*/%().]*/.test(normalized)) {
     return null;
   }
   const expr = normalized.replace(/[^0-9+\-*/%.()]/g, '');
@@ -446,12 +450,16 @@ function safeEvaluateArithmetic(raw: string): number | null {
 }
 
 function cleanExtractedPhrase(raw: string): string | undefined {
-  const cleaned = raw
-    .split(
-      /(?:,|\.|;|\n|\s+(?:và|còn|nhưng|hiện(?:\s+tại)?|đang|tuổi|sinh\s+năm|quê|nơi\s+ở|mục\s+tiêu|nhé|nha|ạ|nhỉ|luôn|rồi|đây)\b)/i,
-    )[0]
-    ?.replace(/^(?:[:\s\-–—]+|(?:ở|tại|là|bên)\s+)+|[\s?!.,;:'"()]+$/gi, '')
-    .trim();
+  const firstSegment =
+    raw
+      .slice(0, 120)
+      .split(
+        /[,.;\n]|\s+(?:và|còn|nhưng|hiện tại|hiện|đang|tuổi|sinh năm|quê|nơi ở|mục tiêu|nhé|nha|ạ|nhỉ|luôn|rồi|đây)\b/i,
+      )[0] ?? '';
+  let cleaned = firstSegment.trim();
+  cleaned = cleaned.replace(/^[:\s\-–—]+/, '');
+  cleaned = cleaned.replace(/^(?:ở|tại|là|bên)\s+/i, '');
+  cleaned = cleaned.replace(/[\s?!.,;:'"()]+$/g, '').trim();
   if (!cleaned || cleaned.length < 2 || cleaned.length > 60) return undefined;
   if (
     /^(?:gì|nào|ai|đâu|đây|nhà|trên|dưới|bên|ngoài|trong|sao|không|vậy|thế|thế nào|bao nhiêu|mấy|xa|gần|đó|kia|này)$/i.test(
@@ -464,15 +472,15 @@ function cleanExtractedPhrase(raw: string): string | undefined {
 }
 
 export function extractUserMemoryFromText(text: string): AiUserMemory {
-  const trimmed = sanitizePlainText(text);
+  const trimmed = sanitizePlainText(text).slice(0, 600);
   if (!trimmed) return {};
   const memory: AiUserMemory = {};
   const lower = trimmed.toLowerCase();
 
   // 1) Name extraction (VN + JP), guarding against questions like "tên gì"
-  if (!/(?:tên\s*(?:gì|là\s*gì)|onamae|namae\s*wa)/i.test(lower)) {
+  if (!/(?:tên\s+gì|tên\s+là\s+gì|onamae|namae\s+wa)/i.test(lower)) {
     const viName = trimmed.match(
-      /(?:\btên\s*(?:của\s*)?(?:tôi|mình|tớ|em|tui|anh|chị)\s*là|\b(?:tôi|mình|tớ|em|tui|anh|chị)\s+tên(?:\s+là)?|\bgọi\s+(?:tôi|mình|tớ|em|tui)\s+là)\s+([^\n,.;!?]{2,40})/i,
+      /\b(?:tên của (?:tôi|mình|tớ|em|tui|anh|chị) là|tên (?:tôi|mình|tớ|em|tui|anh|chị) là|(?:tôi|mình|tớ|em|tui|anh|chị) tên là|(?:tôi|mình|tớ|em|tui|anh|chị) tên|gọi (?:tôi|mình|tớ|em|tui) là)\s+([^\n,.;!?]{2,40})/i,
     );
     const jpName = trimmed.match(
       /(?:私|僕|俺|わたし|ぼく)(?:の名前)?は\s*([^\s、。！？「」はがを\d]{1,20})\s*(?:です|だ|と申します)/,
@@ -488,13 +496,11 @@ export function extractUserMemoryFromText(text: string): AiUserMemory {
   }
 
   // 2) Age extraction ("22 tuổi", "23歳", "năm nay 24", "sinh năm 2002")
-  if (!/(?:mấy|bao\s*nhiêu)\s*tuổi/i.test(lower)) {
+  if (!/(?:mấy|bao\s+nhiêu)\s+tuổi/i.test(lower)) {
     const ageMatch =
+      trimmed.match(/(\d{1,2})\s*(?:tuổi\b|歳|さい)/i) ||
       trimmed.match(
-        /(?:\bnăm\s*nay\s*(?:tôi|mình|tớ|em|tui|anh|chị)?\s*)?(\d{1,2})\s*(?:tuổi\b|歳|さい)/i,
-      ) ||
-      trimmed.match(
-        /\bnăm\s*nay\s*(?:tôi|mình|tớ|em|tui|anh|chị)?\s*(\d{1,2})\b/i,
+        /\bnăm nay (?:tôi |mình |tớ |em |tui |anh |chị )?(\d{1,2})\b/i,
       );
     if (ageMatch) {
       const parsedAge = Number(ageMatch[1]);
@@ -502,7 +508,7 @@ export function extractUserMemoryFromText(text: string): AiUserMemory {
         memory.age = parsedAge;
       }
     } else {
-      const birthMatch = trimmed.match(/\bsinh\s*năm\s*((?:19|20)\d{2})\b/i);
+      const birthMatch = trimmed.match(/\bsinh\s+năm\s+((?:19|20)\d{2})\b/i);
       if (birthMatch) {
         const computedAge = new Date().getFullYear() - Number(birthMatch[1]);
         if (computedAge >= 5 && computedAge <= 105) {
@@ -514,15 +520,15 @@ export function extractUserMemoryFromText(text: string): AiUserMemory {
 
   // 3) Hometown extraction ("quê ở Nghệ An", "quê quán Hà Nội", "出身は...")
   if (
-    !/quê(?:\s*quán)?(?:\s*(?:của\s*)?(?:tôi|mình|em|anh|chị|bạn))?\s*(?:ở\s*)?(?:đâu|nào|gì)/i.test(
+    !/(?:quê|quê quán)(?: của (?:tôi|mình|em|anh|chị|bạn))?(?: ở)? (?:đâu|nào|gì)/i.test(
       lower,
     )
   ) {
     const vnHome = trimmed.match(
-      /(?:\bquê(?:\s*quán)?(?:\s*của\s*(?:tôi|mình|tớ|em|tui|anh|chị))?\s*(?:ở|tại|là|:)?|\bngười\s*(?:gốc\s*)?(?:ở|tại)?|\bđến\s*từ)\s+([^\n.;!?]{2,60})/i,
+      /\b(?:quê quán của (?:tôi|mình|tớ|em|tui|anh|chị)|quê của (?:tôi|mình|tớ|em|tui|anh|chị)|quê quán|quê|người gốc|người ở|người tại|đến từ) (?:ở |tại |là |: )?([^\n.;!?]{2,60})/i,
     );
     const jpHome = trimmed.match(
-      /出身は\s*([^、。！？\n]{2,30}?)(?:です|だ|$)|([^、。！？\s]{2,20})から来ました/,
+      /出身は\s*([^、。！？\n]{2,30})(?:です|だ|$)|([^、。！？\s]{2,20})から来ました/,
     );
     const homeCandidate = cleanExtractedPhrase(
       jpHome?.[1] || jpHome?.[2] || vnHome?.[1] || '',
@@ -534,15 +540,15 @@ export function extractUserMemoryFromText(text: string): AiUserMemory {
 
   // 4) Current residence / location ("hiện đang sống ở Tokyo", "nơi ở: TP.HCM", "東京に住んでいます")
   if (
-    !/(?:nơi\s*ở|đang\s*(?:sống\s*)?ở|ở\s*đâu|どこに住んで)/i.test(lower) ||
-    /(?:sống\s*ở|đang\s*ở|nơi\s*ở)[^?!]*[.,]/.test(trimmed) ||
+    !/(?:nơi ở|đang sống ở|đang ở|ở đâu|どこに住んで)/i.test(lower) ||
+    /(?:sống ở|đang ở|nơi ở)[^?!]{0,80}[.,]/.test(trimmed) ||
     !/[?？]$/.test(trimmed)
   ) {
     const explicitLoc = trimmed.match(
-      /\bnơi\s*ở(?:\s*hiện\s*(?:tại|nay))?(?:\s*của\s*(?:tôi|mình|tớ|em|anh|chị))?\s*(?:là|ở|tại|:)?\s+([^\n.;!?]{2,60})/i,
+      /\bnơi ở(?: hiện tại| hiện nay)?(?: của (?:tôi|mình|tớ|em|anh|chị))?(?: là| ở| tại|:)?\s+([^\n.;!?]{2,60})/i,
     );
     const liveMatch = trimmed.match(
-      /(?<!quê\s)(?:\bhiện(?:\s*(?:tại|nay))?\s*(?:đang\s*)?(?:(?:sống|sinh\s*sống|làm\s*việc|học\s*tập)(?:\s+(?:tại|ở|bên))?|ở(?:\s+tại)?)|(?:\b(?:tôi|mình|tớ|em|tui|anh|chị)\s+)?(?:đang\s+)?(?:sống|sinh\s*sống)\s*(?:tại|ở|bên)|(?:\b(?:tôi|mình|tớ|em|tui)\s+)?đang\s+ở(?:\s+tại)?)\s+([^\n.;!?]{2,60})/i,
+      /(?<!quê\s)(?:\bhiện(?: tại| nay)? (?:đang )?(?:sống|sinh sống|làm việc|học tập)(?: (?:tại|ở|bên))?|\bhiện(?: tại| nay)? ở(?: tại)?|\b(?:tôi|mình|tớ|em|tui|anh|chị) (?:đang )?(?:sống|sinh sống) (?:tại|ở|bên)|\b(?:tôi|mình|tớ|em|tui) đang ở(?: tại)?|(?:đang )?(?:sống|sinh sống) (?:tại|ở|bên)|đang ở(?: tại)?)\s+([^\n.;!?]{2,60})/i,
     );
     const jpLoc = trimmed.match(
       /([^、。！？\sはがを\d]{2,24})に住んでい(?:ます|る)/,
@@ -657,15 +663,55 @@ function hasAnyMemoryField(mem?: AiUserMemory): boolean {
 }
 
 function isPersonalMemoryQuery(lower: string): boolean {
-  return /(?:bạn|haru|ai)\s*(?:có\s*)?(?:biết|nhớ)\s*(?:gì\s*về\s*)?(?:tôi|mình|em|anh|chị|thông\s*tin)|(?:tôi|mình|em|anh|chị)\s*(?:tên(?:\s*là)?\s*gì|bao\s*nhiêu\s*tuổi|mấy\s*tuổi|(?:hiện\s*)?(?:đang\s*)?(?:sống\s*)?ở\s*đâu)|nơi\s*ở\s*của\s*(?:tôi|mình|em)|quê(?:\s*quán)?\s*(?:của\s*)?(?:tôi|mình|em)\s*(?:ở\s*)?(?:đâu|nào|gì)|xem\s*hồ\s*sơ\s*(?:của\s*)?(?:tôi|mình)/i.test(
-    lower,
+  const s = lower.slice(0, 400);
+  return (
+    /(?:bạn|haru|ai) (?:có )?(?:biết|nhớ) (?:gì về )?(?:tôi|mình|em|anh|chị|thông tin)/.test(
+      s,
+    ) ||
+    /(?:tôi|mình|em|anh|chị) (?:tên là gì|tên gì|bao nhiêu tuổi|mấy tuổi)/.test(
+      s,
+    ) ||
+    /(?:sống ở đâu|ở đâu|nơi ở của (?:tôi|mình|em)|xem hồ sơ)/.test(s) ||
+    /quê(?: quán)?(?: của (?:tôi|mình|em))? ở (?:đâu|nào|gì)/.test(s)
   );
 }
 
 function isPersonalShareStatement(lower: string): boolean {
-  return /\b(?:tôi|mình|tớ|em|tui|anh|chị)\s*(?:tên|năm\s*nay|sinh\s*năm|sống|đang\s*ở)|\b(?:quê(?:\s*quán)?|nơi\s*ở|tuổi|歳)\b/i.test(
-    lower,
+  const s = lower.slice(0, 400);
+  return (
+    /\b(?:tôi|mình|tớ|em|tui|anh|chị) (?:tên|năm nay|sinh năm|sống|đang ở)/.test(
+      s,
+    ) || /\b(?:quê quán|quê|nơi ở|tuổi|歳)\b/.test(s)
   );
+}
+
+function stripTranslationIntentPrompt(raw: string): string {
+  let out = raw.slice(0, 300).trim();
+  out = out.replace(/^hãy\s+/i, '');
+  out = out.replace(/^(?:dịch|giải thích)\s+/i, '');
+  out = out.replace(/^giúp\s+(?:tôi|mình|em)\s+/i, '');
+  out = out.replace(/^(?:câu|từ|chữ)\s+/i, '');
+  out = out.replace(/^sau\s+/i, '');
+  out = out.replace(/^(?:sang|qua|ra)\s+/i, '');
+  out = out.replace(/^tiếng\s+(?:nhật|việt)\s+/i, '');
+  out = out.replace(/^[:：\-\s]+/, '');
+
+  out = out.replace(/[?？!！\s]+$/g, '');
+  out = out.replace(
+    /\s+(?:giúp (?:tôi|mình|em)|cho (?:tôi|mình|em)|nói thế nào|nói sao|là gì)$/i,
+    '',
+  );
+  out = out.replace(
+    /\s+(?:dịch (?:sang|qua|ra)|sang|qua|ra)?\s*tiếng\s+(?:nhật|việt)$/i,
+    '',
+  );
+  out = out.replace(
+    /\s+(?:có )?nghĩa(?: tiếng (?:việt|nhật))?(?: của| là gì| là)?$/i,
+    '',
+  );
+  out = out.replace(/tiếng nhật nói (?:thế nào|sao)/gi, '');
+  out = out.replace(/^[:：\-\s]+/, '');
+  return out.trim();
 }
 
 function formatMemoryForSystemPrompt(mem?: AiUserMemory): string {
@@ -1854,8 +1900,8 @@ export class AiService {
       }
 
       if (
-        /(?:^|[\s,!?.])(?:xin\s*chào|chào(?:\s*bạn)?|lô|alo|hello|hi|ohayou|konnichiwa)(?:[\s,!?.]|$)/i.test(
-          lower,
+        /(?:^|[\s,!?.])(?:xin chào|chào bạn|chào|lô|alo|hello|hi|ohayou|konnichiwa)(?:[\s,!?.]|$)/i.test(
+          lower.slice(0, 200),
         )
       ) {
         const greetingName =
@@ -2000,21 +2046,7 @@ export class AiService {
     kanjiInfo?: string;
     exactMatch?: boolean;
   } | null> {
-    const cleaned = raw
-      .replace(
-        /^(?:hãy\s*)?(?:dịch|giải thích)\s*(?:giúp\s*(?:tôi|mình|em)?\s*)?(?:câu|từ|chữ)?\s*(?:sau)?\s*(?:sang|qua|ra)?\s*(?:tiếng\s*(?:nhật|việt))?\s*[:：-]?\s*/gi,
-        '',
-      )
-      .replace(
-        /\s*(?:dịch\s*(?:sang|qua|ra)|sang|ra)?\s*tiếng\s*(?:nhật|việt)\s*(?:giúp\s*(?:tôi|mình|em)|cho\s*(?:tôi|mình|em)|nói\s*(?:thế nào|sao)|là\s*gì)?\s*[?？!！]*$/gi,
-        '',
-      )
-      .replace(
-        /\s*(?:có\s*)?nghĩa\s*(?:tiếng\s*(?:việt|nhật))?\s*(?:của|là\s*gì|là)?\s*[?？!！]*$/gi,
-        '',
-      )
-      .replace(/tiếng nhật nói (?:thế nào|sao)\s*[:：-]?\s*/gi, '')
-      .trim();
+    const cleaned = stripTranslationIntentPrompt(raw);
 
     const targetQuery = cleaned || raw;
     if (!targetQuery) return null;
@@ -4014,14 +4046,9 @@ export class AiService {
         lower,
       )
     ) {
-      const cleanSource = trimmed
-        .replace(
-          /\s*(?:dịch\s*(?:sang|qua|ra)?|sang|ra)?\s*tiếng\s*(?:nhật|việt)\s*(?:giúp\s*(?:tôi|mình|em)|cho\s*(?:tôi|mình|em)|nói\s*(?:thế nào|sao)|là\s*gì)?\s*[?？!！]*$/gi,
-          '',
-        )
-        .trim();
+      const cleanSource = stripTranslationIntentPrompt(trimmed);
 
-      if (/bạn\s*tên\s*(?:là\s*)?gì|tên\s*bạn\s*là\s*gì/i.test(cleanSource)) {
+      if (/bạn tên là gì|bạn tên gì|tên bạn là gì/i.test(cleanSource)) {
         return {
           scenario: 'free',
           scenarioTitle: meta.title,
@@ -4080,8 +4107,8 @@ export class AiService {
 
     // 2) User asking AI's name / identity ("Tôi có thể biết tên bạn là gì không", "bạn là ai", "haru là gì")
     if (
-      /(?:biết|hỏi|cho\s*biết|nói)\s*(?:về\s*)?tên\s*(?:bạn|của\s*bạn|cậu|mày)|bạn\s*(?:tên\s*(?:là\s*)?gì|là\s*ai)|mày\s*(?:tên\s*gì|là\s*ai)|tên\s*gì|onamae|namae\s*wa/i.test(
-        lower,
+      /(?:biết|hỏi|cho biết|nói) (?:về )?tên (?:bạn|của bạn|cậu|mày)|bạn tên(?: là)? gì|bạn là ai|mày tên gì|mày là ai|tên gì|onamae|namae wa/i.test(
+        lower.slice(0, 200),
       )
     ) {
       const nameReplies = [
@@ -4196,8 +4223,8 @@ export class AiService {
 
     // 6) Greetings / Food / Thanks / Bye
     if (
-      /(?:^|[\s,!?.])(?:xin\s*chào|chào(?:\s*bạn|\s*cậu|\s*thầy|\s*cô|\s*sensei)?|lô|ê|alo|hello|hi|yo|おはよう|こんにちは|こんばんは)(?:[\s,!?.]|$)/i.test(
-        lower,
+      /(?:^|[\s,!?.])(?:xin chào|chào bạn|chào cậu|chào thầy|chào cô|chào sensei|chào|lô|ê|alo|hello|hi|yo|おはよう|こんにちは|こんばんは)(?:[\s,!?.]|$)/i.test(
+        lower.slice(0, 200),
       )
     ) {
       const greetReplies = [

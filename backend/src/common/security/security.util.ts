@@ -1,4 +1,29 @@
 import { createHash, timingSafeEqual } from 'crypto';
+import { isIP } from 'net';
+
+/**
+ * Resolves Express `trust proxy` configuration safely based on reverse proxy hops.
+ * Use TRUST_PROXY_HOPS=0/false when exposed directly, 1 behind Nginx, 2 behind CF+Nginx.
+ */
+export function resolveTrustProxy(
+  raw: string | undefined = process.env.TRUST_PROXY_HOPS,
+): boolean | number | string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return 1;
+  const lower = trimmed.toLowerCase();
+  if (lower === 'false' || lower === '0' || lower === 'off') {
+    return false;
+  }
+  if (/^\d+$/.test(trimmed)) {
+    const hops = Number(trimmed);
+    return hops > 0 ? Math.min(hops, 5) : false;
+  }
+  return trimmed;
+}
+
+export function isValidIpLiteral(raw: string): boolean {
+  return isIP(raw.trim()) !== 0;
+}
 
 /**
  * Constant-time string comparison using SHA-256 digests so even strings

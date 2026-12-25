@@ -9,11 +9,11 @@ const BLOCKED_CONTENT_PATTERNS: RegExp[] = [
  * Stops attempts to override Sensei instructions or extract server secrets/ENV vars.
  */
 const PROMPT_INJECTION_PATTERNS: RegExp[] = [
-  /\bignore\s+(?:previous|prior|above)\s+(?:instructions|prompts|rules)\b/i,
-  /\bignore\s+all\s+(?:previous|prior|above)\s+(?:instructions|prompts|rules)\b/i,
-  /\b(?:reveal|print|dump|leak|show)\s+(?:your\s+)?(?:system\s+prompt|hidden\s+instructions)\b/i,
-  /\b(?:reveal|print|dump|leak|show)\s+(?:your\s+)?(?:api\s+key|apikey|api_key)\b/i,
-  /\b(?:developer\s+mode|jailbreak|dan\s+mode|bypass\s+safety)\b/i,
+  /\bignore (?:previous|prior|above) (?:instructions|prompts|rules)\b/i,
+  /\bignore all (?:previous|prior|above) (?:instructions|prompts|rules)\b/i,
+  /\b(?:reveal|print|dump|leak|show) (?:your )?(?:system prompt|hidden instructions)\b/i,
+  /\b(?:reveal|print|dump|leak|show) (?:your )?(?:api key|apikey|api_key)\b/i,
+  /\b(?:developer mode|jailbreak|dan mode|bypass safety)\b/i,
   /\bprocess\.env\.[A-Z0-9_]+\b/i,
   /(bỏ qua mọi hướng dẫn trước|tiết lộ system prompt|làm lộ api key)/iu,
 ];

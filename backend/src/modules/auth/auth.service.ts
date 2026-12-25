@@ -12,6 +12,7 @@ import { PlanTier } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { RedisService } from '../../common/redis/redis.service';
+import { TokenRevocationService } from '../../common/security/token-revocation.service';
 import { normalizeUserPlan } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto, OAuthSyncDto, RegisterDto } from './auth.schemas';
@@ -29,6 +30,9 @@ interface RefreshTokenPayload {
   role: string;
   jti: string;
   typ: string;
+  iat?: number;
+  iatMs?: number;
+  tv?: number;
 }
 
 @Injectable()
@@ -47,6 +51,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly tokenRevocation?: TokenRevocationService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -71,7 +76,12 @@ export class AuthService {
       select: this.userSelect(),
     });
 
-    const tokens = await this.issueTokenPair(user.id, user.email, user.role);
+    const tokens = await this.issueTokenPair(
+      user.id,
+      user.email,
+      user.role,
+      user.tokenVersion,
+    );
 
     return {
       ...tokens,
@@ -115,7 +125,12 @@ export class AuthService {
       createdAt: user.createdAt,
     });
 
-    const tokens = await this.issueTokenPair(user.id, user.email, user.role);
+    const tokens = await this.issueTokenPair(
+      user.id,
+      user.email,
+      user.role,
+      user.tokenVersion ?? 1,
+    );
 
     return {
       ...tokens,
@@ -139,7 +154,12 @@ export class AuthService {
       select: this.userSelect(),
     });
 
-    const tokens = await this.issueTokenPair(user.id, user.email, user.role);
+    const tokens = await this.issueTokenPair(
+      user.id,
+      user.email,
+      user.role,
+      user.tokenVersion,
+    );
 
     return {
       ...tokens,
@@ -165,6 +185,21 @@ export class AuthService {
       });
     }
 
+    const tokenIssuedAtMs =
+      typeof payload.iatMs === 'number'
+        ? payload.iatMs
+        : typeof payload.iat === 'number'
+          ? payload.iat * 1000
+          : 0;
+    if (
+      await this.tokenRevocation?.isTokenRevoked(payload.sub, tokenIssuedAtMs)
+    ) {
+      throw new UnauthorizedException({
+        message: 'Phiên đăng nhập đã bị thu hồi sau thay đổi bảo mật',
+        code: 'REFRESH_TOKEN_REVOKED',
+      });
+    }
+
     const activeUserId = await this.consumeRefreshJti(payload.jti);
     if (!activeUserId || activeUserId !== payload.sub) {
       throw new UnauthorizedException({
@@ -180,8 +215,22 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException('Tài khoản không còn tồn tại');
     }
+    if (
+      typeof user.tokenVersion === 'number' &&
+      (payload.tv ?? 1) !== user.tokenVersion
+    ) {
+      throw new UnauthorizedException({
+        message: 'Phiên đăng nhập đã bị thu hồi sau thay đổi bảo mật',
+        code: 'REFRESH_TOKEN_REVOKED',
+      });
+    }
 
-    const tokens = await this.issueTokenPair(user.id, user.email, user.role);
+    const tokens = await this.issueTokenPair(
+      user.id,
+      user.email,
+      user.role,
+      user.tokenVersion,
+    );
     return {
       ...tokens,
       user: this.formatSafeUser(user),
@@ -215,10 +264,16 @@ export class AuthService {
   }
 
   private formatSafeUser<
-    T extends { plan: PlanTier; proExpiresAt: Date | null },
-  >(user: T): T {
+    T extends {
+      plan: PlanTier;
+      proExpiresAt: Date | null;
+      tokenVersion?: number;
+    },
+  >(user: T): Omit<T, 'tokenVersion'> {
+    const { tokenVersion: _tv, ...rest } = user;
+    void _tv;
     return {
-      ...user,
+      ...rest,
       plan: normalizeUserPlan(user.plan, user.proExpiresAt),
     };
   }
@@ -315,11 +370,23 @@ export class AuthService {
     }
   }
 
-  private async issueTokenPair(id: string, email: string, role: string) {
-    const accessToken = this.jwt.sign({ sub: id, email, role });
+  private async issueTokenPair(
+    id: string,
+    email: string,
+    role: string,
+    tokenVersion = 1,
+  ) {
+    const iatMs = Date.now();
+    const accessToken = this.jwt.sign({
+      sub: id,
+      email,
+      role,
+      iatMs,
+      tv: tokenVersion,
+    });
     const jti = randomUUID();
     const refreshToken = this.jwt.sign(
-      { sub: id, email, role, jti, typ: 'refresh' },
+      { sub: id, email, role, jti, typ: 'refresh', iatMs, tv: tokenVersion },
       { expiresIn: '30d' },
     );
 
@@ -369,6 +436,7 @@ export class AuthService {
       name: true,
       avatarUrl: true,
       role: true,
+      tokenVersion: true,
       plan: true,
       proExpiresAt: true,
       jlptLevel: true,

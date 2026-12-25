@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { HaruThrottlerGuard } from './common/security/haru-throttler.guard';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AppCacheModule } from './common/cache/cache.module';
@@ -34,12 +35,22 @@ import { PrismaModule } from './prisma/prisma.module';
         {
           name: 'short',
           ttl: 1000,
-          limit: process.env.NODE_ENV === 'test' ? 2000 : 25,
+          limit:
+            Number(process.env.THROTTLE_SHORT_LIMIT) > 0
+              ? Math.floor(Number(process.env.THROTTLE_SHORT_LIMIT))
+              : process.env.NODE_ENV === 'test'
+                ? 2000
+                : 120,
         },
         {
           name: 'medium',
           ttl: 60_000,
-          limit: process.env.NODE_ENV === 'test' ? 10000 : 300,
+          limit:
+            Number(process.env.THROTTLE_MEDIUM_LIMIT) > 0
+              ? Math.floor(Number(process.env.THROTTLE_MEDIUM_LIMIT))
+              : process.env.NODE_ENV === 'test'
+                ? 10000
+                : 3000,
         },
       ],
       skipIf: (context) => {
@@ -74,7 +85,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AppService,
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: HaruThrottlerGuard,
     },
   ],
 })

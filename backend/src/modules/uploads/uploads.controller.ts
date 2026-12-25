@@ -11,14 +11,20 @@ import { Role } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
-import { extname } from 'path';
+import { basename, extname, resolve } from 'path';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { isSafeUploadFile } from '../../common/security/security.util';
 
-const uploadDir = process.env.UPLOAD_DIR || './uploads';
+const uploadDir = resolve(
+  process.cwd(),
+  basename(process.env.UPLOAD_DIR || 'uploads') || 'uploads',
+);
+// Startup-only fixed directory initialization; filename validation is enforced per request
+// eslint-disable-next-line security/detect-non-literal-fs-filename
 if (!existsSync(uploadDir)) {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename
   mkdirSync(uploadDir, { recursive: true });
 }
 

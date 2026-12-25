@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Logger,
+  Optional,
   Post,
   Res,
 } from '@nestjs/common';
@@ -12,6 +13,7 @@ import * as bcrypt from 'bcryptjs';
 import type { Response } from 'express';
 import { CacheService } from '../../common/cache/cache.service';
 import { sanitizePlainText } from '../../common/security/security.util';
+import { TokenRevocationService } from '../../common/security/token-revocation.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 const LEGAL_BASE_STYLES = `
@@ -101,6 +103,7 @@ export class LegalController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: CacheService,
+    @Optional() private readonly tokenRevocation?: TokenRevocationService,
   ) {}
 
   @Get('policies')
@@ -273,6 +276,7 @@ export class LegalController {
     }
 
     await this.prisma.user.delete({ where: { id: user.id } });
+    await this.tokenRevocation?.revokeAllForUser(user.id);
     await this.cache.invalidatePrefixesAsync(
       `auth:user:${user.id}`,
       `progress:summary:${user.id}`,

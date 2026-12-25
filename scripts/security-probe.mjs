@@ -239,6 +239,167 @@ await check('10. AI Garak prompt-injection shield & PayloadsAllTheThings XSS blo
   return 'Prompt injection & env exfiltration payloads blocked cleanly';
 });
 
+await check('11. BOLA / IDOR cross-user isolation & student privilege escalation', async () => {
+  const stamp = Date.now().toString(36);
+  const pw = 'HaruProbe123!';
+  const emailA = `bola-a-${stamp}@probe.local`;
+  const emailB = `bola-b-${stamp}@probe.local`;
+
+  const regA = await req('/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: emailA, password: pw, name: 'Probe A', acceptedPrivacy: true }),
+  });
+  const regB = await req('/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: emailB, password: pw, name: 'Probe B', acceptedPrivacy: true }),
+  });
+  assert(regA.res.status === 201 && regB.res.status === 201, 'Failed to register probe users');
+
+  const tokenA = regA.json?.data?.accessToken;
+  const tokenB = regB.json?.data?.accessToken;
+  assert(tokenA && tokenB, 'Missing probe JWTs');
+
+  try {
+    const adminProbe = await req('/admin/lessons', {
+      headers: { Authorization: `Bearer ${tokenB}` },
+    });
+    assert(adminProbe.res.status === 403, `Student calling /admin/lessons expected 403, got ${adminProbe.res.status}`);
+
+    // Cross-user adaptive test session isolation (BOLA)
+    const startAd = await req('/tests/adaptive/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({ level: 'N5', questionCount: 5 }),
+    });
+    assert(
+      startAd.res.status === 201 && startAd.json?.data?.sessionId,
+      `Failed to start adaptive test session for Probe A: ${startAd.res.status}`,
+    );
+    const crossAd = await req('/tests/adaptive/answer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenB}` },
+      body: JSON.stringify({
+        sessionId: startAd.json.data.sessionId,
+        questionId: startAd.json.data.question?.id || 'q-1',
+        answer: 'A',
+      }),
+    });
+    assert(
+      crossAd.res.status === 404,
+      `BOLA cross-user adaptive answer expected 404, got ${crossAd.res.status}`,
+    );
+
+    // Oversized Base64 avatar payload must be rejected (<100KB ceiling)
+    const bigAvatar = await req('/users/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({ avatarUrl: `data:image/jpeg;base64,${'A'.repeat(110_000)}` }),
+    });
+    assert(
+      bigAvatar.res.status === 400,
+      `Oversized Base64 avatar expected 400, got ${bigAvatar.res.status}`,
+    );
+
+    const orderRes = await req('/billing/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({ planCode: 'PRO_MONTHLY', acceptedTerms: true }),
+    });
+
+    if (orderRes.res.status === 403 && orderRes.json?.code === 'BILLING_PAUSED') {
+      return 'Adaptive session BOLA (404) + Avatar cap (400) + Admin RBAC (403) enforced (billing paused)';
+    }
+
+    const orderIdA = orderRes.json?.data?.order?.id;
+    assert(orderRes.res.status === 201 && orderIdA, `Order creation failed: ${orderRes.res.status}`);
+
+    const crossCancel = await req(`/billing/orders/${orderIdA}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenB}` },
+    });
+    assert(crossCancel.res.status === 403, `BOLA cross-user cancel expected 403, got ${crossCancel.res.status}`);
+
+    const crossReport = await req(`/billing/orders/${orderIdA}/report-transfer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenB}` },
+      body: JSON.stringify({ senderNote: 'hijack' }),
+    });
+    assert(crossReport.res.status === 403, `BOLA cross-user report expected 403, got ${crossReport.res.status}`);
+
+    return 'Cross-user order (403) + adaptive session (404) + Admin RBAC (403) + Avatar cap (400) enforced';
+  } finally {
+    await req('/users/me', { method: 'DELETE', headers: { Authorization: `Bearer ${tokenA}` } });
+    await req('/users/me', { method: 'DELETE', headers: { Authorization: `Bearer ${tokenB}` } });
+  }
+});
+
+await check('12. Immediate JWT revocation after password change & account deletion', async () => {
+  const stamp = Date.now().toString(36);
+  const oldPw = 'HaruOldPass123!';
+  const newPw = 'HaruNewPass456!';
+  const email = `revoke-${stamp}@probe.local`;
+
+  const reg = await req('/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: oldPw, name: 'Revoke Test', acceptedPrivacy: true }),
+  });
+  assert(reg.res.status === 201, `Register failed: ${reg.res.status}`);
+  const oldToken = reg.json?.data?.accessToken;
+  assert(oldToken, 'Missing initial JWT');
+
+  try {
+    const chg = await req('/users/me/password', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${oldToken}` },
+      body: JSON.stringify({ currentPassword: oldPw, newPassword: newPw }),
+    });
+    assert(chg.res.status === 200, `Password change failed: ${chg.res.status}`);
+
+    const replayOld = await req('/auth/me', {
+      headers: { Authorization: `Bearer ${oldToken}` },
+    });
+    assert(replayOld.res.status === 401, `Stolen old JWT expected 401 after password change, got ${replayOld.res.status}`);
+
+    const loginNew = await req('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: newPw }),
+    });
+    assert(loginNew.res.status === 200 || loginNew.res.status === 201, `Re-login failed: ${loginNew.res.status}`);
+    const newToken = loginNew.json?.data?.accessToken;
+    assert(newToken, 'Missing fresh JWT after password change');
+
+    const delRes = await req('/users/me', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${newToken}` },
+    });
+    assert(delRes.res.status === 200, `Account deletion failed: ${delRes.res.status}`);
+
+    const replayDeleted = await req('/auth/me', {
+      headers: { Authorization: `Bearer ${newToken}` },
+    });
+    assert(replayDeleted.res.status === 401, `Deleted account JWT expected 401, got ${replayDeleted.res.status}`);
+
+    return 'Old JWT (401) + Deleted account JWT (401) revoked immediately';
+  } catch (err) {
+    const cleanupLogin = await req('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: newPw }),
+    });
+    if (cleanupLogin.json?.data?.accessToken) {
+      await req('/users/me', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${cleanupLogin.json.data.accessToken}` },
+      });
+    }
+    throw err;
+  }
+});
+
 console.log(`\n=== Haru Japanese OWASP API Security Probe (${BASE_API}) ===`);
 let failed = 0;
 for (const r of results) {

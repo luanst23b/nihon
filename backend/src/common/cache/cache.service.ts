@@ -1,4 +1,5 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { RedisService } from '../redis/redis.service';
 
 interface CacheEntry<T> {
@@ -6,13 +7,38 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
+const CACHE_INVALIDATE_CHANNEL = 'haru:cache:invalidate';
+
 @Injectable()
-export class CacheService {
+export class CacheService implements OnModuleInit {
   private readonly store = new Map<string, CacheEntry<unknown>>();
   private readonly inflight = new Map<string, Promise<unknown>>();
   private readonly maxEntries = 2000;
+  private readonly instanceId = randomUUID();
 
   constructor(@Optional() private readonly redis?: RedisService) {}
+
+  async onModuleInit(): Promise<void> {
+    if (typeof this.redis?.subscribe !== 'function') return;
+    await this.redis.subscribe(CACHE_INVALIDATE_CHANNEL, (raw) => {
+      try {
+        const evt = JSON.parse(raw) as {
+          kind: 'key' | 'prefix';
+          target: string;
+          sender: string;
+        };
+        if (!evt || evt.sender === this.instanceId || !evt.target) return;
+        if (evt.kind === 'key') {
+          this.store.delete(evt.target);
+          this.inflight.delete(evt.target);
+        } else if (evt.kind === 'prefix') {
+          this.deleteLocalPrefix(evt.target);
+        }
+      } catch {
+        // Ignore malformed cache invalidation payloads
+      }
+    });
+  }
 
   get<T>(key: string): T | undefined {
     const entry = this.store.get(key);
@@ -40,13 +66,14 @@ export class CacheService {
       if (raw !== null) {
         try {
           const parsed = JSON.parse(raw) as T;
-          this.setLocal(key, parsed, 60_000);
+          if (!this.shouldSkipLocalCache(key)) {
+            this.setLocal(key, parsed, 60_000);
+          }
           return parsed;
         } catch {
           return undefined;
         }
       }
-      // If Redis stayed connected and missed, avoid returning stale local L1 across nodes.
       if (this.redis.isConnected()) {
         return undefined;
       }
@@ -56,7 +83,9 @@ export class CacheService {
   }
 
   async setAsync<T>(key: string, value: T, ttlMs = 300_000): Promise<void> {
-    this.setLocal(key, value, ttlMs);
+    if (!this.shouldSkipLocalCache(key)) {
+      this.setLocal(key, value, ttlMs);
+    }
     if (this.redis?.isConnected()) {
       const serialized = this.serialize(value);
       if (serialized !== null) {
@@ -70,6 +99,7 @@ export class CacheService {
     this.inflight.delete(key);
     if (this.redis?.isConnected()) {
       await this.redis.del(this.toRedisKey(key));
+      await this.publishInvalidation('key', key);
     }
   }
 
@@ -106,6 +136,7 @@ export class CacheService {
     this.deleteLocalPrefix(prefix);
     if (this.redis?.isConnected()) {
       void this.redis.delByPrefix(this.toRedisKey(prefix));
+      void this.publishInvalidation('prefix', prefix);
     }
   }
 
@@ -113,6 +144,7 @@ export class CacheService {
     this.deleteLocalPrefix(prefix);
     if (this.redis?.isConnected()) {
       await this.redis.delByPrefix(this.toRedisKey(prefix));
+      await this.publishInvalidation('prefix', prefix);
     }
   }
 
@@ -130,13 +162,28 @@ export class CacheService {
     };
   }
 
+  private shouldSkipLocalCache(key: string): boolean {
+    // Keep auth/mutable user state solely in shared Redis L2 when multi-node Redis is live
+    return Boolean(this.redis?.isConnected() && key.startsWith('auth:'));
+  }
+
+  private async publishInvalidation(
+    kind: 'key' | 'prefix',
+    target: string,
+  ): Promise<void> {
+    if (typeof this.redis?.publish !== 'function') return;
+    await this.redis.publish(
+      CACHE_INVALIDATE_CHANNEL,
+      JSON.stringify({ kind, target, sender: this.instanceId }),
+    );
+  }
+
   private toRedisKey(key: string): string {
     return `cache:${key}`;
   }
 
   private setLocal<T>(key: string, value: T, ttlMs: number): void {
     if (this.store.size >= this.maxEntries) {
-      // Evict oldest key to keep memory bounded under heavy load
       const firstKey = this.store.keys().next().value as string | undefined;
       if (firstKey !== undefined) {
         this.store.delete(firstKey);

@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { RedisService } from '../redis/redis.service';
+import { isValidIpLiteral } from './security.util';
 
 interface RateBucket {
   count: number;
@@ -27,7 +28,14 @@ const RATE_RULES: RateLimitRule[] = [
   { prefix: '/api/grammar', limit: 300, windowMs: 60_000 },
   { prefix: '/api/kanji', limit: 300, windowMs: 60_000 },
   { prefix: '/api/reading', limit: 300, windowMs: 60_000 },
-  { prefix: '/api/', limit: 6000, windowMs: 60_000 },
+  {
+    prefix: '/api/',
+    limit:
+      Number(process.env.THROTTLE_MEDIUM_LIMIT) > 0
+        ? Math.floor(Number(process.env.THROTTLE_MEDIUM_LIMIT))
+        : 3000,
+    windowMs: 60_000,
+  },
 ];
 
 function normalizeIp(raw: string | undefined): string {
@@ -39,8 +47,11 @@ function normalizeIp(raw: string | undefined): string {
 export function extractClientIp(req: Request): string {
   if (process.env.TRUST_CLOUDFLARE_PROXY === 'true') {
     const cfIp = req.headers['cf-connecting-ip'];
-    if (typeof cfIp === 'string' && cfIp.trim()) {
-      return normalizeIp(cfIp);
+    if (typeof cfIp === 'string') {
+      const normalizedCf = normalizeIp(cfIp);
+      if (isValidIpLiteral(normalizedCf)) {
+        return normalizedCf;
+      }
     }
   }
   return normalizeIp(req.ip || req.socket?.remoteAddress);

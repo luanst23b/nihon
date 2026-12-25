@@ -26,6 +26,7 @@ export interface IapNormalizedEvent {
   durationDays: number;
   amountVndEquivalent: number;
   store: IapPlatformStore;
+  environment: 'PRODUCTION' | 'SANDBOX' | 'UNKNOWN';
   expiresAtMs: number | null;
 }
 

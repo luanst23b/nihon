@@ -194,7 +194,7 @@ export default function ProfileTabScreen() {
         mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.38,
+        quality: 0.22,
         base64: true,
       });
       if (picked.canceled || !picked.assets?.[0]) return;
@@ -207,8 +207,8 @@ export default function ProfileTabScreen() {
         ? asset.mimeType
         : 'image/jpeg';
       const dataUri = `data:${mime};base64,${asset.base64}`;
-      if (dataUri.length > 430_000) {
-        setNotice('Ảnh dung lượng hơi lớn — hãy chọn ảnh nhỏ hơn hoặc cắt gọn hơn.');
+      if (dataUri.length > 96_000) {
+        setNotice('Ảnh dung lượng vượt ~70 KB — hãy cắt sát khuôn mặt hơn hoặc chọn ảnh/linh vật nhẹ hơn.');
         return;
       }
       avatarMutation.mutate(dataUri);

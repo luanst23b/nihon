@@ -10,6 +10,7 @@ import {
 import { JlptLevel, PlanTier, Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { CacheService } from '../../common/cache/cache.service';
+import { TokenRevocationService } from '../../common/security/token-revocation.service';
 import {
   hasProAccess,
   isProBillingEnabled,
@@ -26,6 +27,7 @@ export class UsersService {
     private readonly prisma: PrismaService,
     @Optional() private readonly cache?: CacheService,
     @Optional() private readonly aiQuota?: AiQuotaService,
+    @Optional() private readonly tokenRevocation?: TokenRevocationService,
   ) {}
 
   findAll() {
@@ -185,8 +187,12 @@ export class UsersService {
     const nextHash = await bcrypt.hash(dto.newPassword, 10);
     await this.prisma.user.update({
       where: { id: userId },
-      data: { passwordHash: nextHash },
+      data: {
+        passwordHash: nextHash,
+        tokenVersion: { increment: 1 },
+      },
     });
+    await this.tokenRevocation?.revokeAllForUser(userId);
     await this.cache?.invalidatePrefixesAsync(`auth:user:${userId}`);
     return { updated: true, message: 'Đổi mật khẩu thành công.' };
   }
@@ -354,6 +360,7 @@ export class UsersService {
     await this.prisma.user.delete({
       where: { id: userId },
     });
+    await this.tokenRevocation?.revokeAllForUser(userId);
     await this.cache?.invalidatePrefixesAsync(
       `auth:user:${userId}`,
       `progress:summary:${userId}`,
