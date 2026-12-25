@@ -163,10 +163,15 @@ async function speakWithDeviceTts(
     if (!hasJa) {
       if (!missingJaVoiceNotified) {
         missingJaVoiceNotified = true;
-        console.warn(
-          '[HaruAudio] Thiết bị chưa cài gói giọng đọc tiếng Nhật (Google Speech Services).',
-        );
-        missingJaVoiceHandler?.();
+        const dismissed = await secureStorage
+          .getCustomItem('haru_ja_tts_notice_dismissed')
+          .catch(() => null);
+        if (dismissed !== '1') {
+          console.warn(
+            '[HaruAudio] Thiết bị chưa cài gói giọng đọc tiếng Nhật (Google Speech Services).',
+          );
+          missingJaVoiceHandler?.();
+        }
       }
       return false;
     }

@@ -184,7 +184,7 @@ export default function ReadingPassageDetailScreen() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ padding: 16, paddingBottom: 42, gap: 14 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 148, gap: 14 }}
         >
           <Card className="gap-3.5 p-5">
             <View className="flex-row items-center justify-between">

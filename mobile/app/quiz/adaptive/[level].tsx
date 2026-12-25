@@ -203,7 +203,7 @@ export default function AdaptiveQuizScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 36, gap: 15 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 148, gap: 15 }}
       >
         {startMutation.isPending ? (
           <View className="items-center py-16">

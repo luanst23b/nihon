@@ -316,7 +316,7 @@ export default function HomeTabScreen() {
             colors={[tokens.primary]}
           />
         }
-        contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 15 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 112, gap: 15 }}
       >
         {/* Greeting + Avatar + Streak Pill Header */}
         <View className="flex-row items-center justify-between pt-1">

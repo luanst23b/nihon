@@ -183,7 +183,7 @@ export default function ReadingHubScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 36, gap: 12 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 148, gap: 12 }}
       >
         {(tab === 'reading' ? loadingPassages : loadingSets) ? (
           <View className="items-center py-12">

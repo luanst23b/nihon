@@ -376,7 +376,7 @@ export default function LessonDetailScreen() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ padding: 16, paddingBottom: 42, gap: 14 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 148, gap: 14 }}
         >
           {toastMsg && (
             <View

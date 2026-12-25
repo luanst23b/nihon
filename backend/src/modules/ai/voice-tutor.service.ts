@@ -765,13 +765,18 @@ export class VoiceTutorService {
     }
 
     this.activeTurns.add(user.id);
+    let voiceReserved = false;
+    let aiReserved = false;
+    let reservedDateKey: string | undefined;
     try {
-      // 1) Kiểm tra (chưa trừ) lượt nói + hạn mức AI chung trước khi tốn Gemini.
-      await this.quota.assertVoiceAvailable(user);
-      const aiStatus = await this.quota.getStatus(user);
-      if (aiStatus.remaining <= 0) {
-        await this.quota.consumeOrThrow(user);
-      }
+      // 1) Đặt chỗ nguyên tử qua Redis INCR trước khi gọi Gemini (ngăn race condition lượt cuối).
+      const reserved = await this.quota.reserveVoiceSlotOrThrow(user);
+      voiceReserved = true;
+      reservedDateKey = reserved.dateKey;
+      const voiceQuota = reserved.voiceQuota;
+
+      await this.quota.consumeOrThrow(user);
+      aiReserved = true;
 
       // 2) Gọi Gemini Multimodal với responseSchema.
       const raw = await this.callGemini(dto, lessonCtx, session);
@@ -871,10 +876,9 @@ export class VoiceTutorService {
         { userText, replyJa, hadError: hasError },
       ]);
       await this.sessions.save(user.id, session);
-
-      // 4) Lượt nói thành công → trừ hạn mức AI chung và lượt nói riêng.
-      await this.quota.consumeOrThrow(user);
-      const voiceQuota = await this.quota.commitVoiceUse(user);
+      // Slot đã được trừ nguyên tử từ bước reserveVoiceSlotOrThrow; xóa cờ để không hoàn lại.
+      voiceReserved = false;
+      aiReserved = false;
 
       const rawPronScore = Number(raw.pronunciationScore);
       const pronunciationScore =
@@ -906,6 +910,14 @@ export class VoiceTutorService {
         voiceQuota,
         provider: 'gemini',
       };
+    } catch (err) {
+      if (voiceReserved) {
+        await this.quota.refundVoiceSlot(user, reservedDateKey);
+      }
+      if (aiReserved) {
+        await this.quota.refundAiUse(user, undefined, reservedDateKey);
+      }
+      throw err;
     } finally {
       this.activeTurns.delete(user.id);
     }

@@ -176,6 +176,114 @@ export class AiQuotaService {
     return this.getVoiceStatus(user);
   }
 
+  /**
+   * Đặt chỗ nguyên tử 1 lượt Voice qua Redis INCR trước khi gọi Gemini.
+   * Nếu vượt hạn mức thì lập tức DECR rollback và trả 429, ngăn race condition ở lượt cuối.
+   */
+  async reserveVoiceSlotOrThrow(
+    user: AccessActor & { id: string },
+  ): Promise<{ voiceQuota: VoiceQuotaStatus; dateKey: string }> {
+    const nowMs = Date.now();
+    const { dateKey, secondsUntilMidnight } = getVietnamDateWindow(nowMs);
+    const { freeLimit, proLimit, globalLimit } = this.resolveVoiceLimits();
+    const isPro = hasProAccess(user);
+    const limit = isPro ? proLimit : freeLimit;
+    const userKey = `voice:quota:user:${dateKey}:${user.id}`;
+    const globalKey = `voice:quota:global:${dateKey}`;
+
+    const userUsed = await this.incrementCounter(
+      userKey,
+      secondsUntilMidnight,
+      nowMs,
+    );
+
+    if (userUsed > limit) {
+      await this.decrementCounter(userKey, nowMs);
+      const voiceQuota: VoiceQuotaStatus = {
+        used: limit,
+        limit,
+        remaining: 0,
+        plan: resolveAccessTier(user),
+        resetAfterSeconds: secondsUntilMidnight,
+        proBillingEnabled: isProBillingEnabled(),
+        upgradeSuggested: !isPro && isProBillingEnabled(),
+      };
+      throw new HttpException(
+        {
+          code: 'VOICE_DAILY_QUOTA_EXCEEDED',
+          message: isPro
+            ? `Bạn đã dùng hết ${limit} lượt hội thoại giọng nói hôm nay. Hạn mức tự làm mới lúc 00:00 giờ Việt Nam, bạn vẫn có thể luyện bằng nhập văn bản nhé!`
+            : `Bạn đã dùng hết ${limit} lượt nói miễn phí hôm nay. Nâng cấp Haru Pro để có ${proLimit} lượt/ngày, hoặc quay lại vào ngày mai nhé!`,
+          retryAfterSeconds: secondsUntilMidnight,
+          voiceQuota,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const globalUsed = await this.incrementCounter(
+      globalKey,
+      secondsUntilMidnight,
+      nowMs,
+    );
+    if (globalUsed > globalLimit) {
+      await Promise.all([
+        this.decrementCounter(globalKey, nowMs),
+        this.decrementCounter(userKey, nowMs),
+      ]);
+      throw new HttpException(
+        {
+          code: 'VOICE_GLOBAL_CIRCUIT_BREAKER',
+          message: `Tính năng hội thoại giọng nói đã chạm ngưỡng bảo vệ ${globalLimit} lượt trong ngày để chống quá tải (mở lại lúc 00:00 giờ Việt Nam). Các tính năng học khác vẫn hoạt động bình thường!`,
+          retryAfterSeconds: secondsUntilMidnight,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const remaining = Math.max(0, limit - userUsed);
+    return {
+      dateKey,
+      voiceQuota: {
+        used: userUsed,
+        limit,
+        remaining,
+        plan: resolveAccessTier(user),
+        resetAfterSeconds: secondsUntilMidnight,
+        proBillingEnabled: isProBillingEnabled(),
+        upgradeSuggested: !isPro && isProBillingEnabled() && remaining <= 1,
+      },
+    };
+  }
+
+  /** Hoàn trả nguyên tử 1 lượt Voice nếu STT không nghe rõ hoặc Gemini lỗi. */
+  async refundVoiceSlot(
+    user: AccessActor & { id: string },
+    dateKeyOverride?: string,
+  ): Promise<void> {
+    const nowMs = Date.now();
+    const dateKey = dateKeyOverride || getVietnamDateWindow(nowMs).dateKey;
+    await Promise.all([
+      this.decrementCounter(`voice:quota:user:${dateKey}:${user.id}`, nowMs),
+      this.decrementCounter(`voice:quota:global:${dateKey}`, nowMs),
+    ]);
+  }
+
+  /** Hoàn trả nguyên tử 1 lượt AI chung khi tác vụ lỗi trước khi trả kết quả. */
+  async refundAiUse(
+    user?: (AccessActor & { id?: string }) | null,
+    guestIp?: string,
+    dateKeyOverride?: string,
+  ): Promise<void> {
+    const nowMs = Date.now();
+    const dateKey = dateKeyOverride || getVietnamDateWindow(nowMs).dateKey;
+    const userKey = this.buildUserQuotaKey(dateKey, user, guestIp);
+    await Promise.all([
+      this.decrementCounter(userKey, nowMs),
+      this.decrementCounter(`ai:quota:global:${dateKey}`, nowMs),
+    ]);
+  }
+
   private buildUserQuotaKey(
     dateKey: string,
     user?: (AccessActor & { id?: string }) | null,
@@ -233,6 +341,7 @@ export class AiQuotaService {
     );
 
     if (userUsed > userLimit) {
+      await this.decrementCounter(userRedisKey, nowMs);
       const message = isPro
         ? `Bạn đã đạt giới hạn ${userLimit} lượt gọi Haru AI hôm nay để bảo vệ hệ thống ổn định (tự động làm mới lúc 00:00 giờ Việt Nam). Các tính năng học liệu, Kanji, Ngữ pháp và SRS vẫn hoạt động bình thường!`
         : `Bạn đã dùng hết ${userLimit} lượt hỏi đáp Haru AI miễn phí hôm nay (tự động làm mới lúc 00:00 giờ Việt Nam). Nâng cấp Haru Pro để mở khóa ${proLimit} lượt/ngày hoặc tiếp tục học Từ vựng, Kanji, Ngữ pháp và SRS nhé!`;
@@ -263,6 +372,10 @@ export class AiQuotaService {
     );
 
     if (globalUsed > globalLimit) {
+      await Promise.all([
+        this.decrementCounter(globalRedisKey, nowMs),
+        this.decrementCounter(userRedisKey, nowMs),
+      ]);
       throw new HttpException(
         {
           code: 'AI_GLOBAL_CIRCUIT_BREAKER',
@@ -318,6 +431,25 @@ export class AiQuotaService {
     }
 
     return this.incrementMemory(key, ttlSeconds, nowMs);
+  }
+
+  private async decrementCounter(key: string, nowMs: number): Promise<void> {
+    if (
+      this.redis?.isConnected() &&
+      typeof this.redis.decrFloorZero === 'function'
+    ) {
+      const next = await this.redis.decrFloorZero(key);
+      if (next !== null) {
+        return;
+      }
+    }
+    const existing = this.memoryCounters.get(key);
+    if (!existing || existing.expiresAt <= nowMs) return;
+    if (existing.count <= 1) {
+      this.memoryCounters.delete(key);
+    } else {
+      existing.count -= 1;
+    }
   }
 
   private incrementMemory(

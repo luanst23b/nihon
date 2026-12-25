@@ -540,7 +540,7 @@ export default function LessonZeroScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 42, gap: 14 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 148, gap: 14 }}
       >
         {/* === TAB 1: BẢNG HIRAGANA, KATAKANA & SỐ ĐẾM === */}
         {activeTab === 'table' && (

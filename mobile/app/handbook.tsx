@@ -267,7 +267,7 @@ export default function HandbookScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 44, gap: 14 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 148, gap: 14 }}
       >
         {/* TAB 1: BẢNG CHỮ CÁI (HIRAGANA & KATAKANA) */}
         {activeTab === 'kana' && (

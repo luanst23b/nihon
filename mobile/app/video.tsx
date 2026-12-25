@@ -244,7 +244,7 @@ export default function VideoImmersionScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 14 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 148, gap: 14 }}
       >
         {/* Episode Switcher */}
         <ScrollView

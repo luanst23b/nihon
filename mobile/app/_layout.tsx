@@ -16,6 +16,7 @@ import { Alert } from 'react-native';
 import { configureReanimatedLogger } from 'react-native-reanimated';
 import { GlobalDictionaryOverlay } from '@/src/components/study/GlobalDictionaryOverlay';
 import { registerMissingJapaneseVoiceHandler } from '@/src/lib/audio';
+import { secureStorage } from '@/src/lib/storage';
 import { AppProviders } from '@/src/providers/AppProviders';
 import { registerSessionExpiredHandler } from '@/src/stores/auth-store';
 import { useHaruTheme } from '@/src/theme/tokens';
@@ -74,9 +75,18 @@ function RootNavigator() {
       router.replace('/(auth)/login');
     });
     registerMissingJapaneseVoiceHandler(() => {
+      const dismissNotice = () => {
+        void secureStorage
+          .setCustomItem('haru_ja_tts_notice_dismissed', '1')
+          .catch(() => undefined);
+      };
       Alert.alert(
         'Chưa có gói giọng đọc tiếng Nhật Offline',
         'Khi mất mạng, thiết bị cần gói giọng đọc tiếng Nhật (Google Speech Services trên Android hoặc Enhanced Japanese Voice trên iOS) để phát âm chuẩn.',
+        [
+          { text: 'Để sau', style: 'cancel', onPress: dismissNotice },
+          { text: 'Đã hiểu', onPress: dismissNotice },
+        ],
       );
     });
     return () => {

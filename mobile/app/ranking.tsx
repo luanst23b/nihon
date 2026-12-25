@@ -341,7 +341,7 @@ export default function RankingScreen() {
             colors={[tokens.primary]}
           />
         }
-        contentContainerStyle={{ padding: 16, paddingBottom: 38, gap: 15 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 148, gap: 15 }}
       >
         {safetyNotice && (
           <View

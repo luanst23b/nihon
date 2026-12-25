@@ -190,11 +190,49 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     if (!this.isConnected() || !this.client) return null;
     try {
       const safeTtl = Math.max(1, Math.ceil(ttlSeconds));
+      if (typeof this.client.eval === 'function') {
+        const lua = `
+          local c = redis.call('INCR', KEYS[1])
+          if c == 1 or redis.call('TTL', KEYS[1]) < 0 then
+            redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+          end
+          return c
+        `;
+        const res = await this.client.eval(lua, 1, key, String(safeTtl));
+        return Number(res);
+      }
       const count = await this.client.incr(key);
       if (count === 1) {
         await this.client.expire(key, safeTtl);
       }
       return count;
+    } catch (err) {
+      this.handleRuntimeFailure(err);
+      return null;
+    }
+  }
+
+  async decrFloorZero(key: string): Promise<number | null> {
+    if (!this.isConnected() || !this.client) return null;
+    try {
+      if (typeof this.client.eval === 'function') {
+        const lua = `
+          local c = tonumber(redis.call('GET', KEYS[1]) or '0')
+          if not c or c <= 1 then
+            redis.call('DEL', KEYS[1])
+            return 0
+          end
+          return redis.call('DECR', KEYS[1])
+        `;
+        const res = await this.client.eval(lua, 1, key);
+        return Number(res);
+      }
+      const next = await this.client.decr(key);
+      if (next <= 0) {
+        await this.client.del(key);
+        return 0;
+      }
+      return next;
     } catch (err) {
       this.handleRuntimeFailure(err);
       return null;

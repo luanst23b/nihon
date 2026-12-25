@@ -319,7 +319,7 @@ export default function ProfileTabScreen() {
             colors={[tokens.primary]}
           />
         }
-        contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 16 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 112, gap: 16 }}
       >
         <View className="pt-1">
           <Text

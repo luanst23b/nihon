@@ -4,6 +4,11 @@ import {
   LANTERN_GAME_BANK,
   TOWER_GAME_BANK,
 } from '@/src/data/game-banks';
+import {
+  apiClient,
+  registerTokenRefreshHandler,
+  setInMemoryAccessToken,
+} from '@/src/lib/api-client';
 import { ALL_JLPT_LEVELS } from '@/src/lib/curriculum-meta';
 import { parseGrammarGuide } from '@/src/lib/grammar-parser';
 import { conjugateJapaneseWord } from '@/src/lib/japanese-conjugator';
@@ -136,6 +141,63 @@ describe('Haru Learning Core Logic & Data Integrity', () => {
       expect(getForm(verb, 'masu')).toBe(expectedMasu);
       expect(getForm(verb, 'te')).toBe(expectedTe);
       expect(getForm(verb, 'nai')).toBe(expectedNai);
+    }
+  });
+
+  it('excludes login and wrong-password 401 responses from token refresh while coalescing real expired-session 401s (SEC-01)', async () => {
+    const prevAdapter = apiClient.defaults.adapter;
+    const refreshMock = jest.fn(async () => null);
+    registerTokenRefreshHandler(refreshMock);
+
+    try {
+      setInMemoryAccessToken('valid-token-before');
+      apiClient.defaults.adapter = async (config) => {
+        const err = Object.assign(new Error('Unauthorized'), {
+          config,
+          isAxiosError: true,
+          response: {
+            status: 401,
+            data: {
+              code: config.url?.includes('/users/me/password')
+                ? 'INVALID_CURRENT_PASSWORD'
+                : 'UNAUTHORIZED',
+              message: 'Sai thông tin',
+            },
+          },
+        });
+        return Promise.reject(err);
+      };
+
+      // Wrong password on login or change-password must NOT invoke session refresh/logout
+      await expect(
+        apiClient.post('/auth/login', { email: 'a@b.jp', password: 'bad' }),
+      ).rejects.toThrow();
+      await expect(
+        apiClient.patch('/users/me/password', {
+          currentPassword: 'wrong',
+          newPassword: 'NewPass123',
+        }),
+      ).rejects.toThrow();
+      expect(refreshMock).not.toHaveBeenCalled();
+
+      // Unauthenticated call with null token must NOT invoke session refresh
+      setInMemoryAccessToken(null);
+      await expect(apiClient.get('/srs/due')).rejects.toThrow();
+      expect(refreshMock).not.toHaveBeenCalled();
+
+      // 4 simultaneous 401s with active token must coalesce into 1 single refresh attempt
+      setInMemoryAccessToken('expired-jwt-token');
+      await Promise.allSettled([
+        apiClient.get('/auth/me'),
+        apiClient.get('/srs/due'),
+        apiClient.get('/progress/summary'),
+        apiClient.get('/billing/entitlement'),
+      ]);
+      expect(refreshMock).toHaveBeenCalledTimes(1);
+    } finally {
+      registerTokenRefreshHandler(null);
+      setInMemoryAccessToken(null);
+      apiClient.defaults.adapter = prevAdapter;
     }
   });
 });

@@ -148,7 +148,7 @@ export default function ConjugationScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 38, gap: 14 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 148, gap: 14 }}
       >
         {/* JLPT Level Filter Pills */}
         <ScrollView

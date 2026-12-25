@@ -87,7 +87,7 @@ export default function TranslationSetScreen() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 14 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 148, gap: 14 }}
         >
           {/* Question Navigation Strip */}
           <ScrollView

@@ -154,4 +154,63 @@ describe('AiQuotaService', () => {
       HttpStatus.TOO_MANY_REQUESTS,
     );
   });
+
+  it('atomically reserves the last Voice slot via Redis INCR and rolls back with DECR on race or refund', async () => {
+    process.env.VOICE_DAILY_LIMIT_FREE = '5';
+    process.env.VOICE_GLOBAL_DAILY_LIMIT = '100';
+
+    const store = new Map<string, number>();
+    const mockRedis = {
+      isConnected: jest.fn().mockReturnValue(true),
+      get: jest.fn((key: string) => {
+        const val = store.get(key);
+        return Promise.resolve(val !== undefined ? String(val) : null);
+      }),
+      incrWithTtl: jest.fn((key: string) => {
+        const next = (store.get(key) ?? 0) + 1;
+        store.set(key, next);
+        return Promise.resolve(next);
+      }),
+      decrFloorZero: jest.fn((key: string) => {
+        const cur = store.get(key) ?? 0;
+        const next = Math.max(0, cur - 1);
+        store.set(key, next);
+        return Promise.resolve(next);
+      }),
+    } as unknown as RedisService;
+
+    const quota = new AiQuotaService(mockRedis);
+    const { dateKey } = getVietnamDateWindow();
+    store.set(`voice:quota:user:${dateKey}:u-voice-race`, 4); // 1 slot left
+    store.set(`voice:quota:global:${dateKey}`, 10);
+
+    const results = await Promise.allSettled([
+      quota.reserveVoiceSlotOrThrow({
+        id: 'u-voice-race',
+        plan: PlanTier.FREE,
+      }),
+      quota.reserveVoiceSlotOrThrow({
+        id: 'u-voice-race',
+        plan: PlanTier.FREE,
+      }),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r) => r.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0].reason as HttpException).getStatus()).toBe(
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+    // Count stays strictly at 5 (rolled back from 6 via DECR)
+    expect(store.get(`voice:quota:user:${dateKey}:u-voice-race`)).toBe(5);
+
+    // On Gemini outage / inaudible audio, refundVoiceSlot decrements back to 4
+    await quota.refundVoiceSlot(
+      { id: 'u-voice-race', plan: PlanTier.FREE },
+      dateKey,
+    );
+    expect(store.get(`voice:quota:user:${dateKey}:u-voice-race`)).toBe(4);
+    expect(store.get(`voice:quota:global:${dateKey}`)).toBe(10);
+  });
 });

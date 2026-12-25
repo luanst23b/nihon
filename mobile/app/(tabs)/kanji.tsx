@@ -98,7 +98,7 @@ export default function KanjiTabScreen() {
     >
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 14 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 112, gap: 14 }}
       >
         <View className="pt-1">
           <Text

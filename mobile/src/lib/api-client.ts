@@ -89,6 +89,20 @@ export function registerTokenRefreshHandler(
   refreshHandler = handler;
 }
 
+const NON_SESSION_401_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/oauth',
+  '/auth/refresh',
+  '/auth/logout',
+  '/users/me/password',
+];
+
+const NON_SESSION_401_CODES = new Set([
+  'INVALID_CREDENTIALS',
+  'INVALID_CURRENT_PASSWORD',
+]);
+
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     const token = inMemoryAccessToken ?? (await secureStorage.getAccessToken());
@@ -106,13 +120,22 @@ apiClient.interceptors.response.use(
       | (InternalAxiosRequestConfig & { _retry?: boolean })
       | undefined;
 
+    const reqUrl = original?.url ?? '';
+    const errCode = error.response?.data?.code ?? '';
+    const hadAuthHeader = Boolean(
+      original?.headers?.Authorization || inMemoryAccessToken,
+    );
+    const isCredentialChallenge =
+      NON_SESSION_401_PATHS.some((p) => reqUrl.includes(p)) ||
+      NON_SESSION_401_CODES.has(errCode);
+
     if (
       error.response?.status === 401 &&
       original &&
       !original._retry &&
       refreshHandler &&
-      !original.url?.includes('/auth/login') &&
-      !original.url?.includes('/auth/refresh')
+      hadAuthHeader &&
+      !isCredentialChallenge
     ) {
       original._retry = true;
       try {

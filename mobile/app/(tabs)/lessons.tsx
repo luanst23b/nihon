@@ -165,7 +165,7 @@ export default function LessonsTabScreen() {
             colors={[tokens.primary]}
           />
         }
-        contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 112, gap: 12 }}
       >
         {level === 'N5' ? (
           <Pressable
