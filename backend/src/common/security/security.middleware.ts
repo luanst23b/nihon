@@ -13,30 +13,51 @@ interface RateLimitRule {
   windowMs: number;
 }
 
-const RATE_RULES: RateLimitRule[] = [
-  { prefix: '/api/auth/login', limit: 20, windowMs: 60_000 },
-  { prefix: '/api/auth/register', limit: 15, windowMs: 60_000 },
-  { prefix: '/api/auth/oauth', limit: 30, windowMs: 60_000 },
-  { prefix: '/api/billing/', limit: 40, windowMs: 60_000 },
-  { prefix: '/api/admin/', limit: 80, windowMs: 60_000 },
-  { prefix: '/api/ai/voice-roleplay', limit: 25, windowMs: 60_000 },
-  { prefix: '/api/ai/', limit: 45, windowMs: 60_000 },
-  { prefix: '/api/audio/', limit: 80, windowMs: 60_000 },
-  { prefix: '/api/search/universal', limit: 35, windowMs: 60_000 },
-  { prefix: '/api/search', limit: 90, windowMs: 60_000 },
-  { prefix: '/api/vocabulary', limit: 300, windowMs: 60_000 },
-  { prefix: '/api/grammar', limit: 300, windowMs: 60_000 },
-  { prefix: '/api/kanji', limit: 300, windowMs: 60_000 },
-  { prefix: '/api/reading', limit: 300, windowMs: 60_000 },
-  {
-    prefix: '/api/',
-    limit:
-      Number(process.env.THROTTLE_MEDIUM_LIMIT) > 0
-        ? Math.floor(Number(process.env.THROTTLE_MEDIUM_LIMIT))
-        : 3000,
-    windowMs: 60_000,
-  },
-];
+function resolveMediumRateLimit(): number {
+  const raw = Number(process.env.THROTTLE_MEDIUM_LIMIT);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 3000;
+}
+
+function buildRateRules(): RateLimitRule[] {
+  const mediumLimit = resolveMediumRateLimit();
+  const explicitRead = Number(process.env.THROTTLE_READ_LIMIT);
+  const elevatedRead =
+    Number.isFinite(explicitRead) && explicitRead > 0
+      ? Math.floor(explicitRead)
+      : mediumLimit > 3000
+        ? mediumLimit
+        : null;
+
+  return [
+    { prefix: '/api/auth/login', limit: 20, windowMs: 60_000 },
+    { prefix: '/api/auth/register', limit: 15, windowMs: 60_000 },
+    { prefix: '/api/auth/oauth', limit: 30, windowMs: 60_000 },
+    { prefix: '/api/billing/', limit: 40, windowMs: 60_000 },
+    { prefix: '/api/admin/', limit: 80, windowMs: 60_000 },
+    { prefix: '/api/ai/voice-roleplay', limit: 25, windowMs: 60_000 },
+    { prefix: '/api/ai/', limit: 45, windowMs: 60_000 },
+    { prefix: '/api/audio/', limit: 80, windowMs: 60_000 },
+    {
+      prefix: '/api/search/universal',
+      limit: elevatedRead ?? 35,
+      windowMs: 60_000,
+    },
+    { prefix: '/api/search', limit: elevatedRead ?? 90, windowMs: 60_000 },
+    {
+      prefix: '/api/vocabulary',
+      limit: elevatedRead ?? 300,
+      windowMs: 60_000,
+    },
+    { prefix: '/api/grammar', limit: elevatedRead ?? 300, windowMs: 60_000 },
+    { prefix: '/api/kanji', limit: elevatedRead ?? 300, windowMs: 60_000 },
+    { prefix: '/api/reading', limit: elevatedRead ?? 300, windowMs: 60_000 },
+    {
+      prefix: '/api/',
+      limit: mediumLimit,
+      windowMs: 60_000,
+    },
+  ];
+}
 
 function normalizeIp(raw: string | undefined): string {
   const trimmed = (raw || '').trim();
@@ -58,6 +79,7 @@ export function extractClientIp(req: Request): string {
 }
 
 export function createRateLimitMiddleware(redis?: RedisService) {
+  const rules = buildRateRules();
   const buckets = new Map<string, RateBucket>();
   const MAX_BUCKETS = 20_000;
 
@@ -106,8 +128,7 @@ export function createRateLimitMiddleware(redis?: RedisService) {
     }
 
     const rule =
-      RATE_RULES.find((r) => path.startsWith(r.prefix)) ??
-      RATE_RULES[RATE_RULES.length - 1];
+      rules.find((r) => path.startsWith(r.prefix)) ?? rules[rules.length - 1];
 
     const ip = extractClientIp(req);
     const key = `${rule.prefix}:${ip}`;

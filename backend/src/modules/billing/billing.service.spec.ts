@@ -596,9 +596,8 @@ describe('BillingService & Verification Security', () => {
       expect(first).toMatchObject({ success: true, duplicate: false });
       expect(userUpdate).toHaveBeenCalledTimes(1);
 
-      const duplicate = await svc.handleRevenueCatWebhook(
-        'Bearer rc-secret-token',
-        {
+      const duplicates = await Promise.all([
+        svc.handleRevenueCatWebhook('Bearer rc-secret-token', {
           event: {
             id: 'ev-1',
             type: 'INITIAL_PURCHASE',
@@ -607,9 +606,20 @@ describe('BillingService & Verification Security', () => {
             transaction_id: 'apple-tx-991',
             store: 'APP_STORE',
           },
-        },
-      );
-      expect(duplicate).toMatchObject({ success: true, duplicate: true });
+        }),
+        svc.handleRevenueCatWebhook('Bearer rc-secret-token', {
+          event: {
+            id: 'ev-1',
+            type: 'INITIAL_PURCHASE',
+            app_user_id: 'u-iap-1',
+            product_id: 'haru_pro_yearly',
+            transaction_id: 'apple-tx-991',
+            store: 'APP_STORE',
+          },
+        }),
+      ]);
+      expect(duplicates[0]).toMatchObject({ success: true, duplicate: true });
+      expect(duplicates[1]).toMatchObject({ success: true, duplicate: true });
       expect(userUpdate).toHaveBeenCalledTimes(1);
 
       const entitlement = await svc.getMobileEntitlement('u-iap-1');

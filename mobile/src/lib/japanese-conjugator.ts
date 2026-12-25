@@ -481,6 +481,7 @@ export function conjugateJapaneseWord(input: {
           f("masu", 1, "N5", "ます形", "Thể Lịch sự (ます)", kStem ? "ます" : "きます", "きます", "来 đổi đọc thành き + ます.", "Giao tiếp lịch sự hàng ngày.", "あした学校へ来ます。", "Ngày mai tôi đến trường."),
           f("nai", 1, "N5", "ない形", "Thể Phủ định (ない)", kStem ? "ない" : "こない", "こない", "来 đổi đọc đặc biệt thành こ + ない!", "Phủ định, mẫu Vないでください・Vなければ.", "今日は来ないそうです。", "Nghe nói hôm nay bạn ấy không đến."),
           f("ta", 1, "N5", "た形", "Thể Quá khứ (た)", kStem ? "た" : "きた", "きた", "来 đọc là き + た.", "Kể chuyện đã qua hoặc mẫu ～たことがある.", "先生はもう来た。", "Thầy giáo đã đến rồi."),
+          f("nakatta", 1, "N5", "なかった", "Quá khứ phủ định", kStem ? "なかった" : "こなかった", "こなかった", "Phủ định quá khứ đổi đọc thành こ + なかった.", "Hành động đã không đến trong quá khứ.", "きのう友達は来なかった。", "Hôm qua bạn tôi đã không đến."),
           f("te", 1, "N5", "て形", "Thể て", kStem ? "て" : "きて", "きて", "来 đọc là き + て.", "Nối hành động, nhờ vả ～てください.", "ここへ来てください。", "Xin hãy đến đây."),
           f("tai", 2, "N5", "たい形", "Mong muốn (～たい)", kStem ? "たい" : "きたい", "きたい", "Lấy gốc ます (き) + たい.", "Diễn đạt muốn làm gì.", "日本へまた来たいです。", "Tôi muốn đến Nhật lần nữa."),
           f("pot", 2, "N4", "可能形", "Thể Khả năng", kStem ? "られる" : "こられる", "こられる", "Bất quy tắc: 来られる (こられる).", "Chỉ khả năng có thể đến.", "今週の日曜日に来られますか。", "Chủ nhật tuần này bạn có thể đến không?"),
@@ -489,6 +490,7 @@ export function conjugateJapaneseWord(input: {
           f("tara", 2, "N4", "たら形", "Điều kiện (～たら)", kStem ? "たら" : "きたら", "きたら", "Lấy thể た + ら → 来たら (きたら).", "Khi/Nếu đến thì...", "家に来たら電話して。", "Khi đến nhà thì gọi điện nhé."),
           f("pas", 3, "N4", "受身形", "Thể Bị động", kStem ? "られる" : "こられる", "こられる", "Giống khả năng: 来られる (こられる).", "Bị/chịu việc ai đó đến (bị động phiền toái).", "急に友人に来られて驚いた。", "Bị bạn bất ngờ đến nên tôi hết hồn."),
           f("cau", 3, "N4", "使役形", "Thể Sai khiến", kStem ? "させる" : "こさせる", "こさせる", "Nhóm III: 来させる (こさせる).", "Cho phép/bắt ai đó đến.", "社員をオフィスに来させた。", "Bảo nhân viên đến văn phòng."),
+          f("cau-pas", 3, "N3", "使役受身", "Bị sai khiến", kStem ? "させられる" : "こさせられる", "こさせられる", "Nhóm III: 来させられる (こさせられる).", "Miễn cưỡng bị bắt phải đến.", "休みの日に会社へ来させられた。", "Bị bắt phải đến công ty vào ngày nghỉ."),
         ],
       };
     }
@@ -533,6 +535,7 @@ export function conjugateJapaneseWord(input: {
         mk("masu", 1, "N5", "ます形", "Thể Lịch sự (ます)", "します", "Đổi する thành します.", "Nói lịch sự với người đối diện.", "します。", "Tôi làm (lịch sự)."),
         mk("nai", 1, "N5", "ない形", "Thể Phủ định (ない)", "しない", "Đổi する thành しない.", "Phủ định thông thường hoặc ～ないで.", "しない方がいいです。", "Tốt hơn là không nên làm."),
         mk("ta", 1, "N5", "た形", "Thể Quá khứ (た)", "した", "Đổi する thành した.", "Việc đã làm xong.", "しました／した。", "Đã làm rồi."),
+        mk("nakatta", 1, "N5", "なかった", "Quá khứ phủ định", "しなかった", "Đổi する thành しなかった.", "Việc đã không làm.", "しなかった。", "Đã không làm."),
         mk("te", 1, "N5", "て形", "Thể て", "して", "Đổi する thành して.", "Nối câu, ～ている, ～てください.", "してください。", "Xin hãy làm."),
         mk("tai", 2, "N5", "たい形", "Mong muốn (～たい)", "したい", "Bỏ ます ở します + たい.", "Diễn tả ý muốn thực hiện.", "したいです。", "Tôi muốn làm."),
         mk("pot", 2, "N4", "可能形", "Thể Khả năng", "できる", "する đổi hoàn toàn thành できる!", "Có thể thực hiện được.", "できますか。", "Bạn làm được không?"),

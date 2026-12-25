@@ -8,13 +8,16 @@ import { NotoSansJP_400Regular } from '@expo-google-fonts/noto-sans-jp/400Regula
 import { NotoSansJP_500Medium } from '@expo-google-fonts/noto-sans-jp/500Medium';
 import { NotoSansJP_700Bold } from '@expo-google-fonts/noto-sans-jp/700Bold';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Alert } from 'react-native';
 import { configureReanimatedLogger } from 'react-native-reanimated';
 import { GlobalDictionaryOverlay } from '@/src/components/study/GlobalDictionaryOverlay';
+import { registerMissingJapaneseVoiceHandler } from '@/src/lib/audio';
 import { AppProviders } from '@/src/providers/AppProviders';
+import { registerSessionExpiredHandler } from '@/src/stores/auth-store';
 import { useHaruTheme } from '@/src/theme/tokens';
 
 configureReanimatedLogger({ strict: false });
@@ -61,6 +64,26 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { isDark } = useHaruTheme();
+
+  useEffect(() => {
+    registerSessionExpiredHandler(() => {
+      Alert.alert(
+        'Phiên đăng nhập đã hết hiệu lực',
+        'Tài khoản đã được đăng xuất hoặc thay đổi mật khẩu từ thiết bị khác. Vui lòng đăng nhập lại.',
+      );
+      router.replace('/(auth)/login');
+    });
+    registerMissingJapaneseVoiceHandler(() => {
+      Alert.alert(
+        'Chưa có gói giọng đọc tiếng Nhật Offline',
+        'Khi mất mạng, thiết bị cần gói giọng đọc tiếng Nhật (Google Speech Services trên Android hoặc Enhanced Japanese Voice trên iOS) để phát âm chuẩn.',
+      );
+    });
+    return () => {
+      registerSessionExpiredHandler(null);
+      registerMissingJapaneseVoiceHandler(null);
+    };
+  }, []);
 
   return (
     <>

@@ -210,4 +210,33 @@ describe('createRateLimitMiddleware', () => {
     expect(apiRes.getHeaders()['Vary']).toBe('Origin');
     expect(next).toHaveBeenCalledTimes(3);
   });
+
+  it('scales curriculum read limits to THROTTLE_MEDIUM_LIMIT when elevated for load testing while keeping auth strict', () => {
+    const prevMed = process.env.THROTTLE_MEDIUM_LIMIT;
+    try {
+      process.env.THROTTLE_MEDIUM_LIMIT = '25000';
+      const middleware = createRateLimitMiddleware();
+
+      const searchRes = createMockRes();
+      const searchNext = jest.fn() as unknown as NextFunction;
+      middleware(
+        createMockReq('/api/search?q=a', '10.9.9.9'),
+        searchRes.res,
+        searchNext,
+      );
+      expect(searchRes.getHeaders()['X-RateLimit-Limit']).toBe('25000');
+
+      const loginRes = createMockRes();
+      const loginNext = jest.fn() as unknown as NextFunction;
+      middleware(
+        createMockReq('/api/auth/login', '10.9.9.9'),
+        loginRes.res,
+        loginNext,
+      );
+      expect(loginRes.getHeaders()['X-RateLimit-Limit']).toBe('20');
+    } finally {
+      if (prevMed === undefined) delete process.env.THROTTLE_MEDIUM_LIMIT;
+      else process.env.THROTTLE_MEDIUM_LIMIT = prevMed;
+    }
+  });
 });

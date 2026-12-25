@@ -756,7 +756,7 @@ export default function SrsTabScreen() {
             colors={[tokens.primary]}
           />
         }
-        contentContainerStyle={{ padding: 16, paddingBottom: 36, gap: 15 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 15 }}
       >
         <View className="flex-row items-center justify-between pt-1">
           <View className="flex-1 pr-2">

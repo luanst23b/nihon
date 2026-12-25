@@ -3,7 +3,9 @@ import {
   isAiInputUnsafe,
 } from './content-safety.util';
 import {
+  hasValidImageMagicBytes,
   isSafeUploadFile,
+  isValidImageDataUri,
   isValidIpLiteral,
   resolveJwtSecret,
   resolveTrustProxy,
@@ -79,5 +81,33 @@ describe('Security utilities', () => {
     expect(isValidIpLiteral('203.0.113.42')).toBe(true);
     expect(isValidIpLiteral('2001:db8::1')).toBe(true);
     expect(isValidIpLiteral('not-an-ip, 1.2.3.4')).toBe(false);
+  });
+
+  it('validates real image magic bytes and blocks spoofed HTML/SVG disguised as JPEG', () => {
+    const validJpeg = Buffer.from([
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
+    ]);
+    const validPng = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+    ]);
+    const validWebp = Buffer.from('RIFF\x24\x00\x00\x00WEBPVP8 ', 'latin1');
+    const spoofedHtml = Buffer.from('<html><script>alert(1)</script></html>');
+
+    expect(hasValidImageMagicBytes(validJpeg, 'jpeg')).toBe(true);
+    expect(hasValidImageMagicBytes(validPng, 'png')).toBe(true);
+    expect(hasValidImageMagicBytes(validWebp, 'webp')).toBe(true);
+    expect(hasValidImageMagicBytes(validPng, 'jpeg')).toBe(false);
+    expect(hasValidImageMagicBytes(spoofedHtml, 'jpeg')).toBe(false);
+
+    expect(
+      isValidImageDataUri(
+        `data:image/png;base64,${validPng.toString('base64')}`,
+      ),
+    ).toBe(true);
+    expect(
+      isValidImageDataUri(
+        `data:image/jpeg;base64,${spoofedHtml.toString('base64')}`,
+      ),
+    ).toBe(false);
   });
 });

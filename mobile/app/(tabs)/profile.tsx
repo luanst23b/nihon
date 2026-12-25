@@ -21,7 +21,7 @@ import {
   Trophy,
 } from 'lucide-react-native';
 import React, { useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Linking, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { haruApi } from '@/src/api/haru-api';
 import {
@@ -319,7 +319,7 @@ export default function ProfileTabScreen() {
             colors={[tokens.primary]}
           />
         }
-        contentContainerStyle={{ padding: 16, paddingBottom: 36, gap: 16 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 16 }}
       >
         <View className="pt-1">
           <Text
@@ -1292,15 +1292,56 @@ export default function ProfileTabScreen() {
 
       <HaruBottomSheet
         ref={deleteSheetRef}
-        snapPoints={['44%']}
+        snapPoints={['58%']}
         title="Xóa vĩnh viễn tài khoản?"
         subtitle="Thao tác này không thể hoàn tác"
       >
-        <View className="gap-4">
+        <View className="gap-3.5">
           <Text variant="muted" className="text-sm leading-relaxed">
-            Tài khoản, tiến độ 80 bài học, lịch ôn tập, điểm kiểm tra và các
-            gói đã đăng ký liên quan sẽ bị xóa khỏi hệ thống Haru Japanese.
+            Tài khoản, tiến độ 80 bài học, lịch ôn tập, điểm kiểm tra và hồ sơ
+            cá nhân sẽ bị xóa vĩnh viễn khỏi hệ thống Haru Japanese.
           </Text>
+          <View
+            className="gap-2 rounded-2xl p-3.5"
+            style={{
+              backgroundColor: tokens.accentTint,
+              borderWidth: 1,
+              borderColor: tokens.accent,
+            }}
+          >
+            <Text
+              className="font-sans-bold text-xs"
+              style={{ color: tokens.accent }}
+            >
+              Lưu ý về gói Pro tự gia hạn:
+            </Text>
+            <Text
+              className="text-xs leading-relaxed"
+              style={{ color: tokens.textPrimary }}
+            >
+              Xóa tài khoản app KHÔNG tự hủy gói đăng ký định kỳ trên{' '}
+              {Platform.OS === 'ios' ? 'App Store' : 'Google Play'}. Hãy kiểm
+              tra và tắt gia hạn trên cửa hàng để tránh phát sinh cước kỳ sau.
+            </Text>
+            {Platform.OS !== 'web' && (
+              <Pressable
+                onPress={() => {
+                  const subUrl =
+                    Platform.OS === 'ios'
+                      ? 'https://apps.apple.com/account/subscriptions'
+                      : 'https://play.google.com/store/account/subscriptions';
+                  void Linking.openURL(subUrl);
+                }}
+              >
+                <Text
+                  className="font-sans-bold text-xs underline"
+                  style={{ color: tokens.accent }}
+                >
+                  Mở trang Quản lý gói gia hạn cửa hàng →
+                </Text>
+              </Pressable>
+            )}
+          </View>
           <View className="flex-row gap-3">
             <Button
               variant="outline"

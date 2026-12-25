@@ -13,7 +13,10 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { sanitizePlainText } from '../../common/security/security.util';
+import {
+  isValidImageDataUri,
+  sanitizePlainText,
+} from '../../common/security/security.util';
 import { passwordRuleSchema } from '../auth/auth.schemas';
 import { UsersService } from './users.service';
 
@@ -27,8 +30,8 @@ const avatarUrlSchema = z
     (val) =>
       (val.startsWith('haru-preset://') && val.length <= 256) ||
       (/^https:\/\/.+/.test(val) && val.length <= 1024) ||
-      /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(val),
-    'Định dạng ảnh đại diện không hợp lệ',
+      isValidImageDataUri(val),
+    'Định dạng ảnh đại diện không hợp lệ hoặc tệp bị lỗi header',
   );
 
 const updateProfileSchema = z.object({

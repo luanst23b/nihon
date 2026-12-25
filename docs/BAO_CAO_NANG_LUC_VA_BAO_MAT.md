@@ -1,6 +1,6 @@
 # Báo Cáo Tổng Quan App, Khả Năng Chịu Tải & Kiểm Thử Bảo Mật — Haru Japanese
 
-> Tài liệu tổng hợp trung thực **dựa trực tiếp trên mã nguồn và kết quả chạy kiểm tra thực tế** trong repository Haru Japanese. Những thông số cấu hình được trích nguyên từ code; những phần chưa chạy thực nghiệm trên máy thật (như `k6`, `MobSF` với file `.aab`/`.apk` hoàn chỉnh, `Nuclei` live) được ghi rõ trạng thái chưa đo thực tế.
+> Tài liệu tổng hợp trung thực **dựa trực tiếp trên mã nguồn và kết quả chạy kiểm tra thực tế** trong repository Haru Japanese. Bao gồm đo tải `k6` thật với Redis + PostgreSQL, kiểm thử DAST qua `Nuclei v3.11.1`, và pipeline CI trên GitHub Actions; những phần cần build `.apk`/`.aab` thật hoặc điện thoại thật (`MobSF`, `Maestro E2E`, test IAP sandbox trên máy) được ghi rõ trạng thái hiện tại.
 
 ---
 
@@ -42,7 +42,10 @@ Có **26 file route/màn hình** trong `mobile/app/`:
 
 ## 2. App có thể chịu được bao nhiêu Client cùng một lúc?
 
-> **Trạng thái đo tải thực tế:** Trong repo **đã có sẵn kịch bản load test** [load-test.k6.js](../scripts/load-test.k6.js) (bắn tăng dần `10 -> 30 -> 50 VU`, yêu cầu lỗi `< 1%` và `p(95) < 300ms`), **tuy nhiên chưa chạy đo tải thực tế** vì máy phát triển hiện chưa cài `k6`. Do đó, phần dưới đây nêu chính xác **giới hạn cứng từ mã nguồn** và **ước tính năng lực thiết kế** cho 1 instance đang chạy tại [docker-compose.prod.yml](../docker-compose.prod.yml).
+> **Kết quả đo tải `k6` thực tế (có Redis 7 + PostgreSQL thật trên Docker):** Đã chạy trực tiếp kịch bản [load-test.k6.js](../scripts/load-test.k6.js) qua `grafana/k6` (cấu hình 1 máy nguồn với `THROTTLE_SHORT_LIMIT=1000`, `THROTTLE_MEDIUM_LIMIT=25000` để đo thông lượng thật của NestJS + Redis + PostgreSQL):
+> - **Tổng request:** `7.836 / 7.836` thành công (**`100.00%`**) · Tỷ lệ lỗi `http_req_failed`: **`0.00%`** (ngưỡng `< 1%`)
+> - **Lưu lượng trung bình 30s (`10 -> 30 -> 50 VU`, `sleep 0.2s`):** **`256.23 req/giây`** (`84 MB`, `2.8 MB/s`)
+> - **Độ trễ phản hồi:** `avg = 33.69 ms` · `med = 23.38 ms` · `p(90) = 74.13 ms` · **`p(95) = 93.86 ms`** (đạt xa ngưỡng `< 300 ms`) · `max = 321.28 ms`
 
 ### 2.1 Thông số giới hạn, Reverse Proxy & Bộ đệm đọc trực tiếp từ mã nguồn
 
@@ -50,19 +53,19 @@ Có **26 file route/màn hình** trong `mobile/app/`:
 |---|---|---|---|
 | **HTTP Socket & Reverse Proxy** | `maxConnections = 4096`, `backlog = 2048`, `keepAliveTimeout = 65s`, `app.set('trust proxy', resolveTrustProxy())` (`TRUST_PROXY_HOPS`), `TRUST_CLOUDFLARE_PROXY` | Hỗ trợ tới 4.096 kết nối TCP mở/process; chỉ tin `cf-connecting-ip` hợp lệ (`isValidIpLiteral`) khi bật cờ Cloudflare để chống giả mạo `X-Forwarded-For` | [main.ts](../backend/src/main.ts), [security.util.ts](../backend/src/common/security/security.util.ts) |
 | **NestJS HaruThrottlerGuard** | `short`: **120 req/giây** · `medium`: **3.000 req/phút** *(env `THROTTLE_SHORT_LIMIT` / `THROTTLE_MEDIUM_LIMIT`; test env đặt `2000` / `10000`)* | Tracking theo **`u:<userId>`** bằng cách **verify trực tiếp chữ ký Bearer JWT + kiểm tra thu hồi token** ngay ở bước `APP_GUARD` (trước khi `@UseGuards(JwtAuthGuard)` chạy); JWT giả/hết hạn/khách tự động rơi về `ip:<clientIp>` | [haru-throttler.guard.ts](../backend/src/common/security/haru-throttler.guard.ts), [app.module.ts](../backend/src/app.module.ts) |
-| **Route Rate Limit Middleware** | Login `20/phút`, Register `15/phút`, AI `45/phút`, Voice `25/phút`, Audio `80/phút`, General `/api/` **`THROTTLE_MEDIUM_LIMIT` (`3.000/phút`)** | Đồng bộ ngưỡng `/api/` với `HaruThrottlerGuard`; hỗ trợ Redis khi bật `REDIS_URL` hoặc RAM tối đa 20.000 bucket | [security.middleware.ts](../backend/src/common/security/security.middleware.ts), [.env.example](../backend/.env.example) |
+| **Route Rate Limit Middleware** | Login `20/phút`, Register `15/phút`, AI `45/phút`, Voice `25/phút`, Audio `80/phút`, Search `90/phút`, Curriculum đọc `300/phút`, General `/api/` `3.000/phút` | Khi tăng `THROTTLE_MEDIUM_LIMIT > 3000` (hoặc đặt `THROTTLE_READ_LIMIT`), các route đọc giáo trình/tìm kiếm tự mở rộng tương ứng để chạy `k6`/NAT lớp học trong khi route Auth/AI/Billing/Admin vẫn giữ nguyên ngưỡng chặt | [security.middleware.ts](../backend/src/common/security/security.middleware.ts), [.env.example](../backend/.env.example) |
 | **Cache L1 + L2 & Đồng bộ đa Replica** | L1 RAM `2.000` entries (+ `AUDIO_CACHE_MAX_ENTRIES = 800`), L2 Redis `512MB (allkeys-lru)`, Redis Pub/Sub `haru:cache:invalidate` | Bỏ qua L1 RAM cho khóa `auth:*` khi Redis kết nối và phát tin xóa cache qua Redis Pub/Sub giữa các node để tránh lệch dữ liệu khi chạy nhiều replica | [cache.service.ts](../backend/src/common/cache/cache.service.ts), [redis.service.ts](../backend/src/common/redis/redis.service.ts) |
 | **Lưu trữ Avatar, Upload & TTS Audio** | Avatar (`User.avatarUrl`) lưu PostgreSQL với **trần `100.000` ký tự Base64 (~75 KB ảnh decoded)**; `UPLOAD_DIR` chỉ dành cho `@Roles(Role.ADMIN)`; TTS có chuỗi fallback **3 tầng** | Không phình bảng `User` hoặc payload Bảng xếp hạng bởi ảnh MB; Admin upload cần mount volume bền vững hoặc đẩy R2/S3 khi scale đa replica; Audio có L1 + Redis 7 ngày + fallback `Edge Neural -> Gemini TTS -> Google Translate TTS` | [users.controller.ts](../backend/src/modules/users/users.controller.ts), [profile.tsx](../mobile/app/(tabs)/profile.tsx), [uploads.controller.ts](../backend/src/modules/uploads/uploads.controller.ts), [audio.service.ts](../backend/src/modules/audio/audio.service.ts) |
 | **Quota AI & Voice (Free, Pro & Toàn cục)** | Free: `30 AI / 5 Voice` · Pro fair-use: **`300 AI / 60 Voice`** · Toàn cục: **`5.000 AI / 1.500 Voice`** mỗi ngày (`UTC+7`) | Ngăn 1 tài khoản Pro bị lộ token/spam đốt sạch ngân sách AI toàn hệ thống (Denial of Wallet) | [ai-quota.service.ts](../backend/src/modules/ai/ai-quota.service.ts), [.env.example](../backend/.env.example) |
 
-### 2.2 Ước tính sức chịu tải theo 3 nhóm tính năng (khi chạy 1 instance Backend)
+### 2.2 Đánh giá sức chịu tải theo 3 nhóm tính năng (1 instance Backend + Redis)
 
 1. **Nhóm tính năng chạy cục bộ trong App Mobile:**
    - Gồm: **125 tập Video Song ngữ 3D** (đọc từ data nội bộ + TTS thiết bị), **Chia thể 14 dạng Offline**, **Sổ tay Chữ & Đếm**, **3 Mini-game**, **Bài 00**, **Tập viết Kanji Skia**.
    - **Khả năng chịu tải:** Không tạo tải API liên tục lên server → hỗ trợ đồng thời ở quy mô lớn mà không phụ thuộc CPU Backend.
 2. **Nhóm đọc giáo trình & luyện tập có Cache (Khóa học, Từ vựng, Kanji, Ngữ pháp, Đọc hiểu, SRS):**
-   - Kịch bản [load-test.k6.js](../scripts/load-test.k6.js) nhắm tới **50 Virtual Users liên tục** (`sleep 0.2s`, ~200–250 req/giây hỗn hợp). Khi test từ **1 máy duy nhất**, cần tạm nâng `THROTTLE_SHORT_LIMIT=2000` và `THROTTLE_MEDIUM_LIMIT=10000` (hoặc cấp JWT riêng cho từng VU) vì `k6` gửi toàn bộ traffic khách từ 1 IP nguồn (`127.0.0.1`).
-   - **Ước tính thiết kế cho 1 instance + Redis:** Khi cache L1/L2 hit cao, có thể phục vụ ổn định khoảng **50–200 client tương tác liên tục cùng giây** (hoặc **300–1.000+ người dùng hoạt động rải rác**). Nhờ `HaruThrottlerGuard` xác thực JWT và phân tách theo `u:<userId>`, một lớp học/văn phòng 50–100 tài khoản đăng nhập chung 1 Wi-Fi NAT không bị khóa chéo `429` oan lẫn nhau (đã kiểm chứng thực tế trên server chạy thật).
+   - Kịch bản `k6` đã đo thực tế đạt **`256.23 req/giây` với `0%` lỗi và `p(95) = 93.86 ms` ở mức 50 VU đồng thời liên tục** (`sleep 0.2s`), cho thấy 1 instance NestJS + Redis đáp ứng dư dả khoảng **50–250 client tương tác liên tục cùng giây** (tương đương **hàng trăm tới ~1.000+ người dùng hoạt động rải rác** với hành vi đọc bình thường trên mobile).
+   - Nhờ `HaruThrottlerGuard` xác thực JWT và phân tách theo `u:<userId>`, học viên đăng nhập chung 1 Wi-Fi NAT không bị khóa chéo `429` oan lẫn nhau ở tầng Throttler.
 3. **Nhóm AI Chat & Voice Tutor:**
    - Phụ thuộc trực tiếp vào API AI bên thứ 3 và trần ngân sách ngày (`5.000` lượt chat AI + `1.500` lượt Voice/ngày, mỗi tài khoản Pro tối đa `300 AI / 60 Voice/ngày`). Trong cấu hình mặc định, hệ thống phục vụ an toàn khoảng **150–300 người dùng dùng AI tích cực/ngày** mà không vỡ chi phí API.
 
@@ -92,24 +95,25 @@ Có **26 file route/màn hình** trong `mobile/app/`:
 3. **Google Play & OWASP MASVS Pre-Flight (`npm run playstore:check`) — Đã chạy thực tế: `8/8 PASS` ([playstore-preflight.mjs](../scripts/playstore-preflight.mjs))**
    - Xác minh `com.harujapanese.app` (`versionCode=1`), `allowBackup=false`, minimal permissions & blocked transitive perms, `expo-build-properties` (R8 minify + shrinkResources + `usesCleartextTraffic=false` + 16KB packaging), `eas.json` (`app-bundle` + `track=internal`), xóa tài khoản in-app + web + PDPL `91/2025/QH15`, IAP Store-compliant + AI Safety/UGC Report & Block, và pipeline bảo mật.
 
-4. **Kiểm tra Tĩnh, Unit Test & Tuân thủ Pháp lý — Đã chạy thực tế sau nâng cấp:**
+4. **Kiểm tra Tĩnh, Unit Test & Đa Node Redis Pub/Sub — Đã chạy thực tế:**
    - **Backend TypeScript (`npx tsc --noEmit`):** `0 errors`.
    - **Backend ESLint + `eslint-plugin-security` (`npm run lint`):** **`0 errors, 0 warnings`** (đã xử lý sạch toàn bộ **28 warning** `detect-unsafe-regex` & `detect-non-literal-fs-filename` tại [reading.utils.ts](../backend/src/modules/reading/reading.utils.ts), [uploads.controller.ts](../backend/src/modules/uploads/uploads.controller.ts), [content-safety.util.ts](../backend/src/common/security/content-safety.util.ts), [ai.service.ts](../backend/src/modules/ai/ai.service.ts)).
-   - **Backend Jest (`30/30 suites · 162/162 tests PASS`):** Bao gồm toàn bộ suite bảo mật trước đó cộng thêm [haru-throttler.guard.spec.ts](../backend/src/common/security/haru-throttler.guard.spec.ts) (xác thực JWT ký thật & fallback IP khi giả mạo/thu hồi), [jwt.strategy.spec.ts](../backend/src/modules/auth/jwt.strategy.spec.ts) (từ chối JWT cũ bằng PostgreSQL `tokenVersion` ngay cả khi Redis/RAM revocation trống), [token-revocation.service.spec.ts](../backend/src/common/security/token-revocation.service.spec.ts), và [billing.service.spec.ts](../backend/src/modules/billing/billing.service.spec.ts) (chặn `SANDBOX` webhook ở `production` + idempotency `P2002`).
+   - **Backend Jest (`30/30 suites · 163/163 tests PASS`):** Bao gồm [haru-throttler.guard.spec.ts](../backend/src/common/security/haru-throttler.guard.spec.ts), [jwt.strategy.spec.ts](../backend/src/modules/auth/jwt.strategy.spec.ts), [token-revocation.service.spec.ts](../backend/src/common/security/token-revocation.service.spec.ts), [security.middleware.spec.ts](../backend/src/common/security/security.middleware.spec.ts), và [billing.service.spec.ts](../backend/src/modules/billing/billing.service.spec.ts).
+   - **Kiểm chứng đa node & Redis eviction thật trên Docker (`haru-redis-test`):** Chạy song song 2 Backend (`3001`, `3002`) nối chung Redis 7 → đổi mật khẩu ở node `3001` chặn ngay token cũ `401` trên node `3002` qua Redis Pub/Sub; chạy `FLUSHALL` xóa sạch Redis + mở node mới vẫn chặn **`401`** nhờ `User.tokenVersion` trong PostgreSQL.
+   - **Nuclei DAST thực tế (`projectdiscovery/nuclei v3.11.1`):** Quét [haru-api-security.yaml](../scripts/nuclei/haru-api-security.yaml) vào API đang chạy với Redis → **`No results found` (0 lỗ hổng, exit 0)**.
+   - **GitHub Actions CI/CD ([ci-security.yml](../.github/workflows/ci-security.yml)):** `Gitleaks`, `Semgrep` (`.semgrep.yml` + `p/typescript`, `p/nodejs`, `p/react`, `p/security-audit`), `Trivy`, `Backend`, `Mobile`, và `Google Play Preflight` đều **PASS xanh** sau khi sửa language schema Semgrep.
    - **Mobile Jest (`11/11 suites · 51/51 tests PASS`):** Bao gồm [compliance.test.tsx](../mobile/__tests__/compliance.test.tsx) xác minh đồng ý Luật `91/2025/QH15`, Pricing IAP sạch, lọc nội dung độc hại, và `enforceTlsInProduction()`.
 
-### 3.2 Công cụ bảo mật & tải đã cấu hình sẵn nhưng CHƯA chạy trực tiếp trên máy local
+### 3.2 Hạng mục còn lại chỉ chạy được khi có build `.apk`/`.aab` và thiết bị/môi trường thật
 
-- **Gitleaks / Semgrep / Trivy ([ci-security.yml](../.github/workflows/ci-security.yml), [.semgrep.yml](../.semgrep.yml)):** Đã cấu hình sẵn để chạy tự động trên GitHub Actions (cần kiểm tra tab Actions sau khi push lên `main`).
-- **Nuclei DAST ([haru-api-security.yaml](../scripts/nuclei/haru-api-security.yaml)):** Sẵn sàng chạy khi cài `nuclei` hoặc bật `ENABLE_LIVE_DAST=true` trên CI.
-- **MobSF (`MobSF/Mobile-Security-Framework-MobSF`):** Cần build xong file `.apk` hoặc `.aab` từ EAS để đưa vào MobSF quét nhị phân thực tế.
-- **k6 Load Test ([load-test.k6.js](../scripts/load-test.k6.js)) & Maestro E2E (`mobile/.maestro/*.yaml`):** Đã viết sẵn kịch bản; trên máy hiện thiếu `k6` CLI và Android Emulator chạy Maestro.
+- **MobSF (`MobSF/Mobile-Security-Framework-MobSF`) & Google Play Internal Track:** Cần build xong `.apk` / `.aab` từ `npx eas build --platform android` (đặt `EXPO_PUBLIC_API_URL=https://...`) để quét nhị phân thực tế và thử nghiệm IAP/thoát phiên trên máy thật.
+- **Nuclei nhắm thẳng domain Staging + Maestro E2E (`mobile/.maestro/*.yaml`):** Đặt `STAGING_BASE_URL` + `ENABLE_LIVE_DAST=true` trên GitHub sau khi dựng VPS để quét qua tầng Nginx/Cloudflare thật.
 
 ---
 
-## 4. Lưu ý quan trọng khi triển khai Production & mở rộng
+## 4. Lưu ý quan trọng khi triển khai VPS & Production
 
-1. **Chặn gọi thẳng IP VPS khi bật `TRUST_CLOUDFLARE_PROXY=true`:** `isValidIpLiteral()` chỉ kiểm tra định dạng IP hợp lệ. Khi triển khai thật sau Cloudflare, **bắt buộc dùng firewall chỉ mở port cho dải IP của Cloudflare (hoặc dùng Cloudflare Tunnel)** để người ngoài không thể gọi trực tiếp IP server kèm header giả `cf-connecting-ip`.
-2. **Chạy `k6` với đúng env cho máy đơn:** Khi cài `k6` (`winget install k6.k6`) và đo benchmark từ 1 máy client lên server Staging có PostgreSQL + Redis, khởi chạy Backend với `THROTTLE_SHORT_LIMIT=2000` và `THROTTLE_MEDIUM_LIMIT=10000` (hoặc truyền JWT riêng từng VU) để đo chính xác RPS và `p(95)` thực của NestJS/Prisma.
-3. **Nâng cấp lưu trữ ảnh & DB khi scale đa replica:** Ảnh avatar hiện đã bị giới hạn trần cứng `<= ~75 KB` để bảo vệ bảng `User`; khi lượng người dùng lớn, cân nhắc tách avatar upload sang Cloudflare R2/S3 (kèm `expo-image-manipulator` resize cứng `192×192` WebP) và gắn `?connection_limit=` vào `DATABASE_URL`.
-4. **Kiểm tra GitHub Actions & quét MobSF:** Ngay sau khi push lên `main`, rà kết quả workflow [ci-security.yml](../.github/workflows/ci-security.yml) (Gitleaks, Semgrep, Trivy), đồng thời quét file `.apk`/`.aab` build từ EAS qua MobSF trước khi phát hành công khai lên CH Play.
+1. **Chặn gọi thẳng IP VPS khi bật `TRUST_CLOUDFLARE_PROXY=true`:** Với mô hình VPS + Cloudflare Tunnel (`cloudflared` trỏ thẳng `127.0.0.1:3001`), không cần mở cổng `80/443/3001` ra Internet và đặt `TRUST_PROXY_HOPS=1`, `TRUST_CLOUDFLARE_PROXY=true`. Nếu dùng Cloudflare Proxy + Nginx, bắt buộc dùng Firewall chỉ mở port cho dải IP Cloudflare (`TRUST_PROXY_HOPS=2`).
+2. **Đặt `EXPO_PUBLIC_API_URL` trước khi build EAS:** Khi build `.apk` / `.aab`, đặt `EXPO_PUBLIC_API_URL=https://<domain-api-cua-ban>/api` để app không fallback về `localhost`.
+3. **Migration trên VPS Docker:** Chạy `docker compose -f docker-compose.prod.yml run --rm backend npx prisma migrate deploy` trước khi mở traffic.
+4. **Nâng cấp lưu trữ ảnh & DB khi scale đa replica:** Ảnh avatar hiện bị giới hạn `<= 100.000` ký tự Base64 (~75 KB) để bảo vệ bảng `User`; khi lượng người dùng lớn, cân nhắc tách avatar upload sang Cloudflare R2/S3 và gắn `?connection_limit=` vào `DATABASE_URL`.

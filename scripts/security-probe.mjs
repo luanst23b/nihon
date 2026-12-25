@@ -302,6 +302,18 @@ await check('11. BOLA / IDOR cross-user isolation & student privilege escalation
       `Oversized Base64 avatar expected 400, got ${bigAvatar.res.status}`,
     );
 
+    // Spoofed HTML disguised as image/jpeg Base64 must be rejected by magic-byte check (SEC-05)
+    const spoofedB64 = Buffer.from('<html><script>alert(1)</script></html>').toString('base64');
+    const spoofedAvatar = await req('/users/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({ avatarUrl: `data:image/jpeg;base64,${spoofedB64}` }),
+    });
+    assert(
+      spoofedAvatar.res.status === 400,
+      `Spoofed HTML avatar expected 400, got ${spoofedAvatar.res.status}`,
+    );
+
     const orderRes = await req('/billing/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenA}` },
@@ -383,7 +395,16 @@ await check('12. Immediate JWT revocation after password change & account deleti
     });
     assert(replayDeleted.res.status === 401, `Deleted account JWT expected 401, got ${replayDeleted.res.status}`);
 
-    return 'Old JWT (401) + Deleted account JWT (401) revoked immediately';
+    // Re-registering with the same deleted email must succeed without P2002 conflict (SEC-02)
+    const reReg = await req('/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: newPw, name: 'Revoke Re-Reg', acceptedPrivacy: true }),
+    });
+    assert(reReg.res.status === 201 && reReg.json?.data?.accessToken, `Re-registration after deletion expected 201, got ${reReg.res.status}`);
+    await req('/users/me', { method: 'DELETE', headers: { Authorization: `Bearer ${reReg.json.data.accessToken}` } });
+
+    return 'Old JWT (401) + Deleted account JWT (401) revoked + Re-register clean (201)';
   } catch (err) {
     const cleanupLogin = await req('/auth/login', {
       method: 'POST',

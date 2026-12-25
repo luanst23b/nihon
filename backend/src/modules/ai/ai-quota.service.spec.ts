@@ -121,4 +121,37 @@ describe('AiQuotaService', () => {
     ).rejects.toThrow(HttpException);
     expect(incrWithTtl).toHaveBeenCalled();
   });
+
+  it('prevents concurrent race condition on the final quota credit via atomic incrWithTtl (AI-09)', async () => {
+    process.env.AI_DAILY_LIMIT_FREE = '30';
+    process.env.AI_GLOBAL_DAILY_LIMIT = '500';
+
+    let userCounter = 29; // Only 1 remaining turn before limit 30
+    let globalCounter = 100;
+    const mockRedis = {
+      isConnected: jest.fn().mockReturnValue(true),
+      incrWithTtl: jest.fn((key: string) => {
+        if (key.includes(':global:')) {
+          globalCounter += 1;
+          return Promise.resolve(globalCounter);
+        }
+        userCounter += 1;
+        return Promise.resolve(userCounter);
+      }),
+    } as unknown as RedisService;
+
+    const quota = new AiQuotaService(mockRedis);
+    const results = await Promise.allSettled([
+      quota.consumeOrThrow({ id: 'u-race-1', plan: PlanTier.FREE }),
+      quota.consumeOrThrow({ id: 'u-race-1', plan: PlanTier.FREE }),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r) => r.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0].reason as HttpException).getStatus()).toBe(
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  });
 });

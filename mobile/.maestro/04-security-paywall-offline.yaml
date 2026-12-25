@@ -1,0 +1,47 @@
+appId: com.harujapanese.app
+name: Paywall Lock, Privacy Consent Default, Dark Contrast & Floating Dictionary Bottom Clearance
+tags:
+  - security
+  - regression
+  - chaos
+---
+# SEC-06: Legal consent checkbox starts unchecked on fresh install
+- launchApp:
+    clearState: true
+- tapOn: "Hồ sơ"
+- tapOn:
+    text: "Đăng ký|Tạo tài khoản"
+- assertVisible: "Tạo tài khoản"
+- assertVisible: "Tôi đồng ý với"
+- tapOn:
+    text: "Đăng ký.*"
+- assertVisible: ".*đồng ý.*Chính sách.*"
+- back
+
+# UI-01: Floating dictionary button leaves bottom Bento cards accessible
+- tapOn: "Trang chủ"
+- scrollUntilVisible:
+    element: "Bảng Chia Thể Minna"
+    direction: DOWN
+- assertVisible: "Bảng Chia Thể Minna"
+- assertVisible:
+    id: "floating-dict-button"
+
+# LRN-06: Free user opening Pro Lesson 04 hits clean ProGateCard
+- tapOn: "Bài học"
+- scrollUntilVisible:
+    element: ".*04.*"
+    direction: DOWN
+- tapOn:
+    text: ".*04.*"
+- assertVisible: "Nâng cấp Haru Pro"
+- back
+
+# UI-03: Toggle Dark Mode cleanly without invisible contrast regressions
+- tapOn: "Hồ sơ"
+- tapOn: "Tối"
+- tapOn: "Trang chủ"
+- assertVisible: "Haru Japanese"
+- tapOn: "Hồ sơ"
+- tapOn: "Sáng"
+

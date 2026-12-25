@@ -33,17 +33,34 @@ interface AuthState {
   hydrate: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => {
-  const clearAll = async () => {
+let sessionExpiredHandler: (() => void) | null = null;
+let lastExpiredHandledAt = 0;
+
+export function registerSessionExpiredHandler(handler: (() => void) | null) {
+  sessionExpiredHandler = handler;
+}
+
+export const useAuthStore = create<AuthState>((set, get) => {
+  const clearAll = async (notifyIfWasLoggedIn = false) => {
+    const hadSession = Boolean(get().user || get().accessToken);
     setInMemoryAccessToken(null);
     await secureStorage.clearTokens();
     set({ user: null, accessToken: null, hydrated: true });
+    if (
+      notifyIfWasLoggedIn &&
+      hadSession &&
+      sessionExpiredHandler &&
+      Date.now() - lastExpiredHandledAt > 4000
+    ) {
+      lastExpiredHandledAt = Date.now();
+      sessionExpiredHandler();
+    }
   };
 
   registerTokenRefreshHandler(async () => {
     const rt = await secureStorage.getRefreshToken();
     if (!rt) {
-      await clearAll();
+      await clearAll(true);
       return null;
     }
     try {
@@ -67,7 +84,7 @@ export const useAuthStore = create<AuthState>((set) => {
       });
       return payload.accessToken;
     } catch {
-      await clearAll();
+      await clearAll(true);
       return null;
     }
   });
@@ -108,7 +125,7 @@ export const useAuthStore = create<AuthState>((set) => {
         // Interceptor tries token refresh automatically if expired; otherwise reset
         const currentToken = await secureStorage.getAccessToken();
         if (!currentToken) {
-          await clearAll();
+          await clearAll(false);
         } else {
           set({ hydrated: true });
         }

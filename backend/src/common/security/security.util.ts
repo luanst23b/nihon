@@ -68,6 +68,52 @@ export function isSafeUploadFile(ext: string, mimetype: string): boolean {
   return allowedMimes.includes(mimetype.toLowerCase());
 }
 
+/**
+ * Verifies real magic header bytes of uploaded or Base64-encoded images
+ * so spoofed HTML/SVG/scripts disguised with `.jpg`/`.png` MIME headers are rejected.
+ */
+export function hasValidImageMagicBytes(
+  buffer: Buffer,
+  declaredFormat?: string,
+): boolean {
+  if (!buffer || buffer.length < 12) return false;
+  const fmt = declaredFormat?.toLowerCase().replace('.', '');
+
+  const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  const isPng =
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a;
+  const isWebp =
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP';
+
+  if (fmt === 'jpg' || fmt === 'jpeg') return isJpeg;
+  if (fmt === 'png') return isPng;
+  if (fmt === 'webp') return isWebp;
+  return isJpeg || isPng || isWebp;
+}
+
+export function isValidImageDataUri(dataUri: string): boolean {
+  const match =
+    /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(
+      dataUri.trim(),
+    );
+  if (!match) return false;
+  const format = match[1].toLowerCase();
+  try {
+    const raw = Buffer.from(match[2], 'base64');
+    return hasValidImageMagicBytes(raw, format);
+  } catch {
+    return false;
+  }
+}
+
 const INSECURE_DEV_JWT_SECRETS = new Set([
   'nihon-dev-jwt-secret-change-in-production',
   'nihon-dev-jwt-secret-fallback',

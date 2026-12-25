@@ -32,6 +32,7 @@ export default function PricingScreen() {
   const [selectedCode, setSelectedCode] = useState<
     'PRO_YEARLY' | 'PRO_MONTHLY'
   >('PRO_YEARLY');
+  const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
 
@@ -56,22 +57,28 @@ export default function PricingScreen() {
     orderedPlans.find((p) => p.code === selectedCode) ?? orderedPlans[0];
 
   const handleCheckout = async () => {
+    if (purchasing || restoring) return;
     hapticLight();
-    const code = activePlan?.code ?? selectedCode;
-    const label =
-      activePlan?.name ??
-      (code === 'PRO_YEARLY' ? 'Haru Pro Năm' : 'Haru Pro Tháng');
-    const productId =
-      code === 'PRO_YEARLY'
-        ? entitlement?.products.yearly || 'haru_pro_yearly'
-        : entitlement?.products.monthly || 'haru_pro_monthly';
+    setPurchasing(true);
+    try {
+      const code = activePlan?.code ?? selectedCode;
+      const label =
+        activePlan?.name ??
+        (code === 'PRO_YEARLY' ? 'Haru Pro Năm' : 'Haru Pro Tháng');
+      const productId =
+        code === 'PRO_YEARLY'
+          ? entitlement?.products.yearly || 'haru_pro_yearly'
+          : entitlement?.products.monthly || 'haru_pro_monthly';
 
-    const res = await purchaseProViaIap({
-      planCode: code,
-      productId,
-      label,
-    });
-    setNoticeMsg(res.messageVi);
+      const res = await purchaseProViaIap({
+        planCode: code,
+        productId,
+        label,
+      });
+      setNoticeMsg(res.messageVi);
+    } finally {
+      setPurchasing(false);
+    }
   };
 
   const cardShadow = isDark ? {} : HARU_CARD_SHADOW;
@@ -348,6 +355,7 @@ export default function PricingScreen() {
 
         {/* Primary CTA Pill */}
         <Pressable
+          disabled={purchasing || restoring}
           onPress={() => void handleCheckout()}
           style={{
             marginTop: 4,
@@ -357,11 +365,12 @@ export default function PricingScreen() {
             gap: 8,
             borderRadius: 9999,
             backgroundColor: tokens.primary,
+            opacity: purchasing || restoring ? 0.65 : 1,
             paddingVertical: 16,
           }}
         >
           <Text className="font-sans-bold text-base text-white">
-            Nâng cấp Haru Pro
+            {purchasing ? 'Đang kết nối cửa hàng...' : 'Nâng cấp Haru Pro'}
           </Text>
           <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.2} />
         </Pressable>

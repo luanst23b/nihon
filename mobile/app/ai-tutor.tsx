@@ -24,6 +24,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -301,7 +302,19 @@ export default function AiTutorScreen() {
   );
   const [voiceInput, setVoiceInput] = useState('');
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const recorder = useMobileVoiceRecorder();
+  const autoVoiceSubmitRef = useRef<
+    ((res: Awaited<ReturnType<typeof recorder.stopRecording>>) => void) | null
+  >(null);
+  const recorder = useMobileVoiceRecorder({
+    onInterrupted: () => {
+      setVoiceError(
+        'Phiên thu âm đã tự động tạm dừng do cuộc gọi hoặc ứng dụng chuyển nền. Bấm chạm để nói lại khi sẵn sàng.',
+      );
+    },
+    onAutoStopped: (res) => {
+      autoVoiceSubmitRef.current?.(res);
+    },
+  });
 
   // Chat AI state
   const [chatHistory, setChatHistory] = useState<
@@ -555,6 +568,31 @@ export default function AiTutorScreen() {
     });
   };
 
+  const applyVoiceOutcome = (
+    stopRes: Awaited<ReturnType<typeof recorder.stopRecording>>,
+  ) => {
+    if (!stopRes.ok) {
+      hapticError();
+      setVoiceError(
+        stopRes.reason === 'too-short'
+          ? 'Đoạn nói hơi ngắn (<0.7s). Hãy giữ và nói rõ câu hơn nhé.'
+          : stopRes.reason === 'too-quiet'
+            ? 'Chưa nghe rõ giọng bạn, hãy đưa mic gần hơn hoặc chạm nút Gõ.'
+            : stopRes.reason === 'too-large'
+              ? 'Đoạn thu vượt giới hạn dung lượng an toàn (tối đa 40 giây). Hãy nói câu ngắn hơn nhé.'
+              : 'Không đọc được tệp âm thanh vừa thu.',
+      );
+      return;
+    }
+
+    voiceTurnMutation.mutate({
+      audioBase64: stopRes.clip.base64,
+      audioMimeType: stopRes.clip.mimeType,
+      durationMs: stopRes.clip.durationMs,
+    });
+  };
+  autoVoiceSubmitRef.current = applyVoiceOutcome;
+
   const handleToggleMic = async () => {
     if (!user) {
       router.push('/(auth)/login');
@@ -575,23 +613,7 @@ export default function AiTutorScreen() {
     }
 
     const stopRes = await recorder.stopRecording();
-    if (!stopRes.ok) {
-      hapticError();
-      setVoiceError(
-        stopRes.reason === 'too-short'
-          ? 'Đoạn nói hơi ngắn (<0.7s). Hãy giữ và nói rõ câu hơn nhé.'
-          : stopRes.reason === 'too-quiet'
-            ? 'Chưa nghe rõ giọng bạn, hãy đưa mic gần hơn hoặc chạm nút Gõ.'
-            : 'Không đọc được tệp âm thanh vừa thu.',
-      );
-      return;
-    }
-
-    voiceTurnMutation.mutate({
-      audioBase64: stopRes.clip.base64,
-      audioMimeType: stopRes.clip.mimeType,
-      durationMs: stopRes.clip.durationMs,
-    });
+    applyVoiceOutcome(stopRes);
   };
 
   const handleToggleListeningDialogue = async () => {
@@ -967,6 +989,17 @@ export default function AiTutorScreen() {
                     >
                       {voiceError}
                     </Text>
+                    {recorder.permissionDenied && Platform.OS !== 'web' && (
+                      <Pressable
+                        onPress={() => void Linking.openSettings()}
+                        className="mt-2 self-start rounded-full px-3 py-1"
+                        style={{ backgroundColor: tokens.accent }}
+                      >
+                        <Text className="font-sans-bold text-[11px] text-white">
+                          Mở Cài đặt cấp quyền Micro
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
                 )}
 

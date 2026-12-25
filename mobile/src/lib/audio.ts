@@ -6,7 +6,7 @@ import {
 } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import * as Speech from 'expo-speech';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { API_BASE_URL } from './api-client';
 import { secureStorage } from './storage';
 
@@ -19,6 +19,43 @@ export interface SpeakOptions {
 
 let currentPlayer: AudioPlayer | null = null;
 let playbackGeneration = 0;
+let cachedHasJaVoice: boolean | null = null;
+let missingJaVoiceNotified = false;
+let missingJaVoiceHandler: (() => void) | null = null;
+
+export function registerMissingJapaneseVoiceHandler(
+  handler: (() => void) | null,
+): void {
+  missingJaVoiceHandler = handler;
+}
+
+export async function hasOfflineJapaneseVoice(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  if (cachedHasJaVoice !== null) return cachedHasJaVoice;
+  try {
+    const voices = await Speech.getAvailableVoicesAsync();
+    if (Array.isArray(voices) && voices.length > 0) {
+      cachedHasJaVoice = voices.some((v) =>
+        (v.language || '').toLowerCase().startsWith('ja'),
+      );
+      return cachedHasJaVoice;
+    }
+  } catch {
+    // Some Android ROMs throw on voice enumeration; allow fallback attempt
+  }
+  return true;
+}
+
+if (
+  Platform.OS !== 'web' &&
+  typeof AppState?.addEventListener === 'function'
+) {
+  AppState.addEventListener('change', (nextState) => {
+    if (nextState !== 'active') {
+      stopJapaneseSpeech();
+    }
+  });
+}
 
 function hashSpeechKey(input: string): string {
   let h = 2166136261;
@@ -120,6 +157,20 @@ async function speakWithDeviceTts(
 
   const speechRate = Math.max(0.5, Math.min(1.5, rate));
   const language = lang === 'vi' ? 'vi-VN' : 'ja-JP';
+
+  if (lang === 'ja') {
+    const hasJa = await hasOfflineJapaneseVoice();
+    if (!hasJa) {
+      if (!missingJaVoiceNotified) {
+        missingJaVoiceNotified = true;
+        console.warn(
+          '[HaruAudio] Thiết bị chưa cài gói giọng đọc tiếng Nhật (Google Speech Services).',
+        );
+        missingJaVoiceHandler?.();
+      }
+      return false;
+    }
+  }
 
   try {
     if (await Speech.isSpeakingAsync().catch(() => false)) {
@@ -305,7 +356,7 @@ export async function speakJapaneseText(
     await setAudioModeAsync({
       playsInSilentMode: true,
       allowsRecording: false,
-      interruptionMode: 'mixWithOthers',
+      interruptionMode: 'duckOthers',
       shouldRouteThroughEarpiece: false,
     });
     if (Platform.OS !== 'web') {

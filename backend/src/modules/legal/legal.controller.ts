@@ -319,7 +319,8 @@ export class LegalController {
     <h1>Yêu cầu Xóa Tài Khoản Haru Japanese</h1>
     <p>Người dùng có thể xóa tài khoản trực tiếp bên trong ứng dụng (<em>Hồ sơ &gt; Xóa tài khoản vĩnh viễn</em>) hoặc xác nhận ngay tại biểu mẫu web này.</p>
     <div class="box">
-      <p style="margin:0;"><strong>Dữ liệu bị xóa vĩnh viễn ngay lập tức:</strong> Hồ sơ tài khoản (email, tên, ảnh đại diện), toàn bộ tiến độ 80 bài học, thẻ ôn tập SRS, kết quả bài thi JLPT, ghi chú Gia sư AI và lịch sử giao dịch liên quan.</p>
+      <p style="margin:0 0 8px;"><strong>Dữ liệu bị xóa vĩnh viễn ngay lập tức:</strong> Hồ sơ tài khoản (email, tên, ảnh đại diện), toàn bộ tiến độ 80 bài học, thẻ ôn tập SRS, kết quả bài thi JLPT, ghi chú Gia sư AI và lịch sử giao dịch liên quan.</p>
+      <p style="margin:0;color:#C83E37;"><strong>Lưu ý về gói Pro tự gia hạn:</strong> Việc xóa tài khoản Haru không tự động hủy gói đăng ký định kỳ trên Apple App Store hoặc Google Play. Nếu đang bật gia hạn, hãy tắt gia hạn trong phần Đăng ký (Subscriptions) của cửa hàng trước hoặc ngay sau khi xóa tài khoản.</p>
     </div>
     ${
       opts.status === 'deleted'

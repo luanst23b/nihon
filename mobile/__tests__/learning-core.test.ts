@@ -6,6 +6,7 @@ import {
 } from '@/src/data/game-banks';
 import { ALL_JLPT_LEVELS } from '@/src/lib/curriculum-meta';
 import { parseGrammarGuide } from '@/src/lib/grammar-parser';
+import { conjugateJapaneseWord } from '@/src/lib/japanese-conjugator';
 import {
   formatIntervalLabel,
   previewFsrsIntervalDays,
@@ -91,6 +92,50 @@ describe('Haru Learning Core Logic & Data Integrity', () => {
       for (const g of gates) {
         expect(g.gates).toContain(g.correctGate);
       }
+    }
+  });
+
+  it('conjugates irregular verbs and tricky Group I -ru exceptions cleanly across all 14 forms (LRN-02)', () => {
+    const getForm = (word: string, formId: string) =>
+      conjugateJapaneseWord({ word }).forms.find((f) => f.id === formId)?.result;
+
+    // 行く exception -> 行って / 行った
+    expect(conjugateJapaneseWord({ word: '行く' }).forms).toHaveLength(14);
+    expect(getForm('行く', 'te')).toBe('行って');
+    expect(getForm('行く', 'ta')).toBe('行った');
+
+    // 来る irregular readings -> 14 forms complete
+    expect(conjugateJapaneseWord({ word: '来る' }).forms).toHaveLength(14);
+    expect(getForm('来る', 'masu')).toBe('来ます');
+    expect(getForm('来る', 'nai')).toBe('来ない');
+    expect(getForm('来る', 'nakatta')).toBe('来なかった');
+    expect(getForm('来る', 'pot')).toBe('来られる');
+    expect(getForm('来る', 'cau-pas')).toBe('来させられる');
+
+    // する irregular -> 14 forms complete
+    expect(conjugateJapaneseWord({ word: 'する' }).forms).toHaveLength(14);
+    expect(getForm('する', 'pot')).toBe('できる');
+    expect(getForm('する', 'nakatta')).toBe('しなかった');
+
+    // ある negative irregular -> ない (never あらない)
+    expect(getForm('ある', 'nai')).toBe('ない');
+    expect(getForm('ある', 'nakatta')).toBe('なかった');
+
+    // いい adjective irregular -> よくない / よかった
+    expect(getForm('いい', 'neg')).toBe('よくない');
+    expect(getForm('いい', 'past')).toBe('よかった');
+
+    // Tricky Group I -ru traps: 帰る, 走る, 知る, 切る, 入る
+    for (const [verb, expectedMasu, expectedTe, expectedNai] of [
+      ['帰る', '帰ります', '帰って', '帰らない'],
+      ['走る', '走ります', '走って', '走らない'],
+      ['知る', '知ります', '知って', '知らない'],
+      ['切る', '切ります', '切って', '切らない'],
+      ['入る', '入ります', '入って', '入らない'],
+    ] as const) {
+      expect(getForm(verb, 'masu')).toBe(expectedMasu);
+      expect(getForm(verb, 'te')).toBe(expectedTe);
+      expect(getForm(verb, 'nai')).toBe(expectedNai);
     }
   });
 });
