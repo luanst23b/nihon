@@ -2,15 +2,17 @@ import { JlptLevel } from '@prisma/client';
 import { z } from 'zod';
 import { sanitizePlainText } from '../../common/security/security.util';
 
+export const passwordRuleSchema = z
+  .string()
+  .min(8, 'Mật khẩu tối thiểu 8 ký tự')
+  .max(128, 'Mật khẩu tối đa 128 ký tự')
+  .refine((val) => /[a-zA-Z]/.test(val) && /\d/.test(val), {
+    message: 'Mật khẩu phải chứa ít nhất 1 chữ cái và 1 chữ số',
+  });
+
 export const registerSchema = z.object({
   email: z.string().trim().email('Email không hợp lệ'),
-  password: z
-    .string()
-    .min(8, 'Mật khẩu tối thiểu 8 ký tự')
-    .max(128, 'Mật khẩu tối đa 128 ký tự')
-    .refine((val) => /[a-zA-Z]/.test(val) && /\d/.test(val), {
-      message: 'Mật khẩu phải chứa ít nhất 1 chữ cái và 1 chữ số',
-    }),
+  password: passwordRuleSchema,
   name: z
     .string()
     .min(1, 'Vui lòng nhập tên')
@@ -18,7 +20,10 @@ export const registerSchema = z.object({
     .transform((v) => sanitizePlainText(v))
     .optional(),
   jlptLevel: z.nativeEnum(JlptLevel).optional().default(JlptLevel.N5),
-  acceptedPrivacy: z.boolean().optional(),
+  acceptedPrivacy: z.literal(true, {
+    message:
+      'Bạn phải tự nguyện đánh dấu đồng ý Chính sách Bảo vệ Dữ liệu Cá nhân (Luật 91/2025/QH15) trước khi đăng ký.',
+  }),
 });
 
 export const loginSchema = z.object({

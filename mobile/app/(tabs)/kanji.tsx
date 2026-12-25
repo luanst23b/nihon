@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react-native';
+import { Check, Search } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -32,6 +32,10 @@ export default function KanjiTabScreen() {
   }, [user?.jlptLevel]);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [completedIds, setCompletedIds] = useState<Record<string, true>>({});
+  const [autoAdvanceNotice, setAutoAdvanceNotice] = useState<string | null>(
+    null,
+  );
 
   const { data: listEnvelope, isLoading } = useQuery({
     queryKey: ['kanji-list', level, query],
@@ -60,6 +64,29 @@ export default function KanjiTabScreen() {
 
   const activeKanji =
     detail ?? items.find((k) => k.id === selectedId) ?? items[0] ?? null;
+  const activeIndex = activeKanji
+    ? items.findIndex((k) => k.id === activeKanji.id)
+    : -1;
+  const nextKanji =
+    activeIndex >= 0 && items.length > 1
+      ? items[(activeIndex + 1) % items.length]
+      : null;
+
+  const advanceToNextKanji = (markDone: boolean) => {
+    if (!activeKanji) return;
+    if (markDone) {
+      setCompletedIds((prev) => ({ ...prev, [activeKanji.id]: true }));
+    }
+    if (nextKanji && nextKanji.id !== activeKanji.id) {
+      const wrapped = activeIndex === items.length - 1;
+      setSelectedId(nextKanji.id);
+      setAutoAdvanceNotice(
+        wrapped
+          ? `Đã hết danh sách hiện tại — quay lại ${nextKanji.char} (${nextKanji.sinoVi}).`
+          : `Đã chuyển sang ${nextKanji.char} · ${nextKanji.sinoVi}.`,
+      );
+    }
+  };
 
   const cardShadow = isDark ? {} : HARU_CARD_SHADOW;
 
@@ -176,12 +203,14 @@ export default function KanjiTabScreen() {
             >
               {items.map((item) => {
                 const active = item.id === activeKanji?.id;
+                const done = Boolean(completedIds[item.id]);
                 return (
                   <Pressable
                     key={item.id}
                     onPress={() => {
                       hapticSelection();
                       setSelectedId(item.id);
+                      setAutoAdvanceNotice(null);
                     }}
                     style={[
                       {
@@ -189,14 +218,38 @@ export default function KanjiTabScreen() {
                         alignItems: 'center',
                         borderRadius: 16,
                         borderWidth: active ? 0 : 1,
-                        borderColor: tokens.border,
+                        borderColor: done ? tokens.primary : tokens.border,
                         backgroundColor: active ? tokens.primary : tokens.card,
                         paddingHorizontal: 12,
                         paddingVertical: 10,
+                        position: 'relative',
                       },
                       !active ? cardShadow : undefined,
                     ]}
                   >
+                    {done && (
+                      <View
+                        style={{
+                          position: 'absolute',
+                          top: 5,
+                          right: 5,
+                          width: 15,
+                          height: 15,
+                          borderRadius: 8,
+                          backgroundColor: active
+                            ? 'rgba(255,255,255,0.28)'
+                            : tokens.primaryTint,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Check
+                          size={10}
+                          color={active ? '#FFFFFF' : tokens.primary}
+                          strokeWidth={3}
+                        />
+                      </View>
+                    )}
                     <Text
                       className="font-jp-bold text-2xl"
                       style={{
@@ -220,6 +273,24 @@ export default function KanjiTabScreen() {
                 );
               })}
             </ScrollView>
+
+            {autoAdvanceNotice && (
+              <View
+                className="rounded-2xl px-3.5 py-2"
+                style={{
+                  backgroundColor: tokens.primaryTint,
+                  borderWidth: 1,
+                  borderColor: tokens.primary,
+                }}
+              >
+                <Text
+                  className="font-sans-semibold text-xs"
+                  style={{ color: tokens.primary }}
+                >
+                  {autoAdvanceNotice}
+                </Text>
+              </View>
+            )}
 
             {activeKanji && (
               <>
@@ -302,8 +373,16 @@ export default function KanjiTabScreen() {
                 {/* Writing Canvas Card */}
                 <Card className="p-4">
                   <SkiaKanjiPad
+                    key={activeKanji.id}
                     character={activeKanji.char}
                     strokesSvg={activeKanji.strokesSvg}
+                    nextCharacterLabel={
+                      nextKanji
+                        ? `${nextKanji.char} · ${nextKanji.sinoVi}`
+                        : null
+                    }
+                    onComplete={() => advanceToNextKanji(true)}
+                    onNext={() => advanceToNextKanji(false)}
                   />
                 </Card>
 

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import {
   ChevronRight,
   Crown,
@@ -7,10 +7,11 @@ import {
   RefreshCw,
   Volume2,
 } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   View,
 } from 'react-native';
@@ -20,6 +21,10 @@ import { CircularProgressRing } from '@/src/components/study/CircularProgressRin
 import { Badge, Button, Card, Text } from '@/src/components/ui';
 import { ALL_JLPT_LEVELS, JLPT_LEVEL_INFO } from '@/src/lib/curriculum-meta';
 import { hapticLight, hapticSelection } from '@/src/lib/haptics';
+import {
+  loadLessonZeroProgress,
+  summarizeLessonZeroProgress,
+} from '@/src/lib/lesson-zero-progress';
 import { useAuthStore } from '@/src/stores/auth-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { JlptLevel } from '@/src/types';
@@ -29,6 +34,21 @@ export default function LessonsTabScreen() {
 
   const user = useAuthStore((s) => s.user);
   const [level, setLevel] = useState<JlptLevel>(user?.jlptLevel ?? 'N5');
+  const [lessonZeroSummary, setLessonZeroSummary] = useState(() =>
+    summarizeLessonZeroProgress({
+      masteredFlashcards: {},
+      practicedWrites: {},
+      bestQuizPct: 0,
+    }),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadLessonZeroProgress().then((p) => {
+        setLessonZeroSummary(summarizeLessonZeroProgress(p));
+      });
+    }, []),
+  );
 
   useEffect(() => {
     if (user?.jlptLevel) {
@@ -40,6 +60,7 @@ export default function LessonsTabScreen() {
     data: courses,
     isLoading,
     isError,
+    isRefetching,
     refetch,
   } = useQuery({
     queryKey: ['courses', level],
@@ -133,8 +154,127 @@ export default function LessonsTabScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => {
+              hapticLight();
+              void refetch();
+            }}
+            tintColor={tokens.primary}
+            colors={[tokens.primary]}
+          />
+        }
         contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 12 }}
       >
+        {level === 'N5' ? (
+          <Pressable
+            testID="lesson-0-card"
+            onPress={() => {
+              hapticLight();
+              router.push('/lesson-0');
+            }}
+            style={[
+              {
+                borderRadius: 18,
+                borderWidth: 1.5,
+                borderColor: tokens.primary,
+                backgroundColor: tokens.card,
+                padding: 15,
+              },
+              isDark ? {} : HARU_CARD_SHADOW,
+            ]}
+          >
+            <View className="flex-row items-center gap-3.5">
+              <View
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 14,
+                  backgroundColor: tokens.primary,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text
+                  className="font-sans-bold text-[15px]"
+                  style={{ color: '#FFFFFF' }}
+                >
+                  00
+                </Text>
+              </View>
+
+              <View className="flex-1 gap-1">
+                <View className="flex-row flex-wrap items-center gap-2">
+                  <Badge variant="matcha">
+                    <Text
+                      className="font-sans-bold text-[11px]"
+                      style={{ color: tokens.primary }}
+                    >
+                      Nhập môn · Miễn phí
+                    </Text>
+                  </Badge>
+                  <View className="flex-row items-center gap-1">
+                    <Volume2 size={12} color={tokens.textSecondary} />
+                    <Text
+                      className="text-xs"
+                      style={{ color: tokens.textSecondary }}
+                    >
+                      92 chữ Hira/Kata · Số đếm · Tập viết
+                    </Text>
+                  </View>
+                </View>
+
+                <Text
+                  numberOfLines={2}
+                  className="font-sans-bold text-[15px] leading-snug"
+                  style={{ color: tokens.textPrimary }}
+                >
+                  Bài 00: Bảng chữ cái &amp; Số đếm cơ bản
+                </Text>
+
+                <Text
+                  numberOfLines={1}
+                  className="text-xs"
+                  style={{ color: tokens.textSecondary }}
+                >
+                  {lessonZeroSummary.hasAnyProgress
+                    ? `Đã thuộc ${lessonZeroSummary.masteredCount} thẻ · Viết ${lessonZeroSummary.practicedCount} chữ · Cao nhất ${lessonZeroSummary.bestQuizPct}%`
+                    : 'Bảng Hira & Kata, Flashcard lật thẻ, Tập viết & Kiểm tra chữ cái'}
+                </Text>
+              </View>
+
+              <ChevronRight size={18} color={tokens.primary} />
+            </View>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={() => {
+              hapticLight();
+              router.push('/lesson-0');
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: tokens.border,
+              backgroundColor: tokens.primaryTint,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+            }}
+          >
+            <Text
+              className="font-sans-bold text-xs flex-1 pr-2"
+              style={{ color: tokens.primary }}
+            >
+              Bài 00: Ôn Bảng chữ cái Hira/Kata, Số đếm &amp; Flashcard
+            </Text>
+            <ChevronRight size={15} color={tokens.primary} />
+          </Pressable>
+        )}
+
         {isLoading && (
           <View className="items-center py-12">
             <ActivityIndicator size="large" color={tokens.primary} />

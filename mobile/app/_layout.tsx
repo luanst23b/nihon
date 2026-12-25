@@ -13,6 +13,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { configureReanimatedLogger } from 'react-native-reanimated';
+import { GlobalDictionaryOverlay } from '@/src/components/study/GlobalDictionaryOverlay';
 import { AppProviders } from '@/src/providers/AppProviders';
 import { useHaruTheme } from '@/src/theme/tokens';
 
@@ -74,9 +75,11 @@ function RootNavigator() {
           name="(auth)/register"
           options={{ presentation: 'modal' }}
         />
+        <Stack.Screen name="lesson-0" />
         <Stack.Screen name="lessons/[slug]" />
         <Stack.Screen name="ai-tutor" />
         <Stack.Screen name="conjugation" />
+        <Stack.Screen name="handbook" />
         <Stack.Screen name="reading/index" />
         <Stack.Screen name="reading/[slug]" />
         <Stack.Screen name="reading/translate/[slug]" />
@@ -85,12 +88,14 @@ function RootNavigator() {
         <Stack.Screen name="ranking" />
         <Stack.Screen name="quiz/adaptive/[level]" />
         <Stack.Screen name="placement-test" />
+        <Stack.Screen name="legal" />
         <Stack.Screen
           name="pricing"
           options={{ presentation: 'modal' }}
         />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
+      <GlobalDictionaryOverlay />
     </>
   );
 }

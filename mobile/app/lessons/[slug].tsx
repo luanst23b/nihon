@@ -20,6 +20,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { haruApi } from '@/src/api/haru-api';
 import { HaruBackButton } from '@/src/components/study/HaruBackButton';
+import {
+  HaruAvatar,
+  resolveSpeakerAvatarUri,
+} from '@/src/components/study/HaruAvatar';
+import { GrammarVisualDiagram } from '@/src/components/study/GrammarVisualDiagram';
+import { HaruCelebrationModal } from '@/src/components/study/HaruCelebrationModal';
 import { ProGateCard } from '@/src/components/study/ProGateCard';
 import { RubyText } from '@/src/components/study/RubyText';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
@@ -35,16 +41,34 @@ import {
 import { speakJapaneseText, stopJapaneseSpeech } from '@/src/lib/audio';
 import { parseGrammarGuide } from '@/src/lib/grammar-parser';
 import { getGrammarTierMeta } from '@/src/lib/grammar-tier';
-import { hapticLight, hapticSelection, hapticSuccess } from '@/src/lib/haptics';
+import {
+  hapticError,
+  hapticLight,
+  hapticSelection,
+  hapticSuccess,
+} from '@/src/lib/haptics';
+import {
+  buildTieredLessonExercises,
+  type ExerciseDifficulty,
+} from '@/src/lib/lesson-exercises';
+import { stripRubyMarkup } from '@/src/lib/ruby';
 import { resolveVocabularyExamples } from '@/src/lib/vocab-examples';
 import { useAuthStore } from '@/src/stores/auth-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
+import type { LessonCelebration } from '@/src/types';
 
-type LessonSection = 'vocab' | 'grammar' | 'flashcard' | 'dialogue' | 'reading';
+type LessonSection =
+  | 'vocab'
+  | 'grammar'
+  | 'exercises'
+  | 'flashcard'
+  | 'dialogue'
+  | 'reading';
 
 const SECTIONS: { key: LessonSection; label: string }[] = [
   { key: 'vocab', label: 'Từ vựng' },
   { key: 'grammar', label: 'Ngữ pháp' },
+  { key: 'exercises', label: 'Bài tập' },
   { key: 'flashcard', label: 'Flashcard' },
   { key: 'dialogue', label: 'Hội thoại' },
   { key: 'reading', label: 'Bài đọc' },
@@ -67,6 +91,21 @@ export default function LessonDetailScreen() {
   const [expandedGrammarIds, setExpandedGrammarIds] = useState<
     Record<string, boolean>
   >({});
+  const [exerciseFilter, setExerciseFilter] = useState<
+    'ALL' | ExerciseDifficulty
+  >('ALL');
+  const [exerciseAnswers, setExerciseAnswers] = useState<
+    Record<string, string>
+  >({});
+  const [exerciseVerdicts, setExerciseVerdicts] = useState<
+    Record<
+      string,
+      { isCorrect: boolean; correctAnswer: string; explanation: string }
+    >
+  >({});
+  const [celebration, setCelebration] = useState<LessonCelebration | null>(
+    null,
+  );
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   // Full-dialogue scene player state
@@ -123,6 +162,33 @@ export default function LessonDetailScreen() {
     }
   };
 
+  const togglePassagePlayback = async (paragraphs: { jp: string }[]) => {
+    hapticLight();
+    if (playingSceneId === '__reading__') {
+      stopDialoguePlayback();
+      return;
+    }
+
+    const joined = stripRubyMarkup(
+      paragraphs.map((p) => p.jp.trim()).join(''),
+    );
+    const sentences = (joined.match(/[^。！？\n]+[。！？]?/g) ?? [joined])
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const runId = ++playSessionRef.current;
+    setPlayingSceneId('__reading__');
+
+    for (const s of sentences) {
+      if (playSessionRef.current !== runId) break;
+      await speakJapaneseText(s, { rate: playbackRate });
+    }
+
+    if (playSessionRef.current === runId) {
+      setPlayingSceneId(null);
+    }
+  };
+
   const {
     data: lesson,
     isLoading,
@@ -151,12 +217,33 @@ export default function LessonDetailScreen() {
 
   const completeMutation = useMutation({
     mutationFn: (lessonId: string) => haruApi.completeLesson(lessonId),
-    onSuccess: () => {
+    onSuccess: (res) => {
       hapticSuccess();
-      setToastMsg('Đã đánh dấu hoàn thành bài học!');
+      setToastMsg('Đã đánh dấu hoàn thành bài học & thắp lửa hôm nay!');
       void queryClient.invalidateQueries({ queryKey: ['lesson', slug] });
       void queryClient.invalidateQueries({ queryKey: ['daily-plan'] });
       void queryClient.invalidateQueries({ queryKey: ['progress-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['courses'] });
+      if (res?.celebration) {
+        setCelebration(res.celebration);
+      } else if (lesson) {
+        setCelebration({
+          newlyCompleted: true,
+          lessonOrder: lesson.order,
+          lessonTitle: lesson.title,
+          xpEarned: 120,
+          sakuraEarned: 50,
+          streakDays: Math.max(1, user?.streakDays ?? 1),
+          completedTotal: 1,
+          badge: {
+            id: `lesson-${lesson.order}`,
+            stickerId: 'sakura',
+            title: `Huy hiệu Bài ${String(lesson.order).padStart(2, '0')}`,
+            desc: `Xuất sắc hoàn thành ${lesson.title}!`,
+          },
+        });
+      }
     },
     onError: (err) => {
       setToastMsg(
@@ -166,6 +253,26 @@ export default function LessonDetailScreen() {
       );
     },
   });
+
+  const tieredExercises = React.useMemo(
+    () => (lesson && !isLockedFallback(lesson) ? buildTieredLessonExercises(lesson) : []),
+    [lesson],
+  );
+  function isLockedFallback(l: { locked?: boolean; isLocked?: boolean }) {
+    return Boolean(l.locked || l.isLocked);
+  }
+  const filteredExercises = React.useMemo(
+    () =>
+      exerciseFilter === 'ALL'
+        ? tieredExercises
+        : tieredExercises.filter((e) => e.difficulty === exerciseFilter),
+    [exerciseFilter, tieredExercises],
+  );
+  const exerciseCorrectCount = tieredExercises.filter((ex) => {
+    if (exerciseVerdicts[ex.id]) return exerciseVerdicts[ex.id].isCorrect;
+    return Boolean(ex.correctAnswer && exerciseAnswers[ex.id] === ex.correctAnswer);
+  }).length;
+  const exerciseAnsweredCount = Object.keys(exerciseAnswers).length;
 
   const isLocked = Boolean(lesson?.locked || lesson?.isLocked);
   const dialogueScenes =
@@ -655,6 +762,13 @@ export default function LessonDetailScreen() {
                           </Text>
                         </View>
 
+                        {/* Visual Grammar Architecture Diagram */}
+                        <GrammarVisualDiagram
+                          pattern={g.pattern}
+                          structure={g.structure}
+                          meaningVi={g.meaningVi}
+                        />
+
                         {/* Block 1: CẤU TRÚC Formula Chip Box */}
                         {guide.formulaChips.length > 0 && (
                           <View
@@ -883,6 +997,239 @@ export default function LessonDetailScreen() {
                 </View>
               )}
 
+              {/* Tab 2.5: Bài tập Luyện tập 3 Mức (Dễ -> Trung bình -> Khó) */}
+              {section === 'exercises' && (
+                <View className="gap-3.5">
+                  <Card className="gap-3 p-4">
+                    <View className="flex-row items-center justify-between">
+                      <Text
+                        className="font-sans-bold text-base"
+                        style={{ color: tokens.textPrimary }}
+                      >
+                        Luyện tập từ Dễ → Khó
+                      </Text>
+                      <Badge variant="matcha">
+                        <Text>
+                          Đúng {exerciseCorrectCount}/{tieredExercises.length}
+                        </Text>
+                      </Badge>
+                    </View>
+
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{ gap: 7 }}
+                    >
+                      {(
+                        [
+                          { id: 'ALL', label: `Tất cả (${tieredExercises.length})` },
+                          { id: 1, label: 'Dễ · Nền tảng' },
+                          { id: 2, label: 'Trung bình' },
+                          { id: 3, label: 'Khó · Thử thách' },
+                        ] as const
+                      ).map((tab) => {
+                        const active = exerciseFilter === tab.id;
+                        return (
+                          <Pressable
+                            key={String(tab.id)}
+                            onPress={() => {
+                              hapticSelection();
+                              setExerciseFilter(tab.id);
+                            }}
+                            style={{
+                              borderRadius: 9999,
+                              borderWidth: active ? 0 : 1,
+                              borderColor: tokens.border,
+                              backgroundColor: active
+                                ? tokens.primary
+                                : tokens.warmSand,
+                              paddingHorizontal: 13,
+                              paddingVertical: 6.5,
+                            }}
+                          >
+                            <Text
+                              className="font-sans-bold text-xs"
+                              style={{
+                                color: active ? '#FFFFFF' : tokens.textPrimary,
+                              }}
+                            >
+                              {tab.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+
+                    <Progress
+                      value={Math.round(
+                        (exerciseAnsweredCount /
+                          Math.max(1, tieredExercises.length)) *
+                          100,
+                      )}
+                    />
+                  </Card>
+
+                  {filteredExercises.map((ex, idx) => {
+                    const chosen = exerciseAnswers[ex.id];
+                    const verdict = exerciseVerdicts[ex.id];
+                    const answered = Boolean(chosen);
+                    const effectiveCorrect =
+                      verdict?.correctAnswer ?? ex.correctAnswer;
+                    const effectiveExplanation =
+                      verdict?.explanation ?? ex.explanation ?? '';
+                    const badgeVariant =
+                      ex.difficulty === 1
+                        ? 'matcha'
+                        : ex.difficulty === 2
+                          ? 'gold'
+                          : 'hanko';
+                    return (
+                      <Card key={ex.id} className="gap-3 p-4">
+                        <View className="flex-row items-center justify-between gap-2">
+                          <View className="flex-row items-center gap-2">
+                            <Badge variant={badgeVariant}>
+                              <Text>{ex.tierLabel}</Text>
+                            </Badge>
+                            <Text
+                              className="font-sans-bold text-xs"
+                              style={{ color: tokens.textSecondary }}
+                            >
+                              Câu {idx + 1}
+                            </Text>
+                          </View>
+                          {ex.audioText ? (
+                            <SpeakButton text={ex.audioText} compact size="sm" />
+                          ) : null}
+                        </View>
+
+                        <Text
+                          className="font-jp-bold text-[15px] leading-relaxed"
+                          style={{ color: tokens.textPrimary }}
+                        >
+                          {ex.question}
+                        </Text>
+
+                        {ex.hint ? (
+                          <Text
+                            className="text-xs"
+                            style={{ color: tokens.textSecondary }}
+                          >
+                            Gợi ý: {ex.hint}
+                          </Text>
+                        ) : null}
+
+                        <View className="gap-2">
+                          {ex.options.map((opt, oIdx) => {
+                            const isCorrect =
+                              Boolean(effectiveCorrect) &&
+                              opt === effectiveCorrect;
+                            const isChosen = chosen === opt;
+                            return (
+                              <Pressable
+                                key={`${ex.id}-${oIdx}`}
+                                disabled={answered}
+                                onPress={() => {
+                                  setExerciseAnswers((prev) => ({
+                                    ...prev,
+                                    [ex.id]: opt,
+                                  }));
+                                  if (ex.backendExerciseId) {
+                                    void haruApi
+                                      .checkGrammarExercise(
+                                        ex.backendExerciseId,
+                                        opt,
+                                      )
+                                      .then((res) => {
+                                        if (res.isCorrect) hapticSuccess();
+                                        else hapticError();
+                                        setExerciseVerdicts((prev) => ({
+                                          ...prev,
+                                          [ex.id]: res,
+                                        }));
+                                      })
+                                      .catch(() => {
+                                        hapticError();
+                                      });
+                                  } else if (opt === ex.correctAnswer) {
+                                    hapticSuccess();
+                                  } else {
+                                    hapticError();
+                                  }
+                                }}
+                                style={{
+                                  borderRadius: 13,
+                                  borderWidth: 1.3,
+                                  borderColor: answered
+                                    ? isCorrect
+                                      ? tokens.primary
+                                      : isChosen
+                                        ? tokens.accent
+                                        : tokens.border
+                                    : tokens.border,
+                                  backgroundColor: answered
+                                    ? isCorrect
+                                      ? tokens.primaryTint
+                                      : isChosen
+                                        ? tokens.accentTint
+                                        : tokens.card
+                                    : tokens.card,
+                                  paddingHorizontal: 14,
+                                  paddingVertical: 11,
+                                }}
+                              >
+                                <Text
+                                  className="font-jp-bold text-sm"
+                                  style={{
+                                    color: answered
+                                      ? isCorrect
+                                        ? tokens.primary
+                                        : isChosen
+                                          ? tokens.accent
+                                          : tokens.textPrimary
+                                      : tokens.textPrimary,
+                                  }}
+                                >
+                                  {opt}
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+
+                        {answered && effectiveExplanation ? (
+                          <View
+                            className="rounded-xl p-3"
+                            style={{ backgroundColor: tokens.exampleBg }}
+                          >
+                            <Text
+                              className="text-xs leading-relaxed"
+                              style={{ color: tokens.textSecondary }}
+                            >
+                              {effectiveExplanation}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </Card>
+                    );
+                  })}
+
+                  <Button
+                    className="rounded-full"
+                    loading={completeMutation.isPending}
+                    onPress={() => {
+                      if (!user) {
+                        router.push('/(auth)/login');
+                        return;
+                      }
+                      completeMutation.mutate(lesson.id);
+                    }}
+                  >
+                    <CheckCircle2 size={17} color="#FFFFFF" />
+                    <Text>Hoàn thành bài &amp; Nhận huy hiệu Haru!</Text>
+                  </Button>
+                </View>
+              )}
+
               {/* Tab 3: Flashcard Từ vựng & Ngữ pháp ngay trong Bài học */}
               {section === 'flashcard' && (
                 <View className="gap-4">
@@ -1080,9 +1427,6 @@ export default function LessonDetailScreen() {
                             const speakerSide =
                               speakerOrder.indexOf(line.speaker) % 2;
                             const isRight = speakerSide === 1;
-                            const initial =
-                              line.speaker.trim().charAt(0).toUpperCase() ||
-                              (isRight ? 'B' : 'A');
                             const isHighlighted =
                               isPlayingThis && playingLineIdx === i;
                             const lineJp = line.segments
@@ -1097,7 +1441,7 @@ export default function LessonDetailScreen() {
                                   gap: 5,
                                 }}
                               >
-                                {/* Avatar + Speaker Name Row */}
+                                {/* 3D Character Avatar + Speaker Name Row */}
                                 <View
                                   className="flex-row items-center gap-2"
                                   style={{
@@ -1106,24 +1450,17 @@ export default function LessonDetailScreen() {
                                       : 'row',
                                   }}
                                 >
-                                  <View
-                                    style={{
-                                      width: 28,
-                                      height: 28,
-                                      borderRadius: 14,
-                                      backgroundColor: isRight
-                                        ? tokens.accent
-                                        : isDark
-                                          ? '#6A5238'
-                                          : '#6A4E32',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                    }}
-                                  >
-                                    <Text className="font-sans-bold text-xs text-white">
-                                      {initial}
-                                    </Text>
-                                  </View>
+                                  <HaruAvatar
+                                    avatarUrl={resolveSpeakerAvatarUri(
+                                      line.speaker,
+                                      speakerSide,
+                                    )}
+                                    name={line.speaker}
+                                    size={34}
+                                    borderColor={
+                                      isRight ? tokens.primary : tokens.accent
+                                    }
+                                  />
                                   <Text
                                     className="font-sans-semibold text-xs"
                                     style={{ color: tokens.textPrimary }}
@@ -1192,55 +1529,106 @@ export default function LessonDetailScreen() {
                 </View>
               )}
 
-              {/* Tab 4: Bài đọc */}
+              {/* Tab 4: Bài đọc — Liền mạch 1 đoạn Washi */}
               {section === 'reading' && (
                 <Card className="gap-3.5 p-5">
                   {lesson.content?.passage ? (
                     <>
-                      <View className="gap-1">
-                        <Text
-                          className="font-sans-bold text-base"
-                          style={{ color: tokens.textPrimary }}
-                        >
-                          {lesson.content.passage.titleVi}
-                        </Text>
-                        <Text
-                          className="font-jp-bold text-sm"
-                          style={{ color: tokens.primary }}
-                        >
-                          {lesson.content.passage.titleJp}
-                        </Text>
-                      </View>
+                      <View className="flex-row items-start justify-between gap-3">
+                        <View className="flex-1 gap-1">
+                          <Text
+                            className="font-sans-bold text-base"
+                            style={{ color: tokens.textPrimary }}
+                          >
+                            {lesson.content.passage.titleVi}
+                          </Text>
+                          <Text
+                            className="font-jp-bold text-sm"
+                            style={{ color: tokens.primary }}
+                          >
+                            {lesson.content.passage.titleJp}
+                          </Text>
+                        </View>
 
-                      {lesson.content.passage.paragraphs.map((p, i) => (
-                        <View
-                          key={i}
+                        <Pressable
+                          onPress={() =>
+                            void togglePassagePlayback(
+                              lesson.content!.passage!.paragraphs,
+                            )
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel="Nghe toàn bộ bài đọc"
                           style={{
-                            borderRadius: 14,
-                            backgroundColor: tokens.exampleBg,
-                            borderLeftWidth: 3,
-                            borderLeftColor: tokens.primary,
-                            padding: 12,
+                            flexDirection: 'row',
+                            alignItems: 'center',
                             gap: 6,
+                            borderRadius: 9999,
+                            backgroundColor:
+                              playingSceneId === '__reading__'
+                                ? tokens.primary
+                                : tokens.primaryTint,
+                            paddingHorizontal: 12,
+                            paddingVertical: 7,
                           }}
                         >
-                          <View className="flex-row items-start justify-between gap-2.5">
-                            <View className="flex-1">
-                              <RubyText
-                                ruby={p.jp}
-                                showFurigana={showFurigana}
-                              />
-                            </View>
-                            <SpeakButton text={p.jp} compact size="sm" />
-                          </View>
+                          {playingSceneId === '__reading__' ? (
+                            <Pause size={14} color="#FFFFFF" />
+                          ) : (
+                            <Play size={14} color={tokens.primary} />
+                          )}
+                          <Text
+                            className="font-sans-bold text-xs"
+                            style={{
+                              color:
+                                playingSceneId === '__reading__'
+                                  ? '#FFFFFF'
+                                  : tokens.primary,
+                            }}
+                          >
+                            {playingSceneId === '__reading__'
+                              ? 'Dừng'
+                              : 'Nghe cả bài'}
+                          </Text>
+                        </Pressable>
+                      </View>
+
+                      <View
+                        style={{
+                          borderRadius: 16,
+                          backgroundColor: tokens.exampleBg,
+                          borderLeftWidth: 3,
+                          borderLeftColor: tokens.primary,
+                          padding: 15,
+                          gap: 12,
+                        }}
+                      >
+                        <RubyText
+                          ruby={lesson.content.passage.paragraphs
+                            .map((p) => p.jp.trim())
+                            .filter(Boolean)
+                            .join('')}
+                          showFurigana={showFurigana}
+                        />
+
+                        <View
+                          style={{
+                            borderTopWidth: 1,
+                            borderStyle: 'dashed',
+                            borderColor: tokens.border,
+                            paddingTop: 10,
+                          }}
+                        >
                           <Text
                             className="text-xs leading-relaxed"
                             style={{ color: tokens.textSecondary }}
                           >
-                            {p.vi}
+                            {lesson.content.passage.paragraphs
+                              .map((p) => p.vi.trim())
+                              .filter(Boolean)
+                              .join(' ')}
                           </Text>
                         </View>
-                      ))}
+                      </View>
                     </>
                   ) : (
                     <Text variant="muted" className="text-xs">
@@ -1267,6 +1655,12 @@ export default function LessonDetailScreen() {
           )}
         </ScrollView>
       )}
+
+      <HaruCelebrationModal
+        visible={Boolean(celebration)}
+        celebration={celebration}
+        onClose={() => setCelebration(null)}
+      />
     </SafeAreaView>
   );
 }

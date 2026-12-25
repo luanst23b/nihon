@@ -136,3 +136,43 @@ jobs:
 
       - name: Verify Android Metro bundle
         run: npx expo export --platform android --output-dir .expo-ci-build
+
+  playstore-and-dast-gate:
+    name: Google Play Preflight & Nuclei API DAST Scan
+    runs-on: ubuntu-latest
+    needs: [backend-check, mobile-check]
+    env:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/nihon_ci?schema=public
+      JWT_SECRET: ci-test-jwt-secret-not-used-in-production-12345
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Google Play & MASVS Pre-Flight Check (scripts/playstore-preflight.mjs)
+        run: npm run playstore:check
+
+      - name: Run Nuclei OWASP API Baseline Template
+        uses: projectdiscovery/nuclei-action@main
+        if: ${{ vars.ENABLE_LIVE_DAST == 'true' }}
+        with:
+          target: http://127.0.0.1:3001
+          templates: scripts/nuclei/haru-api-security.yaml
+
+  mobsf-android-audit:
+    name: MobSF Mobile Static Audit (Pre-Release AAB/APK)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Play Store Pre-Flight & Prepare EAS Release Instructions
+        run: |
+          npm run playstore:check
+          echo "MobSF static analysis ready for built Android AAB/APK (opensecurity/mobile-security-framework-mobsf)."

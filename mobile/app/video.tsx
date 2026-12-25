@@ -1,7 +1,20 @@
-import { CheckCircle2, Square, Volume2 } from 'lucide-react-native';
+import {
+  CheckCircle2,
+  Square,
+  Volume2,
+} from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  HaruBilingualVideoPlayer,
+  type VideoPlaybackRate,
+  type VideoSubtitleMode,
+} from '@/src/components/study/HaruBilingualVideoPlayer';
 import { HaruBackButton } from '@/src/components/study/HaruBackButton';
 import { RubyText } from '@/src/components/study/RubyText';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
@@ -35,10 +48,21 @@ export default function VideoImmersionScreen() {
       setSelectedEp(VIDEO_EPISODES_BY_LEVEL[user.jlptLevel]?.[0] ?? null);
     }
   }, [user?.jlptLevel]);
+
   const [activeLineIdx, setActiveLineIdx] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [playingAll, setPlayingAll] = useState(false);
+  const [speedRate, setSpeedRate] = useState<VideoPlaybackRate>(1);
+  const [subtitleMode, setSubtitleMode] =
+    useState<VideoSubtitleMode>('bilingual');
+  const [loopLine, setLoopLine] = useState(false);
+
   const seqGenRef = useRef(0);
+  const speedRateRef = useRef<VideoPlaybackRate>(1);
+  const loopLineRef = useRef(false);
+
+  speedRateRef.current = speedRate;
+  loopLineRef.current = loopLine;
 
   const currentEp =
     selectedEp && selectedEp.level === level ? selectedEp : episodes[0];
@@ -57,6 +81,47 @@ export default function VideoImmersionScreen() {
     };
   }, []);
 
+  const playFromIndex = async (startIdx: number) => {
+    if (!currentEp?.lines.length) return;
+    stopSequentialAudio();
+    const gen = ++seqGenRef.current;
+    setPlayingAll(true);
+    try {
+      let i = Math.max(0, Math.min(startIdx, currentEp.lines.length - 1));
+      let loopGuards = 0;
+      while (i < currentEp.lines.length && seqGenRef.current === gen) {
+        const line = currentEp.lines[i];
+        setActiveLineIdx(i);
+        await speakJapaneseText(line.jpRuby, {
+          gender: line.gender,
+          rate: speedRateRef.current,
+        });
+        if (seqGenRef.current !== gen) break;
+        if (loopLineRef.current && loopGuards < 20) {
+          loopGuards += 1;
+          continue;
+        }
+        loopGuards = 0;
+        i += 1;
+      }
+    } finally {
+      if (seqGenRef.current === gen) {
+        setPlayingAll(false);
+      }
+    }
+  };
+
+  const speakSingleLine = async (idx: number) => {
+    if (!currentEp?.lines[idx]) return;
+    stopSequentialAudio();
+    const line = currentEp.lines[idx];
+    setActiveLineIdx(idx);
+    await speakJapaneseText(line.jpRuby, {
+      gender: line.gender,
+      rate: speedRateRef.current,
+    });
+  };
+
   const handleTogglePlayAll = async () => {
     if (!currentEp?.lines.length) return;
     hapticLight();
@@ -64,21 +129,48 @@ export default function VideoImmersionScreen() {
       stopSequentialAudio();
       return;
     }
+    const startIdx =
+      activeLineIdx >= currentEp.lines.length - 1 ? 0 : activeLineIdx;
+    await playFromIndex(startIdx);
+  };
 
-    const gen = ++seqGenRef.current;
-    setPlayingAll(true);
-    try {
-      for (let i = 0; i < currentEp.lines.length; i += 1) {
-        if (seqGenRef.current !== gen) break;
-        const line = currentEp.lines[i];
-        setActiveLineIdx(i);
-        await speakJapaneseText(line.jpRuby, { gender: line.gender });
-      }
-    } finally {
-      if (seqGenRef.current === gen) {
-        setPlayingAll(false);
-      }
+  const handleSelectLine = (idx: number) => {
+    if (!currentEp?.lines.length) return;
+    hapticSelection();
+    if (playingAll) {
+      void playFromIndex(idx);
+    } else {
+      void speakSingleLine(idx);
     }
+  };
+
+  const handlePrevLine = () => {
+    if (!currentEp?.lines.length) return;
+    const prevIdx = Math.max(0, activeLineIdx - 1);
+    handleSelectLine(prevIdx);
+  };
+
+  const handleNextLine = () => {
+    if (!currentEp?.lines.length) return;
+    const nextIdx = Math.min(currentEp.lines.length - 1, activeLineIdx + 1);
+    handleSelectLine(nextIdx);
+  };
+
+  const handleCycleSpeed = () => {
+    hapticSelection();
+    setSpeedRate((prev) => (prev === 0.75 ? 1 : prev === 1 ? 1.25 : 0.75));
+  };
+
+  const handleCycleSubtitles = () => {
+    hapticSelection();
+    setSubtitleMode((prev) =>
+      prev === 'bilingual' ? 'ja' : prev === 'ja' ? 'off' : 'bilingual',
+    );
+  };
+
+  const handleToggleLoop = () => {
+    hapticSelection();
+    setLoopLine((prev) => !prev);
   };
 
   return (
@@ -102,7 +194,7 @@ export default function VideoImmersionScreen() {
               className="font-sans-bold text-[18px]"
               style={{ color: tokens.textPrimary }}
             >
-              50 Tập Hội thoại Song ngữ
+              125 Tập Hội thoại Song ngữ
             </Text>
             <Text className="text-xs" style={{ color: tokens.textSecondary }}>
               {VIDEO_LEVEL_META[level].titleVi}
@@ -204,6 +296,24 @@ export default function VideoImmersionScreen() {
 
         {currentEp && (
           <>
+            {/* Self-Contained Animated 3D Bilingual Video Player */}
+            <HaruBilingualVideoPlayer
+              episode={currentEp}
+              activeLineIdx={activeLineIdx}
+              playingAll={playingAll}
+              speedRate={speedRate}
+              subtitleMode={subtitleMode}
+              loopLine={loopLine}
+              showFurigana
+              onTogglePlay={() => void handleTogglePlayAll()}
+              onSelectLine={handleSelectLine}
+              onPrevLine={handlePrevLine}
+              onNextLine={handleNextLine}
+              onCycleSpeed={handleCycleSpeed}
+              onCycleSubtitles={handleCycleSubtitles}
+              onToggleLoop={handleToggleLoop}
+            />
+
             <Card className="gap-2.5 p-4">
               <View className="flex-row items-center justify-between gap-2">
                 <Badge variant="hanko">

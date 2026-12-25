@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { Check, CheckCircle2, Eye, EyeOff } from 'lucide-react-native';
-import React, { useState } from 'react';
+import { Check, CheckCircle2, Eye, EyeOff, Square, Volume2 } from 'lucide-react-native';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -13,9 +13,10 @@ import { haruApi } from '@/src/api/haru-api';
 import { HaruBackButton } from '@/src/components/study/HaruBackButton';
 import { ProGateCard } from '@/src/components/study/ProGateCard';
 import { RubyText } from '@/src/components/study/RubyText';
-import { SpeakButton } from '@/src/components/study/SpeakButton';
 import { Badge, Button, Card, Text } from '@/src/components/ui';
-import { hapticSelection, hapticSuccess } from '@/src/lib/haptics';
+import { speakJapaneseText, stopJapaneseSpeech } from '@/src/lib/audio';
+import { hapticLight, hapticSelection, hapticSuccess } from '@/src/lib/haptics';
+import { stripRubyMarkup } from '@/src/lib/ruby';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { ReadingSubmitResult } from '@/src/types';
 
@@ -29,12 +30,56 @@ export default function ReadingPassageDetailScreen() {
   const [showVi, setShowVi] = useState(false);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [graded, setGraded] = useState<ReadingSubmitResult | null>(null);
+  const [isReadingAudio, setIsReadingAudio] = useState(false);
+  const readGenRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      readGenRef.current += 1;
+      stopJapaneseSpeech();
+    };
+  }, []);
 
   const { data: passage, isLoading } = useQuery({
     queryKey: ['reading-passage', slug],
     queryFn: () => haruApi.getReadingPassage(String(slug)),
     enabled: Boolean(slug),
   });
+
+  const handleTogglePlayPassage = async () => {
+    if (!passage) return;
+    hapticLight();
+    if (isReadingAudio) {
+      readGenRef.current += 1;
+      setIsReadingAudio(false);
+      stopJapaneseSpeech();
+      return;
+    }
+
+    const plainPassage = stripRubyMarkup(
+      passage.paragraphsRuby?.length
+        ? passage.paragraphsRuby.map((p) => p.trim()).join('')
+        : passage.contentRuby,
+    );
+    const sentences = (
+      plainPassage.match(/[^。！？\n]+[。！？]?/g) ?? [plainPassage]
+    )
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const gen = ++readGenRef.current;
+    setIsReadingAudio(true);
+    try {
+      for (const sentence of sentences) {
+        if (readGenRef.current !== gen) break;
+        await speakJapaneseText(sentence);
+      }
+    } finally {
+      if (readGenRef.current === gen) {
+        setIsReadingAudio(false);
+      }
+    }
+  };
 
   const submitMutation = useMutation({
     mutationFn: () => haruApi.submitReadingPassage(String(slug), answers),
@@ -146,7 +191,36 @@ export default function ReadingPassageDetailScreen() {
               <Badge variant="matcha">
                 <Text>{passage.level}</Text>
               </Badge>
-              <SpeakButton text={passage.contentRuby} compact />
+              <Pressable
+                onPress={() => void handleTogglePlayPassage()}
+                accessibilityRole="button"
+                accessibilityLabel="Nghe toàn bộ bài đọc"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  borderRadius: 9999,
+                  backgroundColor: isReadingAudio
+                    ? tokens.primary
+                    : tokens.primaryTint,
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                }}
+              >
+                {isReadingAudio ? (
+                  <Square size={13} color="#FFFFFF" fill="#FFFFFF" />
+                ) : (
+                  <Volume2 size={16} color={tokens.primary} />
+                )}
+                <Text
+                  className="font-sans-bold text-xs"
+                  style={{
+                    color: isReadingAudio ? '#FFFFFF' : tokens.primary,
+                  }}
+                >
+                  {isReadingAudio ? 'Dừng' : 'Nghe cả bài'}
+                </Text>
+              </Pressable>
             </View>
 
             <RubyText
@@ -155,29 +229,43 @@ export default function ReadingPassageDetailScreen() {
               fontSize="lg"
             />
 
-            {passage.paragraphsRuby.map((para, idx) => (
-              <View
-                key={idx}
-                style={{
-                  borderRadius: 14,
-                  backgroundColor: tokens.exampleBg,
-                  borderLeftWidth: 3,
-                  borderLeftColor: tokens.primary,
-                  padding: 12,
-                  gap: 6,
-                }}
-              >
-                <RubyText ruby={para} showFurigana={showFurigana} />
-                {showVi && passage.paragraphsVi[idx] ? (
+            <View
+              style={{
+                borderRadius: 16,
+                backgroundColor: tokens.exampleBg,
+                borderLeftWidth: 3,
+                borderLeftColor: tokens.primary,
+                padding: 15,
+                gap: 12,
+              }}
+            >
+              <RubyText
+                ruby={
+                  passage.paragraphsRuby?.length
+                    ? passage.paragraphsRuby.map((p) => p.trim()).join('')
+                    : passage.contentRuby
+                }
+                showFurigana={showFurigana}
+              />
+
+              {showVi && passage.paragraphsVi?.length > 0 && (
+                <View
+                  style={{
+                    borderTopWidth: 1,
+                    borderStyle: 'dashed',
+                    borderColor: tokens.border,
+                    paddingTop: 10,
+                  }}
+                >
                   <Text
-                    className="mt-1 text-xs leading-relaxed"
+                    className="text-xs leading-relaxed"
                     style={{ color: tokens.textSecondary }}
                   >
-                    {passage.paragraphsVi[idx]}
+                    {passage.paragraphsVi.map((v) => v.trim()).join(' ')}
                   </Text>
-                ) : null}
-              </View>
-            ))}
+                </View>
+              )}
+            </View>
           </Card>
 
           <Text variant="h3">Câu hỏi đọc hiểu ({passage.questions.length})</Text>

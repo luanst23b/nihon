@@ -8,6 +8,7 @@ import {
 import { JlptLevel } from '@prisma/client';
 import { CacheService } from '../../common/cache/cache.service';
 import { isProBillingEnabled } from '../../common/utils/access';
+import { touchUserStudyStreak } from '../../common/utils/streak';
 import { PrismaService } from '../../prisma/prisma.service';
 import { calculateFsrs, type FsrsCardState, type FsrsRating } from './fsrs';
 
@@ -243,36 +244,9 @@ export class SrsService {
       include: { vocabulary: true },
     });
 
-    await this.touchStreak(userId, now);
+    await touchUserStudyStreak(this.prisma, userId, now);
     await this.cache?.invalidatePrefixAsync(`progress:summary:${userId}`);
+    await this.cache?.invalidatePrefixAsync('progress:leaderboard:');
     return card;
-  }
-
-  private async touchStreak(userId: string, now: Date) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { streakDays: true, lastStudyDate: true },
-    });
-    if (!user) return;
-
-    const todayStr = now.toISOString().slice(0, 10);
-    const lastStr = user.lastStudyDate
-      ? user.lastStudyDate.toISOString().slice(0, 10)
-      : null;
-
-    if (lastStr === todayStr) return;
-
-    const yesterdayStr = new Date(now.getTime() - 86400000)
-      .toISOString()
-      .slice(0, 10);
-    const nextStreak = lastStr === yesterdayStr ? user.streakDays + 1 : 1;
-
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        streakDays: nextStreak,
-        lastStudyDate: now,
-      },
-    });
   }
 }

@@ -21,6 +21,39 @@ rules:
       include:
         - mobile/
 
+  - id: haru-mobile-no-async-storage-secrets
+    patterns:
+      - pattern-regex: "@react-native-async-storage/async-storage"
+    message: "OWASP MASVS-STORAGE: Không dùng AsyncStorage cho dữ liệu nhạy cảm trên mobile; hãy dùng expo-secure-store."
+    languages: [typescript, javascript, tsx, jsx]
+    severity: ERROR
+    paths:
+      include:
+        - mobile/src/
+        - mobile/app/
+
+  - id: haru-mobile-no-cleartext-remote-http
+    patterns:
+      - pattern-regex: 'https?://(?!(localhost|127\.0\.0\.1|10\.0\.2\.2))'
+    pattern-not-regex: 'https://'
+    message: "OWASP MASVS-NETWORK / Google Play: Đường dẫn API từ xa không được dùng http:// cleartext, phải dùng https://."
+    languages: [typescript, javascript, tsx, jsx]
+    severity: WARNING
+    paths:
+      include:
+        - mobile/src/lib/api-client.ts
+        - mobile/src/api/
+
+  - id: haru-android-no-insecure-manifest-flags
+    patterns:
+      - pattern-regex: '"(usesCleartextTraffic|allowBackup)"\s*:\s*true'
+    message: "MobSF / Google Play Hardening: Phải đặt usesCleartextTraffic=false và allowBackup=false cho bản phát hành."
+    languages: [json]
+    severity: ERROR
+    paths:
+      include:
+        - mobile/app.json
+
   - id: haru-no-raw-sql-unsafe
     patterns:
       - pattern-either:
@@ -57,4 +90,3 @@ rules:
       include:
         - mobile/src/
         - mobile/app/
-

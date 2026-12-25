@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, type Href } from 'expo-router';
 import { ArrowRight, Check, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import {
@@ -28,9 +28,11 @@ export default function PricingScreen() {
   const { tokens, isDark } = useHaruTheme();
 
   const user = useAuthStore((s) => s.user);
+  const queryClient = useQueryClient();
   const [selectedCode, setSelectedCode] = useState<
     'PRO_YEARLY' | 'PRO_MONTHLY'
   >('PRO_YEARLY');
+  const [restoring, setRestoring] = useState(false);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
 
   const { data: plans = [], isLoading: loadingPlans } = useQuery({
@@ -105,18 +107,40 @@ export default function PricingScreen() {
         </Pressable>
 
         <Pressable
-          onPress={() => {
+          disabled={restoring}
+          onPress={async () => {
             hapticLight();
-            setNoticeMsg(
-              'Hệ thống tự động đồng bộ gói Haru Pro ngay khi bạn đăng nhập đúng tài khoản đã mua.',
-            );
+            if (!user) {
+              setNoticeMsg(
+                'Vui lòng đăng nhập tài khoản đã mua để khôi phục và đồng bộ quyền lợi Haru Pro.',
+              );
+              return;
+            }
+            setRestoring(true);
+            try {
+              const latest = await haruApi.getMobileEntitlement();
+              void queryClient.invalidateQueries({
+                queryKey: ['billing-entitlement', user.id],
+              });
+              setNoticeMsg(
+                latest.isPro
+                  ? 'Đã khôi phục thành công gói Haru Pro trên tài khoản này.'
+                  : 'Chưa phát hiện gói Haru Pro đang hoạt động trên cửa hàng cho tài khoản này.',
+              );
+            } catch {
+              setNoticeMsg(
+                'Không thể kết nối máy chủ cửa hàng lúc này. Vui lòng thử lại sau.',
+              );
+            } finally {
+              setRestoring(false);
+            }
           }}
         >
           <Text
             className="font-sans-semibold text-sm"
             style={{ color: tokens.textSecondary }}
           >
-            Khôi phục
+            {restoring ? 'Đang khôi phục...' : 'Khôi phục'}
           </Text>
         </Pressable>
       </View>
@@ -343,11 +367,45 @@ export default function PricingScreen() {
         </Pressable>
 
         <Text
-          className="text-center text-xs"
+          className="text-center text-[11px] leading-relaxed"
           style={{ color: tokens.textSecondary }}
         >
-          Đồng bộ mọi thiết bị · Tự động gia hạn · Điều khoản &amp; Bảo mật
+          Thanh toán được tính qua tài khoản Apple ID / Google Play khi xác nhận
+          mua. Gói tự động gia hạn trừ khi hủy ít nhất 24 giờ trước khi hết hạn
+          trong phần Cài đặt tài khoản cửa hàng.
         </Text>
+
+        <View className="flex-row items-center justify-center gap-4 pb-2">
+          <Pressable
+            onPress={() => {
+              hapticLight();
+              router.push('/legal' as Href);
+            }}
+          >
+            <Text
+              className="font-sans-bold text-xs underline"
+              style={{ color: tokens.primary }}
+            >
+              Chính sách Bảo mật
+            </Text>
+          </Pressable>
+          <Text className="text-xs" style={{ color: tokens.textSecondary }}>
+            ·
+          </Text>
+          <Pressable
+            onPress={() => {
+              hapticLight();
+              router.push('/legal' as Href);
+            }}
+          >
+            <Text
+              className="font-sans-bold text-xs underline"
+              style={{ color: tokens.primary }}
+            >
+              Điều khoản Sử dụng IAP
+            </Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

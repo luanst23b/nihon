@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import { CacheService } from '../../common/cache/cache.service';
 import { isProBillingEnabled } from '../../common/utils/access';
+import { touchUserStudyStreak } from '../../common/utils/streak';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   estimateAbilityEap,
@@ -222,7 +223,9 @@ export class TestsService {
         startedAt: dto.startedAt ? new Date(dto.startedAt) : new Date(),
       },
     });
+    await touchUserStudyStreak(this.prisma, userId);
     await this.cache.invalidatePrefixAsync(`progress:summary:${userId}`);
+    await this.cache.invalidatePrefixAsync('progress:leaderboard:');
 
     return {
       attemptId: attempt.id,
@@ -561,6 +564,7 @@ export class TestsService {
           : `Cần củng cố nền tảng ${state.level} trước khi thi chính thức. Hãy dùng Haru Sensei AI & Luyện SRS để vá lỗ hổng ngay nhé!`;
 
     await this.cache.invalidatePrefixAsync(`adaptive:${dto.sessionId}`);
+    await touchUserStudyStreak(this.prisma, userKey);
 
     return {
       sessionId: dto.sessionId,

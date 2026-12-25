@@ -13,13 +13,14 @@ export interface HaruBottomSheetProps {
   title?: string;
   subtitle?: string;
   snapPoints?: (string | number)[];
+  onDismiss?: () => void;
   children: React.ReactNode;
 }
 
 export const HaruBottomSheet = React.forwardRef<
   BottomSheetModal,
   HaruBottomSheetProps
->(({ title, subtitle, snapPoints = ['55%', '85%'], children }, ref) => {
+>(({ title, subtitle, snapPoints = ['55%', '85%'], onDismiss, children }, ref) => {
   const { tokens } = useHaruTheme();
 
   const renderBackdrop = React.useCallback(
@@ -39,6 +40,7 @@ export const HaruBottomSheet = React.forwardRef<
       ref={ref}
       snapPoints={snapPoints}
       enableDynamicSizing={false}
+      onDismiss={onDismiss}
       backdropComponent={renderBackdrop}
       backgroundStyle={{
         backgroundColor: tokens.card,

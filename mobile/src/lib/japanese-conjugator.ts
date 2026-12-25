@@ -173,6 +173,54 @@ export const PRESET_WORDS: PresetConjugationWord[] = [
   { id: "n-kaishain", word: "会社員", reading: "かいしゃいん", romaji: "kaishain", meaningVi: "nhân viên công ty", sinoVi: "HỘI XÃ VIÊN", pos: "noun", level: "N5" },
   { id: "n-yakusoku", word: "約束", reading: "やくそく", romaji: "yakusoku", meaningVi: "lời hứa, cuộc hẹn", sinoVi: "ƯỚC THÚC", pos: "noun", level: "N4" },
   { id: "n-keiken", word: "経験", reading: "けいけん", romaji: "keiken", meaningVi: "kinh nghiệm", sinoVi: "KINH NGHIỆM", pos: "noun", level: "N4" },
+
+  // === JLPT N3 ===
+  { id: "v-n3-kimeru", word: "決める", reading: "きめる", romaji: "kimeru", meaningVi: "quyết định", sinoVi: "QUYẾT", pos: "verb-g2", level: "N3" },
+  { id: "v-n3-susumeru", word: "進める", reading: "すすめる", romaji: "susumeru", meaningVi: "tiến hành, xúc tiến", sinoVi: "TIẾN", pos: "verb-g2", level: "N3" },
+  { id: "v-n3-mamoru", word: "守る", reading: "まもる", romaji: "mamoru", meaningVi: "bảo vệ, tuân thủ", sinoVi: "THỦ", pos: "verb-g1", level: "N3" },
+  { id: "v-n3-kotowaru", word: "断る", reading: "ことわる", romaji: "kotowaru", meaningVi: "từ chối", sinoVi: "ĐOẠN", pos: "verb-g1", level: "N3" },
+  { id: "v-n3-sankasuru", word: "参加する", reading: "さんかする", romaji: "sankasuru", meaningVi: "tham gia", sinoVi: "THAM GIA", pos: "verb-g3", level: "N3" },
+  { id: "v-n3-junbisuru", word: "準備する", reading: "じゅんびする", romaji: "junbisuru", meaningVi: "chuẩn bị", sinoVi: "CHUẨN BỊ", pos: "verb-g3", level: "N3" },
+  { id: "ai-n3-kanashii", word: "悲しい", reading: "かなしい", romaji: "kanashii", meaningVi: "buồn bã", sinoVi: "BI", pos: "adj-i", level: "N3" },
+  { id: "ai-n3-kibishii", word: "厳しい", reading: "きびしい", romaji: "kibishii", meaningVi: "nghiêm khắc, khắt khe", sinoVi: "NGHIÊM", pos: "adj-i", level: "N3" },
+  { id: "ana-n3-yutaka", word: "豊か", reading: "ゆたか", romaji: "yutaka", meaningVi: "phong phú, trù phú", sinoVi: "PHONG", pos: "adj-na", level: "N3" },
+  { id: "n-n3-mokuhyou", word: "目標", reading: "もくひょう", romaji: "mokuhyou", meaningVi: "mục tiêu", sinoVi: "MỤC TIÊU", pos: "noun", level: "N3" },
+
+  // === JLPT N2 ===
+  { id: "v-n2-sasaeru", word: "支える", reading: "ささえる", romaji: "sasaeru", meaningVi: "chống đỡ, hỗ trợ", sinoVi: "CHI", pos: "verb-g2", level: "N2" },
+  { id: "v-n2-kakaeru", word: "抱える", reading: "かかえる", romaji: "kakaeru", meaningVi: "ôm ấp, gánh vác (vấn đề)", sinoVi: "BÃO", pos: "verb-g2", level: "N2" },
+  { id: "v-n2-aratameru", word: "改める", reading: "あらためる", romaji: "aratameru", meaningVi: "chỉnh sửa, cải thiện", sinoVi: "CẢI", pos: "verb-g2", level: "N2" },
+  { id: "v-n2-fusegu", word: "防ぐ", reading: "ふせぐ", romaji: "fusegu", meaningVi: "phòng ngừa, ngăn chặn", sinoVi: "PHÒNG", pos: "verb-g1", level: "N2" },
+  { id: "v-n2-nigiru", word: "握る", reading: "にぎる", romaji: "nigiru", meaningVi: "nắm chặt, nắm giữ", sinoVi: "ÁC", pos: "verb-g1", level: "N2", noteVi: "Nhóm I đặc biệt → 握って / 握らない." },
+  { id: "v-n2-uragiru", word: "裏切る", reading: "うらぎる", romaji: "uragiru", meaningVi: "phản bội", sinoVi: "LÝ THIẾT", pos: "verb-g1", level: "N2", noteVi: "Ghép bởi 切る → thuộc Nhóm I: 裏切って / 裏切らない." },
+  { id: "v-n2-hakaru", word: "測る", reading: "はかる", romaji: "hakaru", meaningVi: "đo lường", sinoVi: "TRẮC", pos: "verb-g1", level: "N2" },
+  { id: "v-n2-kokufukusuru", word: "克服する", reading: "こくふくする", romaji: "kokufukusuru", meaningVi: "khắc phục, vượt qua", sinoVi: "KHẮC PHỤC", pos: "verb-g3", level: "N2" },
+  { id: "v-n2-haakusuru", word: "把握する", reading: "はあくする", romaji: "haakusuru", meaningVi: "nắm bắt rõ ràng", sinoVi: "BẢ ÁC", pos: "verb-g3", level: "N2" },
+  { id: "v-n2-koukensuru", word: "貢献する", reading: "こうけんする", romaji: "koukensuru", meaningVi: "cống hiến, đóng góp", sinoVi: "CỐNG HIẾN", pos: "verb-g3", level: "N2" },
+  { id: "ai-n2-toboshii", word: "乏しい", reading: "とぼしい", romaji: "toboshii", meaningVi: "thiếu thốn, khan hiếm", sinoVi: "PHẠP", pos: "adj-i", level: "N2" },
+  { id: "ai-n2-hageshii", word: "激しい", reading: "はげしい", romaji: "hageshii", meaningVi: "dữ dội, mãnh liệt", sinoVi: "KÍCH", pos: "adj-i", level: "N2" },
+  { id: "ana-n2-aimai", word: "曖昧", reading: "あいまい", romaji: "aimai", meaningVi: "mơ hồ, không rõ ràng", sinoVi: "ÁI MUỘI", pos: "adj-na", level: "N2" },
+  { id: "ana-n2-shinchou", word: "慎重", reading: "しんちょう", romaji: "shinchou", meaningVi: "thận trọng, cẩn tắc", sinoVi: "THẬN TRỌNG", pos: "adj-na", level: "N2" },
+  { id: "n-n2-keikou", word: "傾向", reading: "けいこう", romaji: "keikou", meaningVi: "khuynh hướng, xu hướng", sinoVi: "KHUYNH HƯỚNG", pos: "noun", level: "N2" },
+
+  // === JLPT N1 ===
+  { id: "v-n1-kutsugaeru", word: "覆る", reading: "くつがえる", romaji: "kutsugaeru", meaningVi: "bị lật ngược, đảo lộn", sinoVi: "PHÚC", pos: "verb-g1", level: "N1", noteVi: "Đuôi える nhưng là Nhóm I đặc biệt → 覆って / 覆らない." },
+  { id: "v-n1-saegiru", word: "遮る", reading: "さえぎる", romaji: "saegiru", meaningVi: "che chắn, cắt ngang", sinoVi: "GIÀ", pos: "verb-g1", level: "N1", noteVi: "Nhóm I đặc biệt → 遮って / 遮らない." },
+  { id: "v-n1-yomigaeru", word: "蘇る", reading: "よみがえる", romaji: "yomigaeru", meaningVi: "hồi sinh, sống lại", sinoVi: "TÔ", pos: "verb-g1", level: "N1", noteVi: "Đuôi える nhưng là Nhóm I → 蘇って / 蘇らない." },
+  { id: "v-n1-azakeru", word: "嘲る", reading: "あざける", romaji: "azakeru", meaningVi: "chế giễu, nhạo báng", sinoVi: "TRÀO", pos: "verb-g1", level: "N1", noteVi: "Nhóm I đặc biệt → 嘲って / 嘲らない." },
+  { id: "v-n1-tsuchikau", word: "培う", reading: "つちかう", romaji: "tsuchikau", meaningVi: "bồi đắp, nuôi dưỡng", sinoVi: "BỒI", pos: "verb-g1", level: "N1" },
+  { id: "v-n1-tsuranuku", word: "貫く", reading: "つらぬく", romaji: "tsuranuku", meaningVi: "xuyên suốt, kiên trì theo đuổi", sinoVi: "QUÁN", pos: "verb-g1", level: "N1" },
+  { id: "v-n1-unagasu", word: "促す", reading: "うながす", romaji: "unagasu", meaningVi: "thúc giục, khuyến khích", sinoVi: "XÚC", pos: "verb-g1", level: "N1" },
+  { id: "v-n1-okotaru", word: "怠る", reading: "おこたる", romaji: "okotaru", meaningVi: "lơ là, xao nhãng", sinoVi: "ĐÃI", pos: "verb-g1", level: "N1" },
+  { id: "v-n1-kuwadateru", word: "企てる", reading: "くわだてる", romaji: "kuwadateru", meaningVi: "mưu tính, khởi xướng kế hoạch", sinoVi: "XÍ", pos: "verb-g2", level: "N1" },
+  { id: "v-n1-samatageru", word: "妨げる", reading: "さまたげる", romaji: "samatageru", meaningVi: "cản trở, gây trở ngại", sinoVi: "PHƯƠNG", pos: "verb-g2", level: "N1" },
+  { id: "v-n1-tetteisuru", word: "徹底する", reading: "てっていする", romaji: "tetteisuru", meaningVi: "triệt để, làm đến cùng", sinoVi: "TRIỆT ĐỂ", pos: "verb-g3", level: "N1" },
+  { id: "v-n1-dakyousuru", word: "妥協する", reading: "だきょうする", romaji: "dakyousuru", meaningVi: "thỏa hiệp, nhượng bộ", sinoVi: "THỎA HIỆP", pos: "verb-g3", level: "N1" },
+  { id: "ai-n1-nebarizuyoi", word: "粘り強い", reading: "ねばりづよい", romaji: "nebarizuyoi", meaningVi: "bền bỉ, kiên cường", sinoVi: "NIÊM CƯỜNG", pos: "adj-i", level: "N1" },
+  { id: "ai-n1-ichijirushii", word: "著しい", reading: "いちじるしい", romaji: "ichijirushii", meaningVi: "rõ rệt, nổi bật", sinoVi: "TRỨ", pos: "adj-i", level: "N1" },
+  { id: "ana-n1-kencho", word: "顕著", reading: "けんちょ", romaji: "kencho", meaningVi: "rõ rệt, hiển nhiên", sinoVi: "HIỂN TRỨ", pos: "adj-na", level: "N1" },
+  { id: "ana-n1-mubou", word: "無謀", reading: "むぼう", romaji: "mubou", meaningVi: "liều lĩnh, thiếu suy xét", sinoVi: "VÔ MƯU", pos: "adj-na", level: "N1" },
+  { id: "n-n1-mujun", word: "矛盾", reading: "むじゅん", romaji: "mujun", meaningVi: "mâu thuẫn", sinoVi: "MÂU THUẪN", pos: "noun", level: "N1" },
 ];
 
 interface GodanRow {
@@ -203,6 +251,9 @@ const GODAN_SPECIAL_RU = new Set([
   "切る", "きる", "要る", "いる", "滑る", "すべる", "減る", "へる",
   "しゃべる", "蹴る", "ける", "焦る", "あせる", "限る", "かぎる",
   "散る", "ちる", "参る", "まいる",
+  "裏切る", "うらぎる", "遮る", "さえぎる", "覆る", "くつがえる",
+  "蘇る", "よみがえる", "握る", "にぎる", "罵る", "ののしる",
+  "嘲る", "あざける", "捻る", "ひねる",
 ]);
 
 export interface GojuonRowSlot {

@@ -1,47 +1,47 @@
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   ArrowRight,
   Award,
   BookMarked,
   BookOpen,
+  Clock,
   Film,
   Flame,
   Gamepad2,
-  History,
+  Hash,
   Languages,
   Layers,
   Mic,
   Search,
   Sparkles,
   Target,
-  Trash2,
   Trophy,
   X,
 } from 'lucide-react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { haruApi } from '@/src/api/haru-api';
 import { HankoSeal } from '@/src/components/study/HankoSeal';
-import { SpeakButton } from '@/src/components/study/SpeakButton';
+import { Haru3DShowcase } from '@/src/components/study/Haru3DShowcase';
+import { HaruAvatar } from '@/src/components/study/HaruAvatar';
+import { StreakFireCalendar } from '@/src/components/study/StreakFireCalendar';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const HOME_RAMEN_3D = require('../../assets/images/3d/scene-ramen-dining.jpg') as number;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const HOME_MATSURI_3D = require('../../assets/images/3d/scene-kyoto-matsuri.jpg') as number;
 import {
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  HaruBottomSheet,
-  Input,
   Progress,
   Text,
 } from '@/src/components/ui';
@@ -51,13 +51,8 @@ import {
   JLPT_LEVEL_INFO,
 } from '@/src/lib/curriculum-meta';
 import { hapticLight, hapticSelection } from '@/src/lib/haptics';
-import {
-  clearSearchHistory,
-  loadSearchHistory,
-  pushSearchHistory,
-  type SearchHistoryItem,
-} from '@/src/lib/search-history';
 import { useAuthStore } from '@/src/stores/auth-store';
+import { useDictionaryStore } from '@/src/stores/dictionary-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { JlptLevel } from '@/src/types';
 
@@ -65,16 +60,13 @@ export default function HomeTabScreen() {
   const { tokens, isDark } = useHaruTheme();
 
   const user = useAuthStore((s) => s.user);
+  const { welcomeTest } = useLocalSearchParams<{ welcomeTest?: string }>();
+  const openDictionary = useDictionaryStore((s) => s.open);
   const queryClient = useQueryClient();
   const [selectedLevel, setSelectedLevel] = useState<JlptLevel>(
     user?.jlptLevel ?? 'N5',
   );
-  const [quickQuery, setQuickQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
   const [placementHidden, setPlacementHidden] = useState(false);
-  const lookupSheetRef = useRef<BottomSheetModal>(null);
-  const historyScope = user?.id ?? 'guest';
 
   useEffect(() => {
     if (user?.jlptLevel) {
@@ -83,99 +75,67 @@ export default function HomeTabScreen() {
   }, [user?.jlptLevel]);
 
   useEffect(() => {
-    let active = true;
-    void loadSearchHistory(historyScope).then((items) => {
-      if (active) setSearchHistory(items);
-    });
-    return () => {
-      active = false;
-    };
-  }, [historyScope]);
-
-  useEffect(() => {
     setPlacementHidden(false);
   }, [user?.id]);
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuery(quickQuery.trim()), 260);
-    return () => clearTimeout(t);
-  }, [quickQuery]);
 
   const { data: placementStatus } = useQuery({
     queryKey: ['placement-status', user?.id],
     queryFn: () => haruApi.getPlacementStatus(),
     enabled: Boolean(user?.id),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const dismissPlacementMutation = useMutation({
     mutationFn: () => haruApi.dismissPlacementTest(),
     onSettled: () => {
       setPlacementHidden(true);
+      if (welcomeTest) {
+        router.setParams({ welcomeTest: undefined });
+      }
       void queryClient.invalidateQueries({ queryKey: ['placement-status'] });
     },
   });
 
-  const { data: courses } = useQuery({
-    queryKey: ['courses', selectedLevel],
-    queryFn: () => haruApi.getCourses(selectedLevel),
-  });
+  const [refreshingHome, setRefreshingHome] = useState(false);
 
-  const { data: dailyPlan } = useQuery({
+  const { data: courses, isError: coursesError, refetch: refetchCourses } =
+    useQuery({
+      queryKey: ['courses', selectedLevel],
+      queryFn: () => haruApi.getCourses(selectedLevel),
+    });
+
+  const { data: dailyPlan, refetch: refetchDailyPlan } = useQuery({
     queryKey: ['daily-plan', user?.id],
     queryFn: () => haruApi.getDailyPlan(),
     enabled: Boolean(user?.id),
   });
 
-  const { data: progressSummary } = useQuery({
+  const { data: progressSummary, refetch: refetchProgress } = useQuery({
     queryKey: ['progress-summary', user?.id],
     queryFn: () => haruApi.getProgressSummary(),
     enabled: Boolean(user?.id),
   });
 
-  const { data: readiness } = useQuery({
+  const { data: readiness, refetch: refetchReadiness } = useQuery({
     queryKey: ['readiness', selectedLevel, user?.id],
     queryFn: () => haruApi.getReadiness(selectedLevel),
   });
 
-  const { data: lookupData, isFetching: isSearchingCurriculum } = useQuery({
-    queryKey: ['universal-lookup', debouncedQuery],
-    queryFn: () => haruApi.universalLookup(debouncedQuery, 'all'),
-    enabled: debouncedQuery.length >= 1,
-  });
-
-  const { data: universalEntry, isFetching: isSearchingAi } = useQuery({
-    queryKey: ['universal-entry', debouncedQuery],
-    queryFn: () => haruApi.lookupUniversalEntry(debouncedQuery, 'all'),
-    enabled: debouncedQuery.length >= 1,
-  });
-
-  const isSearching = isSearchingCurriculum || isSearchingAi;
-
-  useEffect(() => {
-    if (!debouncedQuery || isSearching) return;
-    const headword =
-      universalEntry?.found && universalEntry.headword
-        ? universalEntry.headword
-        : lookupData?.vocab?.[0]?.word ||
-          lookupData?.grammar?.[0]?.pattern ||
-          lookupData?.kanji?.[0]?.char ||
-          '';
-    const meaningVi =
-      universalEntry?.found && universalEntry.meaningVi
-        ? universalEntry.meaningVi
-        : lookupData?.vocab?.[0]?.meaningVi ||
-          lookupData?.grammar?.[0]?.meaningVi ||
-          lookupData?.kanji?.[0]?.meaningVi ||
-          '';
-    if (!headword && !meaningVi) return;
-
-    void pushSearchHistory(historyScope, {
-      query: debouncedQuery,
-      headword: headword || debouncedQuery,
-      meaningVi,
-      kind: universalEntry?.kind || 'VOCAB',
-    }).then(setSearchHistory);
-  }, [debouncedQuery, historyScope, isSearching, lookupData, universalEntry]);
+  const handleRefreshHome = async () => {
+    hapticLight();
+    setRefreshingHome(true);
+    try {
+      await Promise.all([
+        refetchCourses(),
+        refetchReadiness(),
+        user?.id ? refetchDailyPlan() : Promise.resolve(),
+        user?.id ? refetchProgress() : Promise.resolve(),
+      ]);
+    } finally {
+      setRefreshingHome(false);
+    }
+  };
 
   const levelLessons = (courses ?? []).flatMap((c) => c.lessons);
   const firstLesson = levelLessons[0];
@@ -231,8 +191,8 @@ export default function HomeTabScreen() {
     },
     {
       title: 'Video Song ngữ',
-      desc: '50 tập hội thoại',
-      badge: '50 tập',
+      desc: '125 tập hội thoại',
+      badge: '125 tập',
       circleBg: tokens.iconCircleAmberBg,
       iconColor: tokens.gold,
       pillBg: '#52493F',
@@ -303,12 +263,39 @@ export default function HomeTabScreen() {
       iconColor: '#1E5F6E',
       pillBg: '#1E5F6E',
       icon: BookMarked,
-      onPress: () => lookupSheetRef.current?.present(),
+      onPress: () => openDictionary(),
+    },
+    {
+      title: 'Sổ tay Chữ & Đếm',
+      desc: 'Chữ cái · Giờ · 17 Bộ đếm',
+      badge: '5 chuyên đề',
+      circleBg: tokens.iconCircleAmberBg,
+      iconColor: tokens.gold,
+      pillBg: '#8A6320',
+      icon: Hash,
+      onPress: () => router.push('/handbook'),
+    },
+    {
+      title: 'Bảng Chia Thể N5→N1',
+      desc: 'ます · て · る · ない · た',
+      badge: '140+ động từ',
+      circleBg: tokens.primaryTint,
+      iconColor: tokens.primary,
+      pillBg: tokens.primary,
+      icon: Clock,
+      onPress: () =>
+        router.push({
+          pathname: '/handbook',
+          params: { tab: 'verbs' },
+        }),
     },
   ];
 
   const showPlacementPrompt = Boolean(
-    user?.id && placementStatus?.needsPlacementPrompt && !placementHidden,
+    user?.id &&
+      !placementHidden &&
+      !placementStatus?.completed &&
+      (placementStatus?.needsPlacementPrompt || welcomeTest === '1'),
   );
 
   const cardShadow = isDark ? {} : HARU_CARD_SHADOW;
@@ -321,27 +308,52 @@ export default function HomeTabScreen() {
     >
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshingHome}
+            onRefresh={() => void handleRefreshHome()}
+            tintColor={tokens.primary}
+            colors={[tokens.primary]}
+          />
+        }
         contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 15 }}
       >
-        {/* Greeting + Hanko Seal + Streak Pill Header */}
+        {/* Greeting + Avatar + Streak Pill Header */}
         <View className="flex-row items-center justify-between pt-1">
-          <View className="flex-row items-center gap-3">
-            <HankoSeal size={44} />
-            <View>
+          <Pressable
+            onPress={() => {
+              hapticLight();
+              router.push(user ? '/(tabs)/profile' : '/(auth)/login');
+            }}
+            className="flex-row items-center gap-3 flex-1 pr-2"
+          >
+            {user?.avatarUrl ? (
+              <HaruAvatar
+                avatarUrl={user.avatarUrl}
+                name={user.name || user.email}
+                size={46}
+                borderColor={tokens.accent}
+              />
+            ) : (
+              <HankoSeal size={44} />
+            )}
+            <View className="flex-1">
               <Text
+                numberOfLines={1}
                 className="font-jp text-xs"
                 style={{ color: tokens.textSecondary }}
               >
                 おはようございます{user?.name ? ` · ${user.name}` : ''}
               </Text>
               <Text
+                numberOfLines={1}
                 className="font-sans-bold text-[20px] leading-tight"
                 style={{ color: tokens.textPrimary }}
               >
                 Haru Japanese
               </Text>
             </View>
-          </View>
+          </Pressable>
 
           <Pressable
             onPress={() => {
@@ -363,7 +375,9 @@ export default function HomeTabScreen() {
               className="font-sans-bold text-xs"
               style={{ color: isDark ? '#F5C469' : '#6A4712' }}
             >
-              {user ? `${user.streakDays} ngày` : 'Đăng nhập'}
+              {user
+                ? `${progressSummary?.streakDays ?? user.streakDays} ngày`
+                : 'Đăng nhập'}
             </Text>
           </Pressable>
         </View>
@@ -375,7 +389,7 @@ export default function HomeTabScreen() {
           accessibilityLabel="Mở Từ điển Vạn năng Haru"
           onPress={() => {
             hapticLight();
-            lookupSheetRef.current?.present();
+            openDictionary();
           }}
           style={[
             {
@@ -583,6 +597,92 @@ export default function HomeTabScreen() {
           </View>
         </View>
 
+        {/* Daily Study Fire Streak Calendar */}
+        {coursesError && (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: tokens.gold,
+              backgroundColor: tokens.goldTint,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+            }}
+          >
+            <Text
+              className="flex-1 text-xs leading-snug"
+              style={{ color: tokens.textPrimary }}
+            >
+              Chưa kết nối được máy chủ giáo trình — Bài 00, Sổ tay, Chia thể &amp;
+              Mini-Game vẫn dùng được Offline.
+            </Text>
+            <Pressable
+              onPress={() => void handleRefreshHome()}
+              style={{
+                borderRadius: 9999,
+                backgroundColor: tokens.primary,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+              }}
+            >
+              <Text className="font-sans-bold text-[11px] text-white">
+                Kết nối lại
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
+        {user && (
+          <StreakFireCalendar
+            dailyGoal={progressSummary?.dailyGoal}
+            fallbackStreak={user.streakDays}
+          />
+        )}
+
+        {/* 3D Interactive Scene Showcase */}
+        <View className="gap-2.5 pt-0.5">
+          <View className="flex-row items-center justify-between">
+            <Text
+              className="font-sans-bold text-[18px]"
+              style={{ color: tokens.textPrimary }}
+            >
+              Trải nghiệm Bối cảnh 3D
+            </Text>
+            <Text
+              className="font-sans-semibold text-xs"
+              style={{ color: tokens.primary }}
+            >
+              Nhân vật &amp; Đời sống Nhật
+            </Text>
+          </View>
+          <View className="flex-row gap-2.5">
+            <View className="flex-1">
+              <Haru3DShowcase
+                source={HOME_RAMEN_3D}
+                height={118}
+                compact
+                badge="Giao tiếp Quán ăn"
+                title="AI Sensei &amp; Hội thoại"
+                onPress={() => router.push('/ai-tutor')}
+              />
+            </View>
+            <View className="flex-1">
+              <Haru3DShowcase
+                source={HOME_MATSURI_3D}
+                height={118}
+                compact
+                badge="Lễ hội Kyoto 3D"
+                title="3 Mini-Game Thực chiến"
+                onPress={() => router.push('/games')}
+              />
+            </View>
+          </View>
+        </View>
+
         {/* Bento Grid: Không gian Luyện tập */}
         <View className="gap-3 pt-1">
           <View className="flex-row items-center justify-between">
@@ -598,7 +698,7 @@ export default function HomeTabScreen() {
                 className="font-sans-semibold text-xs"
                 style={{ color: tokens.accent }}
               >
-                10 công cụ chuyên sâu
+                12 công cụ chuyên sâu
               </Text>
             </View>
           </View>
@@ -758,6 +858,9 @@ export default function HomeTabScreen() {
                 className="rounded-full"
                 onPress={() => {
                   setPlacementHidden(true);
+                  if (welcomeTest) {
+                    router.setParams({ welcomeTest: undefined });
+                  }
                   router.push('/placement-test');
                 }}
               >
@@ -777,354 +880,6 @@ export default function HomeTabScreen() {
           </View>
         </View>
       </Modal>
-
-      {/* Live Universal Dictionary Bottom Sheet */}
-      <HaruBottomSheet
-        ref={lookupSheetRef}
-        snapPoints={['65%', '92%']}
-        title="Từ điển Vạn năng Haru"
-        subtitle="Tra bất kỳ từ vựng, chia thể động từ & mẫu ngữ pháp nào"
-      >
-        <View className="gap-4">
-          <Input
-            testID="universal-dict-input"
-            accessibilityLabel="Ô nhập từ khóa tra từ điển"
-            value={quickQuery}
-            onChangeText={setQuickQuery}
-            placeholder="Nhập tiếng Nhật, đã chia thể (食べられない), romaji hoặc Việt..."
-            autoCorrect={false}
-          />
-          {isSearching && (
-            <ActivityIndicator size="small" color={tokens.primary} />
-          )}
-
-          {debouncedQuery.length === 0 && (
-            searchHistory.length === 0 ? (
-              <Card className="gap-1.5 p-4">
-                <Text className="font-sans-bold text-sm">
-                  Sẵn sàng tra cứu mọi từ vựng &amp; ngữ pháp
-                </Text>
-                <Text
-                  className="text-xs leading-relaxed"
-                  style={{ color: tokens.textSecondary }}
-                >
-                  Chưa có lịch sử tra cứu trên tài khoản này. Bạn có thể gõ từ
-                  nguyên mẫu, dạng đã chia thể, kanji hoặc mẫu ngữ pháp bất kỳ.
-                </Text>
-              </Card>
-            ) : (
-              <View className="gap-2.5">
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-1.5">
-                    <History size={14} color={tokens.primary} />
-                    <Text variant="small" className="font-sans-bold uppercase">
-                      Lịch sử tra cứu ({searchHistory.length})
-                    </Text>
-                  </View>
-                  <Pressable
-                    onPress={() => {
-                      hapticLight();
-                      void clearSearchHistory(historyScope).then(() =>
-                        setSearchHistory([]),
-                      );
-                    }}
-                    className="flex-row items-center gap-1"
-                  >
-                    <Trash2 size={13} color={tokens.accent} />
-                    <Text
-                      className="font-sans-semibold text-xs"
-                      style={{ color: tokens.accent }}
-                    >
-                      Xóa
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <View className="gap-2">
-                  {searchHistory.map((item) => (
-                    <Pressable
-                      key={item.query}
-                      onPress={() => {
-                        hapticSelection();
-                        setQuickQuery(item.query);
-                      }}
-                    >
-                      <Card className="flex-row items-center justify-between p-3">
-                        <View className="flex-1 pr-2">
-                          <Text className="font-jp-bold text-sm">
-                            {item.headword}{' '}
-                            {item.headword !== item.query && (
-                              <Text
-                                className="font-sans text-xs"
-                                style={{ color: tokens.textSecondary }}
-                              >
-                                ({item.query})
-                              </Text>
-                            )}
-                          </Text>
-                          {item.meaningVi ? (
-                            <Text
-                              numberOfLines={1}
-                              className="text-xs"
-                              style={{ color: tokens.textSecondary }}
-                            >
-                              {item.meaningVi}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <Badge variant="outline">
-                          <Text>{item.kind}</Text>
-                        </Badge>
-                      </Card>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            )
-          )}
-
-          {debouncedQuery.length > 0 && universalEntry?.found && (
-            <Card
-              className="gap-2.5 p-4"
-              style={{
-                borderColor: tokens.primary,
-                borderWidth: 1.5,
-              }}
-            >
-              <View className="flex-row items-start justify-between gap-2">
-                <View className="flex-1 gap-1">
-                  <View className="flex-row flex-wrap items-center gap-1.5">
-                    <Badge variant="matcha">
-                      <Text>{universalEntry.jlptLevel || 'JLPT'}</Text>
-                    </Badge>
-                    {universalEntry.posOrCategory ? (
-                      <Badge variant="outline">
-                        <Text>{universalEntry.posOrCategory}</Text>
-                      </Badge>
-                    ) : null}
-                  </View>
-                  <Text
-                    className="font-jp-bold text-[22px]"
-                    style={{ color: tokens.textPrimary }}
-                  >
-                    {universalEntry.headword}
-                  </Text>
-                  <Text
-                    className="font-jp text-xs"
-                    style={{ color: tokens.primary }}
-                  >
-                    {[
-                      universalEntry.reading,
-                      universalEntry.romaji,
-                      universalEntry.sinoVi
-                        ? `[${universalEntry.sinoVi}]`
-                        : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                </View>
-
-                <SpeakButton
-                  text={universalEntry.headword || universalEntry.reading}
-                  compact
-                />
-              </View>
-
-              <Text
-                className="font-sans-bold text-sm"
-                style={{ color: tokens.textPrimary }}
-              >
-                {universalEntry.meaningVi}
-              </Text>
-
-              {universalEntry.structure ? (
-                <View
-                  className="rounded-xl p-2.5"
-                  style={{ backgroundColor: tokens.primaryTint }}
-                >
-                  <Text
-                    className="font-jp-bold text-xs"
-                    style={{ color: tokens.primary }}
-                  >
-                    Công thức: {universalEntry.structure}
-                  </Text>
-                </View>
-              ) : null}
-
-              {universalEntry.inflectionNote ? (
-                <Text
-                  className="text-xs"
-                  style={{ color: tokens.accent }}
-                >
-                  {universalEntry.inflectionNote}
-                </Text>
-              ) : null}
-
-              {universalEntry.explanationVi ? (
-                <Text
-                  className="text-xs leading-relaxed"
-                  style={{ color: tokens.textSecondary }}
-                >
-                  {universalEntry.explanationVi}
-                </Text>
-              ) : null}
-
-              {universalEntry.conjugationSeed ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="self-start rounded-full"
-                  onPress={() => {
-                    lookupSheetRef.current?.dismiss();
-                    router.push({
-                      pathname: '/conjugation',
-                      params: { word: universalEntry.conjugationSeed },
-                    });
-                  }}
-                >
-                  <Languages size={14} color={tokens.primary} />
-                  <Text>Chia 14 thể “{universalEntry.conjugationSeed}”</Text>
-                </Button>
-              ) : null}
-
-              {Array.isArray(universalEntry.examples) &&
-                universalEntry.examples.length > 0 && (
-                  <View className="gap-1.5 pt-1">
-                    {universalEntry.examples.slice(0, 2).map((ex, idx) => (
-                      <View
-                        key={idx}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 8,
-                          borderLeftWidth: 3,
-                          borderLeftColor: tokens.primary,
-                          backgroundColor: tokens.exampleBg,
-                          borderRadius: 10,
-                          paddingHorizontal: 10,
-                          paddingVertical: 8,
-                        }}
-                      >
-                        <View className="flex-1 gap-0.5">
-                          <Text className="font-jp-bold text-xs">
-                            {ex.jp}
-                          </Text>
-                          <Text
-                            className="text-[11px]"
-                            style={{ color: tokens.textSecondary }}
-                          >
-                            {ex.vi}
-                          </Text>
-                        </View>
-                        <SpeakButton text={ex.jp} compact size="sm" />
-                      </View>
-                    ))}
-                  </View>
-                )}
-            </Card>
-          )}
-
-          {lookupData?.vocab && lookupData.vocab.length > 0 && (
-            <View className="gap-2">
-              <Text variant="small" className="font-sans-bold uppercase">
-                Từ vựng ({lookupData.vocab.length})
-              </Text>
-              {lookupData.vocab.slice(0, 6).map((v) => (
-                <Card
-                  key={v.id}
-                  className="flex-row items-center justify-between p-3.5"
-                >
-                  <View className="flex-1 gap-0.5 pr-2">
-                    <View className="flex-row items-center gap-2">
-                      <Text className="font-jp-bold text-base">{v.word}</Text>
-                      <Text variant="small" className="font-jp">
-                        {v.reading}
-                      </Text>
-                      <Badge variant="matcha">
-                        <Text>{v.level}</Text>
-                      </Badge>
-                    </View>
-                    <Text variant="muted" className="text-xs">
-                      {v.meaningVi}
-                    </Text>
-                  </View>
-                  <SpeakButton text={v.word || v.reading} compact />
-                </Card>
-              ))}
-            </View>
-          )}
-
-          {lookupData?.kanji && lookupData.kanji.length > 0 && (
-            <View className="gap-2">
-              <Text variant="small" className="font-sans-bold uppercase">
-                Kanji ({lookupData.kanji.length})
-              </Text>
-              {lookupData.kanji.slice(0, 4).map((k) => (
-                <Card key={k.id} className="flex-row items-center gap-3 p-3.5">
-                  <View
-                    className="h-11 w-11 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: tokens.warmSand }}
-                  >
-                    <Text className="font-jp-bold text-2xl">{k.char}</Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="font-sans-bold text-sm">
-                      {k.sinoVi} · {k.meaningVi}
-                    </Text>
-                    <Text variant="small" className="font-jp">
-                      On: {k.onyomi || '—'} · Kun: {k.kunyomi || '—'}
-                    </Text>
-                  </View>
-                </Card>
-              ))}
-            </View>
-          )}
-
-          {lookupData?.grammar && lookupData.grammar.length > 0 && (
-            <View className="gap-2">
-              <Text variant="small" className="font-sans-bold uppercase">
-                Ngữ pháp ({lookupData.grammar.length})
-              </Text>
-              {lookupData.grammar.slice(0, 4).map((g) => (
-                <Card key={g.id} className="gap-1 p-3.5">
-                  <Text
-                    className="font-jp-bold text-sm"
-                    style={{ color: tokens.primary }}
-                  >
-                    {g.pattern}
-                  </Text>
-                  <Text className="font-sans-medium text-xs">
-                    {g.meaningVi}
-                  </Text>
-                </Card>
-              ))}
-            </View>
-          )}
-
-          {debouncedQuery.length > 0 &&
-            !isSearching &&
-            !universalEntry?.found &&
-            lookupData &&
-            (lookupData.vocab?.length ?? 0) === 0 &&
-            (lookupData.kanji?.length ?? 0) === 0 &&
-            (lookupData.grammar?.length ?? 0) === 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">
-                    Không tìm thấy kết quả
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Text variant="muted" className="text-xs">
-                    Thử tìm theo kana, romaji hoặc từ khóa tiếng Việt ngắn hơn.
-                  </Text>
-                </CardContent>
-              </Card>
-            )}
-        </View>
-      </HaruBottomSheet>
     </SafeAreaView>
   );
 }

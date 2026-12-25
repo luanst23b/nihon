@@ -1,15 +1,24 @@
 import React, { useMemo } from 'react';
-import { View } from 'react-native';
-import Svg, {
-  Circle,
-  Ellipse,
-  Line,
-  Path,
-  Polygon,
-  Rect,
-} from 'react-native-svg';
+import { Image, View } from 'react-native';
+import {
+  Character3DArtwork,
+  type Character3DKind,
+  Scene3DDioramaArtwork,
+} from '@/src/components/study/Haru3DCharacters';
+import { Haru3DShowcase } from '@/src/components/study/Haru3DShowcase';
 import { Text } from '@/src/components/ui';
 import { useHaruTheme } from '@/src/theme/tokens';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const RAMEN_3D_ART = require('../../../assets/images/3d/scene-ramen-dining.jpg') as number;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const KYOTO_MATSURI_3D_ART = require('../../../assets/images/3d/scene-kyoto-matsuri.jpg') as number;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const STUDENT_BOY_3D_ART = require('../../../assets/images/3d/char-student-boy.jpg') as number;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const HARU_CHIBI_3D_ART = require('../../../assets/images/haru-sensei-chibi.jpg') as number;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const FUJI_3D_ART = require('../../../assets/images/japan-hero-fuji.webp') as number;
 
 export type SceneThemeId =
   | 'nature'
@@ -256,380 +265,153 @@ export function detectSceneDescriptor(
       };
 }
 
-function SceneArtwork({
-  scene,
-  size,
-}: {
-  scene: SceneDescriptor;
-  size: number;
-}) {
-  const a = scene.accent;
-  const s = scene.secondary;
+const COMPACT_CHARACTER_MAP: Record<SceneThemeId, Character3DKind> = {
+  food: 'chef',
+  travel: 'traveler',
+  study: 'student-girl',
+  time: 'office',
+  nature: 'kimono',
+  people: 'friends',
+  home: 'kimono',
+  shop: 'chef',
+  work: 'office',
+  health: 'doctor',
+  emotion: 'friends',
+  grammar: 'samurai',
+};
 
-  switch (scene.id) {
+function renderCompact3DVisual(sceneId: SceneThemeId) {
+  if (sceneId === 'study') {
+    return (
+      <Image
+        source={STUDENT_BOY_3D_ART}
+        style={{ width: 52, height: 52, borderRadius: 14 }}
+        resizeMode="cover"
+      />
+    );
+  }
+  if (sceneId === 'food') {
+    return (
+      <Image
+        source={RAMEN_3D_ART}
+        style={{ width: 52, height: 52, borderRadius: 14 }}
+        resizeMode="cover"
+      />
+    );
+  }
+  if (sceneId === 'grammar') {
+    return (
+      <Image
+        source={HARU_CHIBI_3D_ART}
+        style={{ width: 52, height: 52, borderRadius: 14 }}
+        resizeMode="cover"
+      />
+    );
+  }
+  return <Character3DArtwork kind={COMPACT_CHARACTER_MAP[sceneId]} size={44} />;
+}
+
+function renderCard3DVisual(sceneId: SceneThemeId) {
+  switch (sceneId) {
     case 'food':
-      // Japanese Ramen Bowl + Rising Steam + Chopsticks
       return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Path
-            d="M22 16 C20 12 24 10 22 6 M32 15 C30 11 34 9 32 5 M42 16 C40 12 44 10 42 6"
-            stroke={a}
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            fill="none"
-            opacity={0.75}
-          />
-          <Line
-            x1={16}
-            y1={24}
-            x2={50}
-            y2={20}
-            stroke={s}
-            strokeWidth={2.6}
-            strokeLinecap="round"
-          />
-          <Line
-            x1={18}
-            y1={28}
-            x2={51}
-            y2={25}
-            stroke={s}
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            opacity={0.85}
-          />
-          <Path
-            d="M12 31 H52 C52 44 43 52 32 52 C21 52 12 44 12 31 Z"
-            fill={a}
-          />
-          <Rect x={22} y={51} width={20} height={5} rx={2.5} fill={s} />
-          <Circle cx={25} cy={38} r={4} fill="#FFFFFF" opacity={0.9} />
-          <Circle cx={25} cy={38} r={1.8} fill="#F2AE30" />
-        </Svg>
+        <Image
+          source={RAMEN_3D_ART}
+          style={{ width: '100%', height: '100%' }}
+          resizeMode="cover"
+        />
       );
-
     case 'travel':
-      // Torii Gate + Horizon Sun
       return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Circle cx={44} cy={20} r={9} fill="#F3C15A" opacity={0.7} />
-          <Path
-            d="M10 17 Q32 22 54 17"
-            stroke={a}
-            strokeWidth={4.2}
-            strokeLinecap="round"
-            fill="none"
-          />
-          <Line
-            x1={15}
-            y1={26}
-            x2={49}
-            y2={26}
-            stroke={a}
-            strokeWidth={3}
-            strokeLinecap="round"
-          />
-          <Line
-            x1={21}
-            y1={20}
-            x2={19}
-            y2={53}
-            stroke={a}
-            strokeWidth={3.8}
-            strokeLinecap="round"
-          />
-          <Line
-            x1={43}
-            y1={20}
-            x2={45}
-            y2={53}
-            stroke={a}
-            strokeWidth={3.8}
-            strokeLinecap="round"
-          />
-          <Line
-            x1={32}
-            y1={19}
-            x2={32}
-            y2={26}
-            stroke={a}
-            strokeWidth={3}
-          />
-          <Path
-            d="M8 53 Q32 48 56 53"
-            stroke={s}
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            fill="none"
-          />
-        </Svg>
+        <Image
+          source={KYOTO_MATSURI_3D_ART}
+          style={{ width: '100%', height: '100%' }}
+          resizeMode="cover"
+        />
       );
-
-    case 'study':
-      // Open Book + Fountain/Calligraphy Nib
-      return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Path
-            d="M12 18 C12 15 24 14 32 20 C40 14 52 15 52 18 V46 C52 44 40 43 32 49 C24 43 12 44 12 46 Z"
-            fill="#FFFFFF"
-            stroke={a}
-            strokeWidth={2.6}
-            strokeLinejoin="round"
-          />
-          <Line x1={32} y1={20} x2={32} y2={49} stroke={a} strokeWidth={2.2} />
-          <Line
-            x1={17}
-            y1={26}
-            x2={27}
-            y2={26}
-            stroke={s}
-            strokeWidth={2.2}
-            strokeLinecap="round"
-          />
-          <Line
-            x1={17}
-            y1={32}
-            x2={26}
-            y2={32}
-            stroke={s}
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            opacity={0.75}
-          />
-          <Line
-            x1={37}
-            y1={26}
-            x2={47}
-            y2={26}
-            stroke={s}
-            strokeWidth={2.2}
-            strokeLinecap="round"
-          />
-          <Line
-            x1={37}
-            y1={32}
-            x2={46}
-            y2={32}
-            stroke={s}
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            opacity={0.75}
-          />
-          <Circle cx={48} cy={14} r={5} fill="#C83E37" opacity={0.85} />
-        </Svg>
-      );
-
-    case 'time':
-      // Japanese Minimalist Clock + Moon Accent
-      return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Circle
-            cx={32}
-            cy={32}
-            r={20}
-            fill="#FFFFFF"
-            stroke={a}
-            strokeWidth={3}
-          />
-          <Circle cx={32} cy={32} r={2.8} fill={s} />
-          <Line
-            x1={32}
-            y1={32}
-            x2={32}
-            y2={20}
-            stroke={s}
-            strokeWidth={3}
-            strokeLinecap="round"
-          />
-          <Line
-            x1={32}
-            y1={32}
-            x2={42}
-            y2={36}
-            stroke={a}
-            strokeWidth={2.6}
-            strokeLinecap="round"
-          />
-          <Circle cx={32} cy={16} r={1.6} fill={a} />
-          <Circle cx={32} cy={48} r={1.6} fill={a} />
-          <Circle cx={16} cy={32} r={1.6} fill={a} />
-          <Circle cx={48} cy={32} r={1.6} fill={a} />
-        </Svg>
-      );
-
-    case 'people':
-      // Two Dialogue Figures + Speech Dot
-      return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Circle cx={24} cy={24} r={7.5} fill={a} />
-          <Path
-            d="M12 49 C12 39 36 39 36 49 Z"
-            fill={a}
-            opacity={0.9}
-          />
-          <Circle cx={43} cy={27} r={6} fill={s} />
-          <Path
-            d="M34 49 C34 41 52 41 52 49 Z"
-            fill={s}
-            opacity={0.9}
-          />
-          <Rect x={26} y={10} width={22} height={11} rx={5.5} fill="#FFFFFF" stroke={s} strokeWidth={1.8} />
-          <Circle cx={33} cy={15.5} r={1.4} fill={s} />
-          <Circle cx={37} cy={15.5} r={1.4} fill={s} />
-          <Circle cx={41} cy={15.5} r={1.4} fill={s} />
-        </Svg>
-      );
-
-    case 'home':
-      // Japanese Roof House + Warm Steaming Window
-      return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Path
-            d="M10 31 L32 13 L54 31"
-            stroke={a}
-            strokeWidth={4}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-          <Rect
-            x={17}
-            y={30}
-            width={30}
-            height={22}
-            rx={3}
-            fill="#FFFFFF"
-            stroke={a}
-            strokeWidth={2.5}
-          />
-          <Rect x={27} y={37} width={10} height={15} rx={2} fill={s} />
-          <Circle cx={49} cy={17} r={4.5} fill="#F2B94B" opacity={0.85} />
-        </Svg>
-      );
-
-    case 'shop':
-      // Furoshiki / Shopping Bag + Yen Coin
-      return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Path
-            d="M23 23 V18 C23 13 41 13 41 18 V23"
-            stroke={a}
-            strokeWidth={3}
-            strokeLinecap="round"
-            fill="none"
-          />
-          <Rect x={14} y={22} width={36} height={30} rx={6} fill={a} />
-          <Circle cx={32} cy={37} r={8.5} fill="#FFF7E2" />
-          <Path
-            d="M28 33 L32 37.5 L36 33 M32 37.5 V42.5 M28.5 39 H35.5"
-            stroke={s}
-            strokeWidth={2}
-            strokeLinecap="round"
-            fill="none"
-          />
-        </Svg>
-      );
-
-    case 'work':
-      // Briefcase + Rising Spark Bar
-      return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Path
-            d="M24 22 V17 C24 15 40 15 40 17 V22"
-            stroke={a}
-            strokeWidth={2.8}
-            fill="none"
-          />
-          <Rect x={12} y={22} width={40} height={28} rx={5} fill={a} />
-          <Line x1={12} y1={33} x2={52} y2={33} stroke="#FFFFFF" strokeWidth={2} opacity={0.75} />
-          <Rect x={29} y={30} width={6} height={6} rx={1.5} fill="#F5C469" />
-        </Svg>
-      );
-
-    case 'health':
-      // Botanical Shield + Heartbeat
-      return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Path
-            d="M32 12 L49 18 V32 C49 43 41 50 32 53 C23 50 15 43 15 32 V18 Z"
-            fill="#FFFFFF"
-            stroke={a}
-            strokeWidth={2.8}
-          />
-          <Path
-            d="M20 33 H26 L29 25 L34 40 L37 33 H44"
-            stroke={s}
-            strokeWidth={2.8}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        </Svg>
-      );
-
-    case 'emotion':
-      // Origami Heart + Warm Glow
-      return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Path
-            d="M32 50 C18 40 12 31 12 23 C12 16.5 17 12 23 12 C27 12 30.2 14.2 32 17.5 C33.8 14.2 37 12 41 12 C47 12 52 16.5 52 23 C52 31 46 40 32 50 Z"
-            fill={a}
-          />
-          <Circle cx={23} cy={22} r={3.5} fill="#FFFFFF" opacity={0.45} />
-          <Circle cx={49} cy={14} r={3} fill={s} opacity={0.7} />
-        </Svg>
-      );
-
-    case 'grammar':
-      // Kyoto Lantern + Connected Clause Dots
-      return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Line x1={32} y1={8} x2={32} y2={15} stroke={s} strokeWidth={2.5} />
-          <Rect x={24} y={14} width={16} height={4} rx={2} fill={s} />
-          <Ellipse cx={32} cy={33} rx={14} ry={16} fill={s} opacity={0.92} />
-          <Line x1={19} y1={27} x2={45} y2={27} stroke="#FFFFFF" strokeWidth={1.6} opacity={0.5} />
-          <Line x1={18} y1={33} x2={46} y2={33} stroke="#FFFFFF" strokeWidth={1.6} opacity={0.5} />
-          <Line x1={19} y1={39} x2={45} y2={39} stroke="#FFFFFF" strokeWidth={1.6} opacity={0.5} />
-          <Rect x={25} y={48} width={14} height={4} rx={2} fill={s} />
-          <Circle cx={32} cy={33} r={5} fill="#FFFFFF" opacity={0.9} />
-          <Circle cx={32} cy={33} r={2.2} fill={a} />
-        </Svg>
-      );
-
     case 'nature':
-    default:
-      // Mount Fuji + Snow Cap + Red Rising Sun + Sakura Petal
       return (
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Circle cx={46} cy={18} r={7.5} fill="#E05A4F" opacity={0.88} />
-          <Polygon points="8,50 26,20 38,20 56,50" fill={s} />
-          <Polygon
-            points="21,28 26,20 38,20 43,28 36,25 32,29 28,25"
-            fill="#FFFFFF"
-          />
-          <Ellipse
-            cx={16}
-            cy={18}
-            rx={3.2}
-            ry={5.5}
-            fill="#F4B6BE"
-            transform="rotate(28 16 18)"
-          />
-          <Ellipse
-            cx={51}
-            cy={34}
-            rx={2.8}
-            ry={5}
-            fill="#F4B6BE"
-            transform="rotate(-24 51 34)"
-          />
-        </Svg>
+        <Image
+          source={FUJI_3D_ART}
+          style={{ width: '100%', height: '100%' }}
+          resizeMode="cover"
+        />
       );
+    case 'study':
+      return <Scene3DDioramaArtwork scene="study-desk" width={320} height={116} />;
+    case 'shop':
+      return <Scene3DDioramaArtwork scene="shop-counter" width={320} height={116} />;
+    case 'home':
+      return <Scene3DDioramaArtwork scene="cozy-home" width={320} height={116} />;
+    case 'time':
+      return <Scene3DDioramaArtwork scene="time-clock" width={320} height={116} />;
+    case 'grammar':
+      return <Scene3DDioramaArtwork scene="grammar-tower" width={320} height={116} />;
+    case 'work':
+      return (
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-evenly',
+            backgroundColor: '#EAF0F7',
+            paddingHorizontal: 14,
+          }}
+        >
+          <Character3DArtwork kind="office" size={90} />
+          <Image
+            source={STUDENT_BOY_3D_ART}
+            style={{ width: 82, height: 82, borderRadius: 41 }}
+            resizeMode="cover"
+          />
+        </View>
+      );
+    case 'health':
+      return (
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-evenly',
+            backgroundColor: '#E7F6F0',
+            paddingHorizontal: 14,
+          }}
+        >
+          <Character3DArtwork kind="doctor" size={92} />
+          <Character3DArtwork kind="traveler" size={82} />
+        </View>
+      );
+    case 'people':
+      return (
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-evenly',
+            backgroundColor: '#FAF2E6',
+            paddingHorizontal: 14,
+          }}
+        >
+          <Image
+            source={STUDENT_BOY_3D_ART}
+            style={{ width: 84, height: 84, borderRadius: 42 }}
+            resizeMode="cover"
+          />
+          <Character3DArtwork kind="student-girl" size={86} />
+          <Character3DArtwork kind="friends" size={76} />
+        </View>
+      );
+    case 'emotion':
+    default:
+      return <Scene3DDioramaArtwork scene="emotion-joy" width={320} height={116} />;
   }
 }
 
 /**
- * Illustrated Japanese Washi visual scene component matched automatically to vocabulary/grammar semantics.
+ * Illustrated 3D Japanese Washi & Human Diorama component matched to vocabulary/grammar semantics.
  * Supports `compact` (for vocabulary cards) and `card` (for flashcards & SRS review).
  */
 export function VocabSceneIllustration({
@@ -659,10 +441,11 @@ export function VocabSceneIllustration({
           alignItems: 'center',
           justifyContent: 'center',
           borderWidth: 1,
-          borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
+          borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)',
+          overflow: 'hidden',
         }}
       >
-        <SceneArtwork scene={scene} size={38} />
+        {renderCompact3DVisual(scene.id)}
       </View>
     );
   }
@@ -670,45 +453,51 @@ export function VocabSceneIllustration({
   return (
     <View
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        borderRadius: 16,
+        borderRadius: 18,
         backgroundColor: bg,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
+        padding: 10,
         borderWidth: 1,
-        borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
+        borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)',
+        gap: 9,
       }}
     >
-      <View
-        style={{
-          width: 52,
-          height: 52,
-          borderRadius: 26,
-          backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <SceneArtwork scene={scene} size={42} />
-      </View>
-      <View className="flex-1 gap-0.5">
-        <Text
-          className="font-sans-bold text-[11px] uppercase tracking-wider"
-          style={{ color: scene.accent }}
+      <Haru3DShowcase height={112} compact>
+        {renderCard3DVisual(scene.id)}
+      </Haru3DShowcase>
+
+      <View className="flex-row items-center gap-2.5 px-1">
+        <View
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 17,
+            backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+          }}
         >
-          Hình ảnh gợi nhớ
-        </Text>
-        <Text
-          numberOfLines={1}
-          className="font-sans-bold text-sm"
-          style={{ color: isDark ? '#F3EFE6' : '#1C1917' }}
-        >
-          {scene.labelVi}
-        </Text>
+          <Character3DArtwork
+            kind={COMPACT_CHARACTER_MAP[scene.id]}
+            size={32}
+          />
+        </View>
+        <View className="flex-1 gap-0.5">
+          <Text
+            className="font-sans-bold text-[10px] uppercase tracking-wider"
+            style={{ color: scene.accent }}
+          >
+            Hình ảnh gợi nhớ
+          </Text>
+          <Text
+            numberOfLines={1}
+            className="font-sans-bold text-sm"
+            style={{ color: isDark ? '#F3EFE6' : '#1C1917' }}
+          >
+            {scene.labelVi}
+          </Text>
+        </View>
       </View>
     </View>
   );
 }
-

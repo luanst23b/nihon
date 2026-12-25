@@ -17,6 +17,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   View,
 } from 'react-native';
@@ -133,30 +134,59 @@ export default function SrsTabScreen() {
 
   const translateX = useSharedValue(0);
 
-  const { data: dueCardsRaw = [], isLoading } = useQuery({
+  const [refreshingSrs, setRefreshingSrs] = useState(false);
+
+  const {
+    data: dueCardsRaw = [],
+    isLoading,
+    refetch: refetchDueCards,
+  } = useQuery({
     queryKey: ['srs-due', user?.id],
     queryFn: () => haruApi.getDueCards(20),
     enabled: Boolean(user?.id),
   });
   const dueCards = Array.isArray(dueCardsRaw) ? dueCardsRaw : [];
 
-  const { data: progressSummary } = useQuery({
+  const { data: progressSummary, refetch: refetchSrsProgress } = useQuery({
     queryKey: ['progress-summary', user?.id],
     queryFn: () => haruApi.getProgressSummary(),
     enabled: Boolean(user?.id),
   });
 
-  const { data: freeVocabEnvelope, isLoading: loadingFreeVocab } = useQuery({
+  const {
+    data: freeVocabEnvelope,
+    isLoading: loadingFreeVocab,
+    refetch: refetchFreeVocab,
+  } = useQuery({
     queryKey: ['flashcard-vocab', freeLevel],
     queryFn: () => haruApi.getVocabulary({ level: freeLevel, limit: 30 }),
     enabled: studyTab === 'vocab_free',
   });
 
-  const { data: grammarEnvelope, isLoading: loadingGrammar } = useQuery({
+  const {
+    data: grammarEnvelope,
+    isLoading: loadingGrammar,
+    refetch: refetchGrammar,
+  } = useQuery({
     queryKey: ['flashcard-grammar', freeLevel],
     queryFn: () => haruApi.getGrammar({ level: freeLevel, limit: 30 }),
     enabled: studyTab === 'grammar_flash',
   });
+
+  const handleRefreshSrs = async () => {
+    hapticLight();
+    setRefreshingSrs(true);
+    try {
+      await Promise.all([
+        user?.id ? refetchDueCards() : Promise.resolve(),
+        user?.id ? refetchSrsProgress() : Promise.resolve(),
+        studyTab === 'vocab_free' ? refetchFreeVocab() : Promise.resolve(),
+        studyTab === 'grammar_flash' ? refetchGrammar() : Promise.resolve(),
+      ]);
+    } finally {
+      setRefreshingSrs(false);
+    }
+  };
 
   const currentCard = dueCards[0];
   const sessionTotal = Math.max(
@@ -718,6 +748,14 @@ export default function SrsTabScreen() {
     >
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshingSrs}
+            onRefresh={() => void handleRefreshSrs()}
+            tintColor={tokens.primary}
+            colors={[tokens.primary]}
+          />
+        }
         contentContainerStyle={{ padding: 16, paddingBottom: 36, gap: 15 }}
       >
         <View className="flex-row items-center justify-between pt-1">

@@ -1,5 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
+import { Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -22,6 +23,7 @@ import { useHaruTheme } from '@/src/theme/tokens';
 export default function LoginScreen() {
   const { tokens } = useHaruTheme();
   const setSession = useAuthStore((s) => s.setSession);
+  const queryClient = useQueryClient();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,6 +42,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       const res = await haruApi.login(trimmedEmail, password);
+      queryClient.clear();
       await setSession(res.user, res.accessToken, res.refreshToken);
       hapticSuccess();
       router.replace('/(tabs)');
@@ -205,6 +208,16 @@ export default function LoginScreen() {
               >
                 <Text>Đăng nhập</Text>
               </Button>
+
+              <View className="flex-row items-center justify-center gap-1.5 pt-1">
+                <ShieldCheck size={13} color={tokens.textSecondary} />
+                <Text
+                  className="text-[11px]"
+                  style={{ color: tokens.textSecondary }}
+                >
+                  Tự khóa tạm 5 phút nếu nhập sai quá 5 lần để bảo vệ tài khoản
+                </Text>
+              </View>
             </Card>
 
             <View className="flex-row items-center justify-center gap-1.5">

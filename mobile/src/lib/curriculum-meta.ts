@@ -1,5 +1,7 @@
 import type { JlptLevel } from '@/src/types';
 
+export type { JlptLevel };
+
 export const HARU_STATS = {
   lessons: 80,
   vocabulary: 7871,

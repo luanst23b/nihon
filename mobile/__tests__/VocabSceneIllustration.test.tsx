@@ -2,6 +2,16 @@
 import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 import {
+  Character3DArtwork,
+  Scene3DDioramaArtwork,
+} from '@/src/components/study/Haru3DCharacters';
+import { Haru3DShowcase } from '@/src/components/study/Haru3DShowcase';
+import {
+  HARU_AVATAR_PRESETS,
+  HaruAvatar,
+  resolveSpeakerAvatarUri,
+} from '@/src/components/study/HaruAvatar';
+import {
   detectSceneDescriptor,
   VocabSceneIllustration,
 } from '@/src/components/study/VocabSceneIllustration';
@@ -48,5 +58,27 @@ describe('VocabSceneIllustration semantic visuals', () => {
       />,
     );
     expect(screen.queryByText('Hình ảnh gợi nhớ')).toBeNull();
+  });
+
+  it('provides human & diorama 3D presets and speaker avatar mapping without error', async () => {
+    expect(HARU_AVATAR_PRESETS.length).toBeGreaterThanOrEqual(12);
+    expect(resolveSpeakerAvatarUri('Nhân viên quán')).toBe('haru-preset://chef');
+    expect(resolveSpeakerAvatarUri('Sakura')).toBe('haru-preset://student-f');
+    expect(resolveSpeakerAvatarUri('Minh')).toBe('haru-preset://student-m');
+    expect(resolveSpeakerAvatarUri('Haru Sensei')).toBe('haru-preset://chibi');
+
+    const { unmount } = await render(
+      <>
+        <HaruAvatar avatarUrl="haru-preset://student-m" size={44} />
+        <HaruAvatar avatarUrl="haru-preset://student-f" size={44} />
+        <HaruAvatar avatarUrl="haru-preset://samurai" size={44} />
+        <Character3DArtwork kind="friends" size={64} />
+        <Haru3DShowcase title="Sân khấu 3D" height={120}>
+          <Scene3DDioramaArtwork scene="grammar-tower" width={300} height={120} />
+        </Haru3DShowcase>
+      </>,
+    );
+    expect(screen.getByText('Sân khấu 3D')).toBeTruthy();
+    unmount();
   });
 });

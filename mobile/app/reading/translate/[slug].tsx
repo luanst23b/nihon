@@ -15,7 +15,6 @@ import { ProGateCard } from '@/src/components/study/ProGateCard';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
 import { Badge, Button, Card, Input, Text } from '@/src/components/ui';
 import { hapticSelection, hapticSuccess } from '@/src/lib/haptics';
-import { HARU_PALETTE } from '@/src/theme/colors';
 import { useHaruTheme } from '@/src/theme/tokens';
 import type { TranslationCheckResult } from '@/src/types';
 

@@ -26,6 +26,7 @@ export interface UserProfile {
   proExpiresAt?: string | null;
   jlptLevel: JlptLevel;
   streakDays: number;
+  aiMemoryNote?: string | null;
   createdAt?: string;
 }
 
@@ -356,8 +357,16 @@ export interface ProgressSummary {
     todayMinutes: number;
     targetMinutes: number;
     pct: number;
+    todayActive?: boolean;
     streakDays: number;
     weekDays: {
+      label: string;
+      dayOfMonth: number;
+      dateKey: string;
+      done: boolean;
+      isToday: boolean;
+    }[];
+    streakCalendar?: {
       label: string;
       dayOfMonth: number;
       dateKey: string;
@@ -403,6 +412,7 @@ export interface SubscriptionOrder {
     id: string;
     email: string;
     name: string | null;
+    avatarUrl?: string | null;
     plan: PlanTier;
   };
 }
@@ -974,10 +984,150 @@ export interface UniversalDictionaryEntry {
   examples: UniversalDictionaryExample[];
 }
 
+export interface AccountRulesResponse {
+  account: {
+    id: string;
+    email: string;
+    name: string | null;
+    avatarUrl?: string | null;
+    plan: PlanTier;
+    isPro: boolean;
+    proExpiresAt: string | null;
+    jlptLevel: JlptLevel;
+    streakDays: number;
+    aiMemoryNote: string | null;
+    hasPassword: boolean;
+    createdAt: string;
+  };
+  quotas: {
+    aiChat: {
+      used: number;
+      limit: number;
+      remaining: number;
+      plan: string;
+      resetAfterSeconds: number;
+      proBillingEnabled: boolean;
+    } | null;
+    voiceTutor: VoiceQuotaStatus | null;
+  };
+  rules: {
+    passwordMinLength: number;
+    passwordRequirementVi: string;
+    maxFailedLoginAttempts: number;
+    lockoutMinutes: number;
+    freeLessonAccessVi: string;
+    proLessonAccessVi: string;
+    aiDailyFreeLimit: number;
+    aiDailyProLimit: number;
+    voiceDailyFreeLimit: number;
+    voiceDailyProLimit: number;
+    ttsMemberMaxChars: number;
+    quotaResetNoteVi: string;
+    proBillingEnabled: boolean;
+  };
+  policies: {
+    id: string;
+    title: string;
+    summary: string;
+  }[];
+}
+
+export interface RoleplayScenarioPublic {
+  id: string;
+  category: string;
+  categoryLabel: string;
+  level: JlptLevel;
+  title: string;
+  setting: string;
+  roleAi: string;
+  roleUser: string;
+  missionVi: string;
+  keyVocab: string[];
+  opener: string;
+}
+
+export interface WeaknessItem {
+  topic: string;
+  source: string;
+  detailVi: string;
+  severity: number;
+}
+
+export interface LearnerWeaknessSummary {
+  targetLevel: JlptLevel;
+  weakVocabCount: number;
+  weakTestQuestionsCount: number;
+  topWeaknesses: WeaknessItem[];
+  weakPatterns: string[];
+  focusAdviceVi: string;
+}
+
+export interface RemedialDrillItem {
+  id: string;
+  source: 'srs' | 'quiz' | 'grammar';
+  prompt: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+  hint?: string;
+}
+
+export interface RemedialDrillResponse {
+  title: string;
+  targetLevel: JlptLevel;
+  focusSummaryVi: string;
+  items: RemedialDrillItem[];
+}
+
+export interface AiListeningLine {
+  speaker: string;
+  gender: 'female' | 'male';
+  jp: string;
+  romaji: string;
+  vi: string;
+}
+
+export interface AiListeningQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+}
+
+export interface AiListeningExercise {
+  id: string;
+  title: string;
+  level: JlptLevel;
+  topic: string;
+  speakers: string[];
+  dialogue: AiListeningLine[];
+  usedVocab: { word: string; reading: string; meaningVi: string }[];
+  questions: AiListeningQuestion[];
+  provider: string;
+}
+
+export interface LessonCelebration {
+  newlyCompleted: boolean;
+  lessonOrder: number;
+  lessonTitle: string;
+  xpEarned: number;
+  sakuraEarned: number;
+  streakDays: number;
+  completedTotal: number;
+  badge: {
+    id: string;
+    stickerId: string;
+    title: string;
+    desc: string;
+  };
+}
+
 export interface LeaderboardEntry {
   rank: number;
   id: string;
   displayName: string;
+  avatarUrl?: string | null;
   jlptLevel: JlptLevel;
   isPro: boolean;
   streakDays: number;

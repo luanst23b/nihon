@@ -12,6 +12,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { GrammarVisualDiagram } from '@/src/components/study/GrammarVisualDiagram';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
 import { VocabSceneIllustration } from '@/src/components/study/VocabSceneIllustration';
 import { Badge, Button, Card, Progress, Text } from '@/src/components/ui';
@@ -23,6 +24,7 @@ import {
   hapticSuccess,
 } from '@/src/lib/haptics';
 import { resolveVocabularyExamples } from '@/src/lib/vocab-examples';
+import { shuffleItems } from '@/src/lib/utils';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { Grammar, Vocabulary } from '@/src/types';
 
@@ -110,12 +112,7 @@ export function StudyFlashcardDeck({
       setQueue(initialDeck);
       return;
     }
-    const copy = [...initialDeck];
-    for (let i = copy.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    setQueue(copy);
+    setQueue(shuffleItems(initialDeck));
   };
 
   const panGesture = Gesture.Pan()
@@ -577,6 +574,11 @@ export function StudyFlashcardDeck({
 
                   {current.kind === 'grammar' && parsedGrammar ? (
                     <View className="gap-2">
+                      <GrammarVisualDiagram
+                        pattern={current.item.pattern}
+                        structure={current.item.structure}
+                        meaningVi={current.item.meaningVi}
+                      />
                       {parsedGrammar.essenceSummary[0] ? (
                         <Text
                           className="text-center text-xs leading-relaxed"

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -18,6 +19,7 @@ import {
   OptionalJwtAuthGuard,
 } from '../../common/guards/jwt-auth.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { isAiInputUnsafe } from '../../common/security/content-safety.util';
 import { extractClientIp } from '../../common/security/security.middleware';
 import {
   aiChatSchema,
@@ -93,6 +95,11 @@ export class AiController {
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(voiceTutorTurnSchema)) dto: VoiceTutorTurnDto,
   ) {
+    if (dto.userSpeech && isAiInputUnsafe(dto.userSpeech)) {
+      throw new BadRequestException(
+        'Nội dung chứa từ ngữ không phù hợp tiêu chuẩn an toàn học tập. Vui lòng thử lại.',
+      );
+    }
     return this.voiceTutor.processTurn(dto, user);
   }
 
@@ -140,6 +147,11 @@ export class AiController {
     @Body(new ZodValidationPipe(aiChatSchema)) dto: AiChatDto,
     @Req() req: Request,
   ) {
+    if (isAiInputUnsafe(dto.message)) {
+      throw new BadRequestException(
+        'Câu hỏi chứa nội dung không phù hợp. Vui lòng diễn đạt lại lịch sự.',
+      );
+    }
     return this.aiService.chat(dto, user, extractClientIp(req));
   }
 
@@ -151,6 +163,11 @@ export class AiController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
+    if (isAiInputUnsafe(dto.message)) {
+      throw new BadRequestException(
+        'Câu hỏi chứa nội dung không phù hợp. Vui lòng diễn đạt lại lịch sự.',
+      );
+    }
     return this.aiService.chatStream(dto, res, user, extractClientIp(req));
   }
 
@@ -160,6 +177,11 @@ export class AiController {
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(aiVoiceRoleplaySchema)) dto: AiVoiceRoleplayDto,
   ) {
+    if (dto.userSpeech && isAiInputUnsafe(dto.userSpeech)) {
+      throw new BadRequestException(
+        'Nội dung chứa từ ngữ không phù hợp tiêu chuẩn học tập.',
+      );
+    }
     return this.aiService.voiceRoleplay(dto, user);
   }
 

@@ -61,6 +61,8 @@ export const secureStorage = {
   setRefreshToken: (token: string) => writeKey(REFRESH_TOKEN_KEY, token),
   getThemePref: () => readKey(THEME_PREF_KEY),
   setThemePref: (pref: string) => writeKey(THEME_PREF_KEY, pref),
+  getCustomItem: (key: string) => readKey(key),
+  setCustomItem: (key: string, value: string) => writeKey(key, value),
   async saveTokens(accessToken: string, refreshToken?: string | null) {
     await writeKey(ACCESS_TOKEN_KEY, accessToken);
     if (refreshToken) {

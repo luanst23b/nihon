@@ -1,70 +1,117 @@
-import { Eye, EyeOff, Play, RotateCcw, Trash2 } from 'lucide-react-native';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Play,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import { Text } from '@/src/components/ui';
+import {
+  evaluateKanjiStroke,
+  extractSvgStartPoint,
+  KANJI_CANVAS_SIZE as CANVAS_SIZE,
+  KANJIVG_VIEWBOX,
+  pointsToSvgPath,
+  type StrokePoint,
+} from '@/src/lib/kanji-stroke-matcher';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
-
-interface StrokePoint {
-  x: number;
-  y: number;
-}
-
-const CANVAS_SIZE = 276;
-const KANJIVG_VIEWBOX = 109;
-
-function extractSvgStartPoint(svgPath: string): StrokePoint | null {
-  const match = /[Mm]\s*(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/.exec(svgPath);
-  if (!match) return null;
-  const x = (Number.parseFloat(match[1]) * CANVAS_SIZE) / KANJIVG_VIEWBOX;
-  const y = (Number.parseFloat(match[2]) * CANVAS_SIZE) / KANJIVG_VIEWBOX;
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-  return {
-    x: Math.max(12, Math.min(CANVAS_SIZE - 12, x)),
-    y: Math.max(12, Math.min(CANVAS_SIZE - 12, y)),
-  };
-}
-
-function pointsToSvgPath(points: StrokePoint[]): string {
-  if (points.length === 0) return '';
-  if (points.length === 1) {
-    return `M ${points[0].x} ${points[0].y} L ${points[0].x + 0.5} ${points[0].y + 0.5}`;
-  }
-  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  for (let i = 1; i < points.length - 1; i += 1) {
-    const midX = (points[i].x + points[i + 1].x) / 2;
-    const midY = (points[i].y + points[i + 1].y) / 2;
-    d += ` Q ${points[i].x.toFixed(1)} ${points[i].y.toFixed(1)} ${midX.toFixed(1)} ${midY.toFixed(1)}`;
-  }
-  const last = points[points.length - 1];
-  d += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
-  return d;
-}
 
 export function SkiaKanjiPad({
   character,
   strokesSvg,
+  nextCharacterLabel,
+  onComplete,
+  onNext,
 }: {
   character: string;
   strokesSvg?: string[] | null;
+  nextCharacterLabel?: string | null;
+  onComplete?: () => void;
+  onNext?: () => void;
 }) {
   const { tokens, isDark } = useHaruTheme();
 
   const [strokes, setStrokes] = useState<StrokePoint[][]>([]);
   const [activeStroke, setActiveStroke] = useState<StrokePoint[]>([]);
   const [showGuide, setShowGuide] = useState(true);
+  const [strictCheck, setStrictCheck] = useState(true);
   const [demoStep, setDemoStep] = useState<number | null>(null);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'warn';
+    text: string;
+  } | null>(null);
   const drawingRef = useRef(false);
+  const strokesRef = useRef<StrokePoint[][]>([]);
+  const activeStrokeRef = useRef<StrokePoint[]>([]);
+  const completedRef = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   const guidePaths = useMemo(
     () => (Array.isArray(strokesSvg) ? strokesSvg.filter(Boolean) : []),
     [strokesSvg],
   );
 
+  const clearTimer = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
   useEffect(() => {
+    clearTimer();
+    strokesRef.current = [];
+    activeStrokeRef.current = [];
+    completedRef.current = false;
     setStrokes([]);
     setActiveStroke([]);
     setDemoStep(null);
+    setIsCompleted(false);
+    setFeedback(null);
+    return () => clearTimer();
   }, [character]);
+
+  const commitStroke = (drawn: StrokePoint[]) => {
+    if (drawn.length === 0 || completedRef.current) return;
+    const expectedIdx = strokesRef.current.length;
+    const expectedSvg = guidePaths[expectedIdx];
+    if (strictCheck && expectedSvg) {
+      const result = evaluateKanjiStroke(drawn, expectedSvg, CANVAS_SIZE);
+      if (!result.matched) {
+        setFeedback({
+          type: 'warn',
+          text: `Nét ${expectedIdx + 1} chưa khớp thứ tự mẫu — thử viết lại nhé.`,
+        });
+        return;
+      }
+    }
+    const next = [...strokesRef.current, drawn];
+    strokesRef.current = next;
+    setStrokes(next);
+    if (guidePaths.length > 0 && next.length >= guidePaths.length) {
+      completedRef.current = true;
+      setIsCompleted(true);
+      setFeedback({
+        type: 'success',
+        text: nextCharacterLabel
+          ? `Chuẩn nét! Đang chuyển sang ${nextCharacterLabel}...`
+          : 'Tuyệt vời! Bạn đã hoàn thành chữ này.',
+      });
+      clearTimer();
+      timerRef.current = setTimeout(() => {
+        onCompleteRef.current?.();
+      }, 720);
+    } else {
+      setFeedback(null);
+    }
+  };
 
   useEffect(() => {
     if (demoStep === null) return;
@@ -103,29 +150,60 @@ export function SkiaKanjiPad({
 
   const gridLineColor = isDark ? '#3B3F46' : '#D5CDC0';
   const paperBg = isDark ? '#14171A' : '#FFFFFF';
-  const brushColor = isDark ? '#F4EFE6' : '#1C1917';
+  const brushColor = isCompleted
+    ? tokens.primary
+    : isDark
+      ? '#F4EFE6'
+      : '#1C1917';
 
   return (
     <View className="items-center gap-3.5">
-      <View className="w-full flex-row items-center justify-between gap-2">
+      <View className="w-full flex-row flex-wrap items-center justify-between gap-2">
         <View
           style={{
             borderRadius: 9999,
-            backgroundColor: tokens.warmSand,
+            backgroundColor: isCompleted ? tokens.primaryTint : tokens.warmSand,
             paddingHorizontal: 11,
             paddingVertical: 5,
           }}
         >
           <Text
             className="font-sans-bold text-xs"
-            style={{ color: tokens.textSecondary }}
+            style={{
+              color: isCompleted ? tokens.primary : tokens.textSecondary,
+            }}
           >
             Nét {strokes.length}
             {guidePaths.length > 0 ? `/${guidePaths.length}` : ''}
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row items-center gap-1.5">
+          {guidePaths.length > 0 && (
+            <Pressable
+              onPress={() => {
+                setStrictCheck((v) => !v);
+                setFeedback(null);
+              }}
+              style={{
+                borderRadius: 9999,
+                backgroundColor: strictCheck
+                  ? tokens.primaryTint
+                  : tokens.warmSand,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+              }}
+            >
+              <Text
+                className="font-sans-bold text-[11px]"
+                style={{
+                  color: strictCheck ? tokens.primary : tokens.textSecondary,
+                }}
+              >
+                {strictCheck ? 'Soi nét' : 'Tự do'}
+              </Text>
+            </Pressable>
+          )}
           {guidePaths.length > 0 && (
             <Pressable
               onPress={() => setDemoStep(1)}
@@ -135,7 +213,7 @@ export function SkiaKanjiPad({
                 gap: 5,
                 borderRadius: 9999,
                 backgroundColor: tokens.goldTint,
-                paddingHorizontal: 12,
+                paddingHorizontal: 11,
                 paddingVertical: 6,
               }}
             >
@@ -158,7 +236,7 @@ export function SkiaKanjiPad({
               borderWidth: 1,
               borderColor: tokens.border,
               backgroundColor: tokens.card,
-              paddingHorizontal: 12,
+              paddingHorizontal: 11,
               paddingVertical: 6,
             }}
           >
@@ -177,32 +255,62 @@ export function SkiaKanjiPad({
         </View>
       </View>
 
+      {feedback && (
+        <View
+          className="w-full flex-row items-center gap-2 rounded-2xl px-3.5 py-2"
+          style={{
+            backgroundColor:
+              feedback.type === 'success'
+                ? tokens.primaryTint
+                : tokens.accentTint,
+            borderWidth: 1,
+            borderColor:
+              feedback.type === 'success' ? tokens.primary : tokens.accent,
+          }}
+        >
+          {feedback.type === 'success' && (
+            <CheckCircle2 size={15} color={tokens.primary} />
+          )}
+          <Text
+            className="flex-1 font-sans-bold text-xs"
+            style={{
+              color:
+                feedback.type === 'success' ? tokens.primary : tokens.accent,
+            }}
+          >
+            {feedback.text}
+          </Text>
+        </View>
+      )}
+
       <Pressable
         onPressIn={(e) => {
+          if (completedRef.current) return;
           drawingRef.current = true;
-          setActiveStroke([extractPoint(e)]);
+          const pt = [extractPoint(e)];
+          activeStrokeRef.current = pt;
+          setActiveStroke(pt);
         }}
         onResponderMove={(e) => {
-          if (!drawingRef.current) return;
-          const pt = extractPoint(e);
-          setActiveStroke((prev) => [...prev, pt]);
+          if (!drawingRef.current || completedRef.current) return;
+          const next = [...activeStrokeRef.current, extractPoint(e)];
+          activeStrokeRef.current = next;
+          setActiveStroke(next);
         }}
         onPressOut={() => {
           drawingRef.current = false;
-          setActiveStroke((curr) => {
-            if (curr.length > 0) {
-              setStrokes((prev) => [...prev, curr]);
-            }
-            return [];
-          });
+          const drawn = activeStrokeRef.current;
+          activeStrokeRef.current = [];
+          setActiveStroke([]);
+          commitStroke(drawn);
         }}
         style={[
           {
             width: CANVAS_SIZE,
             height: CANVAS_SIZE,
             borderRadius: 18,
-            borderWidth: 1.5,
-            borderColor: gridLineColor,
+            borderWidth: isCompleted ? 2 : 1.5,
+            borderColor: isCompleted ? tokens.primary : gridLineColor,
             backgroundColor: paperBg,
             overflow: 'hidden',
             alignItems: 'center',
@@ -213,13 +321,31 @@ export function SkiaKanjiPad({
         ]}
       >
         {showGuide && guidePaths.length === 0 && (
-          <Text
-            className="font-jp-bold text-[168px]"
-            style={{ color: tokens.textPrimary, opacity: 0.08 }}
-            selectable={false}
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            {character}
-          </Text>
+            <Text
+              className="font-jp-bold"
+              style={{
+                fontSize: 172,
+                lineHeight: 204,
+                color: tokens.textPrimary,
+                opacity: 0.13,
+              }}
+              selectable={false}
+            >
+              {character}
+            </Text>
+          </View>
         )}
 
         <svg
@@ -333,25 +459,30 @@ export function SkiaKanjiPad({
         )}
       </Pressable>
 
-      <View className="w-full flex-row gap-3">
+      <View className="w-full flex-row gap-2.5">
         <Pressable
-          disabled={strokes.length === 0}
-          onPress={() => setStrokes((prev) => prev.slice(0, -1))}
+          disabled={strokes.length === 0 || isCompleted}
+          onPress={() => {
+            const next = strokesRef.current.slice(0, -1);
+            strokesRef.current = next;
+            setStrokes(next);
+            setFeedback(null);
+          }}
           style={{
             flex: 1,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
+            gap: 5,
             borderRadius: 14,
             borderWidth: 1,
             borderColor: tokens.border,
             backgroundColor: tokens.card,
             paddingVertical: 10,
-            opacity: strokes.length === 0 ? 0.45 : 1,
+            opacity: strokes.length === 0 || isCompleted ? 0.45 : 1,
           }}
         >
-          <RotateCcw size={16} color={tokens.textPrimary} />
+          <RotateCcw size={15} color={tokens.textPrimary} />
           <Text
             className="font-sans-semibold text-xs"
             style={{ color: tokens.textPrimary }}
@@ -363,15 +494,21 @@ export function SkiaKanjiPad({
         <Pressable
           disabled={strokes.length === 0 && activeStroke.length === 0}
           onPress={() => {
+            clearTimer();
+            strokesRef.current = [];
+            activeStrokeRef.current = [];
+            completedRef.current = false;
             setStrokes([]);
             setActiveStroke([]);
+            setIsCompleted(false);
+            setFeedback(null);
           }}
           style={{
             flex: 1,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
+            gap: 5,
             borderRadius: 14,
             borderWidth: 1,
             borderColor: tokens.border,
@@ -381,7 +518,7 @@ export function SkiaKanjiPad({
               strokes.length === 0 && activeStroke.length === 0 ? 0.45 : 1,
           }}
         >
-          <Trash2 size={16} color={tokens.textPrimary} />
+          <Trash2 size={15} color={tokens.textPrimary} />
           <Text
             className="font-sans-semibold text-xs"
             style={{ color: tokens.textPrimary }}
@@ -389,6 +526,33 @@ export function SkiaKanjiPad({
             Viết lại
           </Text>
         </Pressable>
+
+        {onNext && (
+          <Pressable
+            onPress={() => {
+              clearTimer();
+              onNext();
+            }}
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 5,
+              borderRadius: 14,
+              backgroundColor: tokens.primaryTint,
+              paddingVertical: 10,
+            }}
+          >
+            <Text
+              className="font-sans-bold text-xs"
+              style={{ color: tokens.primary }}
+            >
+              Chữ tiếp
+            </Text>
+            <ArrowRight size={14} color={tokens.primary} />
+          </Pressable>
+        )}
       </View>
     </View>
   );

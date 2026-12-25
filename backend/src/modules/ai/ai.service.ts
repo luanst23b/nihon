@@ -2046,7 +2046,7 @@ export class AiService {
         jp: 'みんなの日本語',
         kanji: '皆の日本語 (GIAI · NHẬT BẢN NGỮ)',
         reading: 'Minna no Nihongo',
-        vi: 'Tiếng Nhật cho mọi người (bộ giáo trình chuẩn N5–N4)',
+        vi: 'Tiếng Nhật cho mọi người (bộ giáo trình nền tảng N5–N4 trong lộ trình Haru N5–N1)',
       },
       nihongo: {
         jp: '日本語',

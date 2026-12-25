@@ -1,8 +1,10 @@
 import { apiClient } from '@/src/lib/api-client';
 import type { MobileUser } from '@/src/stores/auth-store';
 import type {
+  AccountRulesResponse,
   AdaptiveTestAnswerResponse,
   AdaptiveTestStartResponse,
+  AiListeningExercise,
   ApiEnvelope,
   Course,
   Grammar,
@@ -12,6 +14,8 @@ import type {
   Kanji,
   KanjiFiltersResponse,
   LeaderboardResponse,
+  LearnerWeaknessSummary,
+  LessonCelebration,
   LessonDetail,
   MobileEntitlement,
   PersonalizedDailyPlan,
@@ -24,6 +28,8 @@ import type {
   ReadingPassageDetail,
   ReadingPassageSummary,
   ReadingSubmitResult,
+  RemedialDrillResponse,
+  RoleplayScenarioPublic,
   SrsCard,
   TestDetail,
   TestGradeResult,
@@ -87,8 +93,51 @@ export const haruApi = {
       refreshToken: refreshToken || undefined,
     }),
   getMe: () => getData<MobileUser>('/auth/me'),
-  updateProfile: (payload: { name?: string; jlptLevel?: JlptLevel }) =>
-    patchData<UserProfile>('/users/me', payload),
+  getAccountRules: () => getData<AccountRulesResponse>('/users/me/account-rules'),
+  updateProfile: (payload: {
+    name?: string;
+    avatarUrl?: string | null;
+    jlptLevel?: JlptLevel;
+    aiMemoryNote?: string | null;
+  }) => patchData<UserProfile>('/users/me', payload),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    patchData<{ updated: boolean; message: string }>('/users/me/password', {
+      currentPassword,
+      newPassword,
+    }),
+  withdrawConsent: () =>
+    postData<{ withdrawn: boolean; message: string }>(
+      '/users/me/withdraw-consent',
+      {},
+    ),
+  reportSafety: (payload: {
+    targetType: 'AI_CONTENT' | 'USER';
+    targetId: string;
+    reason: string;
+    excerpt?: string;
+  }) =>
+    postData<{ reported: boolean; reportId: string; message: string }>(
+      '/users/safety/report',
+      payload,
+    ),
+  blockUser: (blockedUserId: string) =>
+    postData<{ blocked: boolean; blockedUserId: string; message: string }>(
+      '/users/safety/block',
+      { blockedUserId },
+    ),
+  getLegalPolicies: () =>
+    getData<{
+      appName: string;
+      effectiveLaw: string;
+      breachNotificationSlaHours: number;
+      trackingEnabled: boolean;
+      privacyPolicyPath: string;
+      termsPath: string;
+      accountDeletionPath: string;
+      supportEmail: string;
+      dataCollected: string[];
+      permissions: { permission: string; purposeVi: string }[];
+    }>('/legal/policies'),
   deleteAccount: () => deleteData<{ deleted: boolean }>('/users/me'),
 
   // --- Curriculum & Search ---
@@ -179,10 +228,13 @@ export const haruApi = {
       level && level !== 'ALL' ? { level } : undefined,
     ),
   completeLesson: (lessonId: string) =>
-    postData<{ status: string }>('/progress/complete', {
-      lessonId,
-      status: 'COMPLETED',
-    }),
+    postData<{ status: string; celebration?: LessonCelebration | null }>(
+      '/progress/complete',
+      {
+        lessonId,
+        status: 'COMPLETED',
+      },
+    ),
 
   // --- Reading & Translation ---
   getReadingPassages: (level?: JlptLevel) =>
@@ -239,7 +291,26 @@ export const haruApi = {
     }),
 
   // --- AI Tutor, Voice Tutor & Placement Test ---
+  getAiQuota: () =>
+    getData<{
+      used: number;
+      limit: number;
+      remaining: number;
+      plan: string;
+      resetAfterSeconds: number;
+      proBillingEnabled: boolean;
+    }>('/ai/quota'),
   getVoiceTutorQuota: () => getData<VoiceQuotaStatus>('/ai/voice-tutor/quota'),
+  getRoleplayScenarios: () =>
+    getData<RoleplayScenarioPublic[]>('/ai/roleplay-scenarios'),
+  getAiWeaknesses: () => getData<LearnerWeaknessSummary>('/ai/weaknesses'),
+  buildRemedialDrill: (payload?: { level?: JlptLevel; focusTopic?: string }) =>
+    postData<RemedialDrillResponse>('/ai/remedial-drill', payload ?? {}),
+  generateAiListening: (payload?: {
+    level?: JlptLevel;
+    topic?: string;
+    includeWeakWords?: boolean;
+  }) => postData<AiListeningExercise>('/ai/listening-generate', payload ?? {}),
   sendVoiceTutorTurn: (payload: {
     sessionId: string;
     lessonId?: string;

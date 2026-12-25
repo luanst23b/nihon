@@ -175,9 +175,13 @@ export function securityHeadersMiddleware(
     'Cross-Origin-Resource-Policy',
     isCrossOriginMedia ? 'cross-origin' : 'same-site',
   );
+  const isPublicLegalHtml = reqPath.startsWith('/api/legal/');
+
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'none'; frame-ancestors 'none'",
+    isPublicLegalHtml
+      ? "default-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"
+      : "default-src 'none'; frame-ancestors 'none'",
   );
   if (typeof res.vary === 'function') {
     res.vary('Origin');

@@ -1,21 +1,28 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
+  Brain,
   Check,
   CheckCircle2,
   Circle,
+  Flag,
+  Headphones,
   Keyboard,
   Languages,
   Lightbulb,
   MessageSquare,
   Mic,
+  Play,
+  RotateCcw,
   Send,
+  Sparkles,
   Square,
   User as UserIcon,
 } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -31,11 +38,16 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { haruApi } from '@/src/api/haru-api';
-import { HankoSeal } from '@/src/components/study/HankoSeal';
+import { HaruAvatar } from '@/src/components/study/HaruAvatar';
 import { HaruBackButton } from '@/src/components/study/HaruBackButton';
+import { ProGateCard } from '@/src/components/study/ProGateCard';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
-import { Button, Card, Input, Text } from '@/src/components/ui';
+import { Badge, Button, Card, Input, Text } from '@/src/components/ui';
 import { speakJapaneseText, stopJapaneseSpeech } from '@/src/lib/audio';
+import {
+  containsBlockedContent,
+  filterAiSafeDisplayText,
+} from '@/src/lib/content-safety';
 import {
   hapticError,
   hapticLight,
@@ -45,9 +57,30 @@ import {
 import { useMobileVoiceRecorder } from '@/src/lib/use-voice-recorder';
 import { useAuthStore } from '@/src/stores/auth-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
-import type { VoiceTutorTurnResponse } from '@/src/types';
+import type {
+  AiListeningExercise,
+  RemedialDrillResponse,
+  VoiceTutorTurnResponse,
+} from '@/src/types';
 
-type TutorMode = 'voice' | 'chat';
+type TutorMode = 'voice' | 'chat' | 'studio';
+type SpeechPace = 'slow' | 'normal' | 'natural';
+type CoachFocus = 'conversation' | 'pronunciation';
+
+const PACE_OPTIONS: { value: SpeechPace; label: string; rate: number }[] = [
+  { value: 'slow', label: 'Chậm', rate: 0.82 },
+  { value: 'normal', label: 'Vừa', rate: 1.0 },
+  { value: 'natural', label: 'Tự nhiên', rate: 1.15 },
+];
+
+const DEFAULT_SCENARIOS = [
+  { id: '', title: 'Tự do' },
+  { id: 'restaurant', title: 'Quán ăn' },
+  { id: 'interview', title: 'Phỏng vấn' },
+  { id: 'hotel', title: 'Khách sạn' },
+  { id: 'hospital', title: 'Bệnh viện' },
+  { id: 'meeting', title: 'Công ty' },
+];
 
 function makeSessionId(): string {
   return `mob_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -65,7 +98,10 @@ function SoundwaveOrb({
 
   useEffect(() => {
     pulse.value = withRepeat(
-      withTiming(1, { duration: active ? 900 : 2100, easing: Easing.inOut(Easing.ease) }),
+      withTiming(1, {
+        duration: active ? 900 : 2100,
+        easing: Easing.inOut(Easing.ease),
+      }),
       -1,
       true,
     );
@@ -86,8 +122,8 @@ function SoundwaveOrb({
     <View className="items-center gap-3 py-2">
       <View
         style={{
-          width: 146,
-          height: 146,
+          width: 140,
+          height: 140,
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -96,9 +132,9 @@ function SoundwaveOrb({
           style={[
             {
               position: 'absolute',
-              width: 138,
-              height: 138,
-              borderRadius: 69,
+              width: 132,
+              height: 132,
+              borderRadius: 66,
               borderWidth: 1.5,
               borderColor: active ? tokens.accent : tokens.primaryTint,
             },
@@ -107,9 +143,9 @@ function SoundwaveOrb({
         />
         <View
           style={{
-            width: 112,
-            height: 112,
-            borderRadius: 56,
+            width: 106,
+            height: 106,
+            borderRadius: 53,
             borderWidth: 1.5,
             borderColor: active ? tokens.accent : tokens.primaryTint,
             alignItems: 'center',
@@ -118,9 +154,9 @@ function SoundwaveOrb({
         >
           <View
             style={{
-              width: 84,
-              height: 84,
-              borderRadius: 42,
+              width: 80,
+              height: 80,
+              borderRadius: 40,
               backgroundColor: active ? tokens.accent : tokens.primary,
               alignItems: 'center',
               justifyContent: 'center',
@@ -148,11 +184,14 @@ function SoundwaveOrb({
         </View>
       </View>
 
-      <Text className="text-xs font-sans-medium" style={{ color: tokens.textSecondary }}>
+      <Text
+        className="font-sans-medium text-xs"
+        style={{ color: tokens.textSecondary }}
+      >
         {active
           ? 'Đang lắng nghe...'
           : busy
-            ? 'Haru Sensei đang phản hồi...'
+            ? 'Haru Sensei đang phân tích & trả lời...'
             : 'Chạm micro bên dưới để nói'}
       </Text>
     </View>
@@ -191,7 +230,6 @@ function SenseiFormattedText({
           return <View key={i} style={{ height: 4 }} />;
         }
 
-        // Heading lines (`### ...` / `## ...`)
         const headingMatch = /^#{1,4}\s+(.+)$/.exec(trimmed);
         if (headingMatch) {
           const cleanHeading = headingMatch[1].replace(/\*\*/g, '').trim();
@@ -206,7 +244,6 @@ function SenseiFormattedText({
           );
         }
 
-        // Bullet lines (`• ...` or `- ...` or `* ...`)
         const bulletMatch = /^[•\-*]\s+(.+)$/.exec(trimmed);
         if (bulletMatch) {
           return (
@@ -243,16 +280,22 @@ function SenseiFormattedText({
 
 export default function AiTutorScreen() {
   const { tokens, isDark } = useHaruTheme();
+  const queryClient = useQueryClient();
 
   const user = useAuthStore((s) => s.user);
+  const activeLevel = user?.jlptLevel ?? 'N5';
   const [mode, setMode] = useState<TutorMode>('voice');
-  const [sessionId] = useState(makeSessionId);
+
+  // Voice Tutor state
+  const [sessionId, setSessionId] = useState(makeSessionId);
+  const [scenarioId, setScenarioId] = useState<string>('');
+  const [speechPace, setSpeechPace] = useState<SpeechPace>('normal');
+  const [coachFocus, setCoachFocus] = useState<CoachFocus>('conversation');
   const [showTranslations, setShowTranslations] = useState(true);
   const [showHints, setShowHints] = useState(false);
   const [showTextBar, setShowTextBar] = useState(false);
   const voiceScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const chatScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-
   const [voiceHistory, setVoiceHistory] = useState<VoiceTutorTurnResponse[]>(
     [],
   );
@@ -260,25 +303,126 @@ export default function AiTutorScreen() {
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const recorder = useMobileVoiceRecorder();
 
+  // Chat AI state
   const [chatHistory, setChatHistory] = useState<
     { role: 'user' | 'assistant'; content: string }[]
   >([
     {
       role: 'assistant',
-      content:
-        'Ồ hô! Haru AI Sensei đây. Bạn muốn hỏi ngữ pháp, phân biệt trợ từ hay luyện đặt câu tiếng Nhật nào?',
+      content: `Chào bạn! Haru AI Sensei đã đồng bộ trình độ **JLPT ${activeLevel}** của bạn. Hôm nay bạn muốn giải thích ngữ pháp, sửa câu hay thử thách phản xạ nhanh nào?`,
     },
   ]);
   const [chatInput, setChatInput] = useState('');
 
-  const { data: voiceQuota, refetch: refetchQuota } = useQuery({
+  // Studio (Weakness Drill & Listening Generator) state
+  const [drill, setDrill] = useState<RemedialDrillResponse | null>(null);
+  const [drillAnswers, setDrillAnswers] = useState<Record<string, string>>({});
+  const [listeningTopic, setListeningTopic] = useState('');
+  const [listening, setListening] = useState<AiListeningExercise | null>(null);
+  const [listeningAnswers, setListeningAnswers] = useState<
+    Record<string, string>
+  >({});
+  const [listeningProLocked, setListeningProLocked] = useState(false);
+  const [playingListening, setPlayingListening] = useState(false);
+  const [reportedAiIds, setReportedAiIds] = useState<Record<string, boolean>>(
+    {},
+  );
+  const listenAudioGenRef = useRef(0);
+
+  const handleReportAiOutput = (targetId: string, excerpt: string) => {
+    hapticLight();
+    const submitReport = async (reason: string) => {
+      setReportedAiIds((prev) => ({ ...prev, [targetId]: true }));
+      if (user) {
+        await haruApi
+          .reportSafety({
+            targetType: 'AI_CONTENT',
+            targetId,
+            reason,
+            excerpt: excerpt.slice(0, 350),
+          })
+          .catch(() => undefined);
+      }
+      hapticSuccess();
+      Alert.alert(
+        'Đã tiếp nhận báo cáo',
+        'Nội dung phản hồi đã được ẩn và gửi về bộ phận kiểm duyệt chất lượng AI.',
+      );
+    };
+
+    Alert.alert(
+      'Báo cáo nội dung AI',
+      'Chọn lý do báo cáo phản hồi này của Gia sư AI:',
+      [
+        {
+          text: 'Ngôn từ không phù hợp',
+          onPress: () => void submitReport('Ngôn từ không phù hợp'),
+        },
+        {
+          text: 'Giải thích sai kiến thức',
+          onPress: () => void submitReport('Nội dung học thuật chưa chính xác'),
+        },
+        { text: 'Hủy', style: 'cancel' },
+      ],
+    );
+  };
+
+  const activePaceRate =
+    PACE_OPTIONS.find((p) => p.value === speechPace)?.rate ?? 1.0;
+
+  useEffect(() => {
+    return () => {
+      listenAudioGenRef.current += 1;
+      stopJapaneseSpeech();
+    };
+  }, []);
+
+  const { data: voiceQuota, refetch: refetchVoiceQuota } = useQuery({
     queryKey: ['voice-quota', user?.id],
     queryFn: () => haruApi.getVoiceTutorQuota(),
     enabled: Boolean(user?.id),
   });
 
+  const { data: aiQuota, refetch: refetchAiQuota } = useQuery({
+    queryKey: ['ai-quota', user?.id],
+    queryFn: () => haruApi.getAiQuota(),
+    enabled: Boolean(user?.id),
+  });
+
+  const { data: scenariosData } = useQuery({
+    queryKey: ['roleplay-scenarios'],
+    queryFn: () => haruApi.getRoleplayScenarios(),
+  });
+
+  const {
+    data: weaknesses,
+    isLoading: loadingWeaknesses,
+    refetch: refetchWeaknesses,
+  } = useQuery({
+    queryKey: ['ai-weaknesses', user?.id, activeLevel],
+    queryFn: () => haruApi.getAiWeaknesses(),
+    enabled: Boolean(user?.id) && mode === 'studio',
+  });
+
+  const scenarioChoices = React.useMemo(() => {
+    const seen = new Set<string>(['', 'free']);
+    const list: { id: string; title: string }[] = [{ id: '', title: 'Tự do' }];
+    if (Array.isArray(scenariosData) && scenariosData.length > 0) {
+      for (const sc of scenariosData) {
+        if (!sc?.id || seen.has(sc.id)) continue;
+        seen.add(sc.id);
+        list.push({ id: sc.id, title: sc.title });
+        if (list.length >= 7) break;
+      }
+      return list;
+    }
+    return DEFAULT_SCENARIOS;
+  }, [scenariosData]);
+
   const voiceTurnMutation = useMutation({
     mutationFn: (payload: {
+      overrideSessionId?: string;
+      overrideScenarioId?: string;
       startNew?: boolean;
       audioBase64?: string;
       audioMimeType?: string;
@@ -286,17 +430,31 @@ export default function AiTutorScreen() {
       durationMs?: number;
     }) =>
       haruApi.sendVoiceTutorTurn({
-        sessionId,
-        targetLevel: user?.jlptLevel ?? 'N5',
-        ...payload,
+        sessionId: payload.overrideSessionId ?? sessionId,
+        targetLevel: activeLevel,
+        scenarioId:
+          (payload.overrideScenarioId ?? scenarioId) || undefined,
+        speechPace,
+        coachFocus,
+        startNew: payload.startNew,
+        audioBase64: payload.audioBase64,
+        audioMimeType: payload.audioMimeType,
+        userSpeech: payload.userSpeech,
+        durationMs: payload.durationMs,
       }),
-    onSuccess: (turn) => {
+    onSuccess: (turn, vars) => {
       setVoiceError(null);
       hapticSuccess();
-      setVoiceHistory((prev) => [...prev, turn]);
-      void refetchQuota();
+      setVoiceHistory((prev) =>
+        vars.startNew ? [turn] : [...prev, turn],
+      );
+      void refetchVoiceQuota();
       if (turn.replyJa) {
-        void speakJapaneseText(turn.replyJa, { lang: 'ja', style: 'neutral' });
+        void speakJapaneseText(turn.replyJa, {
+          lang: 'ja',
+          style: 'neutral',
+          rate: activePaceRate,
+        });
       }
     },
     onError: (err) => {
@@ -322,6 +480,7 @@ export default function AiTutorScreen() {
         { role: 'user', content: message },
         { role: 'assistant', content: res.reply },
       ]);
+      void refetchAiQuota();
     },
     onError: (err) => {
       hapticError();
@@ -338,12 +497,63 @@ export default function AiTutorScreen() {
     },
   });
 
+  const drillMutation = useMutation({
+    mutationFn: (focusTopic?: string) =>
+      haruApi.buildRemedialDrill({ level: activeLevel, focusTopic }),
+    onSuccess: (res) => {
+      hapticSuccess();
+      setDrill(res);
+      setDrillAnswers({});
+    },
+    onError: () => hapticError(),
+  });
+
+  const listeningMutation = useMutation({
+    mutationFn: () =>
+      haruApi.generateAiListening({
+        level: activeLevel,
+        topic: listeningTopic.trim() || undefined,
+        includeWeakWords: true,
+      }),
+    onSuccess: (res) => {
+      hapticSuccess();
+      setListeningProLocked(false);
+      setListening(res);
+      setListeningAnswers({});
+      void refetchAiQuota();
+    },
+    onError: (err) => {
+      hapticError();
+      if (
+        err instanceof Error &&
+        /pro/i.test(err.message)
+      ) {
+        setListeningProLocked(true);
+      }
+    },
+  });
+
   useEffect(() => {
     if (user?.id && voiceHistory.length === 0 && !voiceTurnMutation.isPending) {
       voiceTurnMutation.mutate({ startNew: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
+
+  const startFreshVoiceSession = (nextScenarioId = scenarioId) => {
+    stopJapaneseSpeech();
+    hapticSelection();
+    const nextSid = makeSessionId();
+    setScenarioId(nextScenarioId);
+    setSessionId(nextSid);
+    setVoiceHistory([]);
+    setShowHints(false);
+    voiceTurnMutation.mutate({
+      startNew: true,
+      overrideSessionId: nextSid,
+      overrideScenarioId: nextScenarioId,
+    });
+  };
 
   const handleToggleMic = async () => {
     if (!user) {
@@ -371,7 +581,7 @@ export default function AiTutorScreen() {
         stopRes.reason === 'too-short'
           ? 'Đoạn nói hơi ngắn (<0.7s). Hãy giữ và nói rõ câu hơn nhé.'
           : stopRes.reason === 'too-quiet'
-            ? 'Chưa nghe rõ giọng bạn, hãy đưa mic gần hơn hoặc chạm nút Gõ chữ.'
+            ? 'Chưa nghe rõ giọng bạn, hãy đưa mic gần hơn hoặc chạm nút Gõ.'
             : 'Không đọc được tệp âm thanh vừa thu.',
       );
       return;
@@ -384,9 +594,43 @@ export default function AiTutorScreen() {
     });
   };
 
+  const handleToggleListeningDialogue = async () => {
+    if (!listening?.dialogue.length) return;
+    hapticLight();
+    if (playingListening) {
+      listenAudioGenRef.current += 1;
+      setPlayingListening(false);
+      stopJapaneseSpeech();
+      return;
+    }
+
+    const gen = ++listenAudioGenRef.current;
+    setPlayingListening(true);
+    try {
+      for (const line of listening.dialogue) {
+        if (listenAudioGenRef.current !== gen) break;
+        await speakJapaneseText(line.jp, {
+          gender: line.gender,
+          rate: activePaceRate,
+        });
+      }
+    } finally {
+      if (listenAudioGenRef.current === gen) {
+        setPlayingListening(false);
+      }
+    }
+  };
+
   const latestTurn = voiceHistory[voiceHistory.length - 1];
-  const latestQuota = latestTurn?.voiceQuota ?? voiceQuota;
+  const latestVoiceQuota = latestTurn?.voiceQuota ?? voiceQuota;
   const cardShadow = isDark ? {} : HARU_CARD_SHADOW;
+
+  const quickChatPrompts = [
+    `Giải thích trọng tâm JLPT ${activeLevel}`,
+    'Sửa câu tiếng Nhật giúp tôi: 昨日学校へ行きます。',
+    `Phân biệt trợ từ は và が bằng ví dụ ${activeLevel}`,
+    `Tạo nhanh 3 câu hỏi ôn tập trình độ ${activeLevel}`,
+  ];
 
   return (
     <SafeAreaView
@@ -398,7 +642,7 @@ export default function AiTutorScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
       >
-        {/* Top Bar (Mockup #10) */}
+        {/* Top Bar */}
         <View className="px-4 pb-2 pt-2">
           <View className="flex-row items-center justify-between gap-2">
             <HaruBackButton
@@ -406,6 +650,14 @@ export default function AiTutorScreen() {
                 stopJapaneseSpeech();
                 router.back();
               }}
+            />
+
+            <HaruAvatar
+              avatarUrl="haru-preset://chibi"
+              size={38}
+              borderColor={
+                recorder.isRecording ? tokens.accent : tokens.primary
+              }
             />
 
             <View className="mx-1 flex-1">
@@ -430,18 +682,27 @@ export default function AiTutorScreen() {
                   className="font-sans-medium text-xs"
                   style={{ color: tokens.textSecondary }}
                 >
-                  {recorder.isRecording
-                    ? 'Đang thu âm'
-                    : voiceTurnMutation.isPending
-                      ? 'Đang xử lý'
-                      : latestQuota
-                        ? `Còn ${latestQuota.remaining}/${latestQuota.limit} lượt`
-                        : 'Sẵn sàng'}
+                  {mode === 'voice'
+                    ? recorder.isRecording
+                      ? 'Đang thu âm'
+                      : voiceTurnMutation.isPending
+                        ? 'Đang xử lý'
+                        : latestVoiceQuota
+                          ? `Nói: còn ${latestVoiceQuota.remaining}/${latestVoiceQuota.limit} lượt`
+                          : 'Sẵn sàng'
+                    : aiQuota
+                      ? `Hỏi đáp: còn ${aiQuota.remaining}/${aiQuota.limit} lượt`
+                      : `Đồng bộ JLPT ${activeLevel}`}
                 </Text>
               </View>
             </View>
 
-            <View
+            <Pressable
+              onPress={() => {
+                hapticLight();
+                void queryClient.invalidateQueries({ queryKey: ['ai-weaknesses'] });
+                router.push('/placement-test');
+              }}
               style={{
                 borderRadius: 9999,
                 backgroundColor: tokens.warmSand,
@@ -453,12 +714,12 @@ export default function AiTutorScreen() {
                 className="font-sans-bold text-xs"
                 style={{ color: tokens.textPrimary }}
               >
-                JLPT {latestTurn?.detectedLevel || user?.jlptLevel || 'N5'}
+                JLPT {latestTurn?.detectedLevel || activeLevel}
               </Text>
-            </View>
+            </Pressable>
           </View>
 
-          {/* Compact Pill Switcher */}
+          {/* 3-Tab Switcher */}
           <View
             style={{
               marginTop: 10,
@@ -469,81 +730,50 @@ export default function AiTutorScreen() {
               gap: 4,
             }}
           >
-            <Pressable
-              onPress={() => {
-                hapticSelection();
-                setMode('voice');
-              }}
-              style={[
-                {
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  borderRadius: 9999,
-                  paddingVertical: 7,
-                  backgroundColor:
-                    mode === 'voice' ? tokens.card : 'transparent',
-                },
-                mode === 'voice' ? cardShadow : undefined,
-              ]}
-            >
-              <Mic
-                size={14}
-                color={
-                  mode === 'voice' ? tokens.accent : tokens.textSecondary
-                }
-              />
-              <Text
-                className="font-sans-bold text-xs"
-                style={{
-                  color:
-                    mode === 'voice'
-                      ? tokens.textPrimary
-                      : tokens.textSecondary,
-                }}
-              >
-                Luyện nói 1-1
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                hapticSelection();
-                setMode('chat');
-              }}
-              style={[
-                {
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  borderRadius: 9999,
-                  paddingVertical: 7,
-                  backgroundColor:
-                    mode === 'chat' ? tokens.card : 'transparent',
-                },
-                mode === 'chat' ? cardShadow : undefined,
-              ]}
-            >
-              <MessageSquare
-                size={14}
-                color={
-                  mode === 'chat' ? tokens.primary : tokens.textSecondary
-                }
-              />
-              <Text
-                className="font-sans-bold text-xs"
-                style={{
-                  color:
-                    mode === 'chat' ? tokens.textPrimary : tokens.textSecondary,
-                }}
-              >
-                Hỏi đáp AI
-              </Text>
-            </Pressable>
+            {[
+              { id: 'voice' as const, label: 'Nói 1-1', icon: Mic },
+              { id: 'chat' as const, label: 'Hỏi đáp AI', icon: MessageSquare },
+              { id: 'studio' as const, label: 'Vá lỗi & Nghe', icon: Brain },
+            ].map((t) => {
+              const active = mode === t.id;
+              const Icon = t.icon;
+              return (
+                <Pressable
+                  key={t.id}
+                  onPress={() => {
+                    hapticSelection();
+                    setMode(t.id);
+                  }}
+                  style={[
+                    {
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      borderRadius: 9999,
+                      paddingVertical: 7,
+                      backgroundColor: active ? tokens.card : 'transparent',
+                    },
+                    active ? cardShadow : undefined,
+                  ]}
+                >
+                  <Icon
+                    size={13}
+                    color={active ? tokens.primary : tokens.textSecondary}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    className="font-sans-bold text-[11px]"
+                    style={{
+                      color: active ? tokens.textPrimary : tokens.textSecondary,
+                    }}
+                  >
+                    {t.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -551,13 +781,24 @@ export default function AiTutorScreen() {
           !user ? (
             <View className="flex-1 items-center justify-center p-6">
               <Card className="w-full items-center gap-3 p-6">
-                <HankoSeal size={50} />
+                <View className="flex-row items-center gap-3">
+                  <HaruAvatar
+                    avatarUrl="haru-preset://chibi"
+                    size={60}
+                    borderColor={tokens.primary}
+                  />
+                  <HaruAvatar
+                    avatarUrl="haru-preset://student-m"
+                    size={54}
+                    borderColor={tokens.accent}
+                  />
+                </View>
                 <Text variant="h3" className="text-center">
                   Đăng nhập để luyện nói với Haru Sensei
                 </Text>
                 <Text variant="muted" className="text-center text-xs">
-                  Haru Sensei ghi nhớ trình độ, 3 nhiệm vụ giao tiếp và các lỗi
-                  bạn hay gặp để luyện nói sát thực tế nhất.
+                  Haru Sensei tự đồng bộ cấp độ JLPT, ghi nhớ điểm yếu và tạo
+                  tình huống giao tiếp 1-1 cho riêng bạn.
                 </Text>
                 <Button
                   className="mt-1 rounded-full px-6"
@@ -569,6 +810,131 @@ export default function AiTutorScreen() {
             </View>
           ) : (
             <View className="flex-1">
+              {/* Scenario Picker + Pace & Focus Controls */}
+              <View className="gap-2 pb-1">
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}
+                >
+                  {scenarioChoices.map((sc, idx) => {
+                    const active = scenarioId === sc.id;
+                    return (
+                      <Pressable
+                        key={`sc-${sc.id || 'default'}-${idx}`}
+                        disabled={voiceTurnMutation.isPending}
+                        onPress={() => startFreshVoiceSession(sc.id)}
+                        style={{
+                          maxWidth: 185,
+                          borderRadius: 9999,
+                          borderWidth: active ? 0 : 1,
+                          borderColor: tokens.border,
+                          backgroundColor: active
+                            ? tokens.primary
+                            : tokens.card,
+                          paddingHorizontal: 12,
+                          paddingVertical: 5.5,
+                        }}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          className="font-sans-bold text-[11px]"
+                          style={{
+                            color: active ? '#FFFFFF' : tokens.textPrimary,
+                          }}
+                        >
+                          {sc.title}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+
+                <View className="flex-row items-center justify-between gap-2 px-4">
+                  <View className="flex-row gap-1">
+                    {PACE_OPTIONS.map((p) => {
+                      const active = speechPace === p.value;
+                      return (
+                        <Pressable
+                          key={p.value}
+                          onPress={() => {
+                            hapticSelection();
+                            setSpeechPace(p.value);
+                          }}
+                          style={{
+                            borderRadius: 9999,
+                            backgroundColor: active
+                              ? tokens.primaryTint
+                              : tokens.warmSand,
+                            paddingHorizontal: 9,
+                            paddingVertical: 4,
+                          }}
+                        >
+                          <Text
+                            className="font-sans-bold text-[10px]"
+                            style={{
+                              color: active
+                                ? tokens.primary
+                                : tokens.textSecondary,
+                            }}
+                          >
+                            {p.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  <View className="flex-row items-center gap-1.5">
+                    <Pressable
+                      onPress={() => {
+                        hapticSelection();
+                        setCoachFocus((f) =>
+                          f === 'conversation'
+                            ? 'pronunciation'
+                            : 'conversation',
+                        );
+                      }}
+                      style={{
+                        borderRadius: 9999,
+                        backgroundColor:
+                          coachFocus === 'pronunciation'
+                            ? tokens.accentTint
+                            : tokens.warmSand,
+                        paddingHorizontal: 9,
+                        paddingVertical: 4,
+                      }}
+                    >
+                      <Text
+                        className="font-sans-bold text-[10px]"
+                        style={{
+                          color:
+                            coachFocus === 'pronunciation'
+                              ? tokens.accent
+                              : tokens.textPrimary,
+                        }}
+                      >
+                        {coachFocus === 'pronunciation'
+                          ? 'Soi phát âm'
+                          : 'Hội thoại'}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      disabled={voiceTurnMutation.isPending}
+                      onPress={() => startFreshVoiceSession(scenarioId)}
+                      style={{
+                        borderRadius: 9999,
+                        backgroundColor: tokens.warmSand,
+                        padding: 5,
+                      }}
+                    >
+                      <RotateCcw size={13} color={tokens.textPrimary} />
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+
               <ScrollView
                 ref={voiceScrollRef}
                 onContentSizeChange={() =>
@@ -604,7 +970,7 @@ export default function AiTutorScreen() {
                   </View>
                 )}
 
-                {/* Collapsible Hints & Missions Drawer */}
+                {/* Collapsible Hints, Vocab & Missions Drawer */}
                 {showHints && latestTurn && (
                   <Card className="gap-3 p-4">
                     {latestTurn.missions.length > 0 && (
@@ -640,6 +1006,44 @@ export default function AiTutorScreen() {
                             </Text>
                           </View>
                         ))}
+                      </View>
+                    )}
+
+                    {latestTurn.vocabHints?.length > 0 && (
+                      <View className="gap-1.5">
+                        <Text
+                          className="font-sans-bold text-[11px] uppercase"
+                          style={{ color: tokens.textSecondary }}
+                        >
+                          Từ vựng gợi ý nên dùng
+                        </Text>
+                        <View className="flex-row flex-wrap gap-1.5">
+                          {latestTurn.vocabHints.map((vh, i) => (
+                            <Pressable
+                              key={i}
+                              onPress={() =>
+                                void speakJapaneseText(vh.word, {
+                                  rate: activePaceRate,
+                                })
+                              }
+                              style={{
+                                borderRadius: 10,
+                                borderWidth: 1,
+                                borderColor: tokens.border,
+                                backgroundColor: tokens.exampleBg,
+                                paddingHorizontal: 9,
+                                paddingVertical: 5,
+                              }}
+                            >
+                              <Text
+                                className="font-jp-bold text-xs"
+                                style={{ color: tokens.primary }}
+                              >
+                                {vh.word} ({vh.reading}) · {vh.meaningVi}
+                              </Text>
+                            </Pressable>
+                          ))}
+                        </View>
                       </View>
                     )}
 
@@ -683,7 +1087,7 @@ export default function AiTutorScreen() {
                   </Card>
                 )}
 
-                {/* Conversation Turn Stream (Mockup #10) */}
+                {/* Conversation Turn Stream */}
                 {voiceHistory.map((turn, idx) => (
                   <View key={idx} className="gap-3">
                     {turn.transcript ? (
@@ -749,7 +1153,11 @@ export default function AiTutorScreen() {
                     <Card className="gap-2.5 p-4" style={{ maxWidth: '92%' }}>
                       <View className="flex-row items-center justify-between gap-2">
                         <View className="flex-row items-center gap-2">
-                          <HankoSeal size={22} />
+                          <HaruAvatar
+                            avatarUrl="haru-preset://chibi"
+                            size={26}
+                            borderColor={tokens.primary}
+                          />
                           <Text
                             className="font-sans-bold text-xs"
                             style={{ color: tokens.textPrimary }}
@@ -757,23 +1165,54 @@ export default function AiTutorScreen() {
                             Haru Sensei
                           </Text>
                         </View>
-                        <SpeakButton text={turn.replyJa} compact size="sm" />
+                        <View className="flex-row items-center gap-2">
+                          <Pressable
+                            onPress={() =>
+                              handleReportAiOutput(
+                                `voice-${idx}`,
+                                turn.replyJa,
+                              )
+                            }
+                            hitSlop={8}
+                            accessibilityLabel="Báo cáo nội dung AI"
+                            style={{ padding: 4 }}
+                          >
+                            <Flag size={14} color={tokens.textSecondary} />
+                          </Pressable>
+                          <SpeakButton
+                            text={turn.replyJa}
+                            options={{ rate: activePaceRate }}
+                            compact
+                            size="sm"
+                          />
+                        </View>
                       </View>
 
-                      <Text
-                        className="font-jp-bold text-[16px] leading-relaxed"
-                        style={{ color: tokens.textPrimary }}
-                      >
-                        {turn.replyJa}
-                      </Text>
-
-                      {showTranslations && (
+                      {reportedAiIds[`voice-${idx}`] ? (
                         <Text
-                          className="text-xs leading-relaxed"
+                          className="text-xs italic"
                           style={{ color: tokens.textSecondary }}
                         >
-                          {turn.replyVi}
+                          Đã ẩn phản hồi này theo báo cáo an toàn của bạn.
                         </Text>
+                      ) : (
+                        <>
+                          <Text
+                            className="font-jp-bold text-[16px] leading-relaxed"
+                            style={{ color: tokens.textPrimary }}
+                          >
+                            {filterAiSafeDisplayText(turn.replyJa).text}
+                          </Text>
+
+                          {showTranslations && (
+                            <Text
+                              className="text-xs leading-relaxed"
+                              style={{ color: tokens.textSecondary }}
+                            >
+                              {filterAiSafeDisplayText(turn.replyVi).text}
+                            </Text>
+                          )}
+                        </>
                       )}
 
                       {turn.correction?.hasError && (
@@ -815,7 +1254,6 @@ export default function AiTutorScreen() {
                 ))}
               </ScrollView>
 
-              {/* Optional Quick Type Bar */}
               {showTextBar && (
                 <View
                   className="flex-row items-center gap-2 px-4 py-2.5"
@@ -836,6 +1274,14 @@ export default function AiTutorScreen() {
                     disabled={!voiceInput.trim() || voiceTurnMutation.isPending}
                     onPress={() => {
                       const msg = voiceInput.trim();
+                      if (containsBlockedContent(msg)) {
+                        hapticError();
+                        Alert.alert(
+                          'Kiểm duyệt nội dung',
+                          'Câu nhập chứa từ ngữ không phù hợp môi trường học tập. Vui lòng thử lại.',
+                        );
+                        return;
+                      }
                       setVoiceInput('');
                       voiceTurnMutation.mutate({ userSpeech: msg });
                     }}
@@ -845,7 +1291,7 @@ export default function AiTutorScreen() {
                 </View>
               )}
 
-              {/* Bottom 3-Button Voice Dock (Mockup #10) */}
+              {/* Bottom 3-Button Voice Dock */}
               <View
                 style={{
                   borderTopWidth: 1,
@@ -1016,8 +1462,43 @@ export default function AiTutorScreen() {
               </View>
             </View>
           )
-        ) : (
+        ) : mode === 'chat' ? (
           <View className="flex-1">
+            {/* Smart Prompt Chips + Reset */}
+            <View className="gap-2 pb-1">
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}
+              >
+                {quickChatPrompts.map((q) => (
+                  <Pressable
+                    key={q}
+                    disabled={chatMutation.isPending}
+                    onPress={() => {
+                      hapticSelection();
+                      chatMutation.mutate(q);
+                    }}
+                    style={{
+                      borderRadius: 9999,
+                      borderWidth: 1,
+                      borderColor: tokens.border,
+                      backgroundColor: tokens.card,
+                      paddingHorizontal: 11,
+                      paddingVertical: 6,
+                    }}
+                  >
+                    <Text
+                      className="font-sans-medium text-[11px]"
+                      style={{ color: tokens.primary }}
+                    >
+                      {q}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+
             <ScrollView
               ref={chatScrollRef}
               onContentSizeChange={() =>
@@ -1053,7 +1534,11 @@ export default function AiTutorScreen() {
                   {item.role === 'assistant' && (
                     <View className="flex-row items-center justify-between gap-2">
                       <View className="flex-row items-center gap-2">
-                        <HankoSeal size={22} />
+                        <HaruAvatar
+                          avatarUrl="haru-preset://chibi"
+                          size={26}
+                          borderColor={tokens.primary}
+                        />
                         <Text
                           className="font-sans-bold text-xs"
                           style={{ color: tokens.textPrimary }}
@@ -1061,21 +1546,42 @@ export default function AiTutorScreen() {
                           Haru Sensei
                         </Text>
                       </View>
-                      <SpeakButton
-                        text={item.content}
-                        options={{ lang: 'vi', style: 'sensei' }}
-                        compact
-                        size="sm"
-                      />
+                      <View className="flex-row items-center gap-2">
+                        <Pressable
+                          onPress={() =>
+                            handleReportAiOutput(`chat-${idx}`, item.content)
+                          }
+                          hitSlop={8}
+                          accessibilityLabel="Báo cáo tin nhắn AI"
+                          style={{ padding: 4 }}
+                        >
+                          <Flag size={14} color={tokens.textSecondary} />
+                        </Pressable>
+                        <SpeakButton
+                          text={item.content}
+                          options={{ lang: 'vi', style: 'sensei' }}
+                          compact
+                          size="sm"
+                        />
+                      </View>
                     </View>
                   )}
 
                   {item.role === 'assistant' ? (
-                    <SenseiFormattedText
-                      content={item.content}
-                      textColor={tokens.textPrimary}
-                      primaryColor={tokens.primary}
-                    />
+                    reportedAiIds[`chat-${idx}`] ? (
+                      <Text
+                        className="text-xs italic"
+                        style={{ color: tokens.textSecondary }}
+                      >
+                        Đã ẩn phản hồi này theo báo cáo an toàn của bạn.
+                      </Text>
+                    ) : (
+                      <SenseiFormattedText
+                        content={filterAiSafeDisplayText(item.content).text}
+                        textColor={tokens.textPrimary}
+                        primaryColor={tokens.primary}
+                      />
+                    )
                   ) : (
                     <Text
                       className="text-sm leading-relaxed"
@@ -1102,7 +1608,7 @@ export default function AiTutorScreen() {
               <Input
                 value={chatInput}
                 onChangeText={setChatInput}
-                placeholder="Hỏi Haru Sensei bất cứ điều gì..."
+                placeholder={`Hỏi Sensei về JLPT ${activeLevel}...`}
                 className="flex-1"
               />
               <Button
@@ -1110,6 +1616,14 @@ export default function AiTutorScreen() {
                 disabled={!chatInput.trim() || chatMutation.isPending}
                 onPress={() => {
                   const q = chatInput.trim();
+                  if (containsBlockedContent(q)) {
+                    hapticError();
+                    Alert.alert(
+                      'Kiểm duyệt nội dung',
+                      'Câu hỏi chứa từ ngữ không phù hợp môi trường học tập. Vui lòng thử lại.',
+                    );
+                    return;
+                  }
                   setChatInput('');
                   chatMutation.mutate(q);
                 }}
@@ -1118,6 +1632,337 @@ export default function AiTutorScreen() {
               </Button>
             </View>
           </View>
+        ) : (
+          /* Tab 3: Weakness Diagnosis, Remedial Drill & AI Listening Generator */
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ padding: 16, paddingBottom: 42, gap: 15 }}
+          >
+            {!user ? (
+              <Card className="items-center gap-3 p-6">
+                <Brain size={32} color={tokens.primary} />
+                <Text variant="h3" className="text-center">
+                  Đăng nhập để AI chẩn đoán &amp; sinh bài luyện riêng
+                </Text>
+                <Button
+                  className="rounded-full px-6"
+                  onPress={() => router.push('/(auth)/login')}
+                >
+                  <Text>Đăng nhập ngay</Text>
+                </Button>
+              </Card>
+            ) : (
+              <>
+                {/* 1. Weakness Diagnosis & Remedial Drill */}
+                <Card className="gap-3.5 p-5">
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center gap-2">
+                      <Sparkles size={18} color={tokens.accent} />
+                      <Text variant="h3">Chẩn đoán điểm yếu AI</Text>
+                    </View>
+                    <Badge variant="matcha">
+                      <Text>JLPT {weaknesses?.targetLevel ?? activeLevel}</Text>
+                    </Badge>
+                  </View>
+
+                  {loadingWeaknesses ? (
+                    <ActivityIndicator size="small" color={tokens.primary} />
+                  ) : weaknesses ? (
+                    <>
+                      <Text
+                        className="text-xs leading-relaxed"
+                        style={{ color: tokens.textSecondary }}
+                      >
+                        {weaknesses.focusAdviceVi}
+                      </Text>
+
+                      {weaknesses.weakPatterns.length > 0 && (
+                        <View className="flex-row flex-wrap gap-1.5">
+                          {weaknesses.weakPatterns.slice(0, 5).map((p, i) => (
+                            <Badge key={i} variant="outline">
+                              <Text>{p}</Text>
+                            </Badge>
+                          ))}
+                        </View>
+                      )}
+
+                      {weaknesses.topWeaknesses.slice(0, 3).map((w, idx) => (
+                        <View
+                          key={idx}
+                          style={{
+                            borderRadius: 12,
+                            backgroundColor: tokens.exampleBg,
+                            borderLeftWidth: 3,
+                            borderLeftColor: tokens.accent,
+                            padding: 10,
+                            gap: 2,
+                          }}
+                        >
+                          <Text
+                            className="font-sans-bold text-xs"
+                            style={{ color: tokens.textPrimary }}
+                          >
+                            {w.topic}
+                          </Text>
+                          <Text
+                            className="text-[11px]"
+                            style={{ color: tokens.textSecondary }}
+                          >
+                            {w.detailVi}
+                          </Text>
+                        </View>
+                      ))}
+                    </>
+                  ) : null}
+
+                  <Button
+                    className="rounded-full"
+                    loading={drillMutation.isPending}
+                    onPress={() => {
+                      void refetchWeaknesses();
+                      drillMutation.mutate(
+                        weaknesses?.weakPatterns?.[0] || undefined,
+                      );
+                    }}
+                  >
+                    <Brain size={16} color="#FFFFFF" />
+                    <Text>Tạo bài luyện vá lỗ hổng ({activeLevel})</Text>
+                  </Button>
+
+                  {drill && (
+                    <View className="gap-3 pt-2">
+                      <Text
+                        className="font-sans-bold text-sm"
+                        style={{ color: tokens.primary }}
+                      >
+                        {drill.title}
+                      </Text>
+                      {drill.items.map((item, idx) => {
+                        const chosen = drillAnswers[item.id];
+                        const answered = Boolean(chosen);
+                        return (
+                          <Card key={item.id} className="gap-2 p-3.5">
+                            <Text
+                              className="font-jp-bold text-xs"
+                              style={{ color: tokens.textPrimary }}
+                            >
+                              Câu {idx + 1}: {item.prompt}
+                            </Text>
+                            {item.options.map((opt, optIdx) => {
+                              const isCorrect = opt === item.correctAnswer;
+                              const isChosen = chosen === opt;
+                              return (
+                                <Button
+                                  key={`${item.id}-opt-${optIdx}`}
+                                  size="sm"
+                                  variant={
+                                    answered
+                                      ? isCorrect
+                                        ? 'default'
+                                        : isChosen
+                                          ? 'destructive'
+                                          : 'outline'
+                                      : 'outline'
+                                  }
+                                  onPress={() => {
+                                    hapticSelection();
+                                    setDrillAnswers((p) => ({
+                                      ...p,
+                                      [item.id]: opt,
+                                    }));
+                                  }}
+                                >
+                                  <Text>{opt}</Text>
+                                </Button>
+                              );
+                            })}
+                            {answered && (
+                              <Text
+                                className="text-[11px]"
+                                style={{ color: tokens.textSecondary }}
+                              >
+                                {item.explanation}
+                              </Text>
+                            )}
+                          </Card>
+                        );
+                      })}
+                    </View>
+                  )}
+                </Card>
+
+                {/* 2. AI Listening Generator aligned to User Level */}
+                <Card className="gap-3.5 p-5">
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center gap-2">
+                      <Headphones size={18} color={tokens.primary} />
+                      <Text variant="h3">AI Sinh Bài Nghe {activeLevel}</Text>
+                    </View>
+                    <Badge variant="hanko">
+                      <Text>Cá nhân hóa</Text>
+                    </Badge>
+                  </View>
+
+                  <Text
+                    className="text-xs leading-relaxed"
+                    style={{ color: tokens.textSecondary }}
+                  >
+                    Tự động lồng ghép từ vựng đang yếu của bạn vào hội thoại
+                    chuẩn cấp độ {activeLevel}.
+                  </Text>
+
+                  <Input
+                    value={listeningTopic}
+                    onChangeText={setListeningTopic}
+                    placeholder="Nhập chủ đề (VD: Quán ăn, Đi tàu, Phỏng vấn...)"
+                  />
+
+                  <Button
+                    className="rounded-full"
+                    loading={listeningMutation.isPending}
+                    onPress={() => listeningMutation.mutate()}
+                  >
+                    <Sparkles size={16} color="#FFFFFF" />
+                    <Text>Sinh bài nghe mới ({activeLevel})</Text>
+                  </Button>
+
+                  {listeningProLocked && (
+                    <ProGateCard title="Mở khóa AI Sinh Bài Nghe không giới hạn" />
+                  )}
+
+                  {listening && (
+                    <View className="gap-3 pt-1">
+                      <View className="flex-row items-center justify-between gap-2">
+                        <Text
+                          className="flex-1 font-jp-bold text-sm"
+                          style={{ color: tokens.primary }}
+                        >
+                          {listening.title}
+                        </Text>
+                        <Pressable
+                          onPress={() => void handleToggleListeningDialogue()}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 5,
+                            borderRadius: 9999,
+                            backgroundColor: playingListening
+                              ? tokens.primary
+                              : tokens.primaryTint,
+                            paddingHorizontal: 11,
+                            paddingVertical: 6,
+                          }}
+                        >
+                          {playingListening ? (
+                            <Square size={12} color="#FFFFFF" fill="#FFFFFF" />
+                          ) : (
+                            <Play size={13} color={tokens.primary} />
+                          )}
+                          <Text
+                            className="font-sans-bold text-xs"
+                            style={{
+                              color: playingListening
+                                ? '#FFFFFF'
+                                : tokens.primary,
+                            }}
+                          >
+                            {playingListening ? 'Dừng' : 'Nghe cả bài'}
+                          </Text>
+                        </Pressable>
+                      </View>
+
+                      {listening.dialogue.map((line, i) => (
+                        <View
+                          key={i}
+                          style={{
+                            borderRadius: 12,
+                            backgroundColor: tokens.exampleBg,
+                            padding: 11,
+                            gap: 4,
+                          }}
+                        >
+                          <View className="flex-row items-center justify-between">
+                            <Text
+                              className="font-sans-bold text-xs"
+                              style={{ color: tokens.primary }}
+                            >
+                              {line.speaker}
+                            </Text>
+                            <SpeakButton
+                              text={line.jp}
+                              options={{
+                                gender: line.gender,
+                                rate: activePaceRate,
+                              }}
+                              compact
+                              size="sm"
+                            />
+                          </View>
+                          <Text className="font-jp-bold text-sm">
+                            {line.jp}
+                          </Text>
+                          <Text
+                            className="text-xs"
+                            style={{ color: tokens.textSecondary }}
+                          >
+                            {line.vi}
+                          </Text>
+                        </View>
+                      ))}
+
+                      {listening.questions.map((q, qIdx) => {
+                        const chosen = listeningAnswers[q.id];
+                        const answered = Boolean(chosen);
+                        return (
+                          <Card key={q.id} className="gap-2 p-3.5">
+                            <Text className="font-jp-bold text-xs">
+                              Câu hỏi {qIdx + 1}: {q.prompt}
+                            </Text>
+                            {q.options.map((opt, optIdx) => {
+                              const isCorrect = opt === q.correctAnswer;
+                              const isChosen = chosen === opt;
+                              return (
+                                <Button
+                                  key={`${q.id}-opt-${optIdx}`}
+                                  size="sm"
+                                  variant={
+                                    answered
+                                      ? isCorrect
+                                        ? 'default'
+                                        : isChosen
+                                          ? 'destructive'
+                                          : 'outline'
+                                      : 'outline'
+                                  }
+                                  onPress={() => {
+                                    hapticSelection();
+                                    setListeningAnswers((p) => ({
+                                      ...p,
+                                      [q.id]: opt,
+                                    }));
+                                  }}
+                                >
+                                  <Text>{opt}</Text>
+                                </Button>
+                              );
+                            })}
+                            {answered && (
+                              <Text
+                                className="text-[11px]"
+                                style={{ color: tokens.textSecondary }}
+                              >
+                                {q.explanation}
+                              </Text>
+                            )}
+                          </Card>
+                        );
+                      })}
+                    </View>
+                  )}
+                </Card>
+              </>
+            )}
+          </ScrollView>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -3,15 +3,31 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { secureStorage } from './storage';
 
-function resolveApiBaseUrl(): string {
+export function enforceTlsInProduction(
+  url: string,
+  isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : true,
+): string {
+  const cleaned = url.trim().replace(/\/+$/, '');
+  if (isDev) return cleaned;
+  const isLocalHost =
+    /^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?(\/|$)/i.test(
+      cleaned,
+    );
+  if (!isLocalHost && /^http:\/\//i.test(cleaned)) {
+    return cleaned.replace(/^http:\/\//i, 'https://');
+  }
+  return cleaned;
+}
+
+export function resolveApiBaseUrl(): string {
   const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim();
-  if (fromEnv) return fromEnv.replace(/\/+$/, '');
+  if (fromEnv) return enforceTlsInProduction(fromEnv);
 
   const fromExtra = Constants.expoConfig?.extra?.apiBaseUrl as
     | string
     | undefined;
   if (fromExtra && !fromExtra.includes('localhost')) {
-    return fromExtra.replace(/\/+$/, '');
+    return enforceTlsInProduction(fromExtra);
   }
 
   // In Expo Go / Dev Client on physical Wi-Fi devices, use the Metro host LAN IP automatically

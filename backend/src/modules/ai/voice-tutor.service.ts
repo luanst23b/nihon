@@ -116,6 +116,8 @@ interface LessonContext {
   lessonTitle: string | null;
   courseLevel: VoiceLevel | null;
   userJlptLevel?: VoiceLevel | null;
+  userMemoryNote?: string | null;
+  placementWeaknesses?: string[];
   vocab: VoiceVocabHint[];
   grammar: { pattern: string; meaningVi: string }[];
   dueWords: VoiceVocabHint[];
@@ -638,6 +640,14 @@ export function buildVoiceTurnContext(
       `Ngữ pháp trọng tâm: ${ctx.grammar.map((g) => `${g.pattern} (${g.meaningVi})`).join('; ')}`,
     );
   }
+  if (ctx.userMemoryNote) {
+    lines.push(`Ghi chú cá nhân của học viên: ${ctx.userMemoryNote}`);
+  }
+  if (ctx.placementWeaknesses?.length) {
+    lines.push(
+      `Điểm cần cải thiện từ bài test 4 kỹ năng: ${ctx.placementWeaknesses.join('; ')}`,
+    );
+  }
   if (ctx.dueWords.length) {
     lines.push(
       `Từ đang đến hạn ôn FSRS (hãy chủ động lồng ghép vào câu hỏi): ${ctx.dueWords.map((v) => `${v.word}(${v.reading})`).join(', ')}`,
@@ -911,20 +921,29 @@ export class VoiceTutorService {
       lessonTitle: null,
       courseLevel: null,
       userJlptLevel: null,
+      userMemoryNote: null,
+      placementWeaknesses: [],
       vocab: [],
       grammar: [],
       dueWords: [],
     };
 
-    const userLevelPromise = this.prisma?.user?.findUnique
+    const userProfilePromise = this.prisma?.user?.findUnique
       ? this.prisma.user
           .findUnique({
             where: { id: userId },
-            select: { jlptLevel: true },
+            select: { jlptLevel: true, aiMemoryNote: true },
           })
-          .then((u) =>
-            u?.jlptLevel ? normalizeVoiceLevel(u.jlptLevel, 'N5') : null,
-          )
+          .catch(() => null)
+      : Promise.resolve(null);
+
+    const placementAttemptPromise = this.prisma?.userPracticeAttempt?.findFirst
+      ? this.prisma.userPracticeAttempt
+          .findFirst({
+            where: { userId, type: 'PLACEMENT_TEST_4SKILL' },
+            orderBy: { updatedAt: 'desc' },
+            select: { meta: true },
+          })
           .catch(() => null)
       : Promise.resolve(null);
 
@@ -947,7 +966,30 @@ export class VoiceTutorService {
           })
       : Promise.resolve([] as LessonContext['dueWords']);
 
-    ctx.userJlptLevel = await userLevelPromise;
+    const [userRow, placementRow] = await Promise.all([
+      userProfilePromise,
+      placementAttemptPromise,
+    ]);
+    if (userRow?.jlptLevel) {
+      ctx.userJlptLevel = normalizeVoiceLevel(userRow.jlptLevel, 'N5');
+    }
+    if (userRow?.aiMemoryNote) {
+      ctx.userMemoryNote = userRow.aiMemoryNote;
+    }
+    if (
+      placementRow?.meta &&
+      typeof placementRow.meta === 'object' &&
+      'weaknessesVi' in placementRow.meta &&
+      Array.isArray(
+        (placementRow.meta as { weaknessesVi?: unknown }).weaknessesVi,
+      )
+    ) {
+      ctx.placementWeaknesses = (
+        placementRow.meta as { weaknessesVi: unknown[] }
+      ).weaknessesVi
+        .filter((w): w is string => typeof w === 'string')
+        .slice(0, 3);
+    }
 
     if (lessonRef && this.prisma?.lesson?.findFirst) {
       let lesson: {

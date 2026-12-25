@@ -5,6 +5,27 @@ import { parseRubyString, stripRubyMarkup } from '@/src/lib/ruby';
 import { useHaruTheme } from '@/src/theme/tokens';
 import type { FuriganaSegment } from '@/src/types';
 
+function expandInlineTokens(segments: FuriganaSegment[]): FuriganaSegment[] {
+  const out: FuriganaSegment[] = [];
+  for (const seg of segments) {
+    if (seg.reading) {
+      out.push(seg);
+      continue;
+    }
+    const clean = seg.text.replace(/\n+/g, ' ');
+    const parts = clean.match(/[A-Za-z0-9.,'-]+|\s+|[^\s][。、！？）」]*/g);
+    if (!parts) continue;
+    for (const part of parts) {
+      if (/^\s+$/.test(part)) {
+        out.push({ text: ' ' });
+      } else {
+        out.push({ text: part });
+      }
+    }
+  }
+  return out;
+}
+
 export function RubyText({
   ruby,
   segments,
@@ -19,7 +40,7 @@ export function RubyText({
   className?: string;
 }) {
   const { tokens } = useHaruTheme();
-  const parsed = segments ?? (ruby ? parseRubyString(ruby) : []);
+  const baseParsed = segments ?? (ruby ? parseRubyString(ruby) : []);
   if (!showFurigana) {
     const plain = segments
       ? segments.map((s) => s.text).join('')
@@ -40,10 +61,16 @@ export function RubyText({
     );
   }
 
+  const parsed = expandInlineTokens(baseParsed);
+
   return (
     <View className={`flex-row flex-wrap items-end ${className ?? ''}`}>
       {parsed.map((tok, idx) => (
-        <View key={`${idx}-${tok.text}`} className="items-center">
+        <View
+          key={`${idx}-${tok.text}`}
+          className="items-center"
+          style={tok.reading ? { marginHorizontal: 1 } : undefined}
+        >
           {tok.reading ? (
             <Text
               className="font-jp text-[10px] leading-3"
@@ -52,7 +79,7 @@ export function RubyText({
               {tok.reading}
             </Text>
           ) : (
-            <Text className="text-[10px] leading-3 opacity-0"> </Text>
+            <View style={{ height: 12 }} />
           )}
           <Text
             className={`font-jp ${

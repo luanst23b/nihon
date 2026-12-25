@@ -36,6 +36,7 @@ jest.mock('react-native-reanimated', () => {
     Easing: {
       linear: (t) => t,
       ease: (t) => t,
+      sin: (t) => t,
       exp: (t) => t,
       quad: (t) => t,
       cubic: (t) => t,
@@ -55,6 +56,8 @@ jest.mock('react-native-reanimated', () => {
         return {};
       }
     },
+    withRepeat: (v) => v,
+    withSequence: (...vals) => vals[0],
     withSpring: (v) => v,
     withTiming: (v) => v,
     configureReanimatedLogger: jest.fn(),

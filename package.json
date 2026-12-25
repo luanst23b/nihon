@@ -13,6 +13,7 @@
     "mobile:ios": "npm --prefix mobile run ios",
     "mobile:typecheck": "npm --prefix mobile exec tsc -- --noEmit",
     "mobile:test": "npm --prefix mobile test",
+    "playstore:check": "node scripts/playstore-preflight.mjs",
     "security:probe": "node scripts/security-probe.mjs"
   }
 }

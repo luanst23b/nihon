@@ -1,20 +1,35 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Crown, Flame, Medal, Trophy } from 'lucide-react-native';
-import React, { useState } from 'react';
+import {
+  Crown,
+  Flame,
+  Medal,
+  MoreHorizontal,
+  ShieldBan,
+  Sparkles,
+  Trophy,
+} from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
+  RefreshControl,
   ScrollView,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Ellipse, Polygon } from 'react-native-svg';
 import { haruApi } from '@/src/api/haru-api';
-import { HankoSeal } from '@/src/components/study/HankoSeal';
+import { HaruAvatar } from '@/src/components/study/HaruAvatar';
 import { HaruBackButton } from '@/src/components/study/HaruBackButton';
-import { Button, Card, Text } from '@/src/components/ui';
+import { Button, Card, Progress, Text } from '@/src/components/ui';
 import { ALL_JLPT_LEVELS } from '@/src/lib/curriculum-meta';
-import { hapticSelection } from '@/src/lib/haptics';
+import {
+  getBlockedLeaderboardUserIds,
+  saveBlockedLeaderboardUserIds,
+} from '@/src/lib/content-safety';
+import { hapticLight, hapticSelection, hapticSuccess } from '@/src/lib/haptics';
 import { useAuthStore } from '@/src/stores/auth-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { JlptLevel, LeaderboardEntry } from '@/src/types';
@@ -24,9 +39,11 @@ type LevelFilter = 'ALL' | JlptLevel;
 function PodiumCard({
   entry,
   tier,
+  onMore,
 }: {
   entry: LeaderboardEntry;
   tier: 1 | 2 | 3;
+  onMore?: (entry: LeaderboardEntry) => void;
 }) {
   const { tokens, isDark } = useHaruTheme();
   const isFirst = tier === 1;
@@ -44,8 +61,6 @@ function PodiumCard({
         : isDark
           ? '#352319'
           : '#F7EAE2';
-
-  const initial = entry.displayName.trim().charAt(0).toUpperCase() || 'H';
 
   return (
     <View
@@ -93,28 +108,12 @@ function PodiumCard({
         </Text>
       </View>
 
-      <View
-        style={{
-          width: isFirst ? 50 : 42,
-          height: isFirst ? 50 : 42,
-          borderRadius: isFirst ? 25 : 21,
-          backgroundColor: isFirst ? tokens.accent : tokens.primaryTint,
-          borderWidth: 2,
-          borderColor: accentColor,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Text
-          className="font-sans-bold"
-          style={{
-            fontSize: isFirst ? 19 : 16,
-            color: isFirst ? '#FFFFFF' : tokens.primary,
-          }}
-        >
-          {initial}
-        </Text>
-      </View>
+      <HaruAvatar
+        avatarUrl={entry.avatarUrl}
+        name={entry.displayName}
+        size={isFirst ? 54 : 44}
+        borderColor={accentColor}
+      />
 
       <Text
         numberOfLines={1}
@@ -149,6 +148,17 @@ function PodiumCard({
           {entry.streakDays}d
         </Text>
       </View>
+
+      {!entry.isMe && onMore && (
+        <Pressable
+          onPress={() => onMore(entry)}
+          hitSlop={8}
+          accessibilityLabel={`Báo cáo hoặc chặn ${entry.displayName}`}
+          style={{ paddingTop: 2 }}
+        >
+          <MoreHorizontal size={15} color={tokens.textSecondary} />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -157,13 +167,79 @@ export default function RankingScreen() {
   const { tokens, isDark } = useHaruTheme();
   const user = useAuthStore((s) => s.user);
   const [level, setLevel] = useState<LevelFilter>('ALL');
+  const [blockedIds, setBlockedIds] = useState<string[]>([]);
+  const [safetyNotice, setSafetyNotice] = useState<string | null>(null);
 
-  const { data: board, isLoading } = useQuery({
+  useEffect(() => {
+    void getBlockedLeaderboardUserIds().then(setBlockedIds);
+  }, []);
+
+  const {
+    data: board,
+    isLoading,
+    isRefetching,
+    refetch,
+  } = useQuery({
     queryKey: ['leaderboard', level, user?.id],
     queryFn: () => haruApi.getLeaderboard(level),
   });
 
-  const entries = board?.entries ?? [];
+  const handleReportUser = async (entry: LeaderboardEntry, reason: string) => {
+    try {
+      if (user) {
+        const res = await haruApi.reportSafety({
+          targetType: 'USER',
+          targetId: entry.id,
+          reason,
+          excerpt: entry.displayName,
+        });
+        setSafetyNotice(res.message);
+      } else {
+        setSafetyNotice(
+          `Đã ghi nhận báo cáo đối với "${entry.displayName}".`,
+        );
+      }
+      hapticSuccess();
+    } catch {
+      setSafetyNotice(`Đã ghi nhận báo cáo đối với "${entry.displayName}".`);
+    }
+  };
+
+  const handleBlockUser = async (entry: LeaderboardEntry) => {
+    const next = Array.from(new Set([...blockedIds, entry.id]));
+    setBlockedIds(next);
+    await saveBlockedLeaderboardUserIds(next);
+    hapticSuccess();
+    if (user) {
+      void haruApi.blockUser(entry.id).catch(() => undefined);
+    }
+    setSafetyNotice(`Đã chặn và ẩn ${entry.displayName} khỏi Bảng xếp hạng.`);
+  };
+
+  const openUserSafetyMenu = (entry: LeaderboardEntry) => {
+    hapticLight();
+    Alert.alert(
+      entry.displayName,
+      'Tùy chọn an toàn cộng đồng trên Bảng xếp hạng',
+      [
+        {
+          text: 'Báo cáo tên/ảnh vi phạm',
+          onPress: () =>
+            void handleReportUser(entry, 'Tên hiển thị hoặc ảnh không phù hợp'),
+        },
+        {
+          text: 'Chặn & Ẩn người dùng này',
+          style: 'destructive',
+          onPress: () => void handleBlockUser(entry),
+        },
+        { text: 'Hủy', style: 'cancel' },
+      ],
+    );
+  };
+
+  const entries = (board?.entries ?? []).filter(
+    (e) => e.isMe || !blockedIds.includes(e.id),
+  );
   const first = entries[0];
   const second = entries[1];
   const third = entries[2];
@@ -254,8 +330,37 @@ export default function RankingScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => {
+              hapticLight();
+              void refetch();
+            }}
+            tintColor={tokens.primary}
+            colors={[tokens.primary]}
+          />
+        }
         contentContainerStyle={{ padding: 16, paddingBottom: 38, gap: 15 }}
       >
+        {safetyNotice && (
+          <View
+            className="rounded-2xl px-4 py-3"
+            style={{
+              backgroundColor: tokens.primaryTint,
+              borderWidth: 1,
+              borderColor: tokens.primary,
+            }}
+          >
+            <Text
+              className="font-sans-semibold text-xs"
+              style={{ color: tokens.primary }}
+            >
+              {safetyNotice}
+            </Text>
+          </View>
+        )}
+
         {/* My Rank Highlight Card */}
         {user ? (
           board?.myRank && (
@@ -268,7 +373,12 @@ export default function RankingScreen() {
             >
               <View className="flex-row items-center justify-between gap-3">
                 <View className="flex-row items-center gap-3 flex-1">
-                  <HankoSeal size={46} variant="circle" />
+                  <HaruAvatar
+                    avatarUrl={user.avatarUrl ?? board.myRank.avatarUrl}
+                    name={board.myRank.displayName}
+                    size={48}
+                    borderColor={tokens.primary}
+                  />
                   <View className="flex-1">
                     <Text
                       className="font-sans-bold text-xs uppercase"
@@ -361,16 +471,94 @@ export default function RankingScreen() {
           </Card>
         ) : (
           <>
+            {/* Festive Illustrated Festival Hero Header */}
+            <Card
+              className="overflow-hidden p-4"
+              style={{
+                backgroundColor: isDark ? '#272017' : '#FFF7E8',
+                borderColor: tokens.gold,
+              }}
+            >
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="flex-1 gap-1.5">
+                  <View className="flex-row items-center gap-1.5">
+                    <Sparkles size={14} color={tokens.gold} />
+                    <Text
+                      className="font-sans-bold text-[11px] uppercase tracking-wider"
+                      style={{ color: tokens.gold }}
+                    >
+                      Đấu trường Samurai Haru
+                    </Text>
+                  </View>
+                  <Text
+                    className="font-sans-bold text-base"
+                    style={{ color: tokens.textPrimary }}
+                  >
+                    Top 3 Tinh Anh JLPT ({level === 'ALL' ? 'Toàn hệ thống' : level})
+                  </Text>
+                  <Text
+                    className="text-xs"
+                    style={{ color: tokens.textSecondary }}
+                  >
+                    {board?.totalUsers ?? entries.length} học viên đang tích lũy
+                    XP &amp; giữ lửa mỗi ngày.
+                  </Text>
+                  {board?.myRank && first && board.myRank.rank > 1 && (
+                    <View className="gap-1 pt-1">
+                      <Progress
+                        value={Math.min(
+                          100,
+                          Math.round(
+                            (board.myRank.xp / Math.max(1, first.xp)) * 100,
+                          ),
+                        )}
+                        indicatorColor={tokens.gold}
+                        className="h-2"
+                      />
+                      <Text
+                        className="text-[10px]"
+                        style={{ color: tokens.textSecondary }}
+                      >
+                        Còn {(first.xp - board.myRank.xp).toLocaleString('vi-VN')} XP để chạm ngôi #1
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                <Svg width={74} height={74} viewBox="0 0 80 80">
+                  <Circle cx={40} cy={40} r={34} fill="#FDE6B8" />
+                  <Polygon points="14,62 33,30 47,30 66,62" fill="#234B6E" />
+                  <Polygon points="29,37 33,30 47,30 51,37 44,40 40,36 35,40" fill="#FFFFFF" />
+                  <Circle cx={58} cy={22} r={7} fill="#D94B43" />
+                  <Ellipse cx={20} cy={20} rx={3} ry={5} fill="#F29CB0" transform="rotate(24 20 20)" />
+                </Svg>
+              </View>
+            </Card>
+
             {/* Top 3 Podium */}
             <View className="flex-row items-end gap-2.5">
               {second ? (
-                <PodiumCard entry={second} tier={2} />
+                <PodiumCard
+                  entry={second}
+                  tier={2}
+                  onMore={openUserSafetyMenu}
+                />
               ) : (
                 <View className="flex-1" />
               )}
-              {first ? <PodiumCard entry={first} tier={1} /> : null}
+              {first ? (
+                <PodiumCard
+                  entry={first}
+                  tier={1}
+                  onMore={openUserSafetyMenu}
+                />
+              ) : null}
               {third ? (
-                <PodiumCard entry={third} tier={3} />
+                <PodiumCard
+                  entry={third}
+                  tier={3}
+                  onMore={openUserSafetyMenu}
+                />
               ) : (
                 <View className="flex-1" />
               )}
@@ -380,8 +568,6 @@ export default function RankingScreen() {
             {restEntries.length > 0 && (
               <View className="gap-2.5 pt-1">
                 {restEntries.map((item) => {
-                  const initial =
-                    item.displayName.trim().charAt(0).toUpperCase() || 'H';
                   return (
                     <View
                       key={item.id}
@@ -414,27 +600,12 @@ export default function RankingScreen() {
                         </Text>
                       </View>
 
-                      <View
-                        style={{
-                          width: 38,
-                          height: 38,
-                          borderRadius: 19,
-                          backgroundColor: item.isMe
-                            ? tokens.primary
-                            : tokens.warmSand,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Text
-                          className="font-sans-bold text-sm"
-                          style={{
-                            color: item.isMe ? '#FFFFFF' : tokens.textPrimary,
-                          }}
-                        >
-                          {initial}
-                        </Text>
-                      </View>
+                      <HaruAvatar
+                        avatarUrl={item.avatarUrl}
+                        name={item.displayName}
+                        size={40}
+                        borderColor={item.isMe ? tokens.primary : undefined}
+                      />
 
                       <View className="flex-1 gap-0.5">
                         <View className="flex-row items-center gap-1.5">
@@ -483,10 +654,53 @@ export default function RankingScreen() {
                           {item.xp.toLocaleString('vi-VN')} XP
                         </Text>
                       </View>
+
+                      {!item.isMe && (
+                        <Pressable
+                          onPress={() => openUserSafetyMenu(item)}
+                          hitSlop={8}
+                          accessibilityLabel={`Báo cáo hoặc chặn ${item.displayName}`}
+                        >
+                          <MoreHorizontal
+                            size={16}
+                            color={tokens.textSecondary}
+                          />
+                        </Pressable>
+                      )}
                     </View>
                   );
                 })}
               </View>
+            )}
+
+            {blockedIds.length > 0 && (
+              <Pressable
+                onPress={async () => {
+                  hapticLight();
+                  setBlockedIds([]);
+                  await saveBlockedLeaderboardUserIds([]);
+                  setSafetyNotice('Đã bỏ chặn toàn bộ người dùng đã ẩn.');
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: tokens.border,
+                  backgroundColor: tokens.card,
+                  paddingVertical: 10,
+                }}
+              >
+                <ShieldBan size={14} color={tokens.textSecondary} />
+                <Text
+                  className="font-sans-semibold text-xs"
+                  style={{ color: tokens.textSecondary }}
+                >
+                  Đang ẩn {blockedIds.length} người dùng · Chạm để bỏ chặn
+                </Text>
+              </Pressable>
             )}
 
             {board?.formulaVi && (

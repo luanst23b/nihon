@@ -1,11 +1,12 @@
-import { useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { toHiragana } from 'wanakana';
 import { HaruBackButton } from '@/src/components/study/HaruBackButton';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
 import { Badge, Card, Input, Text } from '@/src/components/ui';
+import { ALL_JLPT_LEVELS, type JlptLevel } from '@/src/lib/curriculum-meta';
 import { hapticSelection } from '@/src/lib/haptics';
 import {
   conjugateJapaneseWord,
@@ -13,18 +14,52 @@ import {
   POS_META,
   PRESET_WORDS,
 } from '@/src/lib/japanese-conjugator';
+import { useAuthStore } from '@/src/stores/auth-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 
 export default function ConjugationScreen() {
   const { tokens, isDark } = useHaruTheme();
   const { word: initialWordParam } = useLocalSearchParams<{ word?: string }>();
+  const userLevel = useAuthStore((s) => s.user?.jlptLevel);
 
-  const [selectedWord, setSelectedWord] = useState(
-    initialWordParam?.trim() || PRESET_WORDS[0].word,
+  const [levelFilter, setLevelFilter] = useState<'ALL' | JlptLevel>(() =>
+    userLevel && ALL_JLPT_LEVELS.includes(userLevel) ? userLevel : 'ALL',
   );
+  const [selectedWord, setSelectedWord] = useState(() => {
+    const clean = initialWordParam?.trim();
+    if (clean) return clean;
+    const matched =
+      userLevel && ALL_JLPT_LEVELS.includes(userLevel)
+        ? PRESET_WORDS.find((p) => p.level === userLevel)
+        : undefined;
+    return matched?.word ?? PRESET_WORDS[0].word;
+  });
   const [customInput, setCustomInput] = useState(
     initialWordParam?.trim() || '',
   );
+
+  const syncedUserLevelRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      !syncedUserLevelRef.current &&
+      !initialWordParam?.trim() &&
+      userLevel &&
+      ALL_JLPT_LEVELS.includes(userLevel)
+    ) {
+      syncedUserLevelRef.current = true;
+      setLevelFilter(userLevel);
+      const matched = PRESET_WORDS.find((p) => p.level === userLevel);
+      if (matched) {
+        setSelectedWord(matched.word);
+      }
+    }
+  }, [initialWordParam, userLevel]);
+
+  const filteredPresets = useMemo(() => {
+    if (levelFilter === 'ALL') return PRESET_WORDS;
+    return PRESET_WORDS.filter((p) => p.level === levelFilter);
+  }, [levelFilter]);
 
   useEffect(() => {
     const clean = initialWordParam?.trim();
@@ -77,6 +112,28 @@ export default function ConjugationScreen() {
               14 dạng động từ, tính từ い/な &amp; bảng ngũ đoạn
             </Text>
           </View>
+          <Pressable
+            onPress={() => {
+              hapticSelection();
+              router.push({
+                pathname: '/handbook',
+                params: { tab: 'verbs' },
+              });
+            }}
+            style={{
+              borderRadius: 9999,
+              backgroundColor: tokens.primaryTint,
+              paddingHorizontal: 11,
+              paddingVertical: 6,
+            }}
+          >
+            <Text
+              className="font-sans-bold text-[11px]"
+              style={{ color: tokens.primary }}
+            >
+              Bảng 5 cột
+            </Text>
+          </Pressable>
         </View>
 
         <View className="mt-3">
@@ -93,13 +150,59 @@ export default function ConjugationScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 38, gap: 14 }}
       >
+        {/* JLPT Level Filter Pills */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
+        >
+          {(['ALL', ...ALL_JLPT_LEVELS] as const).map((lvl) => {
+            const active = levelFilter === lvl;
+            const count =
+              lvl === 'ALL'
+                ? PRESET_WORDS.length
+                : PRESET_WORDS.filter((p) => p.level === lvl).length;
+            return (
+              <Pressable
+                key={lvl}
+                onPress={() => {
+                  hapticSelection();
+                  setLevelFilter(lvl);
+                  if (!customInput.trim()) {
+                    const nextFirst =
+                      lvl === 'ALL'
+                        ? PRESET_WORDS[0]
+                        : PRESET_WORDS.find((p) => p.level === lvl);
+                    if (nextFirst) {
+                      setSelectedWord(nextFirst.word);
+                    }
+                  }
+                }}
+                style={{
+                  borderRadius: 9999,
+                  backgroundColor: active ? tokens.primary : tokens.warmSand,
+                  paddingHorizontal: 13,
+                  paddingVertical: 6,
+                }}
+              >
+                <Text
+                  className="font-sans-bold text-xs"
+                  style={{ color: active ? '#FFFFFF' : tokens.textPrimary }}
+                >
+                  {lvl === 'ALL' ? `Tất cả (${count})` : `${lvl} (${count})`}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         {/* Quick Word Presets */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 8 }}
         >
-          {PRESET_WORDS.slice(0, 18).map((p) => {
+          {filteredPresets.map((p) => {
             const active = !customInput.trim() && selectedWord === p.word;
             return (
               <Pressable
@@ -121,12 +224,24 @@ export default function ConjugationScreen() {
                   !active ? cardShadow : undefined,
                 ]}
               >
-                <Text
-                  className="font-jp-bold text-sm"
-                  style={{ color: active ? '#FFFFFF' : tokens.textPrimary }}
-                >
-                  {p.word}
-                </Text>
+                <View className="flex-row items-center gap-1.5">
+                  <Text
+                    className="font-jp-bold text-sm"
+                    style={{ color: active ? '#FFFFFF' : tokens.textPrimary }}
+                  >
+                    {p.word}
+                  </Text>
+                  <Text
+                    className="font-sans-bold text-[10px]"
+                    style={{
+                      color: active
+                        ? 'rgba(255,255,255,0.85)'
+                        : tokens.primary,
+                    }}
+                  >
+                    {p.level}
+                  </Text>
+                </View>
                 <Text
                   className="text-[10px]"
                   style={{

@@ -7,6 +7,10 @@ import {
 import { JlptLevel, ProgressStatus } from '@prisma/client';
 import { CacheService } from '../../common/cache/cache.service';
 import { hasProAccess, isProBillingEnabled } from '../../common/utils/access';
+import {
+  touchUserStudyStreak,
+  toVnDateKey as vnDateKeyOf,
+} from '../../common/utils/streak';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface DailyPlanHighlight {
@@ -62,6 +66,7 @@ export interface LeaderboardEntry {
   rank: number;
   id: string;
   displayName: string;
+  avatarUrl: string | null;
   jlptLevel: JlptLevel;
   isPro: boolean;
   streakDays: number;
@@ -100,8 +105,35 @@ export class ProgressService {
   ) {}
 
   private toVnDateKey(date: Date): string {
-    const vnMs = date.getTime() + 7 * 60 * 60 * 1000;
-    return new Date(vnMs).toISOString().slice(0, 10);
+    return vnDateKeyOf(date);
+  }
+
+  private buildStreakSet(
+    now: Date,
+    activeDateKeys: Set<string>,
+    streakDays: number,
+    lastStudyDate: Date | null,
+    todayActive: boolean,
+  ): Set<string> {
+    const todayKey = this.toVnDateKey(now);
+    const streakKeys = new Set<string>(activeDateKeys);
+    if (todayActive) {
+      streakKeys.add(todayKey);
+    }
+    if (streakDays > 0 && lastStudyDate) {
+      const lastKey = this.toVnDateKey(lastStudyDate);
+      streakKeys.add(lastKey);
+      const todayMs = new Date(`${todayKey}T00:00:00Z`).getTime();
+      const lastMs = new Date(`${lastKey}T00:00:00Z`).getTime();
+      const diffDays = Math.round((todayMs - lastMs) / 86_400_000);
+      if (diffDays >= 0 && diffDays <= 1) {
+        for (let i = 0; i < Math.min(streakDays, 30); i++) {
+          const d = new Date(lastMs - i * 86_400_000);
+          streakKeys.add(d.toISOString().slice(0, 10));
+        }
+      }
+    }
+    return streakKeys;
   }
 
   private getCurrentVnWeekDays(
@@ -109,28 +141,20 @@ export class ProgressService {
     activeDateKeys: Set<string>,
     streakDays: number,
     lastStudyDate: Date | null,
-    todayCompleted: boolean,
+    todayActive: boolean,
   ) {
     const vnNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
     const utcDay = vnNow.getUTCDay(); // 0=Sun..6=Sat
     const mondayOffset = utcDay === 0 ? -6 : 1 - utcDay;
     const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
     const todayKey = this.toVnDateKey(now);
-
-    // Backfill consecutive streak days leading up to lastStudyDate (if active today or yesterday)
-    const streakKeys = new Set<string>();
-    if (streakDays > 0 && lastStudyDate) {
-      const lastKey = this.toVnDateKey(lastStudyDate);
-      const todayMs = new Date(`${todayKey}T00:00:00Z`).getTime();
-      const lastMs = new Date(`${lastKey}T00:00:00Z`).getTime();
-      const diffDays = Math.round((todayMs - lastMs) / 86_400_000);
-      if (diffDays >= 0 && diffDays <= 1) {
-        for (let i = 0; i < Math.min(streakDays, 7); i++) {
-          const d = new Date(lastMs - i * 86_400_000);
-          streakKeys.add(d.toISOString().slice(0, 10));
-        }
-      }
-    }
+    const litDays = this.buildStreakSet(
+      now,
+      activeDateKeys,
+      streakDays,
+      lastStudyDate,
+      todayActive,
+    );
 
     const baseMondayUtc = Date.UTC(
       vnNow.getUTCFullYear(),
@@ -141,16 +165,49 @@ export class ProgressService {
     return labels.map((label, idx) => {
       const d = new Date(baseMondayUtc + idx * 86_400_000);
       const dateKey = d.toISOString().slice(0, 10);
-      const isToday = dateKey === todayKey;
-      const done = isToday
-        ? todayCompleted
-        : activeDateKeys.has(dateKey) || streakKeys.has(dateKey);
       return {
         label,
         dayOfMonth: d.getUTCDate(),
         dateKey,
-        done,
-        isToday,
+        done: litDays.has(dateKey),
+        isToday: dateKey === todayKey,
+      };
+    });
+  }
+
+  private getRecentStreakCalendar(
+    now: Date,
+    activeDateKeys: Set<string>,
+    streakDays: number,
+    lastStudyDate: Date | null,
+    todayActive: boolean,
+    days = 14,
+  ) {
+    const vnNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+    const dayLabels = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    const todayKey = this.toVnDateKey(now);
+    const litDays = this.buildStreakSet(
+      now,
+      activeDateKeys,
+      streakDays,
+      lastStudyDate,
+      todayActive,
+    );
+    const todayUtc = Date.UTC(
+      vnNow.getUTCFullYear(),
+      vnNow.getUTCMonth(),
+      vnNow.getUTCDate(),
+    );
+
+    return Array.from({ length: days }, (_, idx) => {
+      const d = new Date(todayUtc - (days - 1 - idx) * 86_400_000);
+      const dateKey = d.toISOString().slice(0, 10);
+      return {
+        label: dayLabels[d.getUTCDay()] ?? 'T2',
+        dayOfMonth: d.getUTCDate(),
+        dateKey,
+        done: litDays.has(dateKey),
+        isToday: dateKey === todayKey,
       };
     });
   }
@@ -170,6 +227,7 @@ export class ProgressService {
   private async computeSummary(userId: string) {
     const now = new Date();
     const sevenDaysAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
+    const fourteenDaysAgo = new Date(now.getTime() - 13 * 24 * 60 * 60 * 1000);
 
     const [
       user,
@@ -182,6 +240,7 @@ export class ProgressService {
       passedTestsCount,
       recentCards,
       recentCompletedLessons,
+      recentPractices,
     ] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
@@ -190,6 +249,7 @@ export class ProgressService {
           lastStudyDate: true,
           jlptLevel: true,
           name: true,
+          avatarUrl: true,
           plan: true,
           role: true,
         },
@@ -205,7 +265,7 @@ export class ProgressService {
         where: { userId, dueDate: { lte: now } },
       }),
       this.prisma.testAttempt.findMany({
-        where: { userId, finishedAt: { gte: sevenDaysAgo } },
+        where: { userId, finishedAt: { gte: fourteenDaysAgo } },
         orderBy: { finishedAt: 'asc' },
         select: {
           id: true,
@@ -223,17 +283,23 @@ export class ProgressService {
         where: { userId, score: { gte: 80 } },
       }),
       this.prisma.srsCard.findMany({
-        where: { userId, lastReviewedAt: { gte: sevenDaysAgo } },
+        where: { userId, lastReviewedAt: { gte: fourteenDaysAgo } },
         select: { lastReviewedAt: true, repetitions: true, lapses: true },
       }),
       this.prisma.userProgress.findMany({
         where: {
           userId,
           status: ProgressStatus.COMPLETED,
-          completedAt: { gte: sevenDaysAgo },
+          completedAt: { gte: fourteenDaysAgo },
         },
         select: { completedAt: true },
       }),
+      typeof this.prisma.userPracticeAttempt?.findMany === 'function'
+        ? this.prisma.userPracticeAttempt.findMany({
+            where: { userId, createdAt: { gte: fourteenDaysAgo } },
+            select: { createdAt: true },
+          })
+        : Promise.resolve([]),
     ]);
 
     const todayKey = this.toVnDateKey(now);
@@ -244,7 +310,7 @@ export class ProgressService {
       if (!card.lastReviewedAt) continue;
       const k = this.toVnDateKey(card.lastReviewedAt);
       activeDateKeys.add(k);
-      if (k === todayKey) todayMinutes += 1;
+      if (k === todayKey) todayMinutes += 2;
     }
     for (const att of attempts) {
       const k = this.toVnDateKey(att.finishedAt);
@@ -268,6 +334,20 @@ export class ProgressService {
       activeDateKeys.add(k);
       if (k === todayKey) todayMinutes += 30;
     }
+    for (const pr of recentPractices) {
+      const k = this.toVnDateKey(pr.createdAt);
+      activeDateKeys.add(k);
+      if (k === todayKey) todayMinutes += 5;
+    }
+    if (user?.lastStudyDate) {
+      activeDateKeys.add(this.toVnDateKey(user.lastStudyDate));
+    }
+
+    const todayActive = activeDateKeys.has(todayKey) || todayMinutes > 0;
+    const effectiveStreakDays =
+      todayActive && (user?.streakDays ?? 0) === 0
+        ? 1
+        : (user?.streakDays ?? 0);
 
     const targetMinutes = DAILY_STUDY_TARGET_MINUTES;
     const goalPct = Math.min(
@@ -277,9 +357,17 @@ export class ProgressService {
     const weekDays = this.getCurrentVnWeekDays(
       now,
       activeDateKeys,
-      user?.streakDays ?? 0,
+      effectiveStreakDays,
       user?.lastStudyDate ?? null,
-      todayMinutes >= targetMinutes,
+      todayActive,
+    );
+    const streakCalendar = this.getRecentStreakCalendar(
+      now,
+      activeDateKeys,
+      effectiveStreakDays,
+      user?.lastStudyDate ?? null,
+      todayActive,
+      14,
     );
 
     // Build 7-day chart series
@@ -299,7 +387,7 @@ export class ProgressService {
     }
 
     for (const card of recentCards) {
-      if (!card.lastReviewedAt) continue;
+      if (!card.lastReviewedAt || card.lastReviewedAt < sevenDaysAgo) continue;
       const key = card.lastReviewedAt.toISOString().slice(0, 10);
       const item = chartMap.get(key);
       if (item) {
@@ -349,7 +437,10 @@ export class ProgressService {
       { level: 2, title: 'Học giả Hiragana', minXp: 300, nextXp: 800 },
       { level: 3, title: 'Lữ khách N5', minXp: 800, nextXp: 2000 },
       { level: 4, title: 'Kiếm sĩ N4', minXp: 2000, nextXp: 4500 },
-      { level: 5, title: 'Bậc thầy N4', minXp: 4500, nextXp: 4500 },
+      { level: 5, title: 'Bậc thầy N4', minXp: 4500, nextXp: 7500 },
+      { level: 6, title: 'Thủ lĩnh N3', minXp: 7500, nextXp: 11500 },
+      { level: 7, title: 'Chuyên gia N2', minXp: 11500, nextXp: 16500 },
+      { level: 8, title: 'Đại sư N1', minXp: 16500, nextXp: 16500 },
     ];
     const currentRank =
       [...ranks].reverse().find((r) => xp >= r.minXp) ?? ranks[0];
@@ -433,10 +524,54 @@ export class ProgressService {
         unlocked: completedLessons >= 25,
       },
       {
+        id: 'n4-master',
+        stickerId: 'torii',
+        title: 'Chinh phục N4',
+        desc: 'Hoàn thành 50 bài học Sơ–Trung cấp N5 & N4',
+        rewardXp: 3000,
+        rewardSakura: 1500,
+        progress: Math.min(50, completedLessons),
+        target: 50,
+        unlocked: completedLessons >= 50,
+      },
+      {
+        id: 'n3-master',
+        stickerId: 'daruma',
+        title: 'Đột phá Trung cấp N3',
+        desc: 'Hoàn thành 60 bài học chinh phục trọn vẹn N3',
+        rewardXp: 3600,
+        rewardSakura: 1800,
+        progress: Math.min(60, completedLessons),
+        target: 60,
+        unlocked: completedLessons >= 60,
+      },
+      {
+        id: 'n2-master',
+        stickerId: 'shiba',
+        title: 'Chinh phục Cao cấp N2',
+        desc: 'Hoàn thành 70 bài học chạm ngưỡng JLPT N2',
+        rewardXp: 4500,
+        rewardSakura: 2200,
+        progress: Math.min(70, completedLessons),
+        target: 70,
+        unlocked: completedLessons >= 70,
+      },
+      {
+        id: 'n1-grandmaster',
+        stickerId: 'maneki',
+        title: 'Đại sư Toàn năng N1',
+        desc: 'Hoàn thành đủ 80 bài học toàn bộ lộ trình N5 → N1',
+        rewardXp: 6000,
+        rewardSakura: 3000,
+        progress: Math.min(80, completedLessons),
+        target: 80,
+        unlocked: completedLessons >= 80,
+      },
+      {
         id: 'haru-pro',
         stickerId: 'maneki',
         title: 'Vương miện Haru Pro',
-        desc: 'Mở khóa thành viên Pro chinh phục N5–N4',
+        desc: 'Mở khóa thành viên Pro chinh phục trọn bộ N5–N1',
         rewardXp: 300,
         rewardSakura: 200,
         progress: isProUser ? 1 : 0,
@@ -446,7 +581,7 @@ export class ProgressService {
     ];
 
     return {
-      streakDays,
+      streakDays: effectiveStreakDays,
       jlptLevel: user?.jlptLevel ?? 'N5',
       completedLessons,
       totalLessons,
@@ -459,8 +594,10 @@ export class ProgressService {
         todayMinutes,
         targetMinutes,
         pct: goalPct,
-        streakDays,
+        todayActive,
+        streakDays: effectiveStreakDays,
         weekDays,
+        streakCalendar,
       },
       rewards: {
         xp,
@@ -482,7 +619,7 @@ export class ProgressService {
   ) {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id: lessonId },
-      select: { id: true, isPro: true, order: true },
+      select: { id: true, title: true, isPro: true, order: true },
     });
     if (!lesson) {
       throw new NotFoundException('Không tìm thấy bài học');
@@ -505,21 +642,127 @@ export class ProgressService {
       }
     }
 
+    const existing =
+      typeof this.prisma.userProgress.findUnique === 'function'
+        ? await this.prisma.userProgress.findUnique({
+            where: { userId_lessonId: { userId, lessonId } },
+            select: { status: true },
+          })
+        : null;
+    const wasCompleted = existing?.status === ProgressStatus.COMPLETED;
+    const now = new Date();
+
     const progress = await this.prisma.userProgress.upsert({
       where: { userId_lessonId: { userId, lessonId } },
       update: {
         status,
-        completedAt: status === ProgressStatus.COMPLETED ? new Date() : null,
+        completedAt: status === ProgressStatus.COMPLETED ? now : null,
       },
       create: {
         userId,
         lessonId,
         status,
-        completedAt: status === ProgressStatus.COMPLETED ? new Date() : null,
+        completedAt: status === ProgressStatus.COMPLETED ? now : null,
       },
     });
+
+    let celebration: {
+      newlyCompleted: boolean;
+      lessonOrder: number;
+      lessonTitle: string;
+      xpEarned: number;
+      sakuraEarned: number;
+      streakDays: number;
+      completedTotal: number;
+      badge: {
+        id: string;
+        stickerId: string;
+        title: string;
+        desc: string;
+      };
+    } | null = null;
+
+    if (status === ProgressStatus.COMPLETED) {
+      const streakDays = await touchUserStudyStreak(this.prisma, userId, now);
+      const completedTotal =
+        typeof this.prisma.userProgress.count === 'function'
+          ? await this.prisma.userProgress.count({
+              where: { userId, status: ProgressStatus.COMPLETED },
+            })
+          : 1;
+      const orderNum = lesson.order ?? 1;
+      const milestoneBadge =
+        completedTotal === 1
+          ? {
+              id: 'first-lesson',
+              stickerId: 'sakura',
+              title: 'Huy hiệu Khởi đầu mùa xuân',
+              desc: 'Hoàn thành bài học đầu tiên trên Haru Japanese!',
+            }
+          : completedTotal === 5
+            ? {
+                id: 'stage-5',
+                stickerId: 'shiba',
+                title: 'Huy hiệu Chinh phục 5 bài',
+                desc: 'Tuyệt vời! Bạn đã hoàn thành 5 bài học liên tiếp.',
+              }
+            : completedTotal === 25
+              ? {
+                  id: 'n5-master',
+                  stickerId: 'fuji',
+                  title: 'Huy hiệu Đỉnh Phú Sĩ N5',
+                  desc: 'Bạn đã chinh phục cột mốc 25 bài học N5!',
+                }
+              : completedTotal === 50
+                ? {
+                    id: 'n4-master',
+                    stickerId: 'torii',
+                    title: 'Huy hiệu Chinh phục N4',
+                    desc: 'Xuất sắc! Bạn đã hoàn thành trọn 50 bài N5–N4.',
+                  }
+                : completedTotal === 60
+                  ? {
+                      id: 'n3-master',
+                      stickerId: 'daruma',
+                      title: 'Huy hiệu Đột phá Trung cấp N3',
+                      desc: 'Quá đỉnh! Bạn đã hoàn thành 60 bài học đến hết N3.',
+                    }
+                  : completedTotal === 70
+                    ? {
+                        id: 'n2-master',
+                        stickerId: 'shiba',
+                        title: 'Huy hiệu Chinh phục Cao cấp N2',
+                        desc: 'Tuyệt đỉnh! Bạn đã hoàn thành 70 bài chạm ngưỡng N2.',
+                      }
+                    : completedTotal === 80
+                      ? {
+                          id: 'n1-grandmaster',
+                          stickerId: 'maneki',
+                          title: 'Huy hiệu Đại sư Toàn năng N1',
+                          desc: 'Huyền thoại! Bạn đã chinh phục trọn vẹn 80 bài N5 → N1.',
+                        }
+                      : {
+                          id: `lesson-${orderNum}`,
+                          stickerId: orderNum % 2 === 0 ? 'daruma' : 'sakura',
+                          title: `Huy hiệu Bài ${String(orderNum).padStart(2, '0')}`,
+                          desc: `Xuất sắc hoàn thành ${lesson.title ?? 'bài học'}!`,
+                        };
+
+      celebration = {
+        newlyCompleted: !wasCompleted,
+        lessonOrder: orderNum,
+        lessonTitle: lesson.title ?? `Bài ${String(orderNum).padStart(2, '0')}`,
+        xpEarned: !wasCompleted ? 120 : 20,
+        sakuraEarned: !wasCompleted ? 50 : 10,
+        streakDays,
+        completedTotal,
+        badge: milestoneBadge,
+      };
+      await this.cache?.invalidatePrefixAsync('progress:leaderboard:');
+    }
+
     await this.cache?.invalidatePrefixAsync(`progress:summary:${userId}`);
-    return progress;
+    return { ...progress, celebration };
   }
 
   getDailyPlan(userId: string): Promise<PersonalizedDailyPlan> {
@@ -1026,6 +1269,7 @@ export class ProgressService {
               id: true,
               name: true,
               email: true,
+              avatarUrl: true,
               jlptLevel: true,
               plan: true,
               proExpiresAt: true,
@@ -1086,6 +1330,7 @@ export class ProgressService {
         return {
           id: u.id,
           displayName: maskDisplayName(u.name, u.email),
+          avatarUrl: u.avatarUrl ?? null,
           jlptLevel: u.jlptLevel,
           isPro,
           streakDays: u.streakDays,
@@ -1108,6 +1353,7 @@ export class ProgressService {
         rank: idx + 1,
         id: item.id,
         displayName: item.displayName,
+        avatarUrl: item.avatarUrl,
         jlptLevel: item.jlptLevel,
         isPro: item.isPro,
         streakDays: item.streakDays,

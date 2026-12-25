@@ -10,7 +10,18 @@ import {
 } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
+import { HaruAvatar } from '@/src/components/study/HaruAvatar';
+import { Scene3DDioramaArtwork } from '@/src/components/study/Haru3DCharacters';
+import { Haru3DShowcase } from '@/src/components/study/Haru3DShowcase';
 import { HaruBackButton } from '@/src/components/study/HaruBackButton';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
 import { Badge, Button, Card, Progress, Text } from '@/src/components/ui';
@@ -20,6 +31,7 @@ import {
   TOWER_GAME_BANK,
 } from '@/src/data/game-banks';
 import { speakJapaneseText, stopJapaneseSpeech } from '@/src/lib/audio';
+import { playCelebrationFanfare } from '@/src/lib/celebration-sound';
 import { ALL_JLPT_LEVELS } from '@/src/lib/curriculum-meta';
 import {
   hapticError,
@@ -28,18 +40,56 @@ import {
   hapticSuccess,
 } from '@/src/lib/haptics';
 import { useAuthStore } from '@/src/stores/auth-store';
+import { shuffleItems } from '@/src/lib/utils';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { JlptLevel } from '@/src/types';
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const KYOTO_MATSURI_STAGE_ART = require('../assets/images/3d/scene-kyoto-matsuri.jpg') as number;
+
 type GameMode = 'lantern' | 'tower' | 'gate';
 
-function shuffleList<T>(items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+function GameFestivalStage({
+  mode,
+  combo,
+  roundProgress,
+}: {
+  mode: GameMode;
+  combo: number;
+  roundProgress: number;
+}) {
+  const title =
+    mode === 'lantern'
+      ? 'Lễ hội Lồng đèn Kyoto 3D'
+      : mode === 'tower'
+        ? 'Xây tháp Ngữ pháp Ngũ tầng 3D'
+        : 'Đấu trường Cổng Torii 3D';
+  const subtitle =
+    combo >= 2
+      ? `Đang vào phom! Combo x${combo} nhân đôi điểm thưởng`
+      : `Tiến độ chặng: ${roundProgress}% — giữ chuỗi để mở hiệu ứng lửa`;
+
+  return (
+    <Haru3DShowcase
+      height={138}
+      badge={
+        mode === 'lantern'
+          ? 'Sân khấu Kyoto Matsuri'
+          : mode === 'tower'
+            ? 'Tháp Ngũ Tầng & Samurai'
+            : 'Đường Chạy Cổng Torii'
+      }
+      title={title}
+      subtitle={subtitle}
+      source={mode === 'lantern' ? KYOTO_MATSURI_STAGE_ART : undefined}
+    >
+      {mode === 'tower' ? (
+        <Scene3DDioramaArtwork scene="grammar-tower" width={360} height={138} />
+      ) : mode === 'gate' ? (
+        <Scene3DDioramaArtwork scene="gate-runner" width={360} height={138} />
+      ) : null}
+    </Haru3DShowcase>
+  );
 }
 
 export default function GamesHubScreen() {
@@ -61,7 +111,13 @@ export default function GamesHubScreen() {
 
   // Tower sentence builder state
   const [pickedIndices, setPickedIndices] = useState<number[]>([]);
+  const [popPoints, setPopPoints] = useState<number | null>(null);
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shakeX = useSharedValue(0);
+
+  const shakeStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: shakeX.value }],
+  }));
 
   useEffect(() => {
     return () => {
@@ -81,15 +137,15 @@ export default function GamesHubScreen() {
   const cardShadow = isDark ? {} : HARU_CARD_SHADOW;
 
   const lanternQueue = useMemo(
-    () => shuffleList(LANTERN_GAME_BANK[level] ?? LANTERN_GAME_BANK.N5),
+    () => shuffleItems(LANTERN_GAME_BANK[level] ?? LANTERN_GAME_BANK.N5),
     [level, seedTick, mode],
   );
   const towerQueue = useMemo(
-    () => shuffleList(TOWER_GAME_BANK[level] ?? TOWER_GAME_BANK.N5),
+    () => shuffleItems(TOWER_GAME_BANK[level] ?? TOWER_GAME_BANK.N5),
     [level, seedTick, mode],
   );
   const gateQueue = useMemo(
-    () => shuffleList(GATE_GAME_BANK[level] ?? GATE_GAME_BANK.N5),
+    () => shuffleItems(GATE_GAME_BANK[level] ?? GATE_GAME_BANK.N5),
     [level, seedTick, mode],
   );
 
@@ -111,7 +167,7 @@ export default function GamesHubScreen() {
       text,
       origIdx,
     }));
-    const shuffled = shuffleList(indexed);
+    const shuffled = shuffleItems(indexed);
     if (
       shuffled.length > 1 &&
       shuffled.every((item, idx) => item.origIdx === idx)
@@ -147,17 +203,24 @@ export default function GamesHubScreen() {
   ) => {
     hapticSuccess();
     const nextCombo = combo + 1;
+    const gained = points + nextCombo * 2;
     setCombo(nextCombo);
     setBestCombo((b) => Math.max(b, nextCombo));
-    setScore((s) => s + points + nextCombo * 2);
+    setScore((s) => s + gained);
+    setPopPoints(gained);
     setFeedback({ ok: true, message: msg });
     void speakJapaneseText(speakText);
+
+    if (roundIdx + 1 >= activeTotal) {
+      void playCelebrationFanfare(false);
+    }
 
     if (advanceTimerRef.current) {
       clearTimeout(advanceTimerRef.current);
     }
     advanceTimerRef.current = setTimeout(() => {
       advanceTimerRef.current = null;
+      setPopPoints(null);
       setFeedback(null);
       setPickedIndices([]);
       setRoundIdx((r) => r + 1);
@@ -167,6 +230,13 @@ export default function GamesHubScreen() {
   const handleWrongAttempt = (msg: string) => {
     hapticError();
     setCombo(0);
+    setPopPoints(null);
+    shakeX.value = withSequence(
+      withTiming(-8, { duration: 55 }),
+      withTiming(8, { duration: 55 }),
+      withTiming(-6, { duration: 55 }),
+      withTiming(0, { duration: 55 }),
+    );
     setFeedback({ ok: false, message: msg });
   };
 
@@ -374,19 +444,50 @@ export default function GamesHubScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 14 }}
       >
-        {/* Round Progress & Streak Bar */}
+        {/* Round Progress & Streak Bar + Visual Festival Stage */}
+        {!finished && (
+          <GameFestivalStage
+            mode={mode}
+            combo={combo}
+            roundProgress={Math.round(
+              (Math.min(roundIdx, activeTotal) / Math.max(1, activeTotal)) *
+                100,
+            )}
+          />
+        )}
+
         <View className="gap-1.5">
           <View className="flex-row items-center justify-between">
             <Text variant="small">
               Câu {Math.min(roundIdx + 1, activeTotal)} / {activeTotal} · JLPT{' '}
               {level}
             </Text>
-            <Text
-              className="font-sans-bold text-xs"
-              style={{ color: combo > 0 ? tokens.accent : tokens.textSecondary }}
-            >
-              Chuỗi đúng: {combo}x
-            </Text>
+            <View className="flex-row items-center gap-2">
+              {popPoints !== null && (
+                <Animated.View
+                  entering={FadeIn.duration(160)}
+                  style={{
+                    borderRadius: 9999,
+                    backgroundColor: tokens.primaryTint,
+                    paddingHorizontal: 8,
+                    paddingVertical: 2,
+                  }}
+                >
+                  <Text
+                    className="font-sans-bold text-xs"
+                    style={{ color: tokens.primary }}
+                  >
+                    +{popPoints} XP
+                  </Text>
+                </Animated.View>
+              )}
+              <Text
+                className="font-sans-bold text-xs"
+                style={{ color: combo > 0 ? tokens.accent : tokens.textSecondary }}
+              >
+                Chuỗi đúng: {combo}x
+              </Text>
+            </View>
           </View>
           <Progress
             value={Math.round(
@@ -400,15 +501,32 @@ export default function GamesHubScreen() {
           <Card className="items-center gap-3.5 p-6">
             <View
               style={{
-                width: 64,
-                height: 64,
-                borderRadius: 32,
-                backgroundColor: tokens.primaryTint,
+                width: 92,
+                height: 76,
                 alignItems: 'center',
                 justifyContent: 'center',
+                position: 'relative',
               }}
             >
-              <Award size={32} color={tokens.primary} />
+              <Svg
+                width={92}
+                height={76}
+                viewBox="0 0 92 76"
+                style={{ position: 'absolute' }}
+              >
+                <Circle cx={18} cy={18} r={4} fill="#D99B26" />
+                <Circle cx={74} cy={16} r={4} fill="#C83E37" />
+                <Circle cx={46} cy={10} r={3.5} fill="#1F5E4B" />
+                <Circle cx={46} cy={44} r={26} fill="#FDF3DC" />
+              </Svg>
+              <View className="flex-row items-center gap-2" style={{ marginTop: 8 }}>
+                <HaruAvatar
+                  avatarUrl="haru-preset://chibi"
+                  size={44}
+                  borderColor={tokens.primary}
+                />
+                <Award size={28} color={tokens.primary} />
+              </View>
             </View>
             <Text variant="h2" className="text-center">
               Hoàn thành màn chơi {level}!
@@ -462,7 +580,10 @@ export default function GamesHubScreen() {
               </View>
             </Card>
 
-            <View className="flex-row flex-wrap justify-between gap-y-3">
+            <Animated.View
+              style={shakeStyle}
+              className="flex-row flex-wrap justify-between gap-y-3"
+            >
               {currentLantern.options.map((opt) => {
                 const isTarget = feedback?.ok && opt === currentLantern.target;
                 return (
@@ -506,7 +627,7 @@ export default function GamesHubScreen() {
                   </Pressable>
                 );
               })}
-            </View>
+            </Animated.View>
           </>
         ) : mode === 'tower' && currentTower ? (
           <>
@@ -666,7 +787,7 @@ export default function GamesHubScreen() {
               </Text>
             </Card>
 
-            <View className="flex-row gap-2.5">
+            <Animated.View style={shakeStyle} className="flex-row gap-2.5">
               {currentGate.gates.map((gateOpt) => {
                 const isWinner =
                   feedback?.ok && gateOpt === currentGate.correctGate;
@@ -719,7 +840,7 @@ export default function GamesHubScreen() {
                   </Pressable>
                 );
               })}
-            </View>
+            </Animated.View>
           </>
         ) : null}
 

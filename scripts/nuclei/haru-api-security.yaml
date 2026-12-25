@@ -1,0 +1,63 @@
+id: haru-api-dast-baseline
+
+info:
+  name: Haru Japanese API OWASP Baseline & Misconfiguration Check
+  author: haru-security
+  severity: high
+  description: >
+    Verifies NestJS API does not expose sensitive .env files, enforces Helmet security
+    headers, denies unauthenticated access to protected routes, and blocks CORS wildcards.
+  tags: haru,api,owasp,dast
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/.env"
+      - "{{BaseURL}}/.git/config"
+      - "{{BaseURL}}/backend/.env"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      - type: word
+        words:
+          - "JWT_SECRET="
+          - "DATABASE_URL="
+          - "[core]"
+        condition: or
+
+  - method: GET
+    path:
+      - "{{BaseURL}}/api/users/me/account-rules"
+      - "{{BaseURL}}/api/billing/entitlement"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      - type: word
+        words:
+          - "\"email\""
+          - "\"entitlement\""
+        condition: or
+
+  - method: GET
+    path:
+      - "{{BaseURL}}/api/health"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      - type: word
+        part: header
+        words:
+          - "x-frame-options"
+          - "x-content-type-options"
+        condition: and
+        negative: true
+

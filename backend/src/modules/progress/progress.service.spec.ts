@@ -239,7 +239,8 @@ describe('ProgressService Personalized Daily Study Plan', () => {
     expect(invalidateSpy).toHaveBeenCalledWith('progress:summary:user-cache');
 
     await svc.getDailyPlan('user-cache');
-    expect(userFindUnique).toHaveBeenCalledTimes(2);
+    // 1 call from initial getDailyPlan + 1 from touchUserStudyStreak inside markLessonStatus + 1 after cache invalidation
+    expect(userFindUnique).toHaveBeenCalledTimes(3);
   });
 
   it('rejects FREE user attempting to complete a locked Pro lesson', async () => {
@@ -326,5 +327,98 @@ describe('ProgressService Personalized Daily Study Plan', () => {
     expect(board.entries[1]?.displayName).toBe('mi***');
     expect(board.entries[1]?.isMe).toBe(true);
     expect(board.myRank?.rank).toBe(2);
+  });
+
+  it('returns celebration badge & updates streak when marking lesson completed', async () => {
+    const updateUser = jest.fn().mockResolvedValue({ id: 'u-celeb' });
+    const mockPrisma = {
+      lesson: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'l-1',
+          title: 'Bài 01: Chào hỏi',
+          isPro: false,
+          order: 1,
+        }),
+      },
+      userProgress: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        upsert: jest.fn().mockResolvedValue({
+          userId: 'u-celeb',
+          lessonId: 'l-1',
+          status: ProgressStatus.COMPLETED,
+        }),
+        count: jest.fn().mockResolvedValue(1),
+      },
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          streakDays: 0,
+          lastStudyDate: null,
+        }),
+        update: updateUser,
+      },
+    } as unknown as PrismaService;
+
+    const svc = new ProgressService(mockPrisma, new CacheService());
+    const result = await svc.markLessonStatus(
+      'u-celeb',
+      'l-1',
+      ProgressStatus.COMPLETED,
+    );
+
+    expect(updateUser).toHaveBeenCalled();
+    expect(result.celebration?.newlyCompleted).toBe(true);
+    expect(result.celebration?.xpEarned).toBe(120);
+    expect(result.celebration?.streakDays).toBe(1);
+    expect(result.celebration?.badge.id).toBe('first-lesson');
+  });
+
+  it('unlocks N4 -> N1 milestone celebration badges cleanly through 80 lessons', async () => {
+    const cases: Array<[number, string]> = [
+      [50, 'n4-master'],
+      [60, 'n3-master'],
+      [70, 'n2-master'],
+      [80, 'n1-grandmaster'],
+    ];
+
+    for (const [completedTotal, expectedBadgeId] of cases) {
+      const mockPrisma = {
+        lesson: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: `l-${completedTotal}`,
+            title: `Bài ${completedTotal}`,
+            isPro: false,
+            order: completedTotal,
+          }),
+        },
+        userProgress: {
+          findUnique: jest.fn().mockResolvedValue(null),
+          upsert: jest.fn().mockResolvedValue({
+            userId: 'u-master',
+            lessonId: `l-${completedTotal}`,
+            status: ProgressStatus.COMPLETED,
+          }),
+          count: jest.fn().mockResolvedValue(completedTotal),
+        },
+        user: {
+          findUnique: jest.fn().mockResolvedValue({
+            role: 'USER',
+            plan: 'PRO',
+            proExpiresAt: new Date('2099-01-01T00:00:00.000Z'),
+            streakDays: 10,
+            lastStudyDate: null,
+          }),
+          update: jest.fn().mockResolvedValue({ id: 'u-master' }),
+        },
+      } as unknown as PrismaService;
+
+      const svc = new ProgressService(mockPrisma, new CacheService());
+      const result = await svc.markLessonStatus(
+        'u-master',
+        `l-${completedTotal}`,
+        ProgressStatus.COMPLETED,
+      );
+
+      expect(result.celebration?.badge.id).toBe(expectedBadgeId);
+    }
   });
 });
