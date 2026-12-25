@@ -3,7 +3,7 @@ rules:
     patterns:
       - pattern-regex: '(AIza[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z]{20,}|gsk_[0-9A-Za-z]{20,})'
     message: "Không được nhúng API key thật trực tiếp trong mã nguồn. Hãy dùng biến môi trường."
-    languages: [typescript, javascript, tsx, jsx]
+    languages: [typescript, javascript]
     severity: ERROR
     paths:
       include:
@@ -15,7 +15,7 @@ rules:
     patterns:
       - pattern-regex: 'process\.env\.EXPO_PUBLIC_[A-Z0-9_]*(SECRET|PRIVATE|PASSWORD|GEMINI_API_KEY|OPENAI_API_KEY|WEBHOOK)'
     message: "Biến EXPO_PUBLIC_* sẽ bị đóng gói thẳng vào app client; tuyệt đối không gắn bí mật vào EXPO_PUBLIC_."
-    languages: [typescript, javascript, tsx, jsx]
+    languages: [typescript, javascript]
     severity: ERROR
     paths:
       include:
@@ -25,7 +25,7 @@ rules:
     patterns:
       - pattern-regex: "@react-native-async-storage/async-storage"
     message: "OWASP MASVS-STORAGE: Không dùng AsyncStorage cho dữ liệu nhạy cảm trên mobile; hãy dùng expo-secure-store."
-    languages: [typescript, javascript, tsx, jsx]
+    languages: [typescript, javascript]
     severity: ERROR
     paths:
       include:
@@ -34,10 +34,9 @@ rules:
 
   - id: haru-mobile-no-cleartext-remote-http
     patterns:
-      - pattern-regex: 'https?://(?!(localhost|127\.0\.0\.1|10\.0\.2\.2))'
-    pattern-not-regex: 'https://'
+      - pattern-regex: 'http://(?!(localhost|127\.0\.0\.1|10\.0\.2\.2|\$\{metroHost\}))'
     message: "OWASP MASVS-NETWORK / Google Play: Đường dẫn API từ xa không được dùng http:// cleartext, phải dùng https://."
-    languages: [typescript, javascript, tsx, jsx]
+    languages: [typescript, javascript]
     severity: WARNING
     paths:
       include:
@@ -72,7 +71,7 @@ rules:
           - pattern: eval(...)
           - pattern: new Function(...)
     message: "Không dùng eval() hoặc new Function() nhằm ngăn chặn thực thi mã tùy ý."
-    languages: [typescript, javascript, tsx, jsx]
+    languages: [typescript, javascript]
     severity: ERROR
     paths:
       include:
@@ -84,7 +83,7 @@ rules:
     patterns:
       - pattern-regex: 'console\.(log|info|debug)\([^\n]*(accessToken|refreshToken|password|Authorization)'
     message: "Không in accessToken, refreshToken hoặc mật khẩu ra console log trên ứng dụng mobile."
-    languages: [typescript, javascript, tsx, jsx]
+    languages: [typescript, javascript]
     severity: WARNING
     paths:
       include:

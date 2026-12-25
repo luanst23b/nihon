@@ -46,7 +46,7 @@ jobs:
           --exclude dist
           --exclude .expo
           --error
-          backend/src mobile/src mobile/app
+          backend/src mobile/src mobile/app mobile/app.json
 
   vuln-scan:
     name: Dependency & Config Scan (Trivy)
