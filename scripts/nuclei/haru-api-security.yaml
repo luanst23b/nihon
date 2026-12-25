@@ -55,6 +55,7 @@ http:
           - 200
       - type: word
         part: header
+        case-insensitive: true
         words:
           - "x-frame-options"
           - "x-content-type-options"

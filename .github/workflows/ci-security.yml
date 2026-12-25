@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      staging_url:
+        description: "Staging/Production HTTPS base URL for live Nuclei DAST scan"
+        required: false
+        default: ""
+      enable_live_dast:
+        description: "Run Nuclei DAST scan against staging_url or STAGING_BASE_URL"
+        required: false
+        default: "false"
 
 permissions:
   contents: read
@@ -159,9 +168,9 @@ jobs:
 
       - name: Run Nuclei OWASP API Baseline Template
         uses: projectdiscovery/nuclei-action@main
-        if: ${{ vars.ENABLE_LIVE_DAST == 'true' }}
+        if: ${{ vars.ENABLE_LIVE_DAST == 'true' || github.event.inputs.enable_live_dast == 'true' }}
         with:
-          target: http://127.0.0.1:3001
+          target: ${{ github.event.inputs.staging_url || vars.STAGING_BASE_URL || 'http://127.0.0.1:3001' }}
           templates: scripts/nuclei/haru-api-security.yaml
 
   mobsf-android-audit:
