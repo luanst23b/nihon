@@ -62,5 +62,16 @@ describe('JwtStrategy database tokenVersion enforcement', () => {
       tv: 2,
     });
     expect(active.id).toBe('u-pg-1');
+
+    await expect(
+      strategy.validate({
+        sub: 'u-pg-1',
+        email: 'pg@haru.jp',
+        role: 'STUDENT',
+        typ: 'refresh',
+        iatMs: Date.now(),
+        tv: 2,
+      }),
+    ).rejects.toThrow(UnauthorizedException);
   });
 });

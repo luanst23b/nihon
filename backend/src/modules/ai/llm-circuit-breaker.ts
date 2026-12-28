@@ -287,6 +287,34 @@ export class LlmCircuitBreaker {
           b.latency > 6_000 &&
           b.latency > fastestLatency * 2.5;
         if (aSlow !== bSlow) return aSlow ? 1 : -1;
+
+        // Bandit Latency-Reliability utility scoring when telemetry exists across models
+        const aEntry = this.endpoints.get(`${provider}:${a.model}`);
+        const bEntry = this.endpoints.get(`${provider}:${b.model}`);
+        const aTotal =
+          (aEntry?.totalSuccesses ?? 0) + (aEntry?.totalFailures ?? 0);
+        const bTotal =
+          (bEntry?.totalSuccesses ?? 0) + (bEntry?.totalFailures ?? 0);
+        if (aTotal >= 3 && bTotal >= 3) {
+          const totalAll = Math.max(6, aTotal + bTotal);
+          const util = (
+            entry: EndpointHealth | undefined,
+            total: number,
+            lat: number | null,
+          ) => {
+            const sr = (entry?.totalSuccesses ?? 1) / Math.max(1, total);
+            const ucbExplore =
+              0.08 * Math.sqrt((2 * Math.log(totalAll)) / Math.max(1, total));
+            const speedBonus = lat
+              ? Math.max(0, 1 - lat / 12_000) * 0.15
+              : 0.08;
+            return sr + ucbExplore + speedBonus;
+          };
+          const diff =
+            util(bEntry, bTotal, b.latency) - util(aEntry, aTotal, a.latency);
+          if (Math.abs(diff) > 0.04) return diff;
+        }
+
         return a.idx - b.idx;
       });
     }

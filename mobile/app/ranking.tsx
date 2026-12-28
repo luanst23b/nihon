@@ -31,6 +31,7 @@ import {
 } from '@/src/lib/content-safety';
 import { hapticLight, hapticSelection, hapticSuccess } from '@/src/lib/haptics';
 import { useAuthStore } from '@/src/stores/auth-store';
+import { useProPromptStore } from '@/src/stores/pro-prompt-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { JlptLevel, LeaderboardEntry } from '@/src/types';
 
@@ -123,11 +124,30 @@ function PodiumCard({
         {entry.displayName}
       </Text>
 
+      {entry.rankTitle ? (
+        <View
+          style={{
+            borderRadius: 9999,
+            backgroundColor: badgeBg,
+            paddingHorizontal: 7,
+            paddingVertical: 2,
+          }}
+        >
+          <Text
+            numberOfLines={1}
+            className="font-sans-bold text-[9px]"
+            style={{ color: accentColor }}
+          >
+            {entry.rankTitle}
+          </Text>
+        </View>
+      ) : null}
+
       <Text
         className="font-sans-bold text-[13px]"
         style={{ color: tokens.primary }}
       >
-        {entry.xp.toLocaleString('vi-VN')} XP
+        {(entry.masteryScore ?? entry.xp).toLocaleString('vi-VN')} điểm
       </Text>
 
       <View className="flex-row items-center gap-1">
@@ -137,6 +157,19 @@ function PodiumCard({
         >
           {entry.jlptLevel}
         </Text>
+        {typeof entry.accuracyPct === 'number' && entry.accuracyPct > 0 ? (
+          <>
+            <Text className="text-[10px]" style={{ color: tokens.textSecondary }}>
+              ·
+            </Text>
+            <Text
+              className="font-sans-bold text-[10px]"
+              style={{ color: tokens.primary }}
+            >
+              {entry.accuracyPct}%
+            </Text>
+          </>
+        ) : null}
         <Text className="text-[10px]" style={{ color: tokens.textSecondary }}>
           ·
         </Text>
@@ -166,6 +199,7 @@ function PodiumCard({
 export default function RankingScreen() {
   const { tokens, isDark } = useHaruTheme();
   const user = useAuthStore((s) => s.user);
+  const openProPrompt = useProPromptStore((s) => s.openProPrompt);
   const [level, setLevel] = useState<LevelFilter>('ALL');
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [safetyNotice, setSafetyNotice] = useState<string | null>(null);
@@ -384,7 +418,9 @@ export default function RankingScreen() {
                       className="font-sans-bold text-xs uppercase"
                       style={{ color: tokens.primary }}
                     >
-                      Thứ hạng của bạn
+                      {board.myRank.rankTitle
+                        ? `Danh hiệu: ${board.myRank.rankTitle}`
+                        : 'Thứ hạng của bạn'}
                     </Text>
                     <Text
                       numberOfLines={1}
@@ -405,30 +441,66 @@ export default function RankingScreen() {
                   }}
                 >
                   <Text className="font-sans-bold text-xs text-white">
-                    {board.myRank.xp.toLocaleString('vi-VN')} XP
+                    {(board.myRank.masteryScore ?? board.myRank.xp).toLocaleString('vi-VN')} đ
                   </Text>
                 </View>
               </View>
 
-              <View className="flex-row items-center gap-4 pt-0.5">
-                <Text
-                  className="text-xs font-sans-medium"
-                  style={{ color: tokens.textSecondary }}
-                >
-                  Chuỗi: {board.myRank.streakDays} ngày
-                </Text>
-                <Text
-                  className="text-xs font-sans-medium"
-                  style={{ color: tokens.textSecondary }}
-                >
-                  Bài học: {board.myRank.completedLessons}
-                </Text>
-                <Text
-                  className="text-xs font-sans-medium"
-                  style={{ color: tokens.textSecondary }}
-                >
-                  Từ SRS: {board.myRank.learnedVocab}
-                </Text>
+              <View className="flex-row flex-wrap items-center justify-between gap-2 pt-0.5">
+                <View className="flex-row items-center gap-3">
+                  <Text
+                    className="text-xs font-sans-medium"
+                    style={{ color: tokens.textSecondary }}
+                  >
+                    Chuỗi: {board.myRank.streakDays}d
+                  </Text>
+                  <Text
+                    className="text-xs font-sans-medium"
+                    style={{ color: tokens.textSecondary }}
+                  >
+                    Bài: {board.myRank.completedLessons}
+                  </Text>
+                  {typeof board.myRank.accuracyPct === 'number' && (
+                    <Text
+                      className="text-xs font-sans-bold"
+                      style={{ color: tokens.primary }}
+                    >
+                      Chính xác: {board.myRank.accuracyPct}%
+                    </Text>
+                  )}
+                </View>
+
+                {user.plan !== 'PRO' && (
+                  <Pressable
+                    onPress={() =>
+                      openProPrompt({
+                        featureTag: 'HARU PRO · ĐẤU TRƯỜNG',
+                        title: 'Tăng tốc leo Top cùng chế độ Khó & 1.000+ câu',
+                        description:
+                          'Mở khóa toàn bộ Mini-game Khó nhân x1.5 điểm, kho 80 bài học N5–N1 và AI phân tích bứt phá thứ hạng.',
+                      })
+                    }
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      borderRadius: 9999,
+                      backgroundColor: tokens.goldTint,
+                      borderWidth: 1,
+                      borderColor: tokens.gold,
+                      paddingHorizontal: 9,
+                      paddingVertical: 3,
+                    }}
+                  >
+                    <Crown size={11} color={tokens.gold} />
+                    <Text
+                      className="font-sans-bold text-[10px]"
+                      style={{ color: tokens.gold }}
+                    >
+                      Leo Top Pro
+                    </Text>
+                  </Pressable>
+                )}
               </View>
             </Card>
           )
@@ -620,13 +692,30 @@ export default function RankingScreen() {
                             <Crown size={12} color={tokens.gold} />
                           )}
                         </View>
-                        <View className="flex-row items-center gap-2">
+                        <View className="flex-row flex-wrap items-center gap-1.5">
+                          {item.rankTitle ? (
+                            <Text
+                              className="font-sans-bold text-[11px]"
+                              style={{ color: tokens.gold }}
+                            >
+                              {item.rankTitle} ·
+                            </Text>
+                          ) : null}
                           <Text
                             className="font-sans-semibold text-[11px]"
                             style={{ color: tokens.textSecondary }}
                           >
                             JLPT {item.jlptLevel} · {item.completedLessons} bài
                           </Text>
+                          {typeof item.accuracyPct === 'number' &&
+                          item.accuracyPct > 0 ? (
+                            <Text
+                              className="font-sans-bold text-[11px]"
+                              style={{ color: tokens.primary }}
+                            >
+                              · {item.accuracyPct}%
+                            </Text>
+                          ) : null}
                           <View className="flex-row items-center gap-0.5">
                             <Flame size={11} color="#C47B1B" fill="#E89A35" />
                             <Text
@@ -651,7 +740,7 @@ export default function RankingScreen() {
                           className="font-sans-bold text-xs"
                           style={{ color: tokens.primary }}
                         >
-                          {item.xp.toLocaleString('vi-VN')} XP
+                          {(item.masteryScore ?? item.xp).toLocaleString('vi-VN')} đ
                         </Text>
                       </View>
 

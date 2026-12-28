@@ -33,6 +33,11 @@ export class SrsController {
     return this.srsService.getDueCards(user.id, Number(limit) || 20);
   }
 
+  @Get('forecast')
+  forecast(@CurrentUser() user: AuthUser) {
+    return this.srsService.getMemoryForecast(user.id);
+  }
+
   @Post('enroll/:lessonId')
   enroll(@CurrentUser() user: AuthUser, @Param('lessonId') lessonId: string) {
     return this.srsService.enrollLessonVocabulary(

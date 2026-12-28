@@ -340,12 +340,28 @@ export class UsersService {
     };
   }
 
-  blockLeaderboardUser(actorId: string, blockedUserId: string) {
+  async blockLeaderboardUser(actorId: string, blockedUserId: string) {
     if (actorId === blockedUserId) {
       throw new BadRequestException(
         'Không thể tự chặn tài khoản của chính bạn.',
       );
     }
+    if (typeof this.prisma.userBlock?.upsert === 'function') {
+      await this.prisma.userBlock.upsert({
+        where: {
+          blockerId_blockedId: {
+            blockerId: actorId,
+            blockedId: blockedUserId,
+          },
+        },
+        update: {},
+        create: {
+          blockerId: actorId,
+          blockedId: blockedUserId,
+        },
+      });
+    }
+    await this.cache?.invalidatePrefixAsync('progress:leaderboard:');
     this.logger.log(
       `User ${actorId} blocked leaderboard user=${blockedUserId}`,
     );

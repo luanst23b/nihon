@@ -15,6 +15,7 @@ import { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { configureReanimatedLogger } from 'react-native-reanimated';
 import { GlobalDictionaryOverlay } from '@/src/components/study/GlobalDictionaryOverlay';
+import { ProUpgradeModal } from '@/src/components/study/ProUpgradeModal';
 import { registerMissingJapaneseVoiceHandler } from '@/src/lib/audio';
 import { secureStorage } from '@/src/lib/storage';
 import { AppProviders } from '@/src/providers/AppProviders';
@@ -129,6 +130,7 @@ function RootNavigator() {
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
       <GlobalDictionaryOverlay />
+      <ProUpgradeModal />
     </>
   );
 }

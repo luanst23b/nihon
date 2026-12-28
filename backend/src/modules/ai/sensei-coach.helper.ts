@@ -25,6 +25,13 @@ export interface WeaknessItem {
   lessonSlug?: string | null;
 }
 
+export interface LearnerActivityStats {
+  gamesPlayed: number;
+  avgGameAccuracy: number;
+  avgReactionMs: number | null;
+  recommendedDifficulty: 'easy' | 'medium' | 'hard';
+}
+
 export interface LearnerWeaknessSummary {
   targetLevel: JlptLevel;
   weakVocabCount: number;
@@ -32,6 +39,7 @@ export interface LearnerWeaknessSummary {
   topWeaknesses: WeaknessItem[];
   weakPatterns: string[];
   focusAdviceVi: string;
+  activityStats?: LearnerActivityStats;
 }
 
 export interface RemedialDrillItem {
@@ -106,6 +114,132 @@ const SHORT_VOWEL_TRAPS: { wrong: RegExp; tipVi: string; tipJa: string }[] = [
       '「おじさん」と長音の「おじいさん」の長さの違いをはっきり区別しましょう。',
   },
 ];
+
+export interface MoraAlignmentReport {
+  moraAccuracy: number; // 0..100
+  spokenMorae: string[];
+  targetMorae: string[];
+  missingLongVowels: boolean;
+  missingSokuon: boolean;
+  mismatchedParticles: string[];
+  tipVi: string;
+}
+
+/**
+ * Splits a Japanese string into Kana Mora units (attaching small ゃゅょぁぃぅぇぉ
+ * to the preceding syllable while keeping っ, ん, and ー as full independent morae).
+ */
+export function splitJapaneseMorae(input: string): string[] {
+  const clean = input
+    .normalize('NFKC')
+    .replace(/[\s\u3000、。,.!?！？「」『』（）()・]+/g, '');
+  // Fold Katakana (except prolonged mark ー) to Hiragana for phonetic mora comparison
+  let hira = '';
+  for (let i = 0; i < clean.length; i += 1) {
+    const code = clean.charCodeAt(i);
+    if (code >= 0x30a1 && code <= 0x30f6) {
+      hira += String.fromCharCode(code - 0x60);
+    } else {
+      hira += clean[i];
+    }
+  }
+  const morae: string[] = [];
+  const smallYoon = new Set('ゃゅょぁぃぅぇぉゎ'.split(''));
+  for (const ch of hira) {
+    if (smallYoon.has(ch) && morae.length > 0) {
+      morae[morae.length - 1] += ch;
+    } else if (/[\u3041-\u3096ー\u4e00-\u9faf]/.test(ch)) {
+      morae.push(ch);
+    }
+  }
+  return morae;
+}
+
+/**
+ * Dynamic Programming Wagner-Fischer Mora Alignment between learner transcript and target Japanese.
+ */
+export function computeJapaneseMoraAlignment(
+  spokenJa: string,
+  targetJa: string,
+): MoraAlignmentReport {
+  const spokenMorae = splitJapaneseMorae(spokenJa);
+  const targetMorae = splitJapaneseMorae(targetJa);
+  if (spokenMorae.length === 0 || targetMorae.length === 0) {
+    return {
+      moraAccuracy: 0,
+      spokenMorae,
+      targetMorae,
+      missingLongVowels: false,
+      missingSokuon: false,
+      mismatchedParticles: [],
+      tipVi: '',
+    };
+  }
+
+  const m = spokenMorae.length;
+  const n = targetMorae.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () =>
+    new Array<number>(n + 1).fill(0),
+  );
+  for (let i = 0; i <= m; i += 1) dp[i][0] = i;
+  for (let j = 0; j <= n; j += 1) dp[0][j] = j;
+
+  for (let i = 1; i <= m; i += 1) {
+    for (let j = 1; j <= n; j += 1) {
+      const cost = spokenMorae[i - 1] === targetMorae[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + cost,
+      );
+    }
+  }
+
+  const editDist = dp[m][n];
+  const moraAccuracy = Math.max(
+    0,
+    Math.min(100, Math.round((1 - editDist / Math.max(m, n)) * 100)),
+  );
+
+  const spokenJoined = spokenMorae.join('');
+  const targetJoined = targetMorae.join('');
+  const longVowelRe =
+    /ー|[あかさたなはまやらわがざだばぱゃぁ]あ|[いきしちにひみりぎじぢびぴぃ]い|[うくすつぬふむゆるぐずづぶぷゅぅ]う|[えけせてねへめれげぜでべぺぇ][えい]|[おこそとのほもよろをごぞどぼぽょぉ][おう]/g;
+  const targetLongCount = (targetJoined.match(longVowelRe) ?? []).length;
+  const spokenLongCount = (spokenJoined.match(longVowelRe) ?? []).length;
+  const missingLongVowels = targetLongCount > spokenLongCount;
+
+  const targetSokuon = (targetJoined.match(/っ/g) ?? []).length;
+  const spokenSokuon = (spokenJoined.match(/っ/g) ?? []).length;
+  const missingSokuon = targetSokuon > spokenSokuon;
+
+  const keyParticles = ['は', 'が', 'を', 'に', 'で', 'へ', 'から', 'まで'];
+  const mismatchedParticles = keyParticles.filter(
+    (p) => targetJoined.includes(p) && !spokenJoined.includes(p),
+  );
+
+  const tips: string[] = [];
+  if (missingLongVowels) tips.push('thiếu kéo dài trường âm 2 nhịp');
+  if (missingSokuon) tips.push('nuốt mất nhịp nín hơi ở âm ngắt 「っ」');
+  if (mismatchedParticles.length > 0) {
+    tips.push(`rớt trợ từ ${mismatchedParticles.slice(0, 2).join(', ')}`);
+  }
+
+  return {
+    moraAccuracy,
+    spokenMorae,
+    targetMorae,
+    missingLongVowels,
+    missingSokuon,
+    mismatchedParticles,
+    tipVi:
+      tips.length > 0
+        ? `Phân tích từng phách (Mora) khớp ${moraAccuracy}%: phát hiện ${tips.join('; ')}.`
+        : moraAccuracy >= 88
+          ? `Khớp nhịp Mora ${moraAccuracy}% — phát âm rõ từng phách như người bản xứ!`
+          : `Khớp nhịp Mora ${moraAccuracy}% — đọc chậm đều từng phách là tròn tiếng ngay.`,
+  };
+}
 
 export function analyzeJapanesePronunciation(
   transcript: string | undefined,
@@ -420,6 +554,96 @@ export async function computeUserWeaknesses(
     });
   }
 
+  let gamesPlayed = 0;
+  let scoreSum = 0;
+  let reactionSum = 0;
+  let reactionCount = 0;
+  const gameWeakMap = new Map<string, { count: number; level: string }>();
+
+  if (prisma.userPracticeAttempt?.findMany) {
+    try {
+      const practices = await prisma.userPracticeAttempt.findMany({
+        where: {
+          userId,
+          type: {
+            in: [
+              'GAME_OMIKUJI',
+              'GAME_BACCARAT',
+              'GAME_CHOHAN',
+              'GAME_LANTERN',
+              'GAME_TOWER',
+              'GAME_GATE',
+              'VOCAB_CHECKPOINT',
+            ],
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        select: { type: true, score: true, meta: true },
+      });
+
+      gamesPlayed = practices.length;
+      for (const pr of practices) {
+        scoreSum += pr.score;
+        const meta =
+          pr.meta && typeof pr.meta === 'object'
+            ? (pr.meta as {
+                level?: string;
+                avgResponseMs?: unknown;
+                weakItems?: unknown;
+              })
+            : {};
+        const ms = Number(meta.avgResponseMs);
+        if (Number.isFinite(ms) && ms > 0) {
+          reactionSum += ms;
+          reactionCount += 1;
+        }
+        const weakList = Array.isArray(meta.weakItems) ? meta.weakItems : [];
+        for (const rawItem of weakList) {
+          const label = String(rawItem ?? '').trim();
+          if (!label) continue;
+          const prev = gameWeakMap.get(label);
+          if (prev) {
+            prev.count += 1;
+          } else {
+            gameWeakMap.set(label, {
+              count: 1,
+              level: String(meta.level ?? targetLevel),
+            });
+          }
+        }
+      }
+    } catch {
+      // Safe guard if mock does not implement userPracticeAttempt
+    }
+  }
+
+  for (const [label, info] of gameWeakMap.entries()) {
+    items.push({
+      kind: 'vocab',
+      title: label.slice(0, 64),
+      subtitle: 'Hay nhầm trong Mini-game / Kiểm tra từ vựng',
+      detail: `Cần lặp lại từ/mẫu câu "${label}" trong phiên luyện tập kế tiếp.`,
+      reason: `Nhầm ${info.count} lượt ở hoạt động thực hành (${info.level})`,
+      score: 36 + info.count * 18,
+      level: info.level,
+      lessonSlug: null,
+    });
+  }
+
+  const avgGameAccuracy =
+    gamesPlayed > 0 ? Math.round(scoreSum / gamesPlayed) : 0;
+  const avgReactionMs =
+    reactionCount > 0 ? Math.round(reactionSum / reactionCount) : null;
+  const recommendedDifficulty: 'easy' | 'medium' | 'hard' =
+    gamesPlayed === 0
+      ? 'easy'
+      : avgGameAccuracy >= 85 && (avgReactionMs ?? 4000) <= 4000
+        ? 'hard'
+        : avgGameAccuracy >= 62
+          ? 'medium'
+          : 'easy';
+
   items.sort((a, b) => b.score - a.score);
   const topWeaknesses = items.slice(0, 8);
   const weakPatterns = topWeaknesses
@@ -431,7 +655,7 @@ export async function computeUserWeaknesses(
   const focusAdviceVi =
     topWeaknesses.length === 0
       ? `Tiến độ ${targetLevel} của bạn đang rất ổn! Chưa phát hiện lỗi lặp lại nhiều — hãy thử thi thích ứng JLPT ${targetLevel} hoặc luyện hội thoại để kiểm tra phản xạ.`
-      : `Sensei phát hiện ${weakVocabCount} từ hay quên trong SRS và ${weakTestQuestionsCount} câu từng chọn nhầm. Hãy làm 1 bài "Luyện tập vá lỗ hổng" ngay để đẩy trí nhớ lên ngưỡng ổn định nhé!`;
+      : `Sensei phát hiện ${weakVocabCount} từ hay quên trong SRS, ${weakTestQuestionsCount} câu test sai và ${gameWeakMap.size} điểm yếu trong Mini-game. Hãy mở Luyện tập vá lỗ hổng hoặc Gia sư AI để xử lý dứt điểm nhé!`;
 
   return {
     targetLevel,
@@ -440,18 +664,38 @@ export async function computeUserWeaknesses(
     topWeaknesses,
     weakPatterns,
     focusAdviceVi,
+    activityStats: {
+      gamesPlayed,
+      avgGameAccuracy,
+      avgReactionMs,
+      recommendedDifficulty,
+    },
   };
 }
 
 export function formatWeaknessContextNote(
   summary: LearnerWeaknessSummary,
 ): string {
-  if (summary.topWeaknesses.length === 0) return '';
-  const labels = summary.topWeaknesses
-    .slice(0, 4)
-    .map((w) => `${w.title} (${w.reason})`)
-    .join('; ');
-  return `Điểm yếu thực tế cần lồng ghép ôn cho học viên: ${labels}.`;
+  const parts: string[] = [];
+  if (summary.topWeaknesses.length > 0) {
+    const labels = summary.topWeaknesses
+      .slice(0, 4)
+      .map((w) => `${w.title} (${w.reason})`)
+      .join('; ');
+    parts.push(`Điểm yếu thực tế cần lồng ghép ôn cho học viên: ${labels}.`);
+  }
+  if (summary.activityStats && summary.activityStats.gamesPlayed > 0) {
+    const diffLabel =
+      summary.activityStats.recommendedDifficulty === 'hard'
+        ? 'Khó'
+        : summary.activityStats.recommendedDifficulty === 'medium'
+          ? 'Bình thường'
+          : 'Dễ';
+    parts.push(
+      `Thống kê hoạt động gần đây: ${summary.activityStats.gamesPlayed} lượt mini-game/kiểm tra (độ chính xác ${summary.activityStats.avgGameAccuracy}%${summary.activityStats.avgReactionMs ? `, tốc độ TB ${Math.round(summary.activityStats.avgReactionMs / 100) / 10}s` : ''}) → gợi ý mức thử thách ${diffLabel}.`,
+    );
+  }
+  return parts.join(' ');
 }
 
 function rotateUniqueOptions(correct: string, distractors: string[]): string[] {

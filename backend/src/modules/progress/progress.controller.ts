@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
-import { ProgressStatus } from '@prisma/client';
+import { JlptLevel, ProgressStatus } from '@prisma/client';
 import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
@@ -13,6 +13,26 @@ import { ProgressService } from './progress.service';
 const completeSchema = z.object({
   lessonId: z.string().min(1),
   status: z.nativeEnum(ProgressStatus).default(ProgressStatus.COMPLETED),
+});
+
+const activitySchema = z.object({
+  type: z.enum([
+    'GAME_OMIKUJI',
+    'GAME_BACCARAT',
+    'GAME_CHOHAN',
+    'GAME_LANTERN',
+    'GAME_TOWER',
+    'GAME_GATE',
+    'VOCAB_CHECKPOINT',
+  ]),
+  level: z.nativeEnum(JlptLevel).default(JlptLevel.N5),
+  targetId: z.string().min(1).max(120),
+  score: z.number().int().min(0).max(100),
+  passed: z.boolean(),
+  avgResponseMs: z.number().int().min(0).max(600_000).optional(),
+  weakItems: z.array(z.string().max(120)).max(20).optional(),
+  strongItems: z.array(z.string().max(120)).max(20).optional(),
+  difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
 });
 
 @Controller('progress')
@@ -55,5 +75,15 @@ export class ProgressController {
       body.lessonId,
       body.status,
     );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('activity')
+  recordActivity(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(activitySchema))
+    body: z.infer<typeof activitySchema>,
+  ) {
+    return this.progressService.recordPracticeActivity(user.id, body);
   }
 }

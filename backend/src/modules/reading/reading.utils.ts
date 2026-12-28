@@ -355,6 +355,40 @@ function tokenMatchesAnswer(
   return false;
 }
 
+/**
+ * Semantic polarity & tense consistency guard:
+ * Prevents false high similarity scores when user accidentally flips negation
+ * (e.g. たべます vs たべません) or tense (past ました/た vs non-past ます/る).
+ */
+function detectPolarityOrTenseConflict(
+  userHira: string,
+  sampleHiras: string[],
+): 'POLARITY' | 'TENSE' | null {
+  if (!userHira || sampleHiras.length === 0) return null;
+  const negPattern =
+    /(ません|ませんでした|なかった|ではない|じゃない|じゃありません|ではありません|わけにはいかない|わけがない|ざるを得ない|ざるをえない|かねない|かねません|ずに|(?<!ま|し|少|あ|う)ない(?:です|か|よ|ね|けど|のに|ので|から|と|$)|まい$)/;
+  const pastPattern =
+    /(ました|ませんでした|だった|でした|なかった|かった|てしまった|いた$|んだ$|った$|した$)/;
+
+  const userIsNeg = negPattern.test(userHira);
+  const allSamplesNeg = sampleHiras.every((s) => negPattern.test(s));
+  const noSampleNeg = sampleHiras.every((s) => !negPattern.test(s));
+  if ((userIsNeg && noSampleNeg) || (!userIsNeg && allSamplesNeg)) {
+    return 'POLARITY';
+  }
+
+  const userIsPast = pastPattern.test(userHira);
+  const allSamplesPast = sampleHiras.every((s) => pastPattern.test(s));
+  const noSamplePast = sampleHiras.every((s) => !pastPattern.test(s));
+  if (userIsPast !== allSamplesPast && (allSamplesPast || noSamplePast)) {
+    // Only flag tense mismatch if user clearly chose the opposite tense across whole clause
+    if ((userIsPast && noSamplePast) || (!userIsPast && allSamplesPast)) {
+      return 'TENSE';
+    }
+  }
+  return null;
+}
+
 export function gradeTranslationLayer1(params: {
   userAnswer: string;
   sampleAnswers: TranslationSampleAnswer[];
@@ -526,6 +560,27 @@ export function gradeTranslationLayer1(params: {
     matchScore = Math.max(matchScore, 78);
   }
   matchScore = Math.max(0, Math.min(98, matchScore));
+
+  const sampleHirasForPolarity = params.sampleAnswers.map((sa) =>
+    katakanaToHiragana(
+      normalizeJaForCompare(sa.ruby ? toPureKanaFromRuby(sa.ruby) : sa.ja),
+    ),
+  );
+  const semanticConflict = detectPolarityOrTenseConflict(
+    userKanaVariants[0] ?? hiraUser,
+    sampleHirasForPolarity,
+  );
+  if (semanticConflict === 'POLARITY') {
+    matchScore = Math.min(matchScore, 54);
+    if (!missingHints.includes('Thể Khẳng định / Phủ định')) {
+      missingHints.unshift('Thể Khẳng định / Phủ định');
+    }
+  } else if (semanticConflict === 'TENSE') {
+    matchScore = Math.min(matchScore, 64);
+    if (!missingHints.includes('Thì Quá khứ / Hiện tại')) {
+      missingHints.unshift('Thì Quá khứ / Hiện tại');
+    }
+  }
 
   let status: TranslationGradeStatus = 'NEEDS_WORK';
   if (matchScore >= 90) status = 'EXACT';

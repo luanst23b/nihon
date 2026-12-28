@@ -3,13 +3,14 @@ import { isIP } from 'net';
 
 /**
  * Resolves Express `trust proxy` configuration safely based on reverse proxy hops.
- * Use TRUST_PROXY_HOPS=0/false when exposed directly, 1 behind Nginx, 2 behind CF+Nginx.
+ * Defaults to `false` (0 hops) when unset so direct deployments cannot be spoofed via X-Forwarded-For.
+ * Use 1 behind a single Nginx or cloudflared proxy, 2 behind Cloudflare + Nginx.
  */
 export function resolveTrustProxy(
   raw: string | undefined = process.env.TRUST_PROXY_HOPS,
 ): boolean | number | string {
   const trimmed = raw?.trim();
-  if (!trimmed) return 1;
+  if (!trimmed) return false;
   const lower = trimmed.toLowerCase();
   if (lower === 'false' || lower === '0' || lower === 'off') {
     return false;

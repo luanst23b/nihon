@@ -12,6 +12,7 @@ export interface JwtPayload {
   sub: string;
   email: string;
   role: 'STUDENT' | 'ADMIN';
+  typ?: string;
   iat?: number;
   iatMs?: number;
   tv?: number;
@@ -43,6 +44,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload) {
+    if (
+      payload.typ === 'refresh' ||
+      (payload.typ && payload.typ !== 'access')
+    ) {
+      throw new UnauthorizedException(
+        'Refresh token không thể dùng trực tiếp làm token truy cập',
+      );
+    }
+
     const tokenIssuedAtMs =
       typeof payload.iatMs === 'number'
         ? payload.iatMs

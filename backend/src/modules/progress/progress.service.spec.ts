@@ -421,4 +421,64 @@ describe('ProgressService Personalized Daily Study Plan', () => {
       expect(result.celebration?.badge.id).toBe(expectedBadgeId);
     }
   });
+
+  it('records mini-game/checkpoint activity, updates streak, and populates aiInsights', async () => {
+    const createAttempt = jest.fn().mockResolvedValue({
+      id: 'att-game-1',
+      score: 75,
+      passed: true,
+    });
+    const invalidatePrefixAsync = jest.fn().mockResolvedValue(undefined);
+    const mockPrisma = {
+      userPracticeAttempt: {
+        create: createAttempt,
+        findMany: jest.fn().mockResolvedValue([
+          {
+            type: 'GAME_OMIKUJI',
+            score: 75,
+            passed: true,
+            meta: { avgResponseMs: 3200, weakItems: ['桜', '電車'] },
+          },
+        ]),
+      },
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          name: 'Hùng',
+          jlptLevel: JlptLevel.N5,
+          streakDays: 3,
+          lastStudyDate: null,
+        }),
+        update: jest.fn().mockResolvedValue({ id: 'u-ai' }),
+      },
+      userProgress: { findMany: jest.fn().mockResolvedValue([]) },
+      srsCard: { findMany: jest.fn().mockResolvedValue([]) },
+      testAttempt: { findMany: jest.fn().mockResolvedValue([]) },
+      lesson: { findMany: jest.fn().mockResolvedValue([]) },
+    } as unknown as PrismaService;
+
+    const svc = new ProgressService(mockPrisma, {
+      invalidatePrefixAsync,
+    } as unknown as CacheService);
+
+    const rec = await svc.recordPracticeActivity('u-ai', {
+      type: 'GAME_OMIKUJI',
+      level: JlptLevel.N5,
+      targetId: 'game:omikuji:N5',
+      score: 75,
+      passed: true,
+      avgResponseMs: 3200,
+      weakItems: ['桜', '電車'],
+      difficulty: 'medium',
+    });
+
+    expect(rec).toEqual({ ok: true, id: 'att-game-1' });
+    expect(createAttempt).toHaveBeenCalled();
+    expect(invalidatePrefixAsync).toHaveBeenCalledWith('progress:summary:u-ai');
+
+    const plan = await svc.computeDailyPlan('u-ai');
+    expect(plan.aiInsights?.gamesPlayed).toBe(1);
+    expect(plan.aiInsights?.accuracyPct).toBe(75);
+    expect(plan.aiInsights?.weakTopics).toEqual(['桜', '電車']);
+    expect(plan.aiInsights?.recommendedDifficulty).toBe('medium');
+  });
 });

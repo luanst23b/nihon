@@ -22,6 +22,7 @@ let playbackGeneration = 0;
 let cachedHasJaVoice: boolean | null = null;
 let missingJaVoiceNotified = false;
 let missingJaVoiceHandler: (() => void) | null = null;
+const inFlightDownloads = new Map<string, Promise<string | null>>();
 
 export function registerMissingJapaneseVoiceHandler(
   handler: (() => void) | null,
@@ -102,6 +103,12 @@ async function resolveCachedLocalUri(
   token: string | null,
   isWav: boolean,
 ): Promise<string | null> {
+  const flightKey = `${cacheKey}:${isWav ? 'wav' : 'mp3'}`;
+  const existingFlight = inFlightDownloads.get(flightKey);
+  if (existingFlight) {
+    return await existingFlight;
+  }
+
   const cachedMp3 = new File(Paths.cache, `haru-tts-${cacheKey}.mp3`);
   if (cachedMp3.exists) {
     if (cachedMp3.size >= 256) {
@@ -116,7 +123,14 @@ async function resolveCachedLocalUri(
   const cachedWav = new File(Paths.cache, `haru-tts-${cacheKey}.wav`);
   if (cachedWav.exists) {
     if (cachedWav.size >= 256) {
-      return cachedWav.uri;
+      const normalizedExisting = await normalizeCachedAudioFile(
+        cachedWav,
+        cachedWav,
+        cachedMp3,
+      );
+      if (normalizedExisting) {
+        return normalizedExisting;
+      }
     }
     try {
       cachedWav.delete();
@@ -125,25 +139,86 @@ async function resolveCachedLocalUri(
     }
   }
 
-  const targetFile = isWav ? cachedWav : cachedMp3;
-  const downloadPromise = File.downloadFileAsync(remoteUri, targetFile, {
-    idempotent: true,
-    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
-  });
+  const downloadTask = (async (): Promise<string | null> => {
+    const targetFile = isWav ? cachedWav : cachedMp3;
+    const downloadPromise = File.downloadFileAsync(remoteUri, targetFile, {
+      idempotent: true,
+      ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+    });
 
-  const timeoutPromise = new Promise<null>((resolve) => {
-    setTimeout(() => resolve(null), 5_000);
-  });
+    const downloadTimeoutMs = isWav ? 18_000 : 8_000;
+    const timeoutPromise = new Promise<null>((resolve) => {
+      setTimeout(() => resolve(null), downloadTimeoutMs);
+    });
 
-  const downloaded = await Promise.race([downloadPromise, timeoutPromise]);
-  if (!downloaded) {
-    console.warn('[HaruAudio] Cache download timed out after 5s');
+    const downloaded = await Promise.race([downloadPromise, timeoutPromise]);
+    if (!downloaded) {
+      console.warn(
+        `[HaruAudio] Cache download timed out after ${downloadTimeoutMs}ms`,
+      );
+      return null;
+    }
+    if (downloaded.exists && downloaded.size >= 256) {
+      return await normalizeCachedAudioFile(downloaded, cachedWav, cachedMp3);
+    }
     return null;
+  })();
+
+  inFlightDownloads.set(flightKey, downloadTask);
+  try {
+    return await downloadTask;
+  } finally {
+    inFlightDownloads.delete(flightKey);
   }
-  if (downloaded.exists && downloaded.size >= 256) {
-    return downloaded.uri;
+}
+
+function isRiffWaveBytes(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x41 &&
+    bytes[10] === 0x56 &&
+    bytes[11] === 0x45
+  );
+}
+
+function looksLikeMarkupOrJson(bytes: Uint8Array): boolean {
+  return (
+    bytes.length > 0 &&
+    (bytes[0] === 0x3c || bytes[0] === 0x7b || bytes[0] === 0x5b)
+  );
+}
+
+async function normalizeCachedAudioFile(
+  file: File,
+  cachedWav: File,
+  cachedMp3: File,
+): Promise<string | null> {
+  try {
+    const bytes = await file.bytes();
+    if (looksLikeMarkupOrJson(bytes)) {
+      try {
+        file.delete();
+      } catch {
+        // Ignore invalid cache cleanup failure
+      }
+      return null;
+    }
+    const desiredFile = isRiffWaveBytes(bytes) ? cachedWav : cachedMp3;
+    if (file.uri !== desiredFile.uri) {
+      // Fallback providers (Edge Neural / Google Translate) return MP3 even when Sensei WAV was requested.
+      const targetUri = desiredFile.uri;
+      await file.move(desiredFile, { overwrite: true });
+      return targetUri;
+    }
+    return file.uri;
+  } catch {
+    return file.uri;
   }
-  return null;
 }
 
 async function speakWithDeviceTts(
@@ -322,15 +397,23 @@ async function playViaExpoAudio(
   });
 }
 
-export async function speakJapaneseText(
+interface PreparedSpeechTarget {
+  safeText: string;
+  requestedLang: 'ja' | 'vi';
+  effectiveLang: 'ja' | 'vi';
+  effectiveStyle: 'neutral' | 'sensei';
+  token: string | null;
+  isWav: boolean;
+  remoteUri: string;
+  key: string;
+}
+
+async function prepareSpeechTarget(
   rawText: string,
   options?: SpeakOptions,
-): Promise<boolean> {
+): Promise<PreparedSpeechTarget | null> {
   const cleaned = cleanTextForSpeech(rawText);
-  if (!cleaned) return false;
-
-  stopJapaneseSpeech();
-  const gen = playbackGeneration;
+  if (!cleaned) return null;
 
   const requestedLang = options?.lang ?? 'ja';
   const gender = options?.gender ?? 'female';
@@ -354,6 +437,60 @@ export async function speakJapaneseText(
 
   const remotePath = isWav ? 'audio/tts' : 'audio/tts.mp3';
   const remoteUri = `${API_BASE_URL}/${remotePath}?${params.toString()}`;
+  const key = hashSpeechKey(
+    `${safeText}|${effectiveLang}|${gender}|${effectiveStyle}`,
+  );
+
+  return {
+    safeText,
+    requestedLang,
+    effectiveLang,
+    effectiveStyle,
+    token,
+    isWav,
+    remoteUri,
+    key,
+  };
+}
+
+/**
+ * Warm up remote TTS audio in the local cache ahead of sequential playback.
+ * Uses in-flight deduplication so a follow-up `speakJapaneseText` joins cleanly.
+ */
+export async function prefetchSpeechAudio(
+  rawText: string,
+  options?: SpeakOptions,
+): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    const target = await prepareSpeechTarget(rawText, options);
+    if (!target) return;
+    if (target.requestedLang === 'vi' && !target.token) return;
+    await resolveCachedLocalUri(
+      target.remoteUri,
+      target.key,
+      target.token,
+      target.isWav,
+    );
+  } catch {
+    // Non-fatal background cache warmup
+  }
+}
+
+export async function speakJapaneseText(
+  rawText: string,
+  options?: SpeakOptions,
+): Promise<boolean> {
+  const cleaned = cleanTextForSpeech(rawText);
+  if (!cleaned) return false;
+
+  stopJapaneseSpeech();
+  const gen = playbackGeneration;
+
+  const prepared = await prepareSpeechTarget(rawText, options);
+  if (!prepared || gen !== playbackGeneration) return false;
+
+  const { safeText, effectiveLang, token, isWav, remoteUri, key } = prepared;
   const rate =
     options?.rate && options.rate > 0 && options.rate <= 2 ? options.rate : 1.0;
 
@@ -379,9 +516,6 @@ export async function speakJapaneseText(
 
     if (Platform.OS !== 'web') {
       try {
-        const key = hashSpeechKey(
-          `${safeText}|${effectiveLang}|${gender}|${effectiveStyle}`,
-        );
         const localUri = await resolveCachedLocalUri(
           remoteUri,
           key,

@@ -28,6 +28,7 @@ export interface IapNormalizedEvent {
   store: IapPlatformStore;
   environment: 'PRODUCTION' | 'SANDBOX' | 'UNKNOWN';
   expiresAtMs: number | null;
+  cancelReason?: string | null;
 }
 
 export interface IapGatewayProvider {

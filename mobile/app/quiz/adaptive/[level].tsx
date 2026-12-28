@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import {
   ArrowRight,
   Award,
@@ -12,6 +12,7 @@ import {
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   View,
@@ -76,6 +77,7 @@ export default function AdaptiveQuizScreen() {
     : 'N5') as JlptLevel;
 
   const { tokens, isDark } = useHaruTheme();
+  const navigation = useNavigation();
 
   const [session, setSession] = useState<AdaptiveTestStartResponse | null>(
     null,
@@ -116,6 +118,9 @@ export default function AdaptiveQuizScreen() {
       setStepResult(res);
       setSelectedOpt(null);
     },
+    onError: () => {
+      hapticError();
+    },
   });
 
   useEffect(() => {
@@ -126,6 +131,35 @@ export default function AdaptiveQuizScreen() {
   }, [level]);
 
   const finished = Boolean(stepResult?.finished);
+
+  useEffect(() => {
+    const typedNav = navigation as unknown as {
+      addListener: (
+        event: 'beforeRemove',
+        cb: (e: {
+          preventDefault: () => void;
+          data: { action: Parameters<typeof navigation.dispatch>[0] };
+        }) => void,
+      ) => () => void;
+    };
+    const unsubscribe = typedNav.addListener('beforeRemove', (e) => {
+      if (!session || finished) return;
+      e.preventDefault();
+      Alert.alert(
+        `Thoát bài thi JLPT ${level}?`,
+        'Phiên thi thích ứng đang diễn ra. Nếu thoát ngay, tiến độ câu hiện tại sẽ không được lưu.',
+        [
+          { text: 'Làm tiếp', style: 'cancel' },
+          {
+            text: 'Thoát bài thi',
+            style: 'destructive',
+            onPress: () => navigation.dispatch(e.data.action),
+          },
+        ],
+      );
+    });
+    return unsubscribe;
+  }, [finished, level, navigation, session]);
 
   useEffect(() => {
     if (finished || !session) return;
@@ -458,6 +492,59 @@ export default function AdaptiveQuizScreen() {
                 );
               })}
             </View>
+
+            {/* Error Retry Banner preserving chosen answer */}
+            {answerMutation.isError && (
+              <View
+                style={{
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: tokens.accent,
+                  backgroundColor: tokens.accentTint,
+                  padding: 12,
+                  gap: 6,
+                }}
+              >
+                <Text
+                  className="font-sans-bold text-xs"
+                  style={{ color: tokens.accent }}
+                >
+                  Mất kết nối khi gửi đáp án — lựa chọn của bạn vẫn được giữ
+                  nguyên.
+                </Text>
+                {selectedOpt && (
+                  <Pressable
+                    onPress={() =>
+                      answerMutation.mutate({
+                        sessionId: session.sessionId,
+                        questionId: currentQuestion.id,
+                        answer: selectedOpt,
+                      })
+                    }
+                    style={{
+                      alignSelf: 'flex-start',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      borderRadius: 9999,
+                      borderWidth: 1,
+                      borderColor: tokens.primary,
+                      backgroundColor: tokens.card,
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                    }}
+                  >
+                    <RefreshCw size={13} color={tokens.primary} />
+                    <Text
+                      className="font-sans-bold text-xs"
+                      style={{ color: tokens.primary }}
+                    >
+                      Thử gửi lại
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
 
             {/* Confirm Answer CTA */}
             <Pressable

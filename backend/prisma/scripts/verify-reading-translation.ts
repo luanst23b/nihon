@@ -11,11 +11,7 @@ import { READING_N4_DATA } from '../data/reading-translation/reading-n4.data';
 import { READING_N3_DATA } from '../data/reading-translation/reading-n3.data';
 import { READING_N2_DATA } from '../data/reading-translation/reading-n2.data';
 import { READING_N1_DATA } from '../data/reading-translation/reading-n1.data';
-import { TRANSLATION_N5_DATA } from '../data/reading-translation/translation-n5.data';
-import { TRANSLATION_N4_DATA } from '../data/reading-translation/translation-n4.data';
-import { TRANSLATION_N3_DATA } from '../data/reading-translation/translation-n3.data';
-import { TRANSLATION_N2_DATA } from '../data/reading-translation/translation-n2.data';
-import { TRANSLATION_N1_DATA } from '../data/reading-translation/translation-n1.data';
+import { getExpandedTranslationGroups } from '../data/reading-translation/translation-expanded';
 
 const KANA_ONLY_RE = /^[\u3040-\u309F\u30A0-\u30FFー・]+$/;
 const RUBY_TOKEN_RE = /([\u4E00-\u9FAF\u3400-\u4DBF々〆ヶヵ0-9０-９]+)\[([^\]\n]+)\]/g;
@@ -143,20 +139,15 @@ function main() {
     );
   }
 
-  const translationGroups: { level: JlptLevel; items: TranslationSetSeed[] }[] = [
-    { level: JlptLevel.N5, items: TRANSLATION_N5_DATA },
-    { level: JlptLevel.N4, items: TRANSLATION_N4_DATA },
-    { level: JlptLevel.N3, items: TRANSLATION_N3_DATA },
-    { level: JlptLevel.N2, items: TRANSLATION_N2_DATA },
-    { level: JlptLevel.N1, items: TRANSLATION_N1_DATA },
-  ];
+  const translationGroups: { level: JlptLevel; items: TranslationSetSeed[] }[] =
+    getExpandedTranslationGroups();
 
   const seenSetSlugs = new Set<string>();
   let totalTranslationItems = 0;
 
   for (const group of translationGroups) {
-    if (group.items.length !== 10) {
-      errors.push(`Translation ${group.level}: phải có đúng 10 bộ (hiện có ${group.items.length})`);
+    if (group.items.length !== 15) {
+      errors.push(`Translation ${group.level}: phải có đúng 15 bộ (hiện có ${group.items.length})`);
     }
     group.items.forEach((s, idx) => {
       if (s.level !== group.level) {
@@ -176,8 +167,8 @@ function main() {
       if (s.coreVocab.length < 8 || s.coreVocab.length > 14) {
         errors.push(`Translation ${s.slug}: coreVocab=${s.coreVocab.length} nên có 8–12 từ`);
       }
-      if (s.items.length !== 7) {
-        errors.push(`Translation ${s.slug}: phải có đúng 7 câu (hiện có ${s.items.length})`);
+      if (s.items.length < 12 || s.items.length > 15) {
+        errors.push(`Translation ${s.slug}: phải có 12–15 câu (hiện có ${s.items.length})`);
       }
 
       totalTranslationItems += s.items.length;
@@ -218,7 +209,7 @@ function main() {
     errors.slice(0, 40).forEach((e) => console.error('   - ' + e));
     process.exit(1);
   }
-  console.log('\n✅ TẤT CẢ 50 BÀI ĐỌC HIỂU (N5–N1) & 50 BỘ DỊCH (350 CÂU) ĐẠT CHUẨN 100%!');
+  console.log(`\n✅ TẤT CẢ 50 BÀI ĐỌC HIỂU (N5–N1) & ${seenSetSlugs.size} BỘ DỊCH (${totalTranslationItems} CÂU) ĐẠT CHUẨN 100%!`);
 }
 
 main();

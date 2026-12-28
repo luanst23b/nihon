@@ -6,6 +6,7 @@ import type {
   AdaptiveTestStartResponse,
   AiListeningExercise,
   ApiEnvelope,
+  CognitiveLearnerProfile,
   Course,
   Grammar,
   GrammarExercise,
@@ -31,6 +32,7 @@ import type {
   RemedialDrillResponse,
   RoleplayScenarioPublic,
   SrsCard,
+  SrsMemoryForecast,
   TestDetail,
   TestGradeResult,
   TestSummary,
@@ -216,6 +218,7 @@ export const haruApi = {
   },
   enrollLessonSrs: (lessonId: string) =>
     postData<{ enrolled: number }>(`/srs/enroll/${lessonId}`),
+  getSrsForecast: () => getData<SrsMemoryForecast>('/srs/forecast'),
   enrollLevelSrs: (level: JlptLevel) =>
     postData<{ enrolled: number }>(`/srs/enroll-level/${level}?limit=20`),
   reviewSrsCard: (vocabId: string, quality: 0 | 3 | 4 | 5) =>
@@ -235,6 +238,24 @@ export const haruApi = {
         status: 'COMPLETED',
       },
     ),
+  recordPracticeActivity: (payload: {
+    type:
+      | 'GAME_OMIKUJI'
+      | 'GAME_BACCARAT'
+      | 'GAME_CHOHAN'
+      | 'GAME_LANTERN'
+      | 'GAME_TOWER'
+      | 'GAME_GATE'
+      | 'VOCAB_CHECKPOINT';
+    level: JlptLevel;
+    targetId: string;
+    score: number;
+    passed: boolean;
+    avgResponseMs?: number;
+    weakItems?: string[];
+    strongItems?: string[];
+    difficulty?: 'easy' | 'medium' | 'hard';
+  }) => postData<{ ok: boolean; id: string }>('/progress/activity', payload),
 
   // --- Reading & Translation ---
   getReadingPassages: (level?: JlptLevel) =>
@@ -304,6 +325,8 @@ export const haruApi = {
   getRoleplayScenarios: () =>
     getData<RoleplayScenarioPublic[]>('/ai/roleplay-scenarios'),
   getAiWeaknesses: () => getData<LearnerWeaknessSummary>('/ai/weaknesses'),
+  getCognitiveProfile: () =>
+    getData<CognitiveLearnerProfile>('/ai/cognitive-profile'),
   buildRemedialDrill: (payload?: { level?: JlptLevel; focusTopic?: string }) =>
     postData<RemedialDrillResponse>('/ai/remedial-drill', payload ?? {}),
   generateAiListening: (payload?: {

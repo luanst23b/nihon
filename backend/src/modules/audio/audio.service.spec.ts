@@ -163,4 +163,99 @@ describe('AudioService & AudioController cache policy', () => {
       }),
     ).rejects.toThrow(HttpException);
   });
+
+  it('cools down 404/400 Gemini TTS models so Vietnamese sensei falls back to Edge Neural fast', async () => {
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    const originalFetch = global.fetch;
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      text: jest.fn().mockResolvedValue('not found'),
+    });
+    global.fetch = fetchMock;
+
+    try {
+      const svc = new AudioService();
+      const internal = svc as unknown as {
+        tryEdgeNeuralTts: () => Promise<{
+          buffer: Buffer;
+          contentType: 'audio/mpeg';
+        }>;
+      };
+      const edgeMock = jest.fn().mockResolvedValue({
+        buffer: Buffer.alloc(300, 2),
+        contentType: 'audio/mpeg' as const,
+      });
+      internal.tryEdgeNeuralTts = edgeMock;
+
+      const first = await svc.synthesizeSpeech(
+        'Sửa lỗi lần một',
+        'vi',
+        'female',
+        'sensei',
+      );
+      expect(first?.contentType).toBe('audio/mpeg');
+      const callsAfterFirst = fetchMock.mock.calls.length;
+      expect(callsAfterFirst).toBeGreaterThan(0);
+
+      // Next uncached sensei Vietnamese phrase skips cooled-down 404 models completely
+      const second = await svc.synthesizeSpeech(
+        'Sửa lỗi lần hai',
+        'vi',
+        'female',
+        'sensei',
+      );
+      expect(second?.contentType).toBe('audio/mpeg');
+      expect(fetchMock.mock.calls.length).toBe(callsAfterFirst);
+      expect(edgeMock).toHaveBeenCalledTimes(2);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it('cools down timed-out Gemini models and skips slow retries before falling back', async () => {
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    const originalFetch = global.fetch;
+    const timeoutErr = Object.assign(new Error('Aborted'), {
+      name: 'TimeoutError',
+    });
+    const fetchMock = jest.fn().mockRejectedValue(timeoutErr);
+    global.fetch = fetchMock;
+
+    try {
+      const svc = new AudioService();
+      const internal = svc as unknown as {
+        tryEdgeNeuralTts: () => Promise<null>;
+        tryGoogleTranslateTts: () => Promise<{
+          buffer: Buffer;
+          contentType: 'audio/mpeg';
+        }>;
+      };
+      internal.tryEdgeNeuralTts = jest.fn().mockResolvedValue(null);
+      internal.tryGoogleTranslateTts = jest.fn().mockResolvedValue({
+        buffer: Buffer.alloc(300, 3),
+        contentType: 'audio/mpeg',
+      });
+
+      const first = await svc.synthesizeSpeech(
+        'Chấm câu timeout một',
+        'vi',
+        'female',
+        'sensei',
+      );
+      expect(first?.contentType).toBe('audio/mpeg');
+      const callsAfterFirst = fetchMock.mock.calls.length;
+
+      const second = await svc.synthesizeSpeech(
+        'Chấm câu timeout hai',
+        'vi',
+        'female',
+        'sensei',
+      );
+      expect(second?.contentType).toBe('audio/mpeg');
+      expect(fetchMock.mock.calls.length).toBe(callsAfterFirst);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
 });

@@ -179,6 +179,12 @@ describe('Voice tutor helpers', () => {
     expect(text).toContain('N1 は N2 です');
   });
 
+  it('instructs Sensei correction.explanationVi to speak playfully ("láo láo") for Vietnamese TTS', () => {
+    const prompt = buildVoiceTutorSystemPrompt();
+    expect(prompt).toContain('láo láo');
+    expect(prompt).toContain('explanationVi');
+  });
+
   it('validates the turn payload (needs audio/text or startNew)', () => {
     expect(
       voiceTutorTurnSchema.safeParse({ sessionId: 'abcdefgh' }).success,

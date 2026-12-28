@@ -1,4 +1,21 @@
-import type { LessonDetail } from '@/src/types';
+import { resolveVocabularyExamples } from '@/src/lib/vocab-examples';
+import type { LessonDetail, Vocabulary } from '@/src/types';
+
+export type VocabCheckpointKind = 'meaning' | 'cloze';
+
+export interface VocabCheckpointQuestion {
+  id: string;
+  kind: VocabCheckpointKind;
+  vocabId: string;
+  word: string;
+  reading: string;
+  prompt: string;
+  promptViHint?: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+  audioText: string;
+}
 
 export type ExerciseDifficulty = 1 | 2 | 3;
 
@@ -186,4 +203,115 @@ export function buildTieredLessonExercises(
   });
 
   return items.sort((a, b) => a.difficulty - b.difficulty);
+}
+
+/**
+ * Generates an inline micro-quiz after every 20 vocabulary words in a lesson,
+ * mixing word-meaning recognition (`meaning`) and sentence fill-in-the-blank (`cloze`).
+ */
+export function buildVocabCheckpointQuestions(
+  batchVocab: Vocabulary[],
+  allVocab: Vocabulary[],
+  batchIndex: number,
+  maxQuestions = 6,
+): VocabCheckpointQuestion[] {
+  if (batchVocab.length < 2) return [];
+  const wordPool = allVocab.map((v) => v.word).filter(Boolean);
+  const meaningPool = allVocab.map((v) => v.meaningVi).filter(Boolean);
+  const questions: VocabCheckpointQuestion[] = [];
+  const targetCount = Math.min(maxQuestions, batchVocab.length);
+
+  // Sample evenly across the 20-word batch so questions cover start, middle, and end
+  const step = Math.max(1, Math.floor(batchVocab.length / targetCount));
+  for (
+    let i = 0, slot = 0;
+    slot < batchVocab.length && questions.length < targetCount;
+    i += 1, slot += step
+  ) {
+    const v = batchVocab[slot];
+    const ex = resolveVocabularyExamples(v)[0];
+    const rawJp = ex?.jp?.trim() ?? '';
+    const canCloze =
+      Boolean(rawJp) &&
+      !ex?.isContextualFallback &&
+      (rawJp.includes(v.word) || (v.reading && rawJp.includes(v.reading)));
+
+    const preferCloze = i % 2 === 1 && canCloze;
+
+    if (preferCloze) {
+      const targetToken = rawJp.includes(v.word) ? v.word : v.reading;
+      const masked = rawJp.replace(targetToken, '（　　）');
+      const distractors = deterministicPickDistractors(
+        v.word,
+        wordPool,
+        batchIndex * 11 + i,
+      );
+      questions.push({
+        id: `cp-${batchIndex}-cloze-${v.id}`,
+        kind: 'cloze',
+        vocabId: v.id,
+        word: v.word,
+        reading: v.reading,
+        prompt: masked,
+        promptViHint: ex?.vi || v.meaningVi,
+        options: deterministicOrderOptions(
+          v.word,
+          distractors,
+          batchIndex + i,
+        ),
+        correctAnswer: v.word,
+        explanation: `${rawJp} → ${v.word} (${v.reading}): ${v.meaningVi}`,
+        audioText: rawJp,
+      });
+    } else if (i % 3 === 2 && v.meaningVi) {
+      // Reverse: Vietnamese meaning -> pick Japanese word
+      const distractors = deterministicPickDistractors(
+        v.word,
+        wordPool,
+        batchIndex * 7 + i,
+      );
+      questions.push({
+        id: `cp-${batchIndex}-rev-${v.id}`,
+        kind: 'meaning',
+        vocabId: v.id,
+        word: v.word,
+        reading: v.reading,
+        prompt: `Từ tiếng Nhật nào có nghĩa "${v.meaningVi}"?`,
+        promptViHint: v.reading ? `Âm đọc gợi ý: ${v.reading}` : undefined,
+        options: deterministicOrderOptions(
+          v.word,
+          distractors,
+          batchIndex + i + 1,
+        ),
+        correctAnswer: v.word,
+        explanation: `${v.word} (${v.reading}) = ${v.meaningVi}`,
+        audioText: v.word,
+      });
+    } else {
+      const distractors = deterministicPickDistractors(
+        v.meaningVi,
+        meaningPool,
+        batchIndex * 5 + i,
+      );
+      questions.push({
+        id: `cp-${batchIndex}-mean-${v.id}`,
+        kind: 'meaning',
+        vocabId: v.id,
+        word: v.word,
+        reading: v.reading,
+        prompt: `${v.word}（${v.reading}）`,
+        promptViHint: 'Chọn nghĩa tiếng Việt đúng nhất',
+        options: deterministicOrderOptions(
+          v.meaningVi,
+          distractors,
+          batchIndex + i,
+        ),
+        correctAnswer: v.meaningVi,
+        explanation: `${v.word} (${v.reading}) = ${v.meaningVi}`,
+        audioText: v.word,
+      });
+    }
+  }
+
+  return questions;
 }

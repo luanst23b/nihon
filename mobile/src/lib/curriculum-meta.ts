@@ -15,8 +15,9 @@ export const HARU_STATS = {
   radicals: 58,
   tests: 95,
   readingPassages: 50,
-  translationSets: 50,
-  translationItems: 350,
+  translationSets: 75,
+  translationItems: 1050,
+  translationItemsFormatted: '1.050+',
 } as const;
 
 export const ALL_JLPT_LEVELS: JlptLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];

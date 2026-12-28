@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { ArrowRight, Award, Check, Mic, Square } from 'lucide-react-native';
-import React, { useState } from 'react';
+import { router, useNavigation } from 'expo-router';
+import { ArrowRight, Award, Check, Mic, RefreshCw, Square } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   View,
@@ -35,6 +36,7 @@ export default function PlacementTestScreen() {
   const setUser = useAuthStore((s) => s.setUser);
   const queryClient = useQueryClient();
   const recorder = useMobileVoiceRecorder();
+  const navigation = useNavigation();
 
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [writtenText, setWrittenText] = useState('');
@@ -44,6 +46,42 @@ export default function PlacementTestScreen() {
     mimeType: string;
   } | null>(null);
   const [report, setReport] = useState<PlacementReport | null>(null);
+
+  const hasUnsavedWork =
+    !report &&
+    (Object.keys(answers).length > 0 ||
+      writtenText.trim().length > 0 ||
+      spokenText.trim().length > 0 ||
+      Boolean(audioClip));
+
+  useEffect(() => {
+    const typedNav = navigation as unknown as {
+      addListener: (
+        event: 'beforeRemove',
+        cb: (e: {
+          preventDefault: () => void;
+          data: { action: Parameters<typeof navigation.dispatch>[0] };
+        }) => void,
+      ) => () => void;
+    };
+    const unsubscribe = typedNav.addListener('beforeRemove', (e) => {
+      if (!hasUnsavedWork) return;
+      e.preventDefault();
+      Alert.alert(
+        'Thoát bài Test 4 kỹ năng?',
+        'Các câu trả lời bạn đã chọn chưa nộp sẽ bị mất nếu rời màn hình ngay lúc này.',
+        [
+          { text: 'Làm tiếp', style: 'cancel' },
+          {
+            text: 'Thoát',
+            style: 'destructive',
+            onPress: () => navigation.dispatch(e.data.action),
+          },
+        ],
+      );
+    });
+    return unsubscribe;
+  }, [hasUnsavedWork, navigation]);
 
   const { data: bank, isLoading } = useQuery({
     queryKey: ['placement-questions'],
@@ -474,6 +512,39 @@ export default function PlacementTestScreen() {
               placeholder="Hoặc gõ câu nói của bạn..."
             />
           </Card>
+
+          {submitMutation.isError && (
+            <View
+              style={{
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: tokens.accent,
+                backgroundColor: tokens.accentTint,
+                padding: 14,
+                gap: 8,
+              }}
+            >
+              <Text
+                className="font-sans-bold text-xs"
+                style={{ color: tokens.accent }}
+              >
+                Không thể nộp bài lúc này (kiểm tra lại mạng)
+              </Text>
+              <Text className="text-xs" style={{ color: tokens.textPrimary }}>
+                Toàn bộ câu trả lời đã chọn vẫn được giữ nguyên. Bấm nút bên
+                dưới để thử nộp lại.
+              </Text>
+              <Button
+                variant="outline"
+                size="sm"
+                className="self-start rounded-full"
+                onPress={() => submitMutation.mutate()}
+              >
+                <RefreshCw size={14} color={tokens.primary} />
+                <Text>Thử nộp lại</Text>
+              </Button>
+            </View>
+          )}
 
           <Button
             variant="default"

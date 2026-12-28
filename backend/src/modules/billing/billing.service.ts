@@ -779,10 +779,12 @@ export class BillingService {
     gateway.verifyWebhookAuth(authHeader);
 
     const ev = gateway.parseWebhookEvent(payload);
+    const isRefundCancellation =
+      ev?.kind === 'CANCELLATION' && ev.cancelReason === 'CUSTOMER_SUPPORT';
     if (
       !ev ||
       ev.kind === 'IGNORE' ||
-      ev.kind === 'CANCELLATION' ||
+      (ev.kind === 'CANCELLATION' && !isRefundCancellation) ||
       ev.kind === 'UNCANCELLATION'
     ) {
       return {
@@ -822,7 +824,7 @@ export class BillingService {
       };
     }
 
-    if (ev.kind === 'EXPIRATION') {
+    if (ev.kind === 'EXPIRATION' || isRefundCancellation) {
       await this.prisma.user.update({
         where: { id: user.id },
         data: { plan: PlanTier.FREE },
@@ -833,7 +835,8 @@ export class BillingService {
       );
       return {
         success: true,
-        expired: true,
+        expired: ev.kind === 'EXPIRATION',
+        refunded: isRefundCancellation,
         userId: user.id,
       };
     }

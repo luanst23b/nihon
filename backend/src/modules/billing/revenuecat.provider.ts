@@ -23,6 +23,7 @@ const revenueCatEnvelopeSchema = z.object({
     store: z.string().optional(),
     environment: z.string().optional(),
     expiration_at_ms: z.number().nullable().optional(),
+    cancel_reason: z.string().nullable().optional(),
   }),
 });
 
@@ -159,6 +160,7 @@ export class RevenueCatIapProvider implements IapGatewayProvider {
       store,
       environment,
       expiresAtMs: ev.expiration_at_ms ?? null,
+      cancelReason: ev.cancel_reason?.trim().toUpperCase() || null,
     };
   }
 }

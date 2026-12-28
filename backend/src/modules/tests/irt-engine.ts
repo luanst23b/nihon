@@ -204,13 +204,76 @@ export function thetaToDisplayScore(theta: number): number {
 }
 
 /**
- * Maximum Fisher Information (MFI) item selector with mild content-category
- * balancing and optional top-k exposure control for large pools.
+ * Exact Kullback-Leibler (KL) divergence item information over the entire
+ * Bayesian posterior quadrature distribution:
+ *   KL_I(item) = sum_k P(theta_k | resp) * KL(P(x | theta_hat) || P(x | theta_k))
+ * Strictly stronger than point Fisher Info when uncertainty SE is wide early in CAT.
+ */
+export function irt3plKlInfo(eap: EapEstimate, params: IrtItemParams): number {
+  const { grid, posterior, theta } = eap;
+  if (grid.length === 0 || posterior.length !== grid.length) {
+    return irt3plFisherInfo(theta, params);
+  }
+  const pHat = Math.max(
+    1e-6,
+    Math.min(1 - 1e-6, irt3plProbability(theta, params)),
+  );
+  const qHat = 1 - pHat;
+  let klSum = 0;
+
+  for (let k = 0; k < grid.length; k += 1) {
+    const weight = posterior[k];
+    if (weight < 1e-7) continue;
+    const pK = Math.max(
+      1e-6,
+      Math.min(1 - 1e-6, irt3plProbability(grid[k], params)),
+    );
+    const qK = 1 - pK;
+    const div = pHat * Math.log(pHat / pK) + qHat * Math.log(qHat / qK);
+    klSum += weight * Math.max(0, div);
+  }
+  return klSum;
+}
+
+/**
+ * Computes posterior 95% credible interval [low, high] around EAP theta.
+ */
+export function posteriorCredibleInterval95(
+  eap: EapEstimate,
+): [number, number] {
+  const { grid, posterior } = eap;
+  if (grid.length === 0) return [-1.96, 1.96];
+  let cum = 0;
+  let low = grid[0];
+  let high = grid[grid.length - 1];
+  let foundLow = false;
+
+  for (let k = 0; k < grid.length; k += 1) {
+    cum += posterior[k];
+    if (!foundLow && cum >= 0.025) {
+      low = grid[k];
+      foundLow = true;
+    }
+    if (cum >= 0.975) {
+      high = grid[k];
+      break;
+    }
+  }
+  return [Number(low.toFixed(3)), Number(high.toFixed(3))];
+}
+
+/**
+ * Bayesian Hybrid KL + MFI item selector:
+ * - When posterior uncertainty `se` is high (>= 0.45), blends 65% full-posterior KL
+ *   divergence with 35% Fisher Info to avoid local traps early in the exam.
+ * - As `se` tightens, converges smoothly toward pure Maximum Fisher Info (MFI).
+ * - Applies content-category balancing and Sympson-Hetter soft exposure control.
  */
 export function selectNextItemMfi<T extends MfiCandidate>(
   candidates: T[],
   theta: number,
   options?: {
+    eap?: EapEstimate;
     recentCategory?: string;
     categoryCounts?: Record<string, number>;
     totalAsked?: number;
@@ -230,8 +293,17 @@ export function selectNextItemMfi<T extends MfiCandidate>(
   );
   const expectedPerCat = totalAsked / distinctCats;
 
+  const eap = options?.eap;
+  const klWeight = eap
+    ? Math.max(0.15, Math.min(0.75, (eap.se - 0.25) * 0.9))
+    : 0;
+
   const scored = candidates.map((item) => {
-    const info = irt3plFisherInfo(theta, item);
+    const fisher = irt3plFisherInfo(theta, item);
+    const info =
+      eap && klWeight > 0
+        ? fisher * (1 - klWeight) + irt3plKlInfo(eap, item) * 2.4 * klWeight
+        : fisher;
     let balanceMultiplier = 1.0;
 
     if (item.categoryLabel) {

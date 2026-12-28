@@ -59,9 +59,16 @@ import {
   type RemedialDrillResponse,
 } from './sensei-coach.helper';
 import {
+  buildCognitiveLearnerProfile,
+  type CognitiveLearnerProfile,
+} from './cognitive-learner.engine';
+
+import {
   conjugateJapaneseVerb,
   type ConjugationResult,
 } from './japanese-conjugator';
+
+export type { CognitiveLearnerProfile };
 
 export const aiUserProfileSchema = z.object({
   name: z
@@ -2430,9 +2437,20 @@ export class AiService {
         : dbMem;
       const weaknessSummary = await computeUserWeaknesses(this.prisma, userId);
       const weaknessNote = formatWeaknessContextNote(weaknessSummary);
+      const cognitive = await buildCognitiveLearnerProfile(
+        this.prisma,
+        userId,
+      ).catch(() => null);
+      const cognitiveNote = cognitive
+        ? `Mô hình nhận thức BKT/Glicko-2: rating ${cognitive.glicko2.rating} (~${cognitive.glicko2.estimatedJlpt}), sẵn sàng thi ${cognitive.examReadinessPct}%, kỹ năng cần kéo nhất: ${cognitive.skills
+            .filter((s) => cognitive.topWeakSkills.includes(s.skill))
+            .map((s) => `${s.labelVi} (${s.masteryPct}%)`)
+            .join(', ')}.`
+        : '';
       return [
         formatMemoryForSystemPrompt(effectiveMem),
         `Tiến độ học hiện tại: Trình độ đồng bộ JLPT ${u.jlptLevel} (hãy điều chỉnh độ khó từ vựng, ngữ pháp và giải thích sát theo mức ${u.jlptLevel}), gói ${isPro ? 'Haru Pro' : 'Miễn phí'}, đã xong ${completed}/80 bài (N5–N1), thuộc ${srsLearned} từ SRS${srsDue > 0 ? ` (${srsDue} thẻ đến hạn ôn)` : ''}, chuỗi ${u.streakDays} ngày liên tiếp.`,
+        cognitiveNote,
         weaknessNote,
       ]
         .filter(Boolean)
@@ -4365,6 +4383,14 @@ export class AiService {
 
   getWeaknesses(userId: string): Promise<LearnerWeaknessSummary> {
     return computeUserWeaknesses(this.prisma, userId);
+  }
+
+  getCognitiveProfile(userId: string): Promise<CognitiveLearnerProfile> {
+    const loader = () => buildCognitiveLearnerProfile(this.prisma, userId);
+    if (this.cache) {
+      return this.cache.getOrSet(`ai:cognitive:${userId}`, loader, 60_000);
+    }
+    return loader();
   }
 
   buildRemedialDrill(

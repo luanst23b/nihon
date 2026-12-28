@@ -332,7 +332,53 @@ export function sampleSvgStrokePoints(
 }
 
 /**
- * Validate whether a user-drawn finger stroke reasonably matches a target KanjiVG stroke.
+ * Computes cosine similarity between overall start->end stroke direction vectors.
+ * Cleanly rejects strokes drawn in reverse direction (-1) or perpendicular (0).
+ */
+function strokeDirectionCosine(
+  a: StrokePoint[],
+  b: StrokePoint[],
+): number {
+  if (a.length < 2 || b.length < 2) return 1;
+  const ax = a[a.length - 1].x - a[0].x;
+  const ay = a[a.length - 1].y - a[0].y;
+  const bx = b[b.length - 1].x - b[0].x;
+  const by = b[b.length - 1].y - b[0].y;
+  const magA = Math.hypot(ax, ay);
+  const magB = Math.hypot(bx, by);
+  if (magA < 4 || magB < 4) return 1;
+  return (ax * bx + ay * by) / (magA * magB);
+}
+
+/**
+ * Dynamic Time Warping (DTW) mean distance between two resampled stroke curves
+ * with Sakoe-Chiba band constraint (radius = 3) for handwriting speed invariance.
+ */
+function dtwMeanDistance(a: StrokePoint[], b: StrokePoint[], bandRadius = 3): number {
+  const n = a.length;
+  const m = b.length;
+  if (n === 0 || m === 0) return Infinity;
+  const INF = 1e9;
+  const dp: number[][] = Array.from({ length: n + 1 }, () =>
+    new Array<number>(m + 1).fill(INF),
+  );
+  dp[0][0] = 0;
+
+  for (let i = 1; i <= n; i += 1) {
+    const jStart = Math.max(1, i - bandRadius);
+    const jEnd = Math.min(m, i + bandRadius);
+    for (let j = jStart; j <= jEnd; j += 1) {
+      const cost = dist(a[i - 1], b[j - 1]);
+      dp[i][j] =
+        cost + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[n][m] / Math.max(n, m);
+}
+
+/**
+ * Validate whether a user-drawn finger stroke reasonably matches a target KanjiVG stroke
+ * using anchor distances + tangent direction cosine + Sakoe-Chiba DTW alignment.
  */
 export function evaluateKanjiStroke(
   userPoints: StrokePoint[],
@@ -383,27 +429,29 @@ export function evaluateKanjiStroke(
     return { matched: false, score: 35, reason: 'end' };
   }
 
+  // Reject wrong stroke orientation even if endpoints look close (e.g. reversed hooks)
+  const dirCosine = strokeDirectionCosine(userPoints, targetRaw);
+  if (dirCosine < -0.1) {
+    return { matched: false, score: 22, reason: 'shape' };
+  }
+
   const uResampled = resamplePolyline(userPoints, RESAMPLE_COUNT);
   const tResampled = resamplePolyline(targetRaw, RESAMPLE_COUNT);
 
-  let sumDist = 0;
-  for (let i = 0; i < RESAMPLE_COUNT; i += 1) {
-    sumDist += dist(uResampled[i], tResampled[i]);
-  }
-  const meanDist = sumDist / RESAMPLE_COUNT;
-  const maxMeanDist = canvasSize * 0.2;
+  const dtwDist = dtwMeanDistance(uResampled, tResampled, 3);
+  const maxMeanDist = canvasSize * 0.21;
 
-  if (meanDist > maxMeanDist) {
+  if (dtwDist > maxMeanDist) {
     return {
       matched: false,
-      score: Math.max(10, Math.round(100 - (meanDist / canvasSize) * 180)),
+      score: Math.max(10, Math.round(100 - (dtwDist / canvasSize) * 180)),
       reason: 'shape',
     };
   }
 
   const score = Math.max(
     65,
-    Math.min(100, Math.round(100 - (meanDist / maxMeanDist) * 32)),
+    Math.min(100, Math.round(100 - (dtwDist / maxMeanDist) * 30)),
   );
   return { matched: true, score };
 }

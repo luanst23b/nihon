@@ -5,6 +5,7 @@ import {
   Award,
   BookMarked,
   BookOpen,
+  Brain,
   Clock,
   Film,
   Flame,
@@ -247,8 +248,8 @@ export default function HomeTabScreen() {
     },
     {
       title: 'Mini-game Nhật ngữ',
-      desc: 'Lồng đèn · Tháp câu · Trợ từ',
-      badge: '3 Trò chơi',
+      desc: 'Rút quẻ · Đấu Thẻ Đỏ-Xanh · Chẵn Lẻ Kanji',
+      badge: '6 Trò chơi',
       circleBg: tokens.iconCircleRoseBg,
       iconColor: tokens.accent,
       pillBg: tokens.accent,
@@ -643,6 +644,130 @@ export default function HomeTabScreen() {
           />
         )}
 
+        {/* AI Activity Sync & Adaptive Recommendation Card */}
+        {user && (dailyPlan?.aiInsights || dailyPlan?.senseiAdviceVi) && (
+          <View
+            style={[
+              {
+                borderRadius: 20,
+                borderWidth: 1.5,
+                borderColor: tokens.primary,
+                backgroundColor: isDark ? '#15221D' : '#F2F9F6',
+                padding: 15,
+                gap: 10,
+              },
+              isDark ? {} : HARU_CARD_SHADOW,
+            ]}
+          >
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="flex-row items-center gap-2 flex-1">
+                <View
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 10,
+                    backgroundColor: tokens.primary,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Brain size={16} color="#FFFFFF" />
+                </View>
+                <View className="flex-1">
+                  <Text
+                    className="font-sans-bold text-sm"
+                    style={{ color: tokens.textPrimary }}
+                  >
+                    AI Đồng bộ Tiến độ &amp; Phản xạ
+                  </Text>
+                  <Text
+                    className="text-[11px]"
+                    style={{ color: tokens.textSecondary }}
+                  >
+                    Tự động điều chỉnh câu hỏi toàn app theo bạn
+                  </Text>
+                </View>
+              </View>
+              {dailyPlan.aiInsights && (
+                <Badge variant="matcha">
+                  <Text>
+                    {dailyPlan.aiInsights.recommendedDifficulty === 'hard'
+                      ? 'Mức Khó'
+                      : dailyPlan.aiInsights.recommendedDifficulty === 'medium'
+                        ? 'Bình thường'
+                        : 'Nền tảng'}
+                  </Text>
+                </Badge>
+              )}
+            </View>
+
+            <Text
+              className="text-xs leading-relaxed"
+              style={{ color: tokens.textPrimary }}
+            >
+              {dailyPlan.aiInsights?.adaptiveSummaryVi ||
+                dailyPlan.senseiAdviceVi}
+            </Text>
+
+            {dailyPlan.aiInsights &&
+              dailyPlan.aiInsights.gamesPlayed > 0 && (
+                <View className="flex-row flex-wrap gap-2">
+                  <Badge variant="outline">
+                    <Text>
+                      Chính xác {dailyPlan.aiInsights.accuracyPct}%
+                    </Text>
+                  </Badge>
+                  {dailyPlan.aiInsights.avgResponseMs ? (
+                    <Badge variant="outline">
+                      <Text>
+                        Phản xạ {(dailyPlan.aiInsights.avgResponseMs / 1000).toFixed(1)}s
+                      </Text>
+                    </Badge>
+                  ) : null}
+                  {dailyPlan.aiInsights.weakTopics.slice(0, 2).map((w, i) => (
+                    <Badge key={`home-weak-${i}`} variant="hanko">
+                      <Text numberOfLines={1}>Ôn: {w}</Text>
+                    </Badge>
+                  ))}
+                </View>
+              )}
+
+            <View className="flex-row flex-wrap gap-2 pt-0.5">
+              <Pressable
+                onPress={() => router.push('/games')}
+                style={{
+                  borderRadius: 9999,
+                  backgroundColor: tokens.primary,
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                }}
+              >
+                <Text className="font-sans-bold text-[11px] text-white">
+                  Chơi Mini-game thích ứng →
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/ai-tutor')}
+                style={{
+                  borderRadius: 9999,
+                  borderWidth: 1,
+                  borderColor: tokens.primary,
+                  backgroundColor: tokens.card,
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                }}
+              >
+                <Text
+                  className="font-sans-bold text-[11px]"
+                  style={{ color: tokens.primary }}
+                >
+                  Nói 1-1 với Sensei
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+
         {/* 3D Interactive Scene Showcase */}
         <View className="gap-2.5 pt-0.5">
           <View className="flex-row items-center justify-between">
@@ -676,7 +801,7 @@ export default function HomeTabScreen() {
                 height={118}
                 compact
                 badge="Lễ hội Kyoto 3D"
-                title="3 Mini-Game Thực chiến"
+                title="6 Mini-Game Nhật ngữ"
                 onPress={() => router.push('/games')}
               />
             </View>

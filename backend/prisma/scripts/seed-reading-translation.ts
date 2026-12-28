@@ -5,11 +5,7 @@ import { READING_N2_DATA } from '../data/reading-translation/reading-n2.data';
 import { READING_N3_DATA } from '../data/reading-translation/reading-n3.data';
 import { READING_N4_DATA } from '../data/reading-translation/reading-n4.data';
 import { READING_N5_DATA } from '../data/reading-translation/reading-n5.data';
-import { TRANSLATION_N1_DATA } from '../data/reading-translation/translation-n1.data';
-import { TRANSLATION_N2_DATA } from '../data/reading-translation/translation-n2.data';
-import { TRANSLATION_N3_DATA } from '../data/reading-translation/translation-n3.data';
-import { TRANSLATION_N4_DATA } from '../data/reading-translation/translation-n4.data';
-import { TRANSLATION_N5_DATA } from '../data/reading-translation/translation-n5.data';
+import { getExpandedTranslationGroups } from '../data/reading-translation/translation-expanded';
 import { countPlainJapaneseChars } from '../data/reading-translation/types';
 
 const prisma = new PrismaClient();
@@ -176,13 +172,7 @@ async function seedReadingPassages() {
 }
 
 async function seedTranslationSets() {
-  const allSets = [
-    ...TRANSLATION_N5_DATA,
-    ...TRANSLATION_N4_DATA,
-    ...TRANSLATION_N3_DATA,
-    ...TRANSLATION_N2_DATA,
-    ...TRANSLATION_N1_DATA,
-  ];
+  const allSets = getExpandedTranslationGroups().flatMap((g) => g.items);
 
   const existingSets = await prisma.translationSet.findMany({
     select: { id: true, slug: true },

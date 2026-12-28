@@ -24,6 +24,15 @@ export interface FsrsState {
 export interface FsrsResult extends FsrsState {
   repetitions: number;
   dueDate: Date;
+  isLeech?: boolean;
+  predictedRetentionAtReview?: number;
+}
+
+export interface FsrsCalculateOptions {
+  /** Hệ số nhân độ bền cá nhân hóa học viên (0.75–1.35), mặc định 1.0 */
+  personalStabilityMultiplier?: number;
+  /** Hạt giống bất biến (vd: vocabId:reps) để làm lệch nhẹ ngày ôn tránh dồn cục */
+  fuzzSeed?: string;
 }
 
 /** Tham số mặc định FSRS-5 (w0..w18). */
@@ -140,11 +149,122 @@ function shortTermStability(stability: number, grade: number): number {
   return grade >= 3 ? Math.max(next, stability) : next;
 }
 
+/** Nhận diện thẻ Leech (hay quên lặp lại, độ bền thấp). */
+export function isLeechCard(card: {
+  lapses?: number | null;
+  stability?: number | null;
+}): boolean {
+  const lapses = card.lapses ?? 0;
+  const stability = card.stability ?? 1;
+  return lapses >= 4 || (lapses >= 2 && stability < 2.2);
+}
+
+/**
+ * Calibrate personal memory multiplier [0.80, 1.25] from a learner's historical
+ * SRS card cohort so slow-remembering or rapid-recall learners receive tailored intervals.
+ */
+export function computePersonalStabilityMultiplier(stats: {
+  totalReviewed: number;
+  totalLapses: number;
+  avgDifficulty: number;
+}): number {
+  if (stats.totalReviewed < 5) return 1.0;
+  const lapseRate = stats.totalLapses / Math.max(1, stats.totalReviewed);
+  // Lower lapse rate & lower difficulty -> gentle stability boost; frequent lapses -> tighter intervals
+  const raw = 1.12 - lapseRate * 0.45 - (stats.avgDifficulty - 5) * 0.025;
+  return round2(clamp(raw, 0.8, 1.25));
+}
+
+/**
+ * Deterministic hash-based interval fuzzing (prevents review tsunamis on a single day
+ * while ensuring preview & commit produce the exact same day count).
+ */
+export function fuzzFsrsIntervalDays(
+  rawDays: number,
+  seedKey?: string,
+): number {
+  if (!seedKey || rawDays < 5) return rawDays;
+  let hash = 2166136261;
+  for (let i = 0; i < seedKey.length; i += 1) {
+    hash ^= seedKey.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const normalized = ((hash >>> 0) % 1000) / 1000; // [0, 1)
+  const delta = Math.max(1, Math.round(rawDays * 0.05));
+  const offset = Math.round((normalized * 2 - 1) * delta);
+  return clamp(rawDays + offset, 2, MAX_INTERVAL_DAYS);
+}
+
+export interface SrsForecastDay {
+  dayOffset: number;
+  dateKey: string;
+  dueCount: number;
+  projectedRetentionPct: number;
+}
+
+/** Projects 7-day daily review workload and average memory retention curve. */
+export function forecastSrsWorkload(
+  cards: {
+    dueDate: Date;
+    lastReviewedAt?: Date | null;
+    stability?: number | null;
+    interval?: number | null;
+  }[],
+  now = new Date(),
+  days = 7,
+): SrsForecastDay[] {
+  const result: SrsForecastDay[] = [];
+  const startDayUtc = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+
+  for (let d = 0; d < days; d += 1) {
+    const dayEndMs = startDayUtc + (d + 1) * DAY_MS - 1;
+    const dayStartMs = startDayUtc + d * DAY_MS;
+    const dateKey = new Date(dayStartMs + 7 * 3600_000)
+      .toISOString()
+      .slice(0, 10);
+
+    let dueCount = 0;
+    let retentionSum = 0;
+
+    for (const c of cards) {
+      const dueMs = c.dueDate.getTime();
+      if (
+        d === 0 ? dueMs <= dayEndMs : dueMs >= dayStartMs && dueMs <= dayEndMs
+      ) {
+        dueCount += 1;
+      }
+      const stab = Math.max(
+        MIN_STABILITY,
+        c.stability ?? Math.max(1, c.interval ?? 1),
+      );
+      const baseMs = c.lastReviewedAt
+        ? c.lastReviewedAt.getTime()
+        : now.getTime();
+      const elapsedDays = Math.max(0, (dayStartMs - baseMs) / DAY_MS);
+      retentionSum += retrievability(elapsedDays, stab);
+    }
+
+    result.push({
+      dayOffset: d,
+      dateKey,
+      dueCount,
+      projectedRetentionPct:
+        cards.length > 0 ? Math.round((retentionSum / cards.length) * 100) : 92,
+    });
+  }
+  return result;
+}
+
 export function calculateFsrs(
   prev: Partial<FsrsState> | null | undefined,
   quality: FsrsRating,
   elapsedDays = 1,
   now = new Date(),
+  options?: FsrsCalculateOptions,
 ): FsrsResult {
   const isNew = !prev || (prev.reps ?? 0) === 0 || prev.state === 'NEW';
   const grade = ratingGrade(quality);
@@ -154,6 +274,7 @@ export function calculateFsrs(
   let reps = prev?.reps ?? 0;
   let lapses = prev?.lapses ?? 0;
   let state: FsrsCardState = (prev?.state as FsrsCardState) ?? 'NEW';
+  let predictedRetentionAtReview = 1;
 
   if (isNew) {
     stability = initStability(grade);
@@ -174,6 +295,7 @@ export function calculateFsrs(
     const prevD = clamp(prev.difficulty ?? 5, 1, 10);
     const elapsed = Math.max(0, elapsedDays);
     const r = retrievability(elapsed, prevS);
+    predictedRetentionAtReview = round2(r);
 
     difficulty = nextDifficulty(prevD, grade);
 
@@ -185,17 +307,27 @@ export function calculateFsrs(
     } else {
       reps += 1;
       state = 'REVIEW';
-      stability =
+      const rawNext =
         elapsed < 1
           ? shortTermStability(prevS, grade)
           : nextRecallStability(prevD, prevS, r, grade);
+      const mult = clamp(options?.personalStabilityMultiplier ?? 1, 0.75, 1.3);
+      stability = rawNext * mult;
     }
   }
 
   stability = round2(clamp(stability, MIN_STABILITY, MAX_INTERVAL_DAYS));
   difficulty = round2(difficulty);
 
-  const interval = quality === 0 ? 1 : nextIntervalDays(stability);
+  // Leech cards receive gentler retention targeting (92%) so they surface earlier before forgetting
+  const targetRet =
+    lapses >= 4 && stability < 6
+      ? Math.max(getDesiredRetention(), 0.92)
+      : getDesiredRetention();
+  const baseInterval =
+    quality === 0 ? 1 : nextIntervalDays(stability, targetRet);
+  const interval =
+    quality === 0 ? 1 : fuzzFsrsIntervalDays(baseInterval, options?.fuzzSeed);
 
   // Giữ hệ số ease kiểu SM-2 để tương thích dashboard/phân tích cũ
   const prevEase = prev?.ease ?? 2.5;
@@ -214,5 +346,7 @@ export function calculateFsrs(
     state,
     ease,
     dueDate,
+    isLeech: isLeechCard({ lapses, stability }),
+    predictedRetentionAtReview,
   };
 }

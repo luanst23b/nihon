@@ -162,7 +162,8 @@ export function GlobalDictionaryOverlay() {
     isOpen ||
     pathname.includes('/login') ||
     pathname.includes('/register') ||
-    pathname.includes('/placement-test');
+    pathname.includes('/placement-test') ||
+    pathname.includes('/quiz');
 
   const cardShadow = isDark ? {} : HARU_CARD_SHADOW;
 

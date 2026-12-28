@@ -10,7 +10,7 @@ import {
   UserX,
 } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { haruApi } from '@/src/api/haru-api';
 import { HaruBackButton } from '@/src/components/study/HaruBackButton';
@@ -81,9 +81,10 @@ export default function LegalComplianceScreen() {
 
   const confirmDeleteInApp = () => {
     hapticWarning();
+    const storeName = Platform.OS === 'ios' ? 'App Store' : 'Google Play';
     Alert.alert(
       'Xóa vĩnh viễn tài khoản?',
-      'Mọi dữ liệu cá nhân, tiến độ 80 bài học, thẻ SRS và lịch sử kiểm tra sẽ bị xóa hoàn toàn và không thể khôi phục.',
+      `Mọi dữ liệu cá nhân, tiến độ 80 bài học, thẻ SRS và lịch sử kiểm tra sẽ bị xóa hoàn toàn và không thể khôi phục.\n\nLưu ý gói Pro tự gia hạn: Xóa tài khoản app KHÔNG tự hủy đăng ký định kỳ trên ${storeName}. Hãy kiểm tra và tắt gia hạn trên ${storeName} để tránh phát sinh cước kỳ sau.`,
       [
         { text: 'Hủy', style: 'cancel' },
         {
@@ -271,6 +272,27 @@ export default function LegalComplianceScreen() {
               <UserX size={16} color={tokens.textPrimary} />
               <Text>Rút lại đồng ý cá nhân hóa AI</Text>
             </Button>
+
+            <View
+              className="gap-1.5 rounded-2xl p-3"
+              style={{
+                backgroundColor: tokens.accentTint,
+                borderWidth: 1,
+                borderColor: tokens.accent,
+              }}
+            >
+              <Text
+                className="font-sans-bold text-xs"
+                style={{ color: tokens.accent }}
+              >
+                Lưu ý về gói Pro tự gia hạn:
+              </Text>
+              <Text className="text-xs leading-relaxed" style={{ color: tokens.textPrimary }}>
+                Xóa tài khoản app KHÔNG tự hủy gói gia hạn trên{' '}
+                {Platform.OS === 'ios' ? 'App Store' : 'Google Play'}. Hãy kiểm
+                tra và tắt gia hạn trực tiếp trên cửa hàng nếu bạn đang đăng ký.
+              </Text>
+            </View>
 
             <Button
               variant="destructive"

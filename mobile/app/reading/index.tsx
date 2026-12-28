@@ -15,6 +15,7 @@ import { Badge, Card, Text } from '@/src/components/ui';
 import { ALL_JLPT_LEVELS } from '@/src/lib/curriculum-meta';
 import { hapticLight, hapticSelection } from '@/src/lib/haptics';
 import { useAuthStore } from '@/src/stores/auth-store';
+import { useProPromptStore } from '@/src/stores/pro-prompt-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { JlptLevel } from '@/src/types';
 
@@ -73,7 +74,7 @@ export default function ReadingHubScreen() {
               Đọc hiểu &amp; Luyện dịch
             </Text>
             <Text className="text-xs" style={{ color: tokens.textSecondary }}>
-              50 bài đọc hiểu &amp; 350 câu dịch AI chấm 2 lớp
+              50 bài đọc hiểu &amp; 1.050+ câu dịch AI + Romaji → Kana tự động
             </Text>
           </View>
         </View>
@@ -202,6 +203,15 @@ export default function ReadingHubScreen() {
                 key={p.id}
                 onPress={() => {
                   hapticLight();
+                  if (p.locked) {
+                    useProPromptStore.getState().openProPrompt({
+                      title: `Mở khóa bài đọc ${p.titleVi}`,
+                      description:
+                        'Nâng cấp Haru Pro để đọc trọn 50 bài Đọc hiểu có giải thích chi tiết và audio bản xứ từ N5 → N1.',
+                      featureTag: `ĐỌC HIỂU ${p.level}`,
+                    });
+                    return;
+                  }
                   router.push(`/reading/${p.slug}`);
                 }}
               >
@@ -251,6 +261,15 @@ export default function ReadingHubScreen() {
               key={s.id}
               onPress={() => {
                 hapticLight();
+                if (s.locked) {
+                  useProPromptStore.getState().openProPrompt({
+                    title: `Mở khóa bộ dịch ${s.title}`,
+                    description:
+                      'Nâng cấp Haru Pro để luyện dịch 1.050+ câu thực chiến kèm AI chấm chi tiết từng cấu trúc.',
+                    featureTag: `LUYỆN DỊCH ${s.level}`,
+                  });
+                  return;
+                }
                 router.push(`/reading/translate/${s.slug}`);
               }}
             >

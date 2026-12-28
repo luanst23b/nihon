@@ -46,6 +46,10 @@ import { SpeakButton } from '@/src/components/study/SpeakButton';
 import { Badge, Button, Card, Input, Text } from '@/src/components/ui';
 import { speakJapaneseText, stopJapaneseSpeech } from '@/src/lib/audio';
 import {
+  buildVoiceCorrectionSpeechVi,
+  speakVoiceTurnFeedback,
+} from '@/src/lib/voice-feedback';
+import {
   containsBlockedContent,
   filterAiSafeDisplayText,
 } from '@/src/lib/content-safety';
@@ -57,6 +61,7 @@ import {
 } from '@/src/lib/haptics';
 import { useMobileVoiceRecorder } from '@/src/lib/use-voice-recorder';
 import { useAuthStore } from '@/src/stores/auth-store';
+import { useProPromptStore } from '@/src/stores/pro-prompt-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type {
   AiListeningExercise,
@@ -286,6 +291,14 @@ export default function AiTutorScreen() {
   const user = useAuthStore((s) => s.user);
   const activeLevel = user?.jlptLevel ?? 'N5';
   const [mode, setMode] = useState<TutorMode>('voice');
+  const turnAudioGenRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      turnAudioGenRef.current += 1;
+      stopJapaneseSpeech();
+    };
+  }, [mode]);
 
   // Voice Tutor state
   const [sessionId, setSessionId] = useState(makeSessionId);
@@ -417,6 +430,12 @@ export default function AiTutorScreen() {
     enabled: Boolean(user?.id) && mode === 'studio',
   });
 
+  const { data: cognitiveProfile } = useQuery({
+    queryKey: ['ai-cognitive-profile', user?.id],
+    queryFn: () => haruApi.getCognitiveProfile(),
+    enabled: Boolean(user?.id) && mode === 'studio',
+  });
+
   const scenarioChoices = React.useMemo(() => {
     const seen = new Set<string>(['', 'free']);
     const list: { id: string; title: string }[] = [{ id: '', title: 'Tự do' }];
@@ -462,13 +481,13 @@ export default function AiTutorScreen() {
         vars.startNew ? [turn] : [...prev, turn],
       );
       void refetchVoiceQuota();
-      if (turn.replyJa) {
-        void speakJapaneseText(turn.replyJa, {
-          lang: 'ja',
-          style: 'neutral',
-          rate: activePaceRate,
-        });
-      }
+      const seqGen = ++turnAudioGenRef.current;
+      void speakVoiceTurnFeedback(
+        turn,
+        activePaceRate,
+        speakJapaneseText,
+        () => turnAudioGenRef.current !== seqGen,
+      );
     },
     onError: (err) => {
       hapticError();
@@ -542,6 +561,12 @@ export default function AiTutorScreen() {
         /pro/i.test(err.message)
       ) {
         setListeningProLocked(true);
+        useProPromptStore.getState().openProPrompt({
+          title: 'Mở khóa AI Sinh Bài Nghe không giới hạn',
+          description:
+            'Tính năng AI tạo hội thoại luyện nghe JLPT N5 → N1 cá nhân hóa theo từ yếu của bạn dành cho Haru Pro.',
+          featureTag: 'AI LISTENING PRO',
+        });
       }
     },
   });
@@ -600,6 +625,7 @@ export default function AiTutorScreen() {
     }
     setVoiceError(null);
     if (!recorder.isRecording) {
+      turnAudioGenRef.current += 1;
       stopJapaneseSpeech();
       hapticLight();
       const started = await recorder.startRecording();
@@ -1160,23 +1186,35 @@ export default function AiTutorScreen() {
                               alignSelf: 'flex-end',
                               flexDirection: 'row',
                               alignItems: 'center',
-                              gap: 4,
-                              borderRadius: 9999,
+                              gap: 6,
+                              borderRadius: 14,
                               backgroundColor: tokens.primaryTint,
                               paddingHorizontal: 10,
-                              paddingVertical: 4,
+                              paddingVertical: 6,
                             }}
                           >
                             <Check size={12} color={tokens.primary} />
                             <Text
                               className="font-sans-semibold text-[11px]"
-                              style={{ color: tokens.primary }}
+                              style={{ color: tokens.primary, flexShrink: 1 }}
                             >
                               Phát âm {turn.pronunciationScore}%
                               {turn.pronunciationTip
                                 ? ` · ${turn.pronunciationTip}`
                                 : ' · Tự nhiên'}
                             </Text>
+                            {turn.pronunciationTip ? (
+                              <SpeakButton
+                                text={turn.pronunciationTip}
+                                options={{
+                                  lang: 'vi',
+                                  style: 'sensei',
+                                  rate: 1.0,
+                                }}
+                                compact
+                                size="sm"
+                              />
+                            ) : null}
                           </View>
                         )}
                       </View>
@@ -1256,16 +1294,37 @@ export default function AiTutorScreen() {
                             borderWidth: 1,
                             borderColor: isDark ? '#542623' : '#F3CFCB',
                             padding: 10,
-                            gap: 3,
+                            gap: 4,
                           }}
                         >
-                          <Text
-                            className="font-sans-bold text-xs"
-                            style={{ color: tokens.accent }}
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 8,
+                            }}
                           >
-                            Sửa lỗi: {turn.correction.wrongSegment} →{' '}
-                            {turn.correction.correctedSegment}
-                          </Text>
+                            <Text
+                              className="font-sans-bold text-xs"
+                              style={{ color: tokens.accent, flex: 1 }}
+                            >
+                              Sửa lỗi: {turn.correction.wrongSegment} →{' '}
+                              {turn.correction.correctedSegment}
+                            </Text>
+                            <SpeakButton
+                              text={buildVoiceCorrectionSpeechVi(
+                                turn.correction,
+                              )}
+                              label="Nghe"
+                              options={{
+                                lang: 'vi',
+                                style: 'sensei',
+                                rate: 1.0,
+                              }}
+                              size="sm"
+                            />
+                          </View>
                           <Text
                             className="text-xs"
                             style={{ color: tokens.textPrimary }}
@@ -1686,6 +1745,120 @@ export default function AiTutorScreen() {
               </Card>
             ) : (
               <>
+                {cognitiveProfile && (
+                  <Card className="gap-3.5 p-5">
+                    <View className="flex-row items-center justify-between gap-2">
+                      <View className="flex-row items-center gap-2">
+                        <Brain size={18} color={tokens.primary} />
+                        <Text variant="h3">Hồ sơ năng lực AI</Text>
+                      </View>
+                      <Badge variant="matcha">
+                        <Text>
+                          Mức {cognitiveProfile.glicko2.estimatedJlpt} ·{' '}
+                          {cognitiveProfile.examReadinessPct}% sẵn sàng
+                        </Text>
+                      </Badge>
+                    </View>
+
+                    <Text
+                      className="text-xs leading-relaxed"
+                      style={{ color: tokens.textSecondary }}
+                    >
+                      {cognitiveProfile.diagnosisVi}
+                    </Text>
+
+                    <View className="gap-2 pt-1">
+                      {cognitiveProfile.skills.slice(0, 7).map((sk) => (
+                        <View key={sk.skill} className="gap-1">
+                          <View className="flex-row items-center justify-between">
+                            <Text
+                              className="font-sans-medium text-[11px]"
+                              style={{ color: tokens.textPrimary }}
+                            >
+                              {sk.labelVi}
+                            </Text>
+                            <Text
+                              className="font-sans-bold text-[11px]"
+                              style={{
+                                color:
+                                  sk.status === 'STRONG'
+                                    ? tokens.primary
+                                    : sk.status === 'NEEDS_FOCUS'
+                                      ? tokens.accent
+                                      : tokens.textSecondary,
+                              }}
+                            >
+                              {sk.masteryPct}%
+                            </Text>
+                          </View>
+                          <View
+                            style={{
+                              height: 6,
+                              borderRadius: 9999,
+                              backgroundColor: tokens.warmSand,
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <View
+                              style={{
+                                height: '100%',
+                                width: `${Math.max(4, Math.min(100, sk.masteryPct))}%`,
+                                borderRadius: 9999,
+                                backgroundColor:
+                                  sk.status === 'NEEDS_FOCUS'
+                                    ? tokens.accent
+                                    : tokens.primary,
+                              }}
+                            />
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+
+                    {cognitiveProfile.nextBestActions[0] && (
+                      <Pressable
+                        onPress={() => {
+                          const targetHref =
+                            cognitiveProfile.nextBestActions[0].href;
+                          if (targetHref && targetHref !== '/ai-tutor') {
+                            hapticLight();
+                            router.push(targetHref as never);
+                          }
+                        }}
+                        style={{
+                          borderRadius: 14,
+                          borderWidth: 1,
+                          borderColor: tokens.primary,
+                          backgroundColor: tokens.primaryTint,
+                          padding: 12,
+                          gap: 4,
+                        }}
+                      >
+                        <Text
+                          className="font-sans-bold text-[11px]"
+                          style={{ color: tokens.primary }}
+                        >
+                          Gợi ý tối ưu tiếp theo · ~
+                          {cognitiveProfile.nextBestActions[0].estimatedMinutes}{' '}
+                          phút
+                        </Text>
+                        <Text
+                          className="font-sans-bold text-xs"
+                          style={{ color: tokens.textPrimary }}
+                        >
+                          {cognitiveProfile.nextBestActions[0].titleVi}
+                        </Text>
+                        <Text
+                          className="text-[11px]"
+                          style={{ color: tokens.textSecondary }}
+                        >
+                          {cognitiveProfile.nextBestActions[0].reasonVi}
+                        </Text>
+                      </Pressable>
+                    )}
+                  </Card>
+                )}
+
                 {/* 1. Weakness Diagnosis & Remedial Drill */}
                 <Card className="gap-3.5 p-5">
                   <View className="flex-row items-center justify-between">

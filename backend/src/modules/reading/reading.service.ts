@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   HttpException,
   Injectable,
@@ -9,6 +10,7 @@ import {
 import { JlptLevel, Prisma } from '@prisma/client';
 import { CacheService } from '../../common/cache/cache.service';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
+import { isAiInputUnsafe } from '../../common/security/content-safety.util';
 import {
   type AccessActor,
   hasProAccess,
@@ -447,7 +449,7 @@ export class ReadingService {
     userId?: string;
     actor?: AccessActor | null;
   }) {
-    const cacheKey = `reading:translation:sets:v2:${params.level ?? 'ALL'}:${params.difficulty ?? 'ALL'}`;
+    const cacheKey = `reading:translation:sets:v3:${params.level ?? 'ALL'}:${params.difficulty ?? 'ALL'}`;
     const proBilling = isProBillingEnabled();
     const effectiveHasPro = !proBilling || hasProAccess(params.actor);
 
@@ -548,9 +550,13 @@ export class ReadingService {
         const completedItems = s.itemIds.filter((id) =>
           passedItemIds.has(id),
         ).length;
+        const passThreshold = Math.min(
+          Math.max(5, Math.floor(s.totalItems * 0.6)),
+          s.totalItems,
+        );
         const setCompleted =
           passedSetIds.has(s.id) ||
-          (s.totalItems > 0 && completedItems >= Math.min(5, s.totalItems));
+          (s.totalItems > 0 && completedItems >= passThreshold);
 
         const setPro = isReadingContentPro(s);
         return {
@@ -582,7 +588,7 @@ export class ReadingService {
     const proBilling = isProBillingEnabled();
 
     const cached = await this.cache.getOrSet(
-      `reading:translation:set:v2:${slug}`,
+      `reading:translation:set:v3:${slug}`,
       async () => {
         return this.prisma.translationSet.findUnique({
           where: { slug },
@@ -697,7 +703,10 @@ export class ReadingService {
       coreVocab: cached.coreVocab,
       totalItems: items.length,
       passedItemsCount,
-      setCompleted: passedItemsCount >= Math.min(5, items.length),
+      setCompleted:
+        items.length > 0 &&
+        passedItemsCount >=
+          Math.min(Math.max(5, Math.floor(items.length * 0.6)), items.length),
       items,
     };
   }
@@ -708,6 +717,14 @@ export class ReadingService {
     user?: AuthUser | null,
     guestIp?: string,
   ) {
+    if (isAiInputUnsafe(dto.userAnswer)) {
+      throw new BadRequestException({
+        code: 'UNSAFE_AI_INPUT',
+        message:
+          'Nội dung câu dịch chứa từ khóa không phù hợp tiêu chuẩn an toàn học tập.',
+      });
+    }
+
     const item = await this.prisma.translationItem.findUnique({
       where: { id: itemId },
       include: {
@@ -870,8 +887,10 @@ export class ReadingService {
           passed: true,
         },
       });
-      const totalItems = allItemIds.length || 7;
-      const setCompleted = passedCount >= Math.min(5, totalItems);
+      const totalItems = allItemIds.length || 15;
+      const setCompleted =
+        passedCount >=
+        Math.min(Math.max(5, Math.floor(totalItems * 0.6)), totalItems);
       const setScore = Math.round((passedCount / totalItems) * 100);
 
       const existingSetAttempt =

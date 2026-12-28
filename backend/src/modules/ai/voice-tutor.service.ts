@@ -23,6 +23,11 @@ import {
   sharedLlmCircuitBreaker,
 } from './llm-circuit-breaker';
 import {
+  computeJapaneseMoraAlignment,
+  computeUserWeaknesses,
+  formatWeaknessContextNote,
+} from './sensei-coach.helper';
+import {
   createEmptyVoiceSession,
   pushRecurringError,
   trimVoiceTurns,
@@ -109,7 +114,7 @@ export interface VoiceTutorTurnResponse {
   vocabHints: VoiceVocabHint[];
   missions: VoiceMission[];
   voiceQuota: VoiceQuotaStatus;
-  provider: 'gemini' | 'haru-voice-engine';
+  provider: 'gemini' | 'groq' | 'openai' | 'haru-voice-engine';
 }
 
 interface LessonContext {
@@ -118,6 +123,7 @@ interface LessonContext {
   userJlptLevel?: VoiceLevel | null;
   userMemoryNote?: string | null;
   placementWeaknesses?: string[];
+  activityWeaknessNote?: string | null;
   vocab: VoiceVocabHint[];
   grammar: { pattern: string; meaningVi: string }[];
   dueWords: VoiceVocabHint[];
@@ -565,7 +571,7 @@ export function buildVoiceTutorSystemPrompt(): string {
     '1) transcript: chép ĐÚNG từng âm học viên nói trong đoạn âm thanh CỦA LƯỢT NÀY (giữ nguyên tiếng Nhật/Việt nếu nói xen). TUYỆT ĐỐI không lấy nội dung từ lịch sử hội thoại, không đoán, không tự thêm hay sửa câu cho đúng (lỗi sai phải được giữ nguyên để đưa vào correction). Nếu không nghe rõ hoặc chỉ có tiếng ồn thì để transcript rỗng.',
     '2) Đánh giá trình độ qua trợ từ, chia thể, vốn từ, độ tự nhiên → cập nhật detectedLevel (N5..N1) và proficiencyScore (0-100).',
     '3) pronunciationScore (0-100) & pronunciationTip: Khi nhận file ghi âm, lắng nghe trực tiếp phát âm, trường âm (おう/ええ), âm ngắt (っ), âm mũi (ん) và ngữ điệu cao thấp; viết MỘT ĐOẠN VĂN NÓI tiếng Việt (để TTS đọc thẳng thành tiếng nên KHÔNG dùng emoji, KHÔNG markdown, KHÔNG ký hiệu rối mắt) theo giọng điệu HƠI LÁO LÁO, trêu khéo hài hước rồi chỉ thẳng 1 lỗi khẩu hình/âm tiết cần chỉnh ngay. Ví dụ nếu tạm ổn (70-84 điểm): "Khà khà, nghe cũng ra dáng rồi đấy, chưa tới mức làm người Nhật đứng hình đâu, cơ mà âm u đừng có chu môi tròn xoe như huýt sáo thế, dẹt nhẹ môi lại khi đọc chỗ đó giùm tui cái!". Nếu sai rõ (< 70 điểm): "Ủa alo, định nuốt luôn cái trường âm cho đỡ tốn hơi hay sao? Kéo dài ra gấp đôi không là người Nhật nghe thành từ khác liền nha!". Nếu phát âm chuẩn (>= 85 điểm): "Ồ nay đọc bén phết đấy nhỉ, suýt nữa tưởng dân Tokyo nói thật luôn! Giữ đúng cái nhịp đó là hết nước chấm." Nếu chỉ nhận văn bản, để pronunciationScore=100 và pronunciationTip chuỗi rỗng.',
-    '4) correction: nếu có lỗi, hasError=true, nêu đoạn sai, đoạn đúng, giải thích ngắn dí dỏm hơi lém lỉnh bằng tiếng Việt (cũng viết tự nhiên để đọc thành tiếng) và cách người Nhật bản xứ hay nói (kèm nghĩa Việt). Nếu không lỗi, hasError=false và các trường còn lại là chuỗi rỗng. Chỉ sửa lỗi quan trọng nhất, không liệt kê dồn dập.',
+    '4) correction: nếu có lỗi ngữ pháp, trợ từ, từ vựng hay cách diễn đạt (kể cả khi học viên gửi chữ hay nói), đặt hasError=true, nêu đoạn sai, đoạn đúng, và viết explanationVi thật súc tích (80-160 ký tự, 1-2 câu văn nói tiếng Việt để TTS đọc thẳng nhanh mượt) theo phong cách "hơi láo láo duyên dáng", cà khịa trêu nhẹ kiểu bạn thân nhưng chỉ ra mẹo sửa cực thấm. Hãy mở màn bằng thán từ trêu chọc có nhịp điệu như "Á à, bắt quả tang nhé!", "Ủa alo, rớt trợ từ đâu rồi ông tướng?!", "Hả hả, nói vậy người Nhật đứng hình mất!", "Ối giời ơi, sai rành rành ra rồi kìa!" rồi chỉ câu đúng. Tuyệt đối KHÔNG dùng emoji, KHÔNG markdown, KHÔNG ký hiệu mũi tên trong explanationVi, dùng dấu ! ? , tự nhiên để giọng đọc bật cười có hồn. Điền thêm nativeAlternative thật ngắn gọn (kèm nghĩa Việt). Nếu không lỗi, hasError=false và các trường còn lại là chuỗi rỗng. Chỉ sửa lỗi quan trọng nhất.',
     '5) replyJa: 1–2 câu tiếng Nhật thuần túy (không romaji, không markdown, không emoji), tự nhiên như người thật, LUÔN kết thúc bằng một câu hỏi gợi mở vừa sức. replyVi: dịch tiếng Việt tự nhiên.',
     '6) suggestedReply: một câu mẫu để học viên trả lời lượt kế tiếp (ja, reading bằng hiragana, vi).',
     '7) vocabHints: 0–3 từ hữu ích cho lượt kế (ưu tiên từ đến hạn ôn FSRS nếu hợp ngữ cảnh).',
@@ -611,7 +617,7 @@ export function buildVoiceTurnContext(
   }
   if (prefs?.coachFocus === 'pronunciation') {
     lines.push(
-      'TRỌNG TÂM SỬA PHÁT ÂM: Ưu tiên bắt lỗi phát âm/trường âm/ngắt hơi thật kỹ trong pronunciationTip với văn nói hơi láo láo cà khịa nhẹ, đọc lên nghe tự nhiên vui tai và gợi ý sửa ngay.',
+      'TRỌNG TÂM SỬA PHÁT ÂM: Ưu tiên bắt lỗi phát âm/trường âm/ngắt hơi thật kỹ trong pronunciationTip và correction.explanationVi với văn nói hơi láo láo cà khịa nhẹ kiểu bạn thân, đọc lên nghe tự nhiên vui tai và gợi ý sửa ngay.',
     );
   }
   if (prefs?.shadowTargetJa?.trim()) {
@@ -647,6 +653,9 @@ export function buildVoiceTurnContext(
     lines.push(
       `Điểm cần cải thiện từ bài test 4 kỹ năng: ${ctx.placementWeaknesses.join('; ')}`,
     );
+  }
+  if (ctx.activityWeaknessNote) {
+    lines.push(ctx.activityWeaknessNote);
   }
   if (ctx.dueWords.length) {
     lines.push(
@@ -778,8 +787,20 @@ export class VoiceTutorService {
       await this.quota.consumeOrThrow(user);
       aiReserved = true;
 
-      // 2) Gọi Gemini Multimodal với responseSchema.
-      const raw = await this.callGemini(dto, lessonCtx, session);
+      // 2) Gọi Gemini Multimodal với responseSchema; tự động failover sang Groq/OpenAI nếu có text.
+      let providerUsed: 'gemini' | 'groq' | 'openai' = 'gemini';
+      let raw = await this.callGemini(dto, lessonCtx, session);
+      if (!raw && dto.userSpeech?.trim()) {
+        const textFallback = await this.callOpenAiCompatibleFallback(
+          dto,
+          lessonCtx,
+          session,
+        );
+        if (textFallback) {
+          raw = textFallback.parsed;
+          providerUsed = textFallback.provider;
+        }
+      }
       if (!raw) {
         throw new ServiceUnavailableException({
           code: 'VOICE_TUTOR_UNAVAILABLE',
@@ -881,13 +902,39 @@ export class VoiceTutorService {
       aiReserved = false;
 
       const rawPronScore = Number(raw.pronunciationScore);
-      const pronunciationScore =
+      const userTextForMora = (dto.userSpeech?.trim() || transcript).trim();
+      const shadowAlignment =
+        dto.shadowTargetJa?.trim() && userTextForMora
+          ? computeJapaneseMoraAlignment(userTextForMora, dto.shadowTargetJa)
+          : null;
+
+      let pronunciationScore: number | null =
         dto.audioBase64 && Number.isFinite(rawPronScore)
           ? Math.min(100, Math.max(0, Math.round(rawPronScore)))
           : null;
-      const pronunciationTip = dto.audioBase64
-        ? asText(raw.pronunciationTip).trim().slice(0, 320) || null
-        : null;
+      if (shadowAlignment && shadowAlignment.targetMorae.length > 0) {
+        pronunciationScore =
+          pronunciationScore !== null
+            ? Math.round(
+                pronunciationScore * 0.65 + shadowAlignment.moraAccuracy * 0.35,
+              )
+            : shadowAlignment.moraAccuracy;
+      }
+
+      const rawTip = asText(raw.pronunciationTip).trim();
+      const combinedTip =
+        shadowAlignment &&
+        (shadowAlignment.missingLongVowels ||
+          shadowAlignment.missingSokuon ||
+          shadowAlignment.mismatchedParticles.length > 0)
+          ? rawTip
+            ? `${rawTip} (${shadowAlignment.tipVi})`
+            : shadowAlignment.tipVi
+          : rawTip;
+      const pronunciationTip =
+        (dto.audioBase64 || shadowAlignment) && combinedTip
+          ? combinedTip.slice(0, 320)
+          : null;
 
       const prevIdx = VOICE_LEVELS.indexOf(previousLevel);
       const nextIdx = VOICE_LEVELS.indexOf(nextLevel);
@@ -908,7 +955,7 @@ export class VoiceTutorService {
         vocabHints,
         missions: session.missions,
         voiceQuota,
-        provider: 'gemini',
+        provider: providerUsed,
       };
     } catch (err) {
       if (voiceReserved) {
@@ -935,6 +982,7 @@ export class VoiceTutorService {
       userJlptLevel: null,
       userMemoryNote: null,
       placementWeaknesses: [],
+      activityWeaknessNote: null,
       vocab: [],
       grammar: [],
       dueWords: [],
@@ -978,10 +1026,22 @@ export class VoiceTutorService {
           })
       : Promise.resolve([] as LessonContext['dueWords']);
 
-    const [userRow, placementRow] = await Promise.all([
+    const weaknessSummaryPromise = computeUserWeaknesses(
+      this.prisma,
+      userId,
+    ).catch(() => null);
+
+    const [userRow, placementRow, weaknessSummary] = await Promise.all([
       userProfilePromise,
       placementAttemptPromise,
+      weaknessSummaryPromise,
     ]);
+    if (weaknessSummary) {
+      const note = formatWeaknessContextNote(weaknessSummary);
+      if (note) {
+        ctx.activityWeaknessNote = note;
+      }
+    }
     if (userRow?.jlptLevel) {
       ctx.userJlptLevel = normalizeVoiceLevel(userRow.jlptLevel, 'N5');
     }
@@ -1206,6 +1266,103 @@ export class VoiceTutorService {
       } catch (err) {
         sharedLlmCircuitBreaker.recordFailure(endpointKey, 'server_or_timeout');
         this.logger.warn(`Voice tutor Gemini (${model}): ${String(err)}`);
+      }
+    }
+    return null;
+  }
+
+  private async callOpenAiCompatibleFallback(
+    dto: VoiceTutorTurnDto,
+    ctx: LessonContext,
+    session: VoiceSessionState,
+  ): Promise<{
+    parsed: Record<string, unknown>;
+    provider: 'groq' | 'openai';
+  } | null> {
+    const configs: {
+      provider: 'groq' | 'openai';
+      key: string | undefined;
+      url: string;
+      model: string;
+    }[] = [
+      {
+        provider: 'groq',
+        key: process.env.GROQ_API_KEY,
+        url: 'https://api.groq.com/openai/v1/chat/completions',
+        model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      },
+      {
+        provider: 'openai',
+        key: process.env.OPENAI_API_KEY,
+        url: `${(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '')}/chat/completions`,
+        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      },
+    ];
+
+    const historyMessages = session.turns.flatMap((t) => {
+      const arr: { role: 'user' | 'assistant'; content: string }[] = [];
+      if (t.userText.trim()) arr.push({ role: 'user', content: t.userText });
+      if (t.replyJa.trim()) arr.push({ role: 'assistant', content: t.replyJa });
+      return arr;
+    });
+
+    for (const cfg of configs) {
+      if (!cfg.key) continue;
+      const endpointKey = `${cfg.provider}:${cfg.model}`;
+      if (!sharedLlmCircuitBreaker.tryAcquire(endpointKey)) continue;
+      const started = Date.now();
+      try {
+        const res = await fetch(cfg.url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${cfg.key}`,
+          },
+          body: JSON.stringify({
+            model: cfg.model,
+            temperature: 0.45,
+            max_tokens: 1100,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: buildVoiceTutorSystemPrompt() },
+              ...historyMessages,
+              {
+                role: 'user',
+                content: [
+                  `Học viên nhập: "${dto.userSpeech ?? ''}". Hãy phản hồi ĐÚNG JSON theo schema gồm: transcript, detectedLevel, proficiencyScore, pronunciationScore, pronunciationTip, replyJa, replyVi, correction, suggestedReply, vocabHints, missions.`,
+                  '',
+                  buildVoiceTurnContext(ctx, session, dto),
+                ].join('\n'),
+              },
+            ],
+          }),
+          signal: AbortSignal.timeout(12_000),
+        });
+        if (!res.ok) {
+          sharedLlmCircuitBreaker.recordFailure(
+            endpointKey,
+            classifyHttpFailure(res.status),
+          );
+          continue;
+        }
+        const json = (await res.json()) as {
+          choices?: { message?: { content?: string } }[];
+        };
+        const text = json.choices?.[0]?.message?.content?.trim();
+        if (!text) continue;
+        const parsed = parseLlmJsonObject(text);
+        if (parsed) {
+          sharedLlmCircuitBreaker.recordSuccess(
+            endpointKey,
+            Date.now() - started,
+          );
+          return { parsed, provider: cfg.provider };
+        }
+      } catch (err) {
+        sharedLlmCircuitBreaker.recordFailure(endpointKey, 'server_or_timeout');
+        this.logger.warn(
+          `Voice tutor ${cfg.provider} fallback: ${String(err)}`,
+        );
       }
     }
     return null;

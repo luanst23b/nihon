@@ -12,10 +12,12 @@ import { touchUserStudyStreak } from '../../common/utils/streak';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   estimateAbilityEap,
+  posteriorCredibleInterval95,
   posteriorProbabilityAbove,
   recencyWeightedAverage,
   selectNextItemMfi,
   thetaToDisplayScore,
+  type EapEstimate,
 } from './irt-engine';
 
 export const startAdaptiveSchema = z.object({
@@ -87,6 +89,40 @@ export type SubmitAttemptDto = z.infer<typeof submitAttemptSchema>;
 
 @Injectable()
 export class TestsService {
+  private readonly attemptInFlight = new Map<
+    string,
+    Promise<{
+      attemptId: string;
+      totalQuestions: number;
+      correctCount: number;
+      score: number;
+      results: {
+        questionId: string;
+        isCorrect: boolean;
+        correctAnswer: string;
+        explanation: string | null;
+      }[];
+    }>
+  >();
+  private readonly recentAttempts = new Map<
+    string,
+    {
+      attemptId: string;
+      expiresAt: number;
+      payload: {
+        totalQuestions: number;
+        correctCount: number;
+        score: number;
+        results: {
+          questionId: string;
+          isCorrect: boolean;
+          correctAnswer: string;
+          explanation: string | null;
+        }[];
+      };
+    }
+  >();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: CacheService,
@@ -211,26 +247,79 @@ export class TestsService {
       });
     }
 
-    const graded = this.gradeAnswers(test.questions, dto.answers);
-    const attempt = await this.prisma.testAttempt.create({
-      data: {
-        userId,
-        testId,
-        score: graded.score,
-        totalQuestions: graded.totalQuestions,
-        correctCount: graded.correctCount,
-        answers: graded.results,
-        startedAt: dto.startedAt ? new Date(dto.startedAt) : new Date(),
-      },
-    });
-    await touchUserStudyStreak(this.prisma, userId);
-    await this.cache.invalidatePrefixAsync(`progress:summary:${userId}`);
-    await this.cache.invalidatePrefixAsync('progress:leaderboard:');
+    const nowMs = Date.now();
+    const dedupKey = dto.startedAt
+      ? `${userId}:${testId}:${dto.startedAt}`
+      : `${userId}:${testId}:${Math.floor(nowMs / 5_000)}`;
 
-    return {
-      attemptId: attempt.id,
-      ...graded,
+    const recentMem = this.recentAttempts.get(dedupKey);
+    if (recentMem && recentMem.expiresAt > nowMs) {
+      return { attemptId: recentMem.attemptId, ...recentMem.payload };
+    }
+
+    const existingFlight = this.attemptInFlight.get(dedupKey);
+    if (existingFlight) {
+      return existingFlight;
+    }
+
+    const run = async () => {
+      if (typeof this.prisma.testAttempt?.findFirst === 'function') {
+        const existingDb = await this.prisma.testAttempt
+          .findFirst({
+            where: dto.startedAt
+              ? { userId, testId, startedAt: new Date(dto.startedAt) }
+              : {
+                  userId,
+                  testId,
+                  finishedAt: { gte: new Date(nowMs - 5_000) },
+                },
+            orderBy: { finishedAt: 'desc' },
+          })
+          .catch(() => null);
+        if (existingDb) {
+          const cachedGraded = this.gradeAnswers(test.questions, dto.answers);
+          return { attemptId: existingDb.id, ...cachedGraded };
+        }
+      }
+
+      const graded = this.gradeAnswers(test.questions, dto.answers);
+      const attempt = await this.prisma.testAttempt.create({
+        data: {
+          userId,
+          testId,
+          score: graded.score,
+          totalQuestions: graded.totalQuestions,
+          correctCount: graded.correctCount,
+          answers: graded.results,
+          startedAt: dto.startedAt ? new Date(dto.startedAt) : new Date(),
+        },
+      });
+      await touchUserStudyStreak(this.prisma, userId);
+      await this.cache.invalidatePrefixAsync(`progress:summary:${userId}`);
+      await this.cache.invalidatePrefixAsync('progress:leaderboard:');
+
+      if (this.recentAttempts.size > 2_000) {
+        for (const [k, v] of this.recentAttempts) {
+          if (v.expiresAt <= nowMs) this.recentAttempts.delete(k);
+        }
+      }
+      this.recentAttempts.set(dedupKey, {
+        attemptId: attempt.id,
+        payload: graded,
+        expiresAt: nowMs + 10_000,
+      });
+
+      return {
+        attemptId: attempt.id,
+        ...graded,
+      };
     };
+
+    const promise = run().finally(() => {
+      this.attemptInFlight.delete(dedupKey);
+    });
+    this.attemptInFlight.set(dedupKey, promise);
+    return promise;
   }
 
   private classifyAdaptiveItem(q: {
@@ -330,6 +419,7 @@ export class TestsService {
     thetaLogit: number,
     results: AdaptiveSessionState['results'] = [],
     preferTier2Start = false,
+    eapEstimate?: EapEstimate,
   ): AdaptivePoolItem | null {
     const asked = new Set(askedIds);
     const remaining = pool.filter((q) => !asked.has(q.id));
@@ -361,6 +451,7 @@ export class TestsService {
       })),
       thetaLogit,
       {
+        eap: eapEstimate,
         recentCategory,
         categoryCounts,
         totalAsked: results.length,
@@ -494,6 +585,8 @@ export class TestsService {
           state.askedIds,
           state.thetaLogit,
           state.results,
+          false,
+          eap,
         );
 
     if (nextQ) {
@@ -556,6 +649,33 @@ export class TestsService {
       ),
     );
 
+    const [ciLow, ciHigh] = posteriorCredibleInterval95(eap);
+    const skillCategories = Array.from(
+      new Set(state.results.map((r) => r.categoryLabel)),
+    );
+    const skillBreakdown = skillCategories.map((category) => {
+      const slice = state.results.filter((r) => r.categoryLabel === category);
+      const sliceResponses = slice.map((r) => {
+        const item = poolById.get(r.questionId);
+        return {
+          a: item?.irtA ?? 1.25,
+          b: item?.irtB ?? 0,
+          c: item?.irtC ?? 0.25,
+          isCorrect: r.isCorrect,
+        };
+      });
+      const subEap = estimateAbilityEap(sliceResponses, {
+        priorMean: eap.theta * 0.35,
+        priorSd: 1.0,
+      });
+      return {
+        category,
+        total: slice.length,
+        correct: slice.filter((r) => r.isCorrect).length,
+        estimatedAbility: thetaToDisplayScore(subEap.theta),
+      };
+    });
+
     const readinessVerdictVi =
       estimatedPassProbability >= 80
         ? `Năng lực thực chiến JLPT ${state.level} vững vàng! Bạn xử lý tốt cả câu hỏi mức độ khó.`
@@ -575,9 +695,12 @@ export class TestsService {
       correctCount,
       scorePercent,
       estimatedTheta: state.theta,
+      thetaSe: state.thetaSe,
+      thetaCi95: [thetaToDisplayScore(ciLow), thetaToDisplayScore(ciHigh)],
       estimatedPassProbability,
       readinessVerdictVi,
       tierStats,
+      skillBreakdown,
       weakAreas,
       results: state.results,
       nextQuestion: null,

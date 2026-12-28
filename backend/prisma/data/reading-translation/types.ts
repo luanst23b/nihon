@@ -74,7 +74,7 @@ export interface TranslationBreakdownChunk {
 }
 
 export interface TranslationItemSeed {
-  orderIndex: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  orderIndex: number;
   difficulty: 1 | 2 | 3;
   vietnamesePrompt: string;
   contextNote: string;

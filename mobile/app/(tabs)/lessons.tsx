@@ -26,6 +26,7 @@ import {
   summarizeLessonZeroProgress,
 } from '@/src/lib/lesson-zero-progress';
 import { useAuthStore } from '@/src/stores/auth-store';
+import { useProPromptStore } from '@/src/stores/pro-prompt-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { JlptLevel } from '@/src/types';
 
@@ -311,6 +312,15 @@ export default function LessonsTabScreen() {
                 key={lesson.id}
                 onPress={() => {
                   hapticLight();
+                  if (locked) {
+                    useProPromptStore.getState().openProPrompt({
+                      title: `Mở khóa ${lesson.title}`,
+                      description:
+                        'Bài 01–03 N5 miễn phí hoàn toàn. Nâng cấp Haru Pro để mở khóa toàn bộ 80 bài học N5 → N1, ngữ pháp chuyên sâu và bài đọc.',
+                      featureTag: `${level} · HARU PRO`,
+                    });
+                    return;
+                  }
                   router.push(`/lessons/${lesson.slug}`);
                 }}
                 style={[

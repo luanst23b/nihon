@@ -80,6 +80,16 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       message = 'Tham số truy vấn không hợp lệ';
       code = 'INVALID_QUERY_PARAM';
       this.logger.warn(`Prisma validation error: ${exception.message}`);
+    } else if (
+      exception &&
+      typeof exception === 'object' &&
+      ((exception as { status?: unknown }).status === 413 ||
+        (exception as { statusCode?: unknown }).statusCode === 413 ||
+        (exception as { type?: unknown }).type === 'entity.too.large')
+    ) {
+      statusCode = HttpStatus.PAYLOAD_TOO_LARGE;
+      message = 'Dữ liệu gửi lên vượt quá giới hạn dung lượng cho phép (4MB)';
+      code = 'PAYLOAD_TOO_LARGE';
     } else if (exception instanceof Error) {
       this.logger.error(exception.message, exception.stack);
     }
@@ -112,6 +122,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         return 'NOT_FOUND';
       case Number(HttpStatus.CONFLICT):
         return 'CONFLICT';
+      case Number(HttpStatus.PAYLOAD_TOO_LARGE):
+        return 'PAYLOAD_TOO_LARGE';
       default:
         return 'HTTP_ERROR';
     }

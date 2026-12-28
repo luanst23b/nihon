@@ -167,6 +167,109 @@ describe('AiTutorScreen', () => {
     expect(errorSpy.mock.calls).toEqual([]);
     unmount();
     qc.clear();
+  }, 15_000);
+
+  it('automatically reads Sửa lỗi in Vietnamese and renders replay button', async () => {
+    const { speakJapaneseText } = jest.requireMock<{
+      speakJapaneseText: jest.Mock;
+    }>('@/src/lib/audio');
+    speakJapaneseText.mockReset();
+    speakJapaneseText.mockResolvedValue(true);
+
+    jest.spyOn(haruApi, 'getVoiceTutorQuota').mockResolvedValue({
+      used: 1,
+      limit: 5,
+      remaining: 4,
+      plan: 'FREE',
+      upgradeSuggested: false,
+    });
+    jest.spyOn(haruApi, 'getAiQuota').mockResolvedValue({
+      used: 1,
+      limit: 30,
+      remaining: 29,
+      plan: 'FREE',
+      resetAfterSeconds: 3600,
+      proBillingEnabled: true,
+    });
+    jest.spyOn(haruApi, 'getRoleplayScenarios').mockResolvedValue([]);
+    jest.spyOn(haruApi, 'sendVoiceTutorTurn').mockResolvedValue({
+      sessionId: 'mob-err-test',
+      isOpening: false,
+      transcript: 'Wo gakusei desu',
+      replyJa: 'そうなんですね。',
+      replyVi: 'Ra là vậy.',
+      detectedLevel: 'N5',
+      proficiencyScore: 60,
+      levelChange: 'same',
+      suggestedReply: {
+        ja: 'わたしはがくせいです。',
+        reading: 'わたしはがくせいです',
+        vi: 'Tôi là học sinh.',
+      },
+      vocabHints: [],
+      missions: [],
+      correction: {
+        hasError: true,
+        wrongSegment: 'Wo',
+        correctedSegment: 'Watashi wa',
+        explanationVi: "Hãy nói đầy đủ là 'Watashi wa' để nghe tự nhiên hơn.",
+        nativeAlternative: 'Gakusei desu',
+      },
+      pronunciationScore: 60,
+      pronunciationTip: 'Ủa alo đọc rõ chữ ta với shi nha.',
+      voiceQuota: {
+        used: 1,
+        limit: 5,
+        remaining: 4,
+        plan: 'FREE',
+        upgradeSuggested: false,
+      },
+      provider: 'gemini',
+    });
+
+    await act(async () => {
+      useAuthStore.setState({
+        user: {
+          id: 'u-err',
+          email: 'minh@haru.jp',
+          name: 'Minh',
+          avatarUrl: null,
+          role: 'STUDENT',
+          plan: 'FREE',
+          proExpiresAt: null,
+          jlptLevel: 'N5',
+          streakDays: 2,
+        },
+      });
+    });
+
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    });
+
+    const { unmount } = await render(
+      <QueryClientProvider client={qc}>
+        <AiTutorScreen />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('Nghe')).toBeTruthy();
+        expect(speakJapaneseText).toHaveBeenCalledWith(
+          'そうなんですね。',
+          expect.objectContaining({ lang: 'ja', style: 'neutral' }),
+        );
+        expect(speakJapaneseText).toHaveBeenCalledWith(
+          expect.stringMatching(/Watashi wa[\s\S]*Ủa alo/),
+          expect.objectContaining({ lang: 'vi', style: 'sensei', rate: 1 }),
+        );
+      },
+      { timeout: 3000 },
+    );
+
+    unmount();
+    qc.clear();
   });
 });
 

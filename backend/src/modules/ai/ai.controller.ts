@@ -115,6 +115,12 @@ export class AiController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('cognitive-profile')
+  cognitiveProfile(@CurrentUser() user: AuthUser) {
+    return this.aiService.getCognitiveProfile(user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post('remedial-drill')
   remedialDrill(
     @CurrentUser() user: AuthUser,

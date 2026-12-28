@@ -77,7 +77,7 @@ describe('Security utilities', () => {
     expect(resolveTrustProxy('false')).toBe(false);
     expect(resolveTrustProxy('1')).toBe(1);
     expect(resolveTrustProxy('2')).toBe(2);
-    expect(resolveTrustProxy(undefined)).toBe(1);
+    expect(resolveTrustProxy(undefined)).toBe(false);
     expect(isValidIpLiteral('203.0.113.42')).toBe(true);
     expect(isValidIpLiteral('2001:db8::1')).toBe(true);
     expect(isValidIpLiteral('not-an-ip, 1.2.3.4')).toBe(false);

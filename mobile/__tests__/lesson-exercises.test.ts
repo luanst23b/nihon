@@ -1,5 +1,8 @@
 /// <reference types="jest" />
-import { buildTieredLessonExercises } from '@/src/lib/lesson-exercises';
+import {
+  buildTieredLessonExercises,
+  buildVocabCheckpointQuestions,
+} from '@/src/lib/lesson-exercises';
 import type { LessonDetail } from '@/src/types';
 
 const MOCK_LESSON: LessonDetail = {
@@ -110,6 +113,22 @@ describe('buildTieredLessonExercises', () => {
       if (item.correctAnswer) {
         expect(item.options).toContain(item.correctAnswer);
       }
+    }
+  });
+
+  it('builds mixed meaning and sentence-cloze checkpoint questions per 20-word batch', () => {
+    const vocabBatch = Array.from({ length: 20 }, (_, i) => ({
+      ...MOCK_LESSON.vocabulary[i % MOCK_LESSON.vocabulary.length],
+      id: `v-batch-${i + 1}`,
+    }));
+    const qs = buildVocabCheckpointQuestions(vocabBatch, vocabBatch, 0);
+    expect(qs.length).toBeGreaterThanOrEqual(4);
+    expect(qs.some((q) => q.kind === 'meaning')).toBe(true);
+    expect(qs.some((q) => q.kind === 'cloze')).toBe(true);
+    for (const q of qs) {
+      expect(q.options).toHaveLength(4);
+      expect(q.options).toContain(q.correctAnswer);
+      expect(q.audioText.length).toBeGreaterThan(0);
     }
   });
 });

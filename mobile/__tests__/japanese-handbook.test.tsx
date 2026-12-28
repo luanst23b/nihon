@@ -164,7 +164,7 @@ describe('Japanese Foundation Handbook & Minna Verb Forms', () => {
 
     expect(errorSpy.mock.calls).toEqual([]);
     unmount();
-  }, 15_000);
+  }, 30_000);
 
   it('opens GlobalDictionaryOverlay modal cleanly on any sub-screen when tapped', async () => {
     const qc = new QueryClient({

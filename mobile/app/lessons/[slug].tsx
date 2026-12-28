@@ -30,6 +30,7 @@ import { ProGateCard } from '@/src/components/study/ProGateCard';
 import { RubyText } from '@/src/components/study/RubyText';
 import { SpeakButton } from '@/src/components/study/SpeakButton';
 import { StudyFlashcardDeck } from '@/src/components/study/StudyFlashcardDeck';
+import { VocabCheckpointCard } from '@/src/components/study/VocabCheckpointCard';
 import { VocabSceneIllustration } from '@/src/components/study/VocabSceneIllustration';
 import {
   Badge,
@@ -584,12 +585,22 @@ export default function LessonDetailScreen() {
                   {lesson.vocabulary.map((v, idx) => {
                     const examples = resolveVocabularyExamples(v);
                     const hint = `${v.word} ${v.meaningVi} ${v.sinoVi ?? ''}`;
+                    const batchSize = 20;
+                    const showCheckpointAfter =
+                      (idx + 1) % batchSize === 0 ||
+                      (idx === lesson.vocabulary.length - 1 &&
+                        lesson.vocabulary.length >= 4 &&
+                        lesson.vocabulary.length % batchSize !== 0);
+                    const batchStart = Math.floor(idx / batchSize) * batchSize;
+                    const batchSlice = showCheckpointAfter
+                      ? lesson.vocabulary.slice(batchStart, idx + 1)
+                      : [];
                     return (
-                      <Card
-                        key={v.id}
-                        className="gap-3 p-4"
-                        style={{ borderRadius: 20 }}
-                      >
+                      <View key={v.id} className="gap-3">
+                        <Card
+                          className="gap-3 p-4"
+                          style={{ borderRadius: 20 }}
+                        >
                         <View className="flex-row items-center gap-3">
                           <VocabSceneIllustration
                             hintText={hint}
@@ -720,6 +731,18 @@ export default function LessonDetailScreen() {
                           </View>
                         )}
                       </Card>
+                      {showCheckpointAfter && batchSlice.length >= 4 && (
+                        <VocabCheckpointCard
+                          lessonSlug={lesson.slug}
+                          level={lesson.course.level}
+                          batchIndex={Math.floor(idx / batchSize)}
+                          startWordNumber={batchStart + 1}
+                          endWordNumber={idx + 1}
+                          batchVocab={batchSlice}
+                          allVocab={lesson.vocabulary}
+                        />
+                      )}
+                      </View>
                     );
                   })}
                 </View>

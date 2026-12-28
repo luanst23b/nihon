@@ -44,6 +44,15 @@ export interface DailyPlanTask {
   ctaLabel: string;
 }
 
+export interface DailyPlanAiInsights {
+  accuracyPct: number;
+  avgResponseMs: number | null;
+  gamesPlayed: number;
+  weakTopics: string[];
+  recommendedDifficulty: 'easy' | 'medium' | 'hard';
+  adaptiveSummaryVi: string;
+}
+
 export interface PersonalizedDailyPlan {
   todayKey: string;
   userName: string;
@@ -58,6 +67,7 @@ export interface PersonalizedDailyPlan {
   completedTasksCount: number;
   learnerHeadlineVi: string;
   senseiAdviceVi: string;
+  aiInsights?: DailyPlanAiInsights;
   yesterdayRecap: YesterdayRecap;
   todayTasks: DailyPlanTask[];
 }
@@ -73,6 +83,10 @@ export interface LeaderboardEntry {
   completedLessons: number;
   learnedVocab: number;
   xp: number;
+  masteryScore: number;
+  rankTitle: string;
+  accuracyPct: number;
+  gamesPassed: number;
   isMe: boolean;
 }
 
@@ -99,6 +113,11 @@ function maskDisplayName(name: string | null, email: string): string {
 
 @Injectable()
 export class ProgressService {
+  private readonly practiceDedup = new Map<
+    string,
+    { id: string; score: number; passed: boolean; expiresAt: number }
+  >();
+
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly cache?: CacheService,
@@ -786,6 +805,20 @@ export class ProgressService {
     const yesterdayKey = this.toVnDateKey(new Date(now.getTime() - 86_400_000));
     const sevenDaysAgo = new Date(now.getTime() - 6 * 86_400_000);
 
+    const recentPracticesPromise: Promise<
+      { type: string; score: number; passed: boolean; meta: unknown }[]
+    > =
+      typeof this.prisma.userPracticeAttempt?.findMany === 'function'
+        ? this.prisma.userPracticeAttempt
+            .findMany({
+              where: { userId },
+              orderBy: { createdAt: 'desc' },
+              take: 25,
+              select: { type: true, score: true, passed: true, meta: true },
+            })
+            .catch(() => [])
+        : Promise.resolve([]);
+
     const [
       user,
       allProgress,
@@ -793,6 +826,7 @@ export class ProgressService {
       dueCards,
       recentAttempts,
       allLessons,
+      recentPracticeList,
     ] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
@@ -868,6 +902,7 @@ export class ProgressService {
           tests: { take: 1, select: { id: true, title: true } },
         },
       }),
+      recentPracticesPromise,
     ]);
 
     const userName = user?.name?.trim() || 'Học viên';
@@ -1215,6 +1250,84 @@ export class ProgressService {
           ? `Kho thẻ SRS đang gọn sạch! Mục tiêu hôm nay tròn 2 tiếng (${DAILY_STUDY_TARGET_MINUTES} phút): ${userName} học trọn Bài ${String(nextLesson.order).padStart(2, '0')} (${nextLesson.title}) kết hợp từ vựng, ${step3ActionVi}, luyện nghe & kiểm tra tổng kết nhé.`
           : `Bạn đã đi qua trọn lộ trình ${jlptLevel} — hãy dành 2 tiếng ôn tổng hợp và thử sức bài thi thích ứng JLPT ${jlptLevel} ngay hôm nay nhé!`;
 
+    const gamePractices = recentPracticeList.filter(
+      (p) =>
+        String(p.type).startsWith('GAME_') || p.type === 'VOCAB_CHECKPOINT',
+    );
+    const quizAvg =
+      recentAttempts.length > 0
+        ? recentAttempts.reduce((sum, a) => sum + a.score, 0) /
+          recentAttempts.length
+        : null;
+    const gameAvg =
+      gamePractices.length > 0
+        ? gamePractices.reduce((sum, g) => sum + g.score, 0) /
+          gamePractices.length
+        : null;
+    const combinedScores = [
+      ...(quizAvg !== null ? [quizAvg] : []),
+      ...(gameAvg !== null ? [gameAvg] : []),
+    ];
+    const accuracyPct =
+      combinedScores.length > 0
+        ? Math.round(
+            combinedScores.reduce((s, v) => s + v, 0) / combinedScores.length,
+          )
+        : 0;
+
+    let reactionTotal = 0;
+    let reactionCount = 0;
+    const weakCounter = new Map<string, number>();
+    for (const gp of gamePractices) {
+      const meta =
+        gp.meta && typeof gp.meta === 'object'
+          ? (gp.meta as { avgResponseMs?: unknown; weakItems?: unknown })
+          : {};
+      const ms = Number(meta.avgResponseMs);
+      if (Number.isFinite(ms) && ms > 0) {
+        reactionTotal += ms;
+        reactionCount += 1;
+      }
+      if (Array.isArray(meta.weakItems)) {
+        for (const raw of meta.weakItems) {
+          const item = String(raw ?? '').trim();
+          if (item) {
+            weakCounter.set(item, (weakCounter.get(item) ?? 0) + 1);
+          }
+        }
+      }
+    }
+    for (const dc of dueCards) {
+      if ((dc.lapses ?? 0) > 0 && dc.vocabulary?.word) {
+        weakCounter.set(
+          dc.vocabulary.word,
+          (weakCounter.get(dc.vocabulary.word) ?? 0) + dc.lapses,
+        );
+      }
+    }
+
+    const avgResponseMs =
+      reactionCount > 0 ? Math.round(reactionTotal / reactionCount) : null;
+    const weakTopics = [...weakCounter.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([k]) => k);
+    const recommendedDifficulty: 'easy' | 'medium' | 'hard' =
+      combinedScores.length === 0
+        ? 'easy'
+        : accuracyPct >= 85 && (avgResponseMs ?? 3500) <= 4000
+          ? 'hard'
+          : accuracyPct >= 62
+            ? 'medium'
+            : 'easy';
+
+    const adaptiveSummaryVi =
+      weakTopics.length > 0
+        ? `AI ghi nhận độ chính xác ${accuracyPct}% (${gamePractices.length} lượt mini-game/ôn từ). Tự động ưu tiên lặp lại: ${weakTopics.slice(0, 3).join(', ')}.`
+        : gamePractices.length > 0
+          ? `Tốc độ phản xạ đạt chuẩn ${accuracyPct}% (${gamePractices.length} phiên). Đề xuất tăng mức ${recommendedDifficulty === 'hard' ? 'Khó' : 'Bình thường'} để bứt tốc!`
+          : 'Chơi 1 lượt Mini-game hoặc ôn thẻ SRS để AI tự động phân tích điểm yếu và đồng bộ toàn ứng dụng.';
+
     return {
       todayKey,
       userName,
@@ -1229,6 +1342,14 @@ export class ProgressService {
       completedTasksCount,
       learnerHeadlineVi,
       senseiAdviceVi,
+      aiInsights: {
+        accuracyPct,
+        avgResponseMs,
+        gamesPlayed: gamePractices.length,
+        weakTopics,
+        recommendedDifficulty,
+        adaptiveSummaryVi,
+      },
       yesterdayRecap: {
         dateKey: yesterdayKey,
         hadActivity: hadYesterdayActivity,
@@ -1257,48 +1378,66 @@ export class ProgressService {
         : undefined;
     const levelFilter: JlptLevel | 'ALL' = parsedLevel ?? 'ALL';
 
-    const cacheKey = `progress:leaderboard:v1:${levelFilter}`;
+    const cacheKey = `progress:leaderboard:v2:${levelFilter}`;
     const computeRanked = async (): Promise<
       Omit<LeaderboardEntry, 'isMe'>[]
     > => {
-      const [users, progressGroups, srsGroups, practiceGroups, quizGroups] =
-        await Promise.all([
-          this.prisma.user.findMany({
-            where: parsedLevel ? { jlptLevel: parsedLevel } : undefined,
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              avatarUrl: true,
-              jlptLevel: true,
-              plan: true,
-              proExpiresAt: true,
-              streakDays: true,
-              role: true,
-              createdAt: true,
-            },
-          }),
-          this.prisma.userProgress.groupBy({
-            by: ['userId'],
-            where: { status: ProgressStatus.COMPLETED },
-            _count: { id: true },
-          }),
-          this.prisma.srsCard.groupBy({
-            by: ['userId'],
-            where: { reps: { gt: 0 } },
-            _count: { id: true },
-          }),
-          this.prisma.userPracticeAttempt.groupBy({
-            by: ['userId'],
-            where: { passed: true },
-            _count: { id: true },
-          }),
-          this.prisma.testAttempt.groupBy({
-            by: ['userId'],
-            where: { score: { gte: 60 } },
-            _count: { id: true },
-          }),
-        ]);
+      const [
+        users,
+        progressGroups,
+        srsGroups,
+        practiceGroups,
+        quizGroups,
+        accuracyAttempts,
+      ] = await Promise.all([
+        this.prisma.user.findMany({
+          where: parsedLevel ? { jlptLevel: parsedLevel } : undefined,
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            avatarUrl: true,
+            jlptLevel: true,
+            plan: true,
+            proExpiresAt: true,
+            streakDays: true,
+            role: true,
+            createdAt: true,
+          },
+        }),
+        this.prisma.userProgress.groupBy({
+          by: ['userId'],
+          where: { status: ProgressStatus.COMPLETED },
+          _count: { id: true },
+        }),
+        this.prisma.srsCard.groupBy({
+          by: ['userId'],
+          where: { reps: { gt: 0 } },
+          _count: { id: true },
+        }),
+        this.prisma.userPracticeAttempt.groupBy({
+          by: ['userId'],
+          where: { passed: true },
+          _count: { id: true },
+        }),
+        this.prisma.testAttempt.groupBy({
+          by: ['userId'],
+          where: { score: { gte: 60 } },
+          _count: { id: true },
+        }),
+        typeof this.prisma.testAttempt?.groupBy === 'function'
+          ? (this.prisma.testAttempt
+              .groupBy({
+                by: ['userId'],
+                _avg: { score: true },
+              })
+              .catch(() => []) as Promise<
+              { userId: string; _avg?: { score?: number | null } }[]
+            >)
+          : Promise.resolve<
+              { userId: string; _avg?: { score?: number | null } }[]
+            >([]),
+      ]);
 
       const completedMap = new Map(
         progressGroups.map((g) => [g.userId, g._count.id]),
@@ -1308,6 +1447,21 @@ export class ProgressService {
         practiceGroups.map((g) => [g.userId, g._count.id]),
       );
       const quizMap = new Map(quizGroups.map((g) => [g.userId, g._count.id]));
+      const avgAccMap = new Map<string, number>(
+        accuracyAttempts.map((g): [string, number] => [
+          g.userId,
+          Math.round(Number(g._avg?.score ?? 0)),
+        ]),
+      );
+
+      const rankTiers = [
+        { min: 0, title: 'Tân binh Sakura' },
+        { min: 400, title: 'Học giả Haru' },
+        { min: 1200, title: 'Tinh anh Nhật ngữ' },
+        { min: 3000, title: 'Kiếm sĩ Kana' },
+        { min: 6500, title: 'Sư phụ Washi' },
+        { min: 12000, title: 'Đại sư Haru' },
+      ];
 
       const now = Date.now();
       const raw = users.map((u) => {
@@ -1315,12 +1469,20 @@ export class ProgressService {
         const learnedVocab = srsMap.get(u.id) ?? 0;
         const passedPractice = practiceMap.get(u.id) ?? 0;
         const passedQuizzes = quizMap.get(u.id) ?? 0;
+        const accuracyPct = avgAccMap.get(u.id) ?? 0;
         const xp =
           completedLessons * 120 +
           learnedVocab * 15 +
           passedPractice * 40 +
           passedQuizzes * 80 +
           u.streakDays * 25;
+
+        const streakMilestoneBonus =
+          u.streakDays >= 30 ? 250 : u.streakDays >= 7 ? 100 : 0;
+        const masteryScore = xp + streakMilestoneBonus + accuracyPct * 2;
+        const rankTitle =
+          [...rankTiers].reverse().find((t) => masteryScore >= t.min)?.title ??
+          'Tân binh Sakura';
 
         const isPro =
           u.role === 'ADMIN' ||
@@ -1337,12 +1499,17 @@ export class ProgressService {
           completedLessons,
           learnedVocab,
           xp,
+          masteryScore,
+          rankTitle,
+          accuracyPct,
+          gamesPassed: passedPractice,
           createdAtMs: u.createdAt.getTime(),
         };
       });
 
       raw.sort(
         (a, b) =>
+          b.masteryScore - a.masteryScore ||
           b.xp - a.xp ||
           b.streakDays - a.streakDays ||
           b.completedLessons - a.completedLessons ||
@@ -1360,6 +1527,10 @@ export class ProgressService {
         completedLessons: item.completedLessons,
         learnedVocab: item.learnedVocab,
         xp: item.xp,
+        masteryScore: item.masteryScore,
+        rankTitle: item.rankTitle,
+        accuracyPct: item.accuracyPct,
+        gamesPassed: item.gamesPassed,
       }));
     };
 
@@ -1371,8 +1542,30 @@ export class ProgressService {
         )
       : await computeRanked();
 
-    const withMe = ranked.map((entry) => ({
+    const blockedSet = new Set<string>();
+    if (
+      params.currentUserId &&
+      typeof this.prisma.userBlock?.findMany === 'function'
+    ) {
+      const blocks = await this.prisma.userBlock
+        .findMany({
+          where: { blockerId: params.currentUserId },
+          select: { blockedId: true },
+        })
+        .catch(() => [] as { blockedId: string }[]);
+      for (const b of blocks) {
+        blockedSet.add(b.blockedId);
+      }
+    }
+
+    const visibleRanked =
+      blockedSet.size > 0
+        ? ranked.filter((entry) => !blockedSet.has(entry.id))
+        : ranked;
+
+    const withMe = visibleRanked.map((entry, idx) => ({
       ...entry,
+      rank: idx + 1,
       isMe: Boolean(params.currentUserId && entry.id === params.currentUserId),
     }));
 
@@ -1386,7 +1579,96 @@ export class ProgressService {
       entries: withMe.slice(0, 30),
       myRank,
       formulaVi:
-        'XP = Bài học × 120 + Thẻ SRS × 15 + Thực hành × 40 + Kiểm tra × 80 + Chuỗi ngày × 25',
+        'Mastery XP = Bài học × 120 + SRS × 15 + Mini-game/Thực hành × 40 + Kiểm tra × 80 + Chuỗi × 25 + Thưởng chính xác & mốc 7/30 ngày',
     };
+  }
+
+  async recordPracticeActivity(
+    userId: string,
+    payload: {
+      type: string;
+      level: JlptLevel;
+      targetId: string;
+      score: number;
+      passed: boolean;
+      avgResponseMs?: number;
+      weakItems?: string[];
+      strongItems?: string[];
+      difficulty?: 'easy' | 'medium' | 'hard';
+    },
+  ) {
+    const now = new Date();
+    const nowMs = now.getTime();
+    const dedupKey = `${userId}:${payload.type}:${payload.targetId}`;
+
+    const cached = this.practiceDedup.get(dedupKey);
+    if (cached && cached.expiresAt > nowMs) {
+      return { ok: true, id: cached.id, deduplicated: true };
+    }
+
+    if (typeof this.prisma.userPracticeAttempt?.findFirst === 'function') {
+      const recentCutoff = new Date(nowMs - 15_000);
+      const recent = await this.prisma.userPracticeAttempt
+        .findFirst({
+          where: {
+            userId,
+            type: payload.type,
+            targetId: payload.targetId,
+            createdAt: { gte: recentCutoff },
+          },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, score: true, passed: true },
+        })
+        .catch(() => null);
+      if (recent) {
+        this.practiceDedup.set(dedupKey, {
+          id: recent.id,
+          score: recent.score,
+          passed: recent.passed,
+          expiresAt: nowMs + 15_000,
+        });
+        return { ok: true, id: recent.id, deduplicated: true };
+      }
+    }
+
+    const record = await this.prisma.userPracticeAttempt.create({
+      data: {
+        userId,
+        type: payload.type,
+        targetId: payload.targetId,
+        score: payload.score,
+        passed: payload.passed,
+        meta: {
+          level: payload.level,
+          difficulty: payload.difficulty ?? 'easy',
+          avgResponseMs: payload.avgResponseMs ?? null,
+          weakItems: payload.weakItems ?? [],
+          strongItems: payload.strongItems ?? [],
+        },
+      },
+      select: { id: true, score: true, passed: true },
+    });
+
+    if (this.practiceDedup.size > 5_000) {
+      for (const [k, v] of this.practiceDedup) {
+        if (v.expiresAt <= nowMs) this.practiceDedup.delete(k);
+      }
+    }
+    this.practiceDedup.set(dedupKey, {
+      id: record.id,
+      score: record.score,
+      passed: record.passed,
+      expiresAt: nowMs + 15_000,
+    });
+
+    await touchUserStudyStreak(this.prisma, userId, now);
+    await Promise.all([
+      this.cache?.invalidatePrefixAsync(`progress:summary:${userId}`),
+      this.cache?.invalidatePrefixAsync('progress:leaderboard:'),
+      this.cache?.invalidatePrefixAsync(`ai:userctx:${userId}`),
+      this.cache?.invalidatePrefixAsync(`ai:cognitive:${userId}`),
+    ]);
+
+    return { ok: true, id: record.id };
   }
 }

@@ -52,6 +52,7 @@ import {
 } from '@/src/lib/srs';
 import { resolveVocabularyExamples } from '@/src/lib/vocab-examples';
 import { useAuthStore } from '@/src/stores/auth-store';
+import { useProPromptStore } from '@/src/stores/pro-prompt-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { JlptLevel } from '@/src/types';
 
@@ -153,6 +154,12 @@ export default function SrsTabScreen() {
     enabled: Boolean(user?.id),
   });
 
+  const { data: srsForecast } = useQuery({
+    queryKey: ['srs-forecast', user?.id],
+    queryFn: () => haruApi.getSrsForecast(),
+    enabled: Boolean(user?.id) && studyTab === 'vocab_srs',
+  });
+
   const {
     data: freeVocabEnvelope,
     isLoading: loadingFreeVocab,
@@ -211,6 +218,17 @@ export default function SrsTabScreen() {
       setInSession(true);
       setStatusNotice(`Đã nạp thêm ${res.enrolled} thẻ ${user?.jlptLevel ?? 'N5'}!`);
       void queryClient.invalidateQueries({ queryKey: ['srs-due'] });
+    },
+    onError: (err) => {
+      hapticError();
+      if (err instanceof Error && /pro/i.test(err.message)) {
+        useProPromptStore.getState().openProPrompt({
+          title: `Mở khóa kho từ vựng ${user?.jlptLevel ?? 'N3–N1'}`,
+          description:
+            'Kho từ vựng mở rộng N3 → N1 vào lịch ôn FSRS-5 dành riêng cho thành viên Haru Pro.',
+          featureTag: `SRS ${user?.jlptLevel ?? 'PRO'}`,
+        });
+      }
     },
   });
 
@@ -928,6 +946,82 @@ export default function SrsTabScreen() {
                 </Text>
               </View>
             </View>
+
+            {user && srsForecast && srsForecast.totalCards > 0 && (
+              <Card className="gap-3 p-4">
+                <View className="flex-row items-center justify-between gap-2">
+                  <View className="flex-row items-center gap-2">
+                    <Target size={16} color={tokens.primary} />
+                    <Text
+                      className="font-sans-bold text-sm"
+                      style={{ color: tokens.textPrimary }}
+                    >
+                      Dự báo trí nhớ 7 ngày
+                    </Text>
+                  </View>
+                  <Badge
+                    variant={srsForecast.leechCount > 0 ? 'hanko' : 'matcha'}
+                  >
+                    <Text>
+                      Nhớ {srsForecast.todayRetentionPct}%
+                      {srsForecast.leechCount > 0
+                        ? ` · ${srsForecast.leechCount} thẻ khó`
+                        : ''}
+                    </Text>
+                  </Badge>
+                </View>
+
+                <Text
+                  className="text-xs leading-relaxed"
+                  style={{ color: tokens.textSecondary }}
+                >
+                  {srsForecast.adviceVi}
+                </Text>
+
+                <View className="flex-row items-end justify-between gap-1.5 pt-1">
+                  {srsForecast.forecastDays.slice(0, 7).map((day) => {
+                    const maxDue = Math.max(
+                      10,
+                      ...srsForecast.forecastDays.map((d) => d.dueCount),
+                    );
+                    const barHeight = Math.max(
+                      8,
+                      Math.round((day.dueCount / maxDue) * 34),
+                    );
+                    return (
+                      <View
+                        key={day.dateKey}
+                        className="flex-1 items-center gap-1"
+                      >
+                        <Text
+                          className="font-sans-bold text-[10px]"
+                          style={{ color: tokens.textSecondary }}
+                        >
+                          {day.dueCount}
+                        </Text>
+                        <View
+                          style={{
+                            width: 14,
+                            height: barHeight,
+                            borderRadius: 6,
+                            backgroundColor:
+                              day.dayOffset === 0
+                                ? tokens.primary
+                                : tokens.border,
+                          }}
+                        />
+                        <Text
+                          className="text-[10px]"
+                          style={{ color: tokens.textSecondary }}
+                        >
+                          {day.dayOffset === 0 ? 'Nay' : `+${day.dayOffset}N`}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </Card>
+            )}
 
             {statusNotice && (
               <View

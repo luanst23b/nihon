@@ -299,19 +299,23 @@ export class AudioService implements OnModuleDestroy {
             return { buffer: streamBuf, contentType: 'audio/mpeg' };
           }
           this.resetEdgeClient(voice);
+          if (lang === 'vi') break;
         } catch (err) {
           this.resetEdgeClient(voice);
-          if (attempt === 2) {
-            this.edgeCooldownByLang[lang] = Date.now() + 12_000;
+          if (attempt === 2 || lang === 'vi') {
+            const cooldownMs = lang === 'vi' ? 180_000 : 12_000;
+            this.edgeCooldownByLang[lang] = Date.now() + cooldownMs;
             this.logger.warn(
               `Edge Neural TTS (${voice}) fallback: ${String(err)}`,
             );
+            if (lang === 'vi') break;
           }
         } finally {
           if (timer) clearTimeout(timer);
         }
       }
-      this.edgeCooldownByLang[lang] = Date.now() + 12_000;
+      this.edgeCooldownByLang[lang] =
+        Date.now() + (lang === 'vi' ? 180_000 : 12_000);
       return null;
     });
   }
@@ -320,29 +324,38 @@ export class AudioService implements OnModuleDestroy {
     clean: string,
     lang: 'ja' | 'vi',
   ): Promise<SynthesizedAudio | null> {
-    try {
-      const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(clean.slice(0, 200))}`;
-      const res = await fetch(url, {
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-          Referer: 'https://translate.google.com/',
-        },
-        signal: AbortSignal.timeout(4_000),
-      });
+    const segments = splitTtsTextSegments(clean, 180);
+    if (segments.length === 0) return null;
 
-      if (res.ok) {
-        const buf = Buffer.from(await res.arrayBuffer());
-        if (buf.byteLength >= 256) {
-          return { buffer: buf, contentType: 'audio/mpeg' };
+    const buffers: Buffer[] = [];
+    for (const seg of segments) {
+      try {
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(seg)}`;
+        const res = await fetch(url, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            Referer: 'https://translate.google.com/',
+          },
+          signal: AbortSignal.timeout(4_000),
+        });
+
+        if (!res.ok) {
+          this.logger.warn(`Upstream ${lang} Google TTS HTTP ${res.status}`);
+          return null;
         }
-      } else {
-        this.logger.warn(`Upstream ${lang} Google TTS HTTP ${res.status}`);
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.byteLength < 256) return null;
+        buffers.push(buf);
+      } catch (err) {
+        this.logger.warn(`Google TTS (${lang}) fetch error: ${String(err)}`);
+        return null;
       }
-    } catch (err) {
-      this.logger.warn(`Google TTS (${lang}) fetch error: ${String(err)}`);
     }
-    return null;
+
+    return buffers.length > 0
+      ? { buffer: Buffer.concat(buffers), contentType: 'audio/mpeg' }
+      : null;
   }
 
   private async tryGeminiTts(
@@ -389,7 +402,7 @@ export class AudioService implements OnModuleDestroy {
                 },
               },
             }),
-            signal: AbortSignal.timeout(9_500),
+            signal: AbortSignal.timeout(7_500),
           },
         );
 
@@ -397,7 +410,13 @@ export class AudioService implements OnModuleDestroy {
           this.geminiCooldownByModel.set(model, Date.now() + 45_000);
           continue;
         }
-        if (!res.ok) continue;
+        if (!res.ok) {
+          // Cooldown 400/404 model mismatch errors longer so fallback to fast Edge Neural TTS is instant.
+          const cooldownMs =
+            res.status === 404 || res.status === 400 ? 300_000 : 45_000;
+          this.geminiCooldownByModel.set(model, Date.now() + cooldownMs);
+          continue;
+        }
 
         const json = (await res.json()) as {
           candidates?: {
@@ -420,6 +439,7 @@ export class AudioService implements OnModuleDestroy {
         const wavBuf = isRiff ? rawBuf : wrapPcm16AsWav(rawBuf, 24000);
         return { buffer: wavBuf, contentType: 'audio/wav' };
       } catch (err) {
+        this.geminiCooldownByModel.set(model, Date.now() + 20_000);
         this.logger.warn(`Gemini TTS (${model}) fallback: ${String(err)}`);
       }
     }
@@ -557,4 +577,32 @@ export class AudioService implements OnModuleDestroy {
     existing.count += 1;
     return existing.count;
   }
+}
+
+function splitTtsTextSegments(text: string, maxLen: number): string[] {
+  const clean = text.trim();
+  if (!clean) return [];
+  if (clean.length <= maxLen) return [clean];
+
+  const out: string[] = [];
+  let remaining = clean;
+  while (remaining.length > maxLen) {
+    let splitAt = -1;
+    const minBreak = Math.floor(maxLen * 0.4);
+    for (const sep of ['. ', '! ', '? ', '。', ', ', ' ']) {
+      const idx = remaining.lastIndexOf(sep, maxLen);
+      if (idx >= minBreak) {
+        splitAt = idx + (sep === ' ' ? 0 : sep.length);
+        break;
+      }
+    }
+    if (splitAt <= 0) {
+      splitAt = maxLen;
+    }
+    const piece = remaining.slice(0, splitAt).trim();
+    if (piece) out.push(piece);
+    remaining = remaining.slice(splitAt).trim();
+  }
+  if (remaining) out.push(remaining);
+  return out;
 }

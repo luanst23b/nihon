@@ -7,7 +7,7 @@ import { useHaruTheme } from '@/src/theme/tokens';
 
 export function ProGateCard({
   title = 'Nội dung dành cho thành viên Haru Pro',
-  description = 'Mở khóa toàn bộ 80 bài học N5 → N1, 50 bài Đọc hiểu, 350 câu Luyện dịch và Gia sư AI Voice không giới hạn.',
+  description = 'Mở khóa toàn bộ 80 bài học N5 → N1, 50 bài Đọc hiểu, 1.050+ câu Luyện dịch và Gia sư AI Voice không giới hạn.',
 }: {
   title?: string;
   description?: string;

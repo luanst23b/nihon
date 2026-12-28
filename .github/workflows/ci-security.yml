@@ -70,9 +70,9 @@ jobs:
           scan-type: fs
           scan-ref: .
           format: table
-          exit-code: "0"
+          exit-code: "1"
           ignore-unfixed: true
-          severity: HIGH,CRITICAL
+          severity: CRITICAL,HIGH
           skip-dirs: backups,node_modules,backend/node_modules,mobile/node_modules
 
   backend-check:

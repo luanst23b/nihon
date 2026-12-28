@@ -475,6 +475,12 @@ export interface LearnerWeaknessSummary {
   topWeaknesses: WeaknessItem[];
   weakPatterns: string[];
   focusAdviceVi: string;
+  activityStats?: {
+    gamesPlayed: number;
+    avgGameAccuracy: number;
+    avgReactionMs: number | null;
+    recommendedDifficulty: 'easy' | 'medium' | 'hard';
+  };
 }
 
 export interface RemedialDrillItem {
@@ -639,6 +645,14 @@ export interface PersonalizedDailyPlan {
   completedTasksCount: number;
   learnerHeadlineVi: string;
   senseiAdviceVi: string;
+  aiInsights?: {
+    accuracyPct: number;
+    avgResponseMs: number | null;
+    gamesPlayed: number;
+    weakTopics: string[];
+    recommendedDifficulty: 'easy' | 'medium' | 'hard';
+    adaptiveSummaryVi: string;
+  };
   yesterdayRecap: YesterdayRecap;
   todayTasks: DailyPlanTask[];
 }
@@ -1060,6 +1074,12 @@ export interface LearnerWeaknessSummary {
   topWeaknesses: WeaknessItem[];
   weakPatterns: string[];
   focusAdviceVi: string;
+  activityStats?: {
+    gamesPlayed: number;
+    avgGameAccuracy: number;
+    avgReactionMs: number | null;
+    recommendedDifficulty: 'easy' | 'medium' | 'hard';
+  };
 }
 
 export interface RemedialDrillItem {
@@ -1134,6 +1154,10 @@ export interface LeaderboardEntry {
   completedLessons: number;
   learnedVocab: number;
   xp: number;
+  masteryScore?: number;
+  rankTitle?: string;
+  accuracyPct?: number;
+  gamesPassed?: number;
   isMe: boolean;
 }
 
@@ -1144,4 +1168,74 @@ export interface LeaderboardResponse {
   myRank: LeaderboardEntry | null;
   formulaVi: string;
 }
+
+export type CognitiveSkillKey =
+  | 'VOCAB'
+  | 'GRAMMAR'
+  | 'KANJI'
+  | 'READING'
+  | 'TRANSLATION'
+  | 'LISTENING'
+  | 'SPEAKING';
+
+export interface BktSkillSnapshot {
+  skill: CognitiveSkillKey;
+  labelVi: string;
+  masteryProb: number;
+  masteryPct: number;
+  attemptsCount: number;
+  daysSinceLastPractice: number | null;
+  status: 'STRONG' | 'GROWING' | 'NEEDS_FOCUS' | 'UNEXPLORED';
+  trendAdviceVi: string;
+}
+
+export interface CognitiveLearnerProfile {
+  targetLevel: JlptLevel;
+  glicko2: {
+    rating: number;
+    ratingDeviation: number;
+    volatility: number;
+    estimatedJlpt: JlptLevel;
+    confidencePct: number;
+    percentileEstimate: number;
+  };
+  skills: BktSkillSnapshot[];
+  overallMasteryPct: number;
+  examReadinessPct: number;
+  predictedRetentionPct: number;
+  leechCardsCount: number;
+  dueCardsCount: number;
+  studyConsistencyScore: number;
+  topWeakSkills: CognitiveSkillKey[];
+  nextBestActions: {
+    actionId: string;
+    titleVi: string;
+    reasonVi: string;
+    href: string;
+    ucbScore: number;
+    expectedGainPerMin: number;
+    estimatedMinutes: number;
+    priorityTag: string;
+  }[];
+  diagnosisVi: string;
+  algorithmsUsed: string[];
+  generatedAt: string;
+}
+
+export interface SrsMemoryForecast {
+  totalCards: number;
+  dueNow: number;
+  leechCount: number;
+  personalMultiplier: number;
+  recommendedDailyNewCards: number;
+  todayRetentionPct: number;
+  forecastDays: {
+    dayOffset: number;
+    dateKey: string;
+    dueCount: number;
+    projectedRetentionPct: number;
+  }[];
+  adviceVi: string;
+}
+
 
