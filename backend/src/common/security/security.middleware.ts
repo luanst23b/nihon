@@ -191,6 +191,7 @@ export function securityHeadersMiddleware(
   const isCrossOriginMedia =
     reqPath.startsWith('/api/audio/') ||
     reqPath === '/api/audio' ||
+    reqPath.startsWith('/api/uploads/') ||
     reqPath.startsWith('/uploads/') ||
     reqPath === '/uploads';
 

@@ -8,12 +8,14 @@ import { useHaruTheme } from '@/src/theme/tokens';
 
 export function SpeakButton({
   text,
+  audioUrl,
   label,
   options,
   compact = false,
   size = 'md',
 }: {
   text: string;
+  audioUrl?: string | null;
   label?: string;
   options?: SpeakOptions;
   compact?: boolean;
@@ -27,7 +29,10 @@ export function SpeakButton({
     hapticLight();
     setSpeaking(true);
     try {
-      await speakJapaneseText(text, options);
+      await speakJapaneseText(
+        text,
+        audioUrl ? { ...options, audioUrl } : options,
+      );
     } finally {
       setSpeaking(false);
     }

@@ -74,18 +74,42 @@ export class AiQuotaService {
   constructor(@Optional() private readonly redis?: RedisService) {}
 
   private resolveLimits() {
+    const globalLimit = parsePositiveInt(
+      process.env.AI_GLOBAL_DAILY_LIMIT,
+      5000,
+    );
     return {
       freeLimit: parsePositiveInt(process.env.AI_DAILY_LIMIT_FREE, 30),
       proLimit: parsePositiveInt(process.env.AI_DAILY_LIMIT_PRO, 300),
-      globalLimit: parsePositiveInt(process.env.AI_GLOBAL_DAILY_LIMIT, 5000),
+      globalLimit,
+      freeGlobalLimit: parsePositiveInt(
+        process.env.AI_FREE_GLOBAL_DAILY_LIMIT,
+        globalLimit,
+      ),
+      proGlobalLimit: parsePositiveInt(
+        process.env.AI_PRO_GLOBAL_DAILY_LIMIT,
+        Math.max(globalLimit * 4, 25000),
+      ),
     };
   }
 
   private resolveVoiceLimits() {
+    const globalLimit = parsePositiveInt(
+      process.env.VOICE_GLOBAL_DAILY_LIMIT,
+      1500,
+    );
     return {
       freeLimit: parsePositiveInt(process.env.VOICE_DAILY_LIMIT_FREE, 5),
       proLimit: parsePositiveInt(process.env.VOICE_DAILY_LIMIT_PRO, 60),
-      globalLimit: parsePositiveInt(process.env.VOICE_GLOBAL_DAILY_LIMIT, 1500),
+      globalLimit,
+      freeGlobalLimit: parsePositiveInt(
+        process.env.VOICE_FREE_GLOBAL_DAILY_LIMIT,
+        globalLimit,
+      ),
+      proGlobalLimit: parsePositiveInt(
+        process.env.VOICE_PRO_GLOBAL_DAILY_LIMIT,
+        Math.max(globalLimit * 4, 6000),
+      ),
     };
   }
 
@@ -122,11 +146,13 @@ export class AiQuotaService {
     user: AccessActor & { id: string },
   ): Promise<VoiceQuotaStatus> {
     const status = await this.getVoiceStatus(user);
-    const { dateKey, secondsUntilMidnight } = getVietnamDateWindow();
-    const { proLimit, globalLimit } = this.resolveVoiceLimits();
+    const nowMs = Date.now();
+    const { dateKey, secondsUntilMidnight } = getVietnamDateWindow(nowMs);
+    const { proLimit, globalLimit, freeGlobalLimit, proGlobalLimit } =
+      this.resolveVoiceLimits();
+    const isPro = hasProAccess(user);
 
     if (status.remaining <= 0) {
-      const isPro = status.plan !== 'FREE';
       throw new HttpException(
         {
           code: 'VOICE_DAILY_QUOTA_EXCEEDED',
@@ -140,15 +166,33 @@ export class AiQuotaService {
       );
     }
 
-    const globalUsed = await this.readCounter(
-      `voice:quota:global:${dateKey}`,
-      Date.now(),
-    );
-    if (globalUsed >= globalLimit) {
+    if (isPro) {
+      const proGlobalUsed = await this.readCounter(
+        `voice:quota:global:pro:${dateKey}`,
+        nowMs,
+      );
+      if (proGlobalUsed >= proGlobalLimit) {
+        throw new HttpException(
+          {
+            code: 'VOICE_GLOBAL_CIRCUIT_BREAKER',
+            message: `Kênh hội thoại giọng nói Pro đã chạm ngưỡng bảo vệ ${proGlobalLimit} lượt trong ngày để chống quá tải (mở lại lúc 00:00 giờ Việt Nam). Các tính năng học khác vẫn hoạt động bình thường!`,
+            retryAfterSeconds: secondsUntilMidnight,
+          },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      return status;
+    }
+
+    const [freeGlobalUsed, globalUsed] = await Promise.all([
+      this.readCounter(`voice:quota:global:free:${dateKey}`, nowMs),
+      this.readCounter(`voice:quota:global:${dateKey}`, nowMs),
+    ]);
+    if (freeGlobalUsed >= freeGlobalLimit || globalUsed >= globalLimit) {
       throw new HttpException(
         {
           code: 'VOICE_GLOBAL_CIRCUIT_BREAKER',
-          message: `Tính năng hội thoại giọng nói đã chạm ngưỡng bảo vệ ${globalLimit} lượt trong ngày để chống quá tải (mở lại lúc 00:00 giờ Việt Nam). Các tính năng học khác vẫn hoạt động bình thường!`,
+          message: `Tính năng hội thoại giọng nói miễn phí đã chạm ngưỡng bảo vệ trong ngày để chống quá tải (mở lại lúc 00:00 giờ Việt Nam). Thành viên Haru Pro có kênh phục vụ riêng hoặc bạn có thể tiếp tục các bài học khác!`,
           retryAfterSeconds: secondsUntilMidnight,
         },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -157,39 +201,54 @@ export class AiQuotaService {
     return status;
   }
 
-  /** Trừ 1 lượt nói (người dùng + toàn hệ thống) sau khi lượt nói thành công. */
+  /** Trừ 1 lượt nói (người dùng + kênh riêng theo gói) sau khi lượt nói thành công. */
   async commitVoiceUse(
     user: AccessActor & { id: string },
   ): Promise<VoiceQuotaStatus> {
     const nowMs = Date.now();
     const { dateKey, secondsUntilMidnight } = getVietnamDateWindow(nowMs);
-    await this.incrementCounter(
-      `voice:quota:user:${dateKey}:${user.id}`,
-      secondsUntilMidnight,
-      nowMs,
-    );
-    await this.incrementCounter(
-      `voice:quota:global:${dateKey}`,
-      secondsUntilMidnight,
-      nowMs,
-    );
+    const tierKey = hasProAccess(user)
+      ? `voice:quota:global:pro:${dateKey}`
+      : `voice:quota:global:free:${dateKey}`;
+    await Promise.all([
+      this.incrementCounter(
+        `voice:quota:user:${dateKey}:${user.id}`,
+        secondsUntilMidnight,
+        nowMs,
+      ),
+      this.incrementCounter(tierKey, secondsUntilMidnight, nowMs),
+      this.incrementCounter(
+        `voice:quota:global:${dateKey}`,
+        secondsUntilMidnight,
+        nowMs,
+      ),
+    ]);
     return this.getVoiceStatus(user);
   }
 
   /**
    * Đặt chỗ nguyên tử 1 lượt Voice qua Redis INCR trước khi gọi Gemini.
-   * Nếu vượt hạn mức thì lập tức DECR rollback và trả 429, ngăn race condition ở lượt cuối.
+   * Tách riêng hạn mức kênh Pro (`:pro:`) khỏi kênh Free (`:free:`) để lưu lượng miễn phí không bao giờ khóa người dùng trả phí.
    */
   async reserveVoiceSlotOrThrow(
     user: AccessActor & { id: string },
   ): Promise<{ voiceQuota: VoiceQuotaStatus; dateKey: string }> {
     const nowMs = Date.now();
     const { dateKey, secondsUntilMidnight } = getVietnamDateWindow(nowMs);
-    const { freeLimit, proLimit, globalLimit } = this.resolveVoiceLimits();
+    const {
+      freeLimit,
+      proLimit,
+      globalLimit,
+      freeGlobalLimit,
+      proGlobalLimit,
+    } = this.resolveVoiceLimits();
     const isPro = hasProAccess(user);
     const limit = isPro ? proLimit : freeLimit;
     const userKey = `voice:quota:user:${dateKey}:${user.id}`;
     const globalKey = `voice:quota:global:${dateKey}`;
+    const tierKey = isPro
+      ? `voice:quota:global:pro:${dateKey}`
+      : `voice:quota:global:free:${dateKey}`;
 
     const userUsed = await this.incrementCounter(
       userKey,
@@ -221,20 +280,26 @@ export class AiQuotaService {
       );
     }
 
-    const globalUsed = await this.incrementCounter(
-      globalKey,
-      secondsUntilMidnight,
-      nowMs,
-    );
-    if (globalUsed > globalLimit) {
+    const [tierUsed, globalUsed] = await Promise.all([
+      this.incrementCounter(tierKey, secondsUntilMidnight, nowMs),
+      this.incrementCounter(globalKey, secondsUntilMidnight, nowMs),
+    ]);
+    const blocked = isPro
+      ? tierUsed > proGlobalLimit
+      : tierUsed > freeGlobalLimit || globalUsed > globalLimit;
+
+    if (blocked) {
       await Promise.all([
+        this.decrementCounter(tierKey, nowMs),
         this.decrementCounter(globalKey, nowMs),
         this.decrementCounter(userKey, nowMs),
       ]);
       throw new HttpException(
         {
           code: 'VOICE_GLOBAL_CIRCUIT_BREAKER',
-          message: `Tính năng hội thoại giọng nói đã chạm ngưỡng bảo vệ ${globalLimit} lượt trong ngày để chống quá tải (mở lại lúc 00:00 giờ Việt Nam). Các tính năng học khác vẫn hoạt động bình thường!`,
+          message: isPro
+            ? `Kênh hội thoại giọng nói Pro đã chạm ngưỡng bảo vệ ${proGlobalLimit} lượt trong ngày để chống quá tải (mở lại lúc 00:00 giờ Việt Nam). Các tính năng học khác vẫn hoạt động bình thường!`
+            : `Tính năng hội thoại giọng nói miễn phí đã chạm ngưỡng bảo vệ trong ngày để chống quá tải (mở lại lúc 00:00 giờ Việt Nam). Thành viên Haru Pro có kênh phục vụ riêng hoặc bạn có thể tiếp tục các bài học khác!`,
           retryAfterSeconds: secondsUntilMidnight,
         },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -263,8 +328,12 @@ export class AiQuotaService {
   ): Promise<void> {
     const nowMs = Date.now();
     const dateKey = dateKeyOverride || getVietnamDateWindow(nowMs).dateKey;
+    const tierKey = hasProAccess(user)
+      ? `voice:quota:global:pro:${dateKey}`
+      : `voice:quota:global:free:${dateKey}`;
     await Promise.all([
       this.decrementCounter(`voice:quota:user:${dateKey}:${user.id}`, nowMs),
+      this.decrementCounter(tierKey, nowMs),
       this.decrementCounter(`voice:quota:global:${dateKey}`, nowMs),
     ]);
   }
@@ -278,8 +347,12 @@ export class AiQuotaService {
     const nowMs = Date.now();
     const dateKey = dateKeyOverride || getVietnamDateWindow(nowMs).dateKey;
     const userKey = this.buildUserQuotaKey(dateKey, user, guestIp);
+    const tierKey = hasProAccess(user)
+      ? `ai:quota:global:pro:${dateKey}`
+      : `ai:quota:global:free:${dateKey}`;
     await Promise.all([
       this.decrementCounter(userKey, nowMs),
+      this.decrementCounter(tierKey, nowMs),
       this.decrementCounter(`ai:quota:global:${dateKey}`, nowMs),
     ]);
   }
@@ -329,7 +402,13 @@ export class AiQuotaService {
   }> {
     const nowMs = Date.now();
     const { dateKey, secondsUntilMidnight } = getVietnamDateWindow(nowMs);
-    const { freeLimit, proLimit, globalLimit } = this.resolveLimits();
+    const {
+      freeLimit,
+      proLimit,
+      globalLimit,
+      freeGlobalLimit,
+      proGlobalLimit,
+    } = this.resolveLimits();
 
     const isPro = hasProAccess(user);
     const userLimit = isPro ? proLimit : freeLimit;
@@ -365,21 +444,30 @@ export class AiQuotaService {
     }
 
     const globalRedisKey = `ai:quota:global:${dateKey}`;
-    const globalUsed = await this.incrementCounter(
-      globalRedisKey,
-      secondsUntilMidnight,
-      nowMs,
-    );
+    const tierGlobalKey = isPro
+      ? `ai:quota:global:pro:${dateKey}`
+      : `ai:quota:global:free:${dateKey}`;
+    const [tierGlobalUsed, globalUsed] = await Promise.all([
+      this.incrementCounter(tierGlobalKey, secondsUntilMidnight, nowMs),
+      this.incrementCounter(globalRedisKey, secondsUntilMidnight, nowMs),
+    ]);
 
-    if (globalUsed > globalLimit) {
+    const blocked = isPro
+      ? tierGlobalUsed > proGlobalLimit
+      : tierGlobalUsed > freeGlobalLimit || globalUsed > globalLimit;
+
+    if (blocked) {
       await Promise.all([
+        this.decrementCounter(tierGlobalKey, nowMs),
         this.decrementCounter(globalRedisKey, nowMs),
         this.decrementCounter(userRedisKey, nowMs),
       ]);
       throw new HttpException(
         {
           code: 'AI_GLOBAL_CIRCUIT_BREAKER',
-          message: `Hệ thống Haru AI đã chạm ngưỡng bảo vệ ${globalLimit} lượt trong ngày để chống quá tải (tự động mở lại lúc 00:00 giờ Việt Nam). Các tính năng Từ vựng, Kanji, Ngữ pháp và SRS vẫn hoạt động bình thường!`,
+          message: isPro
+            ? `Kênh Haru AI Pro đã chạm ngưỡng bảo vệ ${proGlobalLimit} lượt trong ngày để chống quá tải (tự động mở lại lúc 00:00 giờ Việt Nam). Các tính năng Từ vựng, Kanji, Ngữ pháp và SRS vẫn hoạt động bình thường!`
+            : `Kênh Haru AI miễn phí đã chạm ngưỡng bảo vệ trong ngày để chống quá tải (tự động mở lại lúc 00:00 giờ Việt Nam). Thành viên Haru Pro có kênh phục vụ riêng hoặc bạn có thể tiếp tục học Từ vựng, Kanji, Ngữ pháp và SRS nhé!`,
           retryAfterSeconds: secondsUntilMidnight,
         },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -389,8 +477,8 @@ export class AiQuotaService {
     return {
       userUsed,
       userLimit,
-      globalUsed,
-      globalLimit,
+      globalUsed: tierGlobalUsed,
+      globalLimit: isPro ? proGlobalLimit : freeGlobalLimit,
       quota: {
         used: userUsed,
         limit: userLimit,

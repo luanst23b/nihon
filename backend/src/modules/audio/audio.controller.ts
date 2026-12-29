@@ -34,6 +34,7 @@ export class AudioController {
     @Res() res: Response,
     @CurrentUser() user?: AuthUser | null,
     @Req() req?: Request,
+    @Query('level') level?: string,
   ) {
     if (!text || !text.trim()) {
       throw new BadRequestException('Thiếu nội dung text cần phát âm');
@@ -43,6 +44,14 @@ export class AudioController {
     const safeLang = lang === 'vi' ? 'vi' : 'ja';
     const safeGender = gender === 'male' ? 'male' : 'female';
     const safeStyle = style === 'sensei' ? 'sensei' : 'neutral';
+    const safeLevel =
+      level === 'N5' ||
+      level === 'N4' ||
+      level === 'N3' ||
+      level === 'N2' ||
+      level === 'N1'
+        ? level
+        : undefined;
 
     if ((safeStyle === 'sensei' || safeLang === 'vi') && !user?.id) {
       throw new UnauthorizedException({
@@ -70,6 +79,7 @@ export class AudioController {
         guestIp: req ? extractClientIp(req) : undefined,
         isPro: hasProAccess(user),
       },
+      safeLevel,
     );
     if (!audio) {
       this.logger.warn(

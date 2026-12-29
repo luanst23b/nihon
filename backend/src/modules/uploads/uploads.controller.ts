@@ -1,24 +1,19 @@
 import {
   BadRequestException,
   Controller,
+  Get,
+  Param,
   Post,
+  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Role } from '@prisma/client';
-import { randomUUID } from 'crypto';
-import { diskStorage } from 'multer';
-import {
-  closeSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  readSync,
-  unlinkSync,
-} from 'fs';
-import { basename, extname, resolve } from 'path';
+import type { Response } from 'express';
+import { memoryStorage } from 'multer';
+import { extname } from 'node:path';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -26,32 +21,18 @@ import {
   hasValidImageMagicBytes,
   isSafeUploadFile,
 } from '../../common/security/security.util';
+import { MediaStorageService } from './media-storage.service';
 
-const uploadDir = resolve(
-  process.cwd(),
-  basename(process.env.UPLOAD_DIR || 'uploads') || 'uploads',
-);
-// Startup-only fixed directory initialization; filename validation is enforced per request
-// eslint-disable-next-line security/detect-non-literal-fs-filename
-if (!existsSync(uploadDir)) {
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
-  mkdirSync(uploadDir, { recursive: true });
-}
-
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.ADMIN)
-@Controller('admin/upload')
+@Controller()
 export class UploadsController {
-  @Post()
+  constructor(private readonly mediaStorage: MediaStorageService) {}
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Post('admin/upload')
   @UseInterceptors(
     FileInterceptor('file', {
-      storage: diskStorage({
-        destination: uploadDir,
-        filename: (_req, file, cb) => {
-          const ext = extname(file.originalname).toLowerCase();
-          cb(null, `${randomUUID()}${ext}`);
-        },
-      }),
+      storage: memoryStorage(),
       fileFilter: (_req, file, cb) => {
         const ext = extname(file.originalname).toLowerCase();
         if (!isSafeUploadFile(ext, file.mimetype)) {
@@ -67,35 +48,46 @@ export class UploadsController {
       limits: { fileSize: 10 * 1024 * 1024 },
     }),
   )
-  uploadFile(@UploadedFile() file: Express.Multer.File) {
-    if (!file) {
+  async uploadFile(@UploadedFile() file: Express.Multer.File) {
+    if (!file || !file.buffer) {
       throw new BadRequestException('Vui lòng chọn file để tải lên');
     }
+
     const ext = extname(file.originalname).toLowerCase();
     if (['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
-      const safePath = resolve(uploadDir, basename(file.filename));
-      const header = Buffer.alloc(16);
-      // Bounded header read inside fixed uploadDir to verify image magic bytes
-      // eslint-disable-next-line security/detect-non-literal-fs-filename
-      const fd = openSync(safePath, 'r');
-      try {
-        readSync(fd, header, 0, 16, 0);
-      } finally {
-        closeSync(fd);
-      }
+      const header = file.buffer.subarray(0, 16);
       if (!hasValidImageMagicBytes(header, ext)) {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename
-        unlinkSync(safePath);
         throw new BadRequestException(
           'Nội dung tệp ảnh không khớp định dạng JPG/PNG/WEBP hợp lệ',
         );
       }
     }
-    return {
-      filename: file.filename,
+
+    return this.mediaStorage.saveUpload({
       originalName: file.originalname,
-      size: file.size,
-      url: `/uploads/${file.filename}`,
-    };
+      mimeType: file.mimetype || 'application/octet-stream',
+      buffer: file.buffer,
+      ext,
+    });
+  }
+
+  @Get('uploads/:filename')
+  async getUploadedMedia(
+    @Param('filename') filename: string,
+    @Res() res: Response,
+  ) {
+    const resolved = await this.mediaStorage.resolveMedia(filename);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+
+    if (resolved.kind === 'redirect') {
+      return res.redirect(302, resolved.url);
+    }
+
+    res.setHeader('Content-Type', resolved.mimeType);
+    res.setHeader('Content-Length', String(resolved.buffer.byteLength));
+    return res.send(resolved.buffer);
   }
 }

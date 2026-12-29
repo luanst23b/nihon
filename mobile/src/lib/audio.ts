@@ -7,7 +7,7 @@ import {
 import { File, Paths } from 'expo-file-system';
 import * as Speech from 'expo-speech';
 import { AppState, Platform } from 'react-native';
-import { API_BASE_URL } from './api-client';
+import { API_BASE_URL, enforceTlsInProduction } from './api-client';
 import { secureStorage } from './storage';
 
 export interface SpeakOptions {
@@ -15,6 +15,23 @@ export interface SpeakOptions {
   gender?: 'female' | 'male';
   style?: 'neutral' | 'sensei';
   rate?: number;
+  audioUrl?: string | null;
+  jlptLevel?: 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
+}
+
+export function resolveNativeAudioUrl(
+  rawUrl?: string | null,
+): string | null {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) {
+    return enforceTlsInProduction(trimmed);
+  }
+  if (trimmed.startsWith('/api/uploads/') || trimmed.startsWith('/uploads/')) {
+    const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
+    return enforceTlsInProduction(`${apiOrigin}${trimmed}`);
+  }
+  return null;
 }
 
 let currentPlayer: AudioPlayer | null = null;
@@ -434,11 +451,14 @@ async function prepareSpeechTarget(
     gender,
     style: effectiveStyle,
   });
+  if (options?.jlptLevel) {
+    params.set('level', options.jlptLevel);
+  }
 
   const remotePath = isWav ? 'audio/tts' : 'audio/tts.mp3';
   const remoteUri = `${API_BASE_URL}/${remotePath}?${params.toString()}`;
   const key = hashSpeechKey(
-    `${safeText}|${effectiveLang}|${gender}|${effectiveStyle}`,
+    `${safeText}|${effectiveLang}|${gender}|${effectiveStyle}|${options?.jlptLevel ?? ''}`,
   );
 
   return {
@@ -508,6 +528,42 @@ export async function speakJapaneseText(
     }
 
     if (gen !== playbackGeneration) return false;
+
+    // Prioritize authentic pre-recorded native audio clips (R2/S3/PostgreSQL /uploads/)
+    // before falling back to Neural TTS / device Speech.
+    const nativeAudioUri = resolveNativeAudioUrl(options?.audioUrl);
+    if (nativeAudioUri) {
+      let nativeSource: { uri: string; headers?: Record<string, string> } = {
+        uri: nativeAudioUri,
+        ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+      };
+      if (Platform.OS !== 'web') {
+        try {
+          const cachedNative = await resolveCachedLocalUri(
+            nativeAudioUri,
+            hashSpeechKey(`native:${nativeAudioUri}`),
+            token,
+            nativeAudioUri.toLowerCase().endsWith('.wav'),
+          );
+          if (gen !== playbackGeneration) return false;
+          if (cachedNative) {
+            nativeSource = { uri: cachedNative };
+          }
+        } catch {
+          // Stream direct URL if local cache fails
+        }
+      }
+      if (gen !== playbackGeneration) return false;
+      const playedNative = await playViaExpoAudio(
+        nativeSource,
+        rate,
+        gen,
+        Math.max(40, safeText.length),
+      );
+      if (playedNative || gen !== playbackGeneration) {
+        return playedNative;
+      }
+    }
 
     let playSource: { uri: string; headers?: Record<string, string> } = {
       uri: remoteUri,

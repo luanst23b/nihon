@@ -126,11 +126,16 @@ export class AudioService implements OnModuleDestroy {
     gender: 'female' | 'male' = 'female',
     style: TtsStyle = 'neutral',
     actor?: TtsQuotaActor,
+    jlptLevel?: 'N5' | 'N4' | 'N3' | 'N2' | 'N1',
   ): Promise<SynthesizedAudio | null> {
     const clean = sanitizeTtsText(rawText);
     if (!clean) return null;
 
-    const cacheKey = `${lang}:${gender}:${style}:${clean}`;
+    const isAdvancedListening =
+      lang === 'ja' &&
+      (jlptLevel === 'N3' || jlptLevel === 'N2' || jlptLevel === 'N1');
+    const levelTag = isAdvancedListening ? `:${jlptLevel}` : '';
+    const cacheKey = `${lang}:${gender}:${style}${levelTag}:${clean}`;
     const cached = this.cache.get(cacheKey);
     if (cached) {
       this.cache.delete(cacheKey);
@@ -157,6 +162,7 @@ export class AudioService implements OnModuleDestroy {
       gender,
       style,
       cacheKey,
+      isAdvancedListening,
     ).finally(() => {
       this.inflight.delete(cacheKey);
     });
@@ -170,6 +176,7 @@ export class AudioService implements OnModuleDestroy {
     gender: 'female' | 'male',
     style: TtsStyle,
     cacheKey: string,
+    naturalCadence = false,
   ): Promise<SynthesizedAudio | null> {
     // Sensei Vietnamese & bilingual expressive lines shine with Gemini Native Audio TTS:
     // it laughs naturally at "Khà khà!", teases with human intonation, and handles mixed JP words.
@@ -182,7 +189,13 @@ export class AudioService implements OnModuleDestroy {
     }
 
     // For Japanese (and non-sensei Vietnamese), Edge Neural gives crisp sub-second Tokyo audio.
-    const edgeResult = await this.tryEdgeNeuralTts(clean, lang, gender, style);
+    const edgeResult = await this.tryEdgeNeuralTts(
+      clean,
+      lang,
+      gender,
+      style,
+      naturalCadence,
+    );
     if (edgeResult) {
       this.storeCache(cacheKey, edgeResult);
       return edgeResult;
@@ -238,6 +251,7 @@ export class AudioService implements OnModuleDestroy {
     lang: 'ja' | 'vi',
     gender: 'female' | 'male',
     style: TtsStyle,
+    naturalCadence = false,
   ): Promise<SynthesizedAudio | null> {
     if (Date.now() < this.edgeCooldownByLang[lang]) {
       return null;
@@ -255,8 +269,8 @@ export class AudioService implements OnModuleDestroy {
     const prosody =
       lang === 'ja'
         ? style === 'sensei'
-          ? { pitch: '+8%', rate: '+3%' }
-          : { pitch: '+2%', rate: '0%' }
+          ? { pitch: '+8%', rate: naturalCadence ? '+7%' : '+3%' }
+          : { pitch: '+2%', rate: naturalCadence ? '+6%' : '0%' }
         : style === 'sensei'
           ? { pitch: '+8%', rate: '+6%' }
           : { pitch: '+4%', rate: '+4%' };

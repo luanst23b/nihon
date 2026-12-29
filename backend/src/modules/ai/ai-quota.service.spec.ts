@@ -213,4 +213,50 @@ describe('AiQuotaService', () => {
     expect(store.get(`voice:quota:user:${dateKey}:u-voice-race`)).toBe(4);
     expect(store.get(`voice:quota:global:${dateKey}`)).toBe(10);
   });
+
+  it('keeps paying PRO users unblocked even when Free pool / shared global cap is 100% exhausted by free traffic', async () => {
+    process.env.AI_DAILY_LIMIT_FREE = '10';
+    process.env.AI_DAILY_LIMIT_PRO = '300';
+    process.env.AI_GLOBAL_DAILY_LIMIT = '2';
+    process.env.AI_FREE_GLOBAL_DAILY_LIMIT = '2';
+    process.env.AI_PRO_GLOBAL_DAILY_LIMIT = '500';
+    process.env.VOICE_DAILY_LIMIT_FREE = '3';
+    process.env.VOICE_DAILY_LIMIT_PRO = '60';
+    process.env.VOICE_GLOBAL_DAILY_LIMIT = '1';
+    process.env.VOICE_FREE_GLOBAL_DAILY_LIMIT = '1';
+    process.env.VOICE_PRO_GLOBAL_DAILY_LIMIT = '200';
+
+    const quota = new AiQuotaService();
+
+    // Free users burn 100% of Free/global daily pools
+    await quota.consumeOrThrow({ id: 'free-1', plan: PlanTier.FREE });
+    await quota.consumeOrThrow({ id: 'free-2', plan: PlanTier.FREE });
+    await expect(
+      quota.consumeOrThrow({ id: 'free-3', plan: PlanTier.FREE }),
+    ).rejects.toMatchObject({
+      response: { code: 'AI_GLOBAL_CIRCUIT_BREAKER' },
+    });
+
+    await quota.reserveVoiceSlotOrThrow({ id: 'free-1', plan: PlanTier.FREE });
+    await expect(
+      quota.reserveVoiceSlotOrThrow({ id: 'free-2', plan: PlanTier.FREE }),
+    ).rejects.toMatchObject({
+      response: { code: 'VOICE_GLOBAL_CIRCUIT_BREAKER' },
+    });
+
+    // Paying PRO subscriber remains completely unaffected
+    const proAi = await quota.consumeOrThrow({
+      id: 'pro-1',
+      plan: PlanTier.PRO,
+    });
+    expect(proAi.userUsed).toBe(1);
+    expect(proAi.userLimit).toBe(300);
+
+    const proVoice = await quota.reserveVoiceSlotOrThrow({
+      id: 'pro-1',
+      plan: PlanTier.PRO,
+    });
+    expect(proVoice.voiceQuota.used).toBe(1);
+    expect(proVoice.voiceQuota.limit).toBe(60);
+  });
 });

@@ -423,3 +423,17 @@ model UserBlock {
   @@unique([blockerId, blockedId])
   @@index([blockerId])
 }
+
+model MediaAsset {
+  id            String   @id @default(cuid())
+  filename      String   @unique
+  originalName  String
+  mimeType      String
+  size          Int
+  storageDriver String   @default("postgres")
+  data          Bytes?
+  externalUrl   String?
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+}

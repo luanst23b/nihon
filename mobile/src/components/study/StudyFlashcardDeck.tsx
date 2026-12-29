@@ -413,6 +413,10 @@ export function StudyFlashcardDeck({
                       ? current.item.word || current.item.reading
                       : current.item.pattern
                   }
+                  audioUrl={
+                    current.kind === 'vocab' ? current.item.audioUrl : null
+                  }
+                  options={{ jlptLevel: current.item.level }}
                   compact
                 />
               </View>

@@ -661,7 +661,12 @@ export default function LessonDetailScreen() {
                             </View>
                           </View>
 
-                          <SpeakButton text={v.word || v.reading} compact />
+                          <SpeakButton
+                            text={v.word || v.reading}
+                            audioUrl={v.audioUrl}
+                            options={{ jlptLevel: lesson.course?.level }}
+                            compact
+                          />
                         </View>
 
                         <View

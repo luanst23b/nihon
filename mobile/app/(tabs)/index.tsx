@@ -3,10 +3,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import {
   ArrowRight,
   Award,
-  BookMarked,
   BookOpen,
   Brain,
-  Clock,
+  ChevronDown,
+  ChevronUp,
   Film,
   Flame,
   Gamepad2,
@@ -24,9 +24,11 @@ import React, { useEffect, useState } from 'react';
 import {
   Image,
   Modal,
+  PixelRatio,
   Pressable,
   RefreshControl,
   ScrollView,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -99,6 +101,10 @@ export default function HomeTabScreen() {
   });
 
   const [refreshingHome, setRefreshingHome] = useState(false);
+  const [showExtraTools, setShowExtraTools] = useState(false);
+  const { width: windowWidth } = useWindowDimensions();
+  const fontScale = PixelRatio.getFontScale();
+  const useSingleColTools = fontScale >= 1.25 || windowWidth < 360;
 
   const { data: courses, isError: coursesError, refetch: refetchCourses } =
     useQuery({
@@ -159,11 +165,43 @@ export default function HomeTabScreen() {
       ? Math.round((completedLessons / levelTotal) * 100)
       : 0;
 
-  const bentoModules = [
+  const nextTask = (dailyPlan?.todayTasks ?? []).find((t) => !t.doneToday);
+  const accessibleLessons = levelLessons.filter(
+    (l) => !l.isPro || user?.plan === 'PRO',
+  );
+  const nextIncompleteLesson =
+    accessibleLessons[
+      Math.min(completedLessons, Math.max(0, accessibleLessons.length - 1))
+    ] ?? firstLesson;
+  const primaryDailyAction = nextTask
+    ? {
+        ctaLabel: `Làm ngay: ${nextTask.title}`,
+        hint: `Nhiệm vụ ưu tiên hôm nay · ~${nextTask.estimatedMinutes} phút`,
+        onPress: () => {
+          if (nextTask.href.startsWith('/')) {
+            router.push(nextTask.href as never);
+          } else {
+            router.push('/(tabs)/srs');
+          }
+        },
+      }
+    : nextIncompleteLesson?.slug
+      ? {
+          ctaLabel: `Học tiếp: ${nextIncompleteLesson.title}`,
+          hint: `1 bước chính hôm nay · Lộ trình ${selectedLevel}`,
+          onPress: () => router.push(`/lessons/${nextIncompleteLesson.slug}`),
+        }
+      : {
+          ctaLabel: `Bắt đầu bài học ${selectedLevel}`,
+          hint: `Tập trung hoàn thành 1 bài hôm nay`,
+          onPress: () => router.push('/(tabs)/lessons'),
+        };
+
+  const coreModules = [
     {
       title: 'Gia sư AI Sensei',
       desc: 'Nói 1-1 & sửa phát âm',
-      badge: 'Voice AI',
+      badge: 'AI',
       circleBg: tokens.iconCircleGreenBg,
       iconColor: tokens.primary,
       pillBg: tokens.primary,
@@ -173,7 +211,7 @@ export default function HomeTabScreen() {
     {
       title: 'Đọc hiểu & Dịch',
       desc: '50 bài đọc · AI chấm',
-      badge: '50 bài + AI',
+      badge: 'Đọc · Dịch',
       circleBg: tokens.iconCircleBlueBg,
       iconColor: '#1E5F6E',
       pillBg: '#1E5F6E',
@@ -181,14 +219,16 @@ export default function HomeTabScreen() {
       onPress: () => router.push('/reading'),
     },
     {
-      title: 'Chia thể 14 dạng',
-      desc: 'Động từ & Kính ngữ',
-      badge: 'Offline',
-      circleBg: isDark ? '#272D1F' : '#EFF3DF',
-      iconColor: '#5B6429',
-      pillBg: '#5C4D3C',
-      icon: Languages,
-      onPress: () => router.push('/conjugation'),
+      title: `Thi thử JLPT ${selectedLevel}`,
+      desc: 'Đề thông minh & xác suất đỗ',
+      badge: readiness
+        ? `${readiness.estimatedPassProbability}% đỗ`
+        : 'JLPT',
+      circleBg: tokens.iconCircleRoseBg,
+      iconColor: tokens.accent,
+      pillBg: tokens.accent,
+      icon: Target,
+      onPress: () => router.push(`/quiz/adaptive/${selectedLevel}`),
     },
     {
       title: 'Video Song ngữ',
@@ -200,32 +240,33 @@ export default function HomeTabScreen() {
       icon: Film,
       onPress: () => router.push('/video'),
     },
+  ];
+
+  const extraModules = [
     {
-      title: `Thi thử JLPT ${selectedLevel}`,
-      desc: 'Đề thông minh & xác suất đỗ',
-      badge: readiness
-        ? `${readiness.estimatedPassProbability}% đỗ`
-        : 'Thích ứng',
-      circleBg: tokens.iconCircleRoseBg,
-      iconColor: tokens.accent,
-      pillBg: tokens.accent,
-      icon: Target,
-      onPress: () => router.push(`/quiz/adaptive/${selectedLevel}`),
+      title: 'Chia thể động từ',
+      desc: '14 dạng & Bảng 5 cột Minna',
+      badge: '14 dạng',
+      circleBg: isDark ? '#272D1F' : '#EFF3DF',
+      iconColor: '#5B6429',
+      pillBg: '#5C4D3C',
+      icon: Languages,
+      onPress: () => router.push('/conjugation'),
     },
     {
-      title: 'Test 4 Kỹ năng',
-      desc: 'Định cấp & xếp lộ trình',
-      badge: '25 câu + AI',
-      circleBg: tokens.primaryTint,
-      iconColor: tokens.primary,
+      title: 'Sổ tay Chữ & Đếm',
+      desc: 'Chữ cái · Giờ · 17 Bộ đếm',
+      badge: 'Sổ tay',
+      circleBg: tokens.iconCircleAmberBg,
+      iconColor: tokens.gold,
       pillBg: '#8A6320',
-      icon: Award,
-      onPress: () => router.push('/placement-test'),
+      icon: Hash,
+      onPress: () => router.push('/handbook'),
     },
     {
       title: 'Thẻ Ngữ pháp',
       desc: 'Flashcard mẫu câu N5→N1',
-      badge: 'Flashcard',
+      badge: 'Thẻ nhớ',
       circleBg: tokens.iconCircleGreenBg,
       iconColor: tokens.primary,
       pillBg: tokens.primary,
@@ -237,6 +278,26 @@ export default function HomeTabScreen() {
         }),
     },
     {
+      title: 'Test 4 Kỹ năng',
+      desc: 'Định cấp & xếp lộ trình',
+      badge: 'Định cấp',
+      circleBg: tokens.primaryTint,
+      iconColor: tokens.primary,
+      pillBg: '#8A6320',
+      icon: Award,
+      onPress: () => router.push('/placement-test'),
+    },
+    {
+      title: 'Mini-game Nhật ngữ',
+      desc: 'Rút quẻ · Đấu Thẻ Đỏ-Xanh · Chẵn Lẻ Kanji',
+      badge: '6 trò',
+      circleBg: tokens.iconCircleRoseBg,
+      iconColor: tokens.accent,
+      pillBg: tokens.accent,
+      icon: Gamepad2,
+      onPress: () => router.push('/games'),
+    },
+    {
       title: 'Bảng xếp hạng',
       desc: 'Thi đua XP & chuỗi ngày',
       badge: 'Top XP',
@@ -246,51 +307,11 @@ export default function HomeTabScreen() {
       icon: Trophy,
       onPress: () => router.push('/ranking'),
     },
-    {
-      title: 'Mini-game Nhật ngữ',
-      desc: 'Rút quẻ · Đấu Thẻ Đỏ-Xanh · Chẵn Lẻ Kanji',
-      badge: '6 Trò chơi',
-      circleBg: tokens.iconCircleRoseBg,
-      iconColor: tokens.accent,
-      pillBg: tokens.accent,
-      icon: Gamepad2,
-      onPress: () => router.push('/games'),
-    },
-    {
-      title: 'Từ điển Vạn năng',
-      desc: 'Tra AI, chia từ & lịch sử',
-      badge: 'AI + Lịch sử',
-      circleBg: tokens.iconCircleBlueBg,
-      iconColor: '#1E5F6E',
-      pillBg: '#1E5F6E',
-      icon: BookMarked,
-      onPress: () => openDictionary(),
-    },
-    {
-      title: 'Sổ tay Chữ & Đếm',
-      desc: 'Chữ cái · Giờ · 17 Bộ đếm',
-      badge: '5 chuyên đề',
-      circleBg: tokens.iconCircleAmberBg,
-      iconColor: tokens.gold,
-      pillBg: '#8A6320',
-      icon: Hash,
-      onPress: () => router.push('/handbook'),
-    },
-    {
-      title: 'Bảng Chia Thể N5→N1',
-      desc: 'ます · て · る · ない · た',
-      badge: '140+ động từ',
-      circleBg: tokens.primaryTint,
-      iconColor: tokens.primary,
-      pillBg: tokens.primary,
-      icon: Clock,
-      onPress: () =>
-        router.push({
-          pathname: '/handbook',
-          params: { tab: 'verbs' },
-        }),
-    },
   ];
+
+  const visibleModules = showExtraTools
+    ? [...coreModules, ...extraModules]
+    : coreModules;
 
   const showPlacementPrompt = Boolean(
     user?.id &&
@@ -544,56 +565,72 @@ export default function HomeTabScreen() {
 
             <Progress value={progressPct} />
 
-            <View className="flex-row gap-2.5 pt-0.5">
+            <View className="gap-2 pt-0.5">
+              <Text
+                maxFontSizeMultiplier={1.25}
+                className="font-sans-medium text-[11px]"
+                style={{ color: tokens.textSecondary }}
+              >
+                {primaryDailyAction.hint}
+              </Text>
               <Pressable
+                testID="home-daily-primary-cta"
                 onPress={() => {
                   hapticLight();
-                  if (firstLesson?.slug) {
-                    router.push(`/lessons/${firstLesson.slug}`);
-                  } else {
-                    router.push('/(tabs)/lessons');
-                  }
+                  primaryDailyAction.onPress();
                 }}
                 style={{
-                  flex: 1,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: 6,
+                  gap: 8,
                   borderRadius: 9999,
                   backgroundColor: tokens.primary,
-                  paddingVertical: 13,
+                  paddingHorizontal: 18,
+                  paddingVertical: 14,
                 }}
               >
-                <Text className="font-sans-bold text-sm text-white">
-                  Học bài ngay
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.25}
+                  className="font-sans-bold text-sm text-white"
+                  style={{ flexShrink: 1 }}
+                >
+                  {primaryDailyAction.ctaLabel}
                 </Text>
                 <ArrowRight size={16} color="#FFFFFF" strokeWidth={2.2} />
               </Pressable>
 
-              <Pressable
-                onPress={() => {
-                  hapticLight();
-                  router.push('/(tabs)/srs');
-                }}
-                style={{
-                  borderRadius: 9999,
-                  borderWidth: 1,
-                  borderColor: tokens.border,
-                  backgroundColor: tokens.card,
-                  paddingHorizontal: 20,
-                  paddingVertical: 13,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Text
-                  className="font-sans-bold text-sm"
-                  style={{ color: tokens.textPrimary }}
+              <View className="flex-row items-center justify-between pt-0.5">
+                <Pressable
+                  onPress={() => {
+                    hapticLight();
+                    router.push('/(tabs)/srs');
+                  }}
                 >
-                  Ôn SRS
-                </Text>
-              </Pressable>
+                  <Text
+                    maxFontSizeMultiplier={1.2}
+                    className="font-sans-semibold text-xs"
+                    style={{ color: tokens.primary }}
+                  >
+                    Ôn SRS nhanh →
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    hapticLight();
+                    router.push('/(tabs)/lessons');
+                  }}
+                >
+                  <Text
+                    maxFontSizeMultiplier={1.2}
+                    className="font-sans-semibold text-xs"
+                    style={{ color: tokens.textSecondary }}
+                  >
+                    Xem lộ trình {selectedLevel} →
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           </View>
         </View>
@@ -808,28 +845,30 @@ export default function HomeTabScreen() {
           </View>
         </View>
 
-        {/* Bento Grid: Không gian Luyện tập */}
+        {/* Bento Grid: Luyện tập trọng tâm (4 công cụ chính + mở rộng 6 công cụ bổ trợ) */}
         <View className="gap-3 pt-1">
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center justify-between gap-2">
             <Text
+              maxFontSizeMultiplier={1.25}
               className="font-sans-bold text-[18px]"
-              style={{ color: tokens.textPrimary }}
+              style={{ color: tokens.textPrimary, flexShrink: 1 }}
             >
-              Không gian Luyện tập
+              Luyện tập trọng tâm
             </Text>
             <View className="flex-row items-center gap-1">
               <Sparkles size={14} color={tokens.accent} />
               <Text
+                maxFontSizeMultiplier={1.2}
                 className="font-sans-semibold text-xs"
                 style={{ color: tokens.accent }}
               >
-                12 công cụ chuyên sâu
+                {showExtraTools ? '10 công cụ' : '4 công cụ chính'}
               </Text>
             </View>
           </View>
 
           <View className="flex-row flex-wrap justify-between gap-y-3">
-            {bentoModules.map((item) => {
+            {visibleModules.map((item) => {
               const Icon = item.icon;
               return (
                 <Pressable
@@ -840,7 +879,7 @@ export default function HomeTabScreen() {
                   }}
                   style={[
                     {
-                      width: '48.3%',
+                      width: useSingleColTools ? '100%' : '48.3%',
                       borderRadius: 18,
                       borderWidth: 1,
                       borderColor: tokens.border,
@@ -851,7 +890,7 @@ export default function HomeTabScreen() {
                     cardShadow,
                   ]}
                 >
-                  <View className="flex-row items-center justify-between">
+                  <View className="flex-row items-center justify-between gap-2">
                     <View
                       style={{
                         width: 40,
@@ -868,11 +907,16 @@ export default function HomeTabScreen() {
                       style={{
                         borderRadius: 9999,
                         backgroundColor: item.pillBg,
-                        paddingHorizontal: 9,
-                        paddingVertical: 3.5,
+                        paddingHorizontal: 8,
+                        paddingVertical: 3,
+                        flexShrink: 1,
                       }}
                     >
-                      <Text className="font-sans-bold text-[10px] text-white">
+                      <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={1.2}
+                        className="font-sans-bold text-[10px] text-white"
+                      >
                         {item.badge}
                       </Text>
                     </View>
@@ -880,14 +924,16 @@ export default function HomeTabScreen() {
 
                   <View className="gap-0.5">
                     <Text
-                      numberOfLines={1}
+                      numberOfLines={useSingleColTools || fontScale > 1.1 ? 2 : 1}
+                      maxFontSizeMultiplier={1.3}
                       className="font-sans-bold text-[14px]"
                       style={{ color: tokens.textPrimary }}
                     >
                       {item.title}
                     </Text>
                     <Text
-                      numberOfLines={1}
+                      numberOfLines={useSingleColTools || fontScale > 1.1 ? 2 : 1}
+                      maxFontSizeMultiplier={1.25}
                       className="text-[11px]"
                       style={{ color: tokens.textSecondary }}
                     >
@@ -898,6 +944,44 @@ export default function HomeTabScreen() {
               );
             })}
           </View>
+
+          <Pressable
+            testID="toggle-extra-tools"
+            onPress={() => {
+              hapticSelection();
+              setShowExtraTools((prev) => !prev);
+            }}
+            style={[
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: tokens.border,
+                backgroundColor: tokens.card,
+                paddingHorizontal: 14,
+                paddingVertical: 11,
+              },
+              cardShadow,
+            ]}
+          >
+            <Text
+              maxFontSizeMultiplier={1.25}
+              className="font-sans-semibold text-xs"
+              style={{ color: tokens.primary }}
+            >
+              {showExtraTools
+                ? 'Thu gọn công cụ bổ trợ'
+                : `Xem thêm ${extraModules.length} công cụ bổ trợ (Chia thể, Sổ tay, Trò chơi...)`}
+            </Text>
+            {showExtraTools ? (
+              <ChevronUp size={16} color={tokens.primary} />
+            ) : (
+              <ChevronDown size={16} color={tokens.primary} />
+            )}
+          </Pressable>
         </View>
       </ScrollView>
 
