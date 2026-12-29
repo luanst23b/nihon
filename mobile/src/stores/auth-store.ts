@@ -4,6 +4,7 @@ import {
   registerTokenRefreshHandler,
   setInMemoryAccessToken,
 } from '../lib/api-client';
+import { syncIapUserIdentity } from '../lib/iap-client';
 import { secureStorage } from '../lib/storage';
 import type { ApiEnvelope, JlptLevel } from '../types';
 
@@ -46,6 +47,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     setInMemoryAccessToken(null);
     await secureStorage.clearTokens();
     set({ user: null, accessToken: null, hydrated: true });
+    void syncIapUserIdentity(null);
     if (
       notifyIfWasLoggedIn &&
       hadSession &&
@@ -82,6 +84,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         accessToken: payload.accessToken,
         hydrated: true,
       });
+      void syncIapUserIdentity(payload.user.id);
       return payload.accessToken;
     } catch {
       await clearAll(true);
@@ -97,6 +100,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       setInMemoryAccessToken(accessToken);
       await secureStorage.saveTokens(accessToken, refreshToken);
       set({ user, accessToken, hydrated: true });
+      void syncIapUserIdentity(user.id);
     },
     setUser: (user) => set({ user }),
     signOut: async () => {
@@ -121,6 +125,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       try {
         const res = await apiClient.get<ApiEnvelope<MobileUser>>('/auth/me');
         set({ user: res.data.data, hydrated: true });
+        void syncIapUserIdentity(res.data.data.id);
       } catch {
         // Interceptor tries token refresh automatically if expired; otherwise reset
         const currentToken = await secureStorage.getAccessToken();

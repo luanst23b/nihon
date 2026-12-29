@@ -771,6 +771,80 @@ export class BillingService {
     };
   }
 
+  async syncRevenueCatEntitlement(userId: string) {
+    const secretKey = process.env.REVENUECAT_SECRET_API_KEY?.trim();
+    if (!secretKey) {
+      return this.getMobileEntitlement(userId);
+    }
+
+    try {
+      const res = await fetch(
+        `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`,
+        {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${secretKey}`,
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(6_000),
+        },
+      );
+      if (!res.ok) {
+        this.logger.warn(
+          `RevenueCat subscriber sync HTTP ${res.status} for user=${userId}`,
+        );
+        return this.getMobileEntitlement(userId);
+      }
+
+      const body = (await res.json()) as {
+        subscriber?: {
+          entitlements?: Record<
+            string,
+            { expires_date?: string | null; product_identifier?: string }
+          >;
+        };
+      };
+      const entitlements = body.subscriber?.entitlements ?? {};
+      const nowMs = Date.now();
+      const activeEntries = Object.values(entitlements).filter((ent) => {
+        if (!ent.expires_date) return true;
+        const expMs = Date.parse(ent.expires_date);
+        return Number.isFinite(expMs) && expMs > nowMs;
+      });
+
+      if (activeEntries.length > 0) {
+        const latestExpMs = activeEntries.reduce<number | null>((best, ent) => {
+          if (!ent.expires_date) return best;
+          const ms = Date.parse(ent.expires_date);
+          if (!Number.isFinite(ms)) return best;
+          return best === null || ms > best ? ms : best;
+        }, null);
+        const nextExpiry =
+          latestExpMs !== null
+            ? new Date(latestExpMs)
+            : this.calculateNextExpiry(null, 30);
+
+        await this.prisma.user.update({
+          where: { id: userId },
+          data: {
+            plan: PlanTier.PRO,
+            proExpiresAt: nextExpiry,
+          },
+        });
+        await this.cache?.invalidatePrefixesAsync(
+          `auth:user:${userId}`,
+          `progress:summary:${userId}`,
+        );
+      }
+    } catch (err) {
+      this.logger.warn(
+        `RevenueCat sync failed for user=${userId}: ${String(err)}`,
+      );
+    }
+
+    return this.getMobileEntitlement(userId);
+  }
+
   async handleRevenueCatWebhook(
     authHeader: string | undefined,
     payload: unknown,

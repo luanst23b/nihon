@@ -664,5 +664,66 @@ describe('BillingService & Verification Security', () => {
         process.env.NODE_ENV = prevEnv;
       }
     });
+
+    it('synchronizes active RevenueCat entitlement synchronously when REVENUECAT_SECRET_API_KEY is configured', async () => {
+      const prevKey = process.env.REVENUECAT_SECRET_API_KEY;
+      const origFetch = global.fetch;
+      process.env.REVENUECAT_SECRET_API_KEY = 'sk_test_revenuecat_secret';
+
+      let currentPlan = 'FREE';
+      let currentExp: Date | null = null;
+      const futureIso = new Date(Date.now() + 86_400_000 * 30).toISOString();
+
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            subscriber: {
+              entitlements: {
+                pro: {
+                  expires_date: futureIso,
+                  product_identifier: 'haru_pro_monthly',
+                },
+              },
+            },
+          }),
+      }) as typeof fetch;
+
+      const updateMock = jest.fn(
+        ({ data }: { data: { plan: string; proExpiresAt: Date } }) => {
+          currentPlan = data.plan;
+          currentExp = data.proExpiresAt;
+          return Promise.resolve({
+            id: 'u-sync-1',
+            plan: currentPlan,
+            proExpiresAt: currentExp,
+          });
+        },
+      );
+      const mockPrisma = {
+        user: {
+          update: updateMock,
+          findUnique: jest.fn(() =>
+            Promise.resolve({
+              id: 'u-sync-1',
+              plan: currentPlan,
+              proExpiresAt: currentExp,
+            }),
+          ),
+        },
+      } as unknown as PrismaService;
+
+      try {
+        const svc = new BillingService(mockPrisma);
+        const res = await svc.syncRevenueCatEntitlement('u-sync-1');
+        expect(res.plan).toBe('PRO');
+        expect(res.isPro).toBe(true);
+        expect(updateMock).toHaveBeenCalledTimes(1);
+      } finally {
+        if (prevKey === undefined) delete process.env.REVENUECAT_SECRET_API_KEY;
+        else process.env.REVENUECAT_SECRET_API_KEY = prevKey;
+        global.fetch = origFetch;
+      }
+    });
   });
 });

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { ArrowRight, Check, X } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,8 +12,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { haruApi } from '@/src/api/haru-api';
 import { HankoSeal } from '@/src/components/study/HankoSeal';
 import { Card, Text } from '@/src/components/ui';
-import { hapticLight, hapticSelection } from '@/src/lib/haptics';
-import { purchaseProViaIap } from '@/src/lib/iap-client';
+import { hapticError, hapticLight, hapticSelection, hapticSuccess } from '@/src/lib/haptics';
+import {
+  fetchIapOfferings,
+  isIapNativeAvailable,
+  purchaseProViaIap,
+  restoreProViaIap,
+  type LiveIapOfferPrice,
+} from '@/src/lib/iap-client';
 import { useAuthStore } from '@/src/stores/auth-store';
 import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 
@@ -28,6 +34,7 @@ export default function PricingScreen() {
   const { tokens, isDark } = useHaruTheme();
 
   const user = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
   const queryClient = useQueryClient();
   const [selectedCode, setSelectedCode] = useState<
     'PRO_YEARLY' | 'PRO_MONTHLY'
@@ -35,6 +42,22 @@ export default function PricingScreen() {
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+  const [liveOffers, setLiveOffers] = useState<LiveIapOfferPrice[]>([]);
+
+  useEffect(() => {
+    if (!isIapNativeAvailable()) return;
+    let active = true;
+    void fetchIapOfferings(user?.id)
+      .then((offers) => {
+        if (active && offers.length > 0) {
+          setLiveOffers(offers);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   const { data: plans = [], isLoading: loadingPlans } = useQuery({
     queryKey: ['billing-plans'],
@@ -56,8 +79,46 @@ export default function PricingScreen() {
   const activePlan =
     orderedPlans.find((p) => p.code === selectedCode) ?? orderedPlans[0];
 
+  const syncAfterStoreTransaction = async (fallbackNotice: string) => {
+    try {
+      const synced = await haruApi.syncMobileBilling();
+      const latestUser = await haruApi.getMe().catch(() => null);
+      if (latestUser) {
+        setUser(latestUser);
+      }
+      if (user?.id) {
+        void queryClient.invalidateQueries({
+          queryKey: ['billing-entitlement', user.id],
+        });
+      }
+      void queryClient.invalidateQueries({ queryKey: ['lessons'] });
+      void queryClient.invalidateQueries({ queryKey: ['courses'] });
+      void queryClient.invalidateQueries({ queryKey: ['progress-summary'] });
+
+      if (synced.isPro || latestUser?.plan === 'PRO') {
+        hapticSuccess();
+        setNoticeMsg(
+          'Kích hoạt Haru Pro thành công! Toàn bộ 80 bài học N5–N1 và Gia sư AI đã được mở khóa.',
+        );
+      } else {
+        setNoticeMsg(fallbackNotice);
+      }
+    } catch {
+      setNoticeMsg(fallbackNotice);
+    }
+  };
+
   const handleCheckout = async () => {
     if (purchasing || restoring) return;
+    if (!user) {
+      hapticSelection();
+      setNoticeMsg(
+        'Vui lòng đăng nhập tài khoản Haru trước khi nâng cấp để lưu quyền lợi Pro lâu dài.',
+      );
+      router.push('/(auth)/login' as Href);
+      return;
+    }
+
     hapticLight();
     setPurchasing(true);
     try {
@@ -65,17 +126,26 @@ export default function PricingScreen() {
       const label =
         activePlan?.name ??
         (code === 'PRO_YEARLY' ? 'Haru Pro Năm' : 'Haru Pro Tháng');
+      const liveOffer = liveOffers.find((o) => o.planCode === code);
       const productId =
-        code === 'PRO_YEARLY'
+        liveOffer?.productId ||
+        (code === 'PRO_YEARLY'
           ? entitlement?.products.yearly || 'haru_pro_yearly'
-          : entitlement?.products.monthly || 'haru_pro_monthly';
+          : entitlement?.products.monthly || 'haru_pro_monthly');
 
       const res = await purchaseProViaIap({
         planCode: code,
         productId,
         label,
+        userId: user.id,
       });
-      setNoticeMsg(res.messageVi);
+
+      if (res.status === 'purchased') {
+        await syncAfterStoreTransaction(res.messageVi);
+      } else {
+        if (res.status === 'error') hapticError();
+        setNoticeMsg(res.messageVi);
+      }
     } finally {
       setPurchasing(false);
     }
@@ -114,7 +184,8 @@ export default function PricingScreen() {
         </Pressable>
 
         <Pressable
-          disabled={restoring}
+          testID="restore-purchases-button"
+          disabled={restoring || purchasing}
           onPress={async () => {
             hapticLight();
             if (!user) {
@@ -125,15 +196,30 @@ export default function PricingScreen() {
             }
             setRestoring(true);
             try {
-              const latest = await haruApi.getMobileEntitlement();
+              const storeRes = await restoreProViaIap(user.id);
+              const latest = await haruApi.syncMobileBilling();
+              const refreshedUser = await haruApi.getMe().catch(() => null);
+              if (refreshedUser) {
+                setUser(refreshedUser);
+              }
               void queryClient.invalidateQueries({
                 queryKey: ['billing-entitlement', user.id],
               });
-              setNoticeMsg(
-                latest.isPro
-                  ? 'Đã khôi phục thành công gói Haru Pro trên tài khoản này.'
-                  : 'Chưa phát hiện gói Haru Pro đang hoạt động trên cửa hàng cho tài khoản này.',
-              );
+              if (latest.isPro || storeRes.activePro) {
+                hapticSuccess();
+                setNoticeMsg(
+                  'Đã khôi phục thành công gói Haru Pro trên tài khoản này.',
+                );
+              } else if (
+                storeRes.status === 'needs-dev-build' ||
+                storeRes.status === 'needs-config'
+              ) {
+                setNoticeMsg(
+                  'Chưa phát hiện gói Haru Pro đang hoạt động cho tài khoản này.',
+                );
+              } else {
+                setNoticeMsg(storeRes.messageVi);
+              }
             } catch {
               setNoticeMsg(
                 'Không thể kết nối máy chủ cửa hàng lúc này. Vui lòng thử lại sau.',
@@ -338,7 +424,9 @@ export default function PricingScreen() {
                       className="font-sans-bold text-base"
                       style={{ color: tokens.textPrimary }}
                     >
-                      {plan.priceVnd.toLocaleString('vi-VN')}đ
+                      {liveOffers.find((o) => o.planCode === plan.code)
+                        ?.priceString ||
+                        `${plan.priceVnd.toLocaleString('vi-VN')}đ`}
                     </Text>
                     <Text
                       className="text-[11px]"

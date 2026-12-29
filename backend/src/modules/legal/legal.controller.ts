@@ -7,14 +7,22 @@ import {
   Logger,
   Optional,
   Post,
+  Query,
+  Req,
   Res,
 } from '@nestjs/common';
+import { createHmac } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { CacheService } from '../../common/cache/cache.service';
-import { sanitizePlainText } from '../../common/security/security.util';
+import {
+  resolveJwtSecret,
+  sanitizePlainText,
+  timingSafeCompare,
+} from '../../common/security/security.util';
 import { TokenRevocationService } from '../../common/security/token-revocation.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SocialAuthVerifierService } from '../auth/social-auth-verifier.service';
 
 const LEGAL_BASE_STYLES = `
   body {
@@ -84,6 +92,29 @@ const LEGAL_BASE_STYLES = `
     font-size: 14px;
     cursor: pointer;
   }
+  .google-btn {
+    display: block;
+    box-sizing: border-box;
+    text-align: center;
+    text-decoration: none;
+    margin-top: 12px;
+    width: 100%;
+    background: #FFFFFF;
+    color: #1C1917;
+    border: 1px solid #D9D2C5;
+    border-radius: 999px;
+    padding: 12px 16px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .divider {
+    text-align: center;
+    margin: 20px 0 12px;
+    font-size: 12px;
+    color: #6B655E;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
   nav { margin-top: 22px; font-size: 13px; }
   nav a { color: #1F5E4B; font-weight: 600; margin-right: 16px; text-decoration: none; }
 `;
@@ -104,6 +135,7 @@ export class LegalController {
     private readonly prisma: PrismaService,
     private readonly cache: CacheService,
     @Optional() private readonly tokenRevocation?: TokenRevocationService,
+    @Optional() private readonly socialVerifier?: SocialAuthVerifierService,
   ) {}
 
   @Get('policies')
@@ -275,14 +307,7 @@ export class LegalController {
       return;
     }
 
-    await this.prisma.user.delete({ where: { id: user.id } });
-    await this.tokenRevocation?.revokeAllForUser(user.id);
-    await this.cache.invalidatePrefixesAsync(
-      `auth:user:${user.id}`,
-      `progress:summary:${user.id}`,
-      `progress:leaderboard:`,
-      `ai:userctx:${user.id}`,
-    );
+    await this.permanentlyDeleteUser(user.id, email);
 
     this.logger.warn(`Account deleted permanently via web portal: ${email}`);
 
@@ -298,13 +323,251 @@ export class LegalController {
       );
   }
 
+  @Get('account-deletion/google')
+  async startGoogleDeletion(@Req() req: Request, @Res() res: Response) {
+    if (
+      !this.socialVerifier ||
+      !this.socialVerifier.getPublicSocialConfig().googleRelayEnabled
+    ) {
+      res
+        .status(HttpStatus.SERVICE_UNAVAILABLE)
+        .type('text/html; charset=utf-8')
+        .send(
+          this.renderDeletionPage({
+            status: 'error',
+            message:
+              'Xác thực xóa qua Google hiện chưa bật trên máy chủ này. Vui lòng xóa trực tiếp trong ứng dụng Haru (Hồ sơ > Chính sách & Bảo mật) hoặc liên hệ support@harujapanese.app.',
+          }),
+        );
+      return;
+    }
+
+    const origin = this.resolvePublicOrigin(req);
+    const url = await this.socialVerifier.createGoogleRelayAuthorizationUrl({
+      appRedirect: `${origin}/api/legal/account-deletion/google/return`,
+      callbackUri: `${origin}/api/auth/social/google/callback`,
+      acceptedPrivacy: true,
+    });
+    res.redirect(302, url);
+  }
+
+  @Get('account-deletion/google/return')
+  async returnGoogleDeletion(
+    @Query('socialTicket') socialTicket: string | undefined,
+    @Query('socialError') socialError: string | undefined,
+    @Res() res: Response,
+  ) {
+    if (socialError || !socialTicket || !this.socialVerifier) {
+      res
+        .status(HttpStatus.BAD_REQUEST)
+        .type('text/html; charset=utf-8')
+        .send(
+          this.renderDeletionPage({
+            status: 'error',
+            message:
+              'Xác thực Google không thành công hoặc đã bị hủy. Vui lòng thử lại.',
+          }),
+        );
+      return;
+    }
+
+    try {
+      const { identity } =
+        await this.socialVerifier.consumeExchangeTicket(socialTicket);
+      const user = await this.prisma.user.findFirst({
+        where: {
+          OR: [{ googleSub: identity.sub }, { email: identity.email }],
+        },
+        select: { id: true, email: true },
+      });
+      if (!user) {
+        res
+          .status(HttpStatus.NOT_FOUND)
+          .type('text/html; charset=utf-8')
+          .send(
+            this.renderDeletionPage({
+              status: 'error',
+              email: identity.email,
+              message: `Không tìm thấy tài khoản Haru Japanese liên kết với ${identity.email}.`,
+            }),
+          );
+        return;
+      }
+
+      const confirmToken = this.signDeleteToken(user.id, user.email);
+
+      res
+        .status(HttpStatus.OK)
+        .type('text/html; charset=utf-8')
+        .send(
+          this.renderDeletionPage({
+            status: 'confirm_social',
+            email: user.email,
+            confirmToken,
+          }),
+        );
+    } catch {
+      res
+        .status(HttpStatus.UNAUTHORIZED)
+        .type('text/html; charset=utf-8')
+        .send(
+          this.renderDeletionPage({
+            status: 'error',
+            message:
+              'Phiên xác thực Google đã hết hạn. Vui lòng bấm xác thực lại.',
+          }),
+        );
+    }
+  }
+
+  @Post('account-deletion/confirm-social')
+  @HttpCode(HttpStatus.OK)
+  async confirmGoogleDeletion(
+    @Body() body: { token?: string },
+    @Res() res: Response,
+  ) {
+    const token = String(body?.token ?? '').trim();
+    if (!token) {
+      res
+        .status(HttpStatus.BAD_REQUEST)
+        .type('text/html; charset=utf-8')
+        .send(
+          this.renderDeletionPage({
+            status: 'error',
+            message: 'Thiếu mã xác thực xóa tài khoản.',
+          }),
+        );
+      return;
+    }
+
+    try {
+      const payload = this.verifyDeleteToken(token);
+      if (!payload) {
+        throw new Error('INVALID_TOKEN');
+      }
+
+      const user = await this.prisma.user.findUnique({
+        where: { id: payload.sub },
+        select: { id: true, email: true },
+      });
+      if (!user) {
+        res
+          .status(HttpStatus.NOT_FOUND)
+          .type('text/html; charset=utf-8')
+          .send(
+            this.renderDeletionPage({
+              status: 'error',
+              message: 'Tài khoản này đã được xóa trước đó hoặc không tồn tại.',
+            }),
+          );
+        return;
+      }
+
+      await this.permanentlyDeleteUser(user.id, user.email);
+      this.logger.warn(
+        `Google account deleted permanently via web portal: ${user.email}`,
+      );
+
+      res
+        .status(HttpStatus.OK)
+        .type('text/html; charset=utf-8')
+        .send(
+          this.renderDeletionPage({
+            status: 'deleted',
+            email: user.email,
+            message: `Tài khoản ${user.email} cùng toàn bộ tiến độ bài học, thẻ SRS, điểm kiểm tra và hồ sơ cá nhân đã được xóa vĩnh viễn khỏi hệ thống Haru Japanese.`,
+          }),
+        );
+    } catch {
+      res
+        .status(HttpStatus.UNAUTHORIZED)
+        .type('text/html; charset=utf-8')
+        .send(
+          this.renderDeletionPage({
+            status: 'error',
+            message:
+              'Liên kết xác nhận xóa tài khoản đã hết hạn hoặc không hợp lệ. Vui lòng xác thực Google lại.',
+          }),
+        );
+    }
+  }
+
+  private async permanentlyDeleteUser(userId: string, email: string) {
+    await this.prisma.user.delete({ where: { id: userId } });
+    await this.tokenRevocation?.revokeAllForUser(userId);
+    await this.cache.invalidatePrefixesAsync(
+      `auth:user:${userId}`,
+      `progress:summary:${userId}`,
+      `progress:leaderboard:`,
+      `ai:userctx:${userId}`,
+    );
+    this.logger.log(`Purged user caches after deletion: ${email}`);
+  }
+
+  private signDeleteToken(userId: string, email: string): string {
+    const payload = Buffer.from(
+      JSON.stringify({
+        typ: 'web_account_delete',
+        sub: userId,
+        email,
+        exp: Math.floor(Date.now() / 1000) + 300,
+      }),
+      'utf8',
+    ).toString('base64url');
+    const sig = createHmac('sha256', resolveJwtSecret(process.env.JWT_SECRET))
+      .update(payload)
+      .digest('base64url');
+    return `${payload}.${sig}`;
+  }
+
+  private verifyDeleteToken(
+    token: string,
+  ): { sub: string; email: string } | null {
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const [payloadB64, sigB64] = parts;
+    const expectedSig = createHmac(
+      'sha256',
+      resolveJwtSecret(process.env.JWT_SECRET),
+    )
+      .update(payloadB64)
+      .digest('base64url');
+    if (!timingSafeCompare(sigB64, expectedSig)) return null;
+    try {
+      const parsed = JSON.parse(
+        Buffer.from(payloadB64, 'base64url').toString('utf8'),
+      ) as { typ?: string; sub?: string; email?: string; exp?: number };
+      if (
+        parsed.typ !== 'web_account_delete' ||
+        !parsed.sub ||
+        !parsed.exp ||
+        parsed.exp <= Math.floor(Date.now() / 1000)
+      ) {
+        return null;
+      }
+      return { sub: parsed.sub, email: parsed.email || '' };
+    } catch {
+      return null;
+    }
+  }
+
+  private resolvePublicOrigin(req: Request): string {
+    const explicit = process.env.BACKEND_PUBLIC_URL?.trim().replace(/\/+$/, '');
+    if (explicit) return explicit;
+    const host = req.get('host') || 'localhost:3001';
+    const proto = req.protocol === 'https' ? 'https' : 'http';
+    return `${proto}://${host}`;
+  }
+
   private renderDeletionPage(opts: {
-    status: 'idle' | 'error' | 'deleted';
+    status: 'idle' | 'error' | 'deleted' | 'confirm_social';
     email?: string;
     message?: string;
+    confirmToken?: string;
   }) {
     const safeEmail = escapeHtml(opts.email ?? '');
     const safeMsg = escapeHtml(opts.message ?? '');
+    const safeConfirmToken = escapeHtml(opts.confirmToken ?? '');
     return `<!doctype html>
 <html lang="vi">
 <head>
@@ -330,15 +593,23 @@ export class LegalController {
           : ''
     }
     ${
-      opts.status !== 'deleted'
-        ? `<form method="post" action="/api/legal/account-deletion">
-            <label for="email">Email tài khoản Haru</label>
-            <input id="email" name="email" type="email" required value="${safeEmail}" placeholder="example@email.com" />
-            <label for="password">Mật khẩu hiện tại để xác thực quyền sở hữu</label>
-            <input id="password" name="password" type="password" required placeholder="Nhập mật khẩu" />
-            <button type="submit">Xác nhận Xóa Vĩnh Viễn Tài Khoản</button>
+      opts.status === 'confirm_social'
+        ? `<div class="warn"><p style="margin:0;">Đã xác thực Google thành công cho tài khoản <strong>${safeEmail}</strong>. Nhấn nút bên dưới nếu bạn chắc chắn muốn xóa vĩnh viễn toàn bộ dữ liệu.</p></div>
+          <form method="post" action="/api/legal/account-deletion/confirm-social">
+            <input type="hidden" name="token" value="${safeConfirmToken}" />
+            <button type="submit">Xác nhận Xóa Vĩnh Viễn Tài Khoản ${safeEmail}</button>
           </form>`
-        : ''
+        : opts.status !== 'deleted'
+          ? `<form method="post" action="/api/legal/account-deletion">
+              <label for="email">Email tài khoản Haru</label>
+              <input id="email" name="email" type="email" required value="${safeEmail}" placeholder="example@email.com" />
+              <label for="password">Mật khẩu hiện tại để xác thực quyền sở hữu</label>
+              <input id="password" name="password" type="password" required placeholder="Nhập mật khẩu" />
+              <button type="submit">Xác nhận Xóa Vĩnh Viễn Tài Khoản</button>
+            </form>
+            <div class="divider">Hoặc tài khoản đăng nhập bằng Google</div>
+            <a class="google-btn" href="/api/legal/account-deletion/google">Xác thực qua Google để Xóa Tài Khoản</a>`
+          : ''
     }
     <nav>
       <a href="/api/legal/privacy-policy">Chính sách Quyền riêng tư</a>

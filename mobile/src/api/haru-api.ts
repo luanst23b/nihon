@@ -409,5 +409,7 @@ export const haruApi = {
   // --- Mobile Entitlement & Billing ---
   getPlans: () => getData<ProPlanOption[]>('/billing/plans'),
   getMobileEntitlement: () => getData<MobileEntitlement>('/billing/entitlement'),
+  syncMobileBilling: () =>
+    postData<MobileEntitlement>('/billing/revenuecat/sync', {}),
 };
 

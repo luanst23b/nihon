@@ -60,6 +60,13 @@ export class BillingController {
     return this.billingService.getMobileEntitlement(user.id);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Post('revenuecat/sync')
+  @HttpCode(HttpStatus.OK)
+  syncRevenueCat(@CurrentUser() user: AuthUser) {
+    return this.billingService.syncRevenueCatEntitlement(user.id);
+  }
+
   @Post('webhooks/revenuecat')
   @HttpCode(HttpStatus.OK)
   revenueCatWebhook(

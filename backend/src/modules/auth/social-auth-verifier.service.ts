@@ -172,6 +172,20 @@ export class SocialAuthVerifierService {
           })
           .filter(Boolean),
       );
+      const backendPublicRaw = this.getEnv('BACKEND_PUBLIC_URL');
+      if (backendPublicRaw) {
+        try {
+          const ownOrigin = new URL(backendPublicRaw).origin;
+          if (
+            parsed.origin === ownOrigin &&
+            parsed.pathname.startsWith('/api/legal/account-deletion')
+          ) {
+            return true;
+          }
+        } catch {
+          // Ignore malformed BACKEND_PUBLIC_URL
+        }
+      }
       if (
         this.getEnv('NODE_ENV') !== 'production' &&
         (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
