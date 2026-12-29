@@ -139,7 +139,11 @@
             "enableShrinkResourcesInReleaseBuilds": true,
             "usesCleartextTraffic": false,
             "useLegacyPackaging": false,
-            "networkInspector": false
+            "networkInspector": false,
+            "buildArchs": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ]
           }
         }
       ]
