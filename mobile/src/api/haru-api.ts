@@ -83,6 +83,7 @@ export interface SocialAuthConfigPayload {
   googleEnabled: boolean;
   googleRelayEnabled: boolean;
   googleWebClientId: string | null;
+  googleRelayStartUrl?: string | null;
   appleEnabled: boolean;
 }
 

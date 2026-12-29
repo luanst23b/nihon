@@ -79,12 +79,16 @@ describe('Google Sign-In & Sign in with Apple (OIDC + PDPL Consent)', () => {
       googleEnabled: true,
       googleRelayEnabled: true,
       googleWebClientId: 'google-web-123',
+      googleRelayStartUrl:
+        'https://tunnel.example.com/api/auth/social/google/start',
       appleEnabled: true,
     });
-    jest.spyOn(WebBrowser, 'openAuthSessionAsync').mockResolvedValue({
-      type: 'success',
-      url: 'haru://auth/social?socialTicket=ticket-relay-999',
-    });
+    const browserSpy = jest
+      .spyOn(WebBrowser, 'openAuthSessionAsync')
+      .mockResolvedValue({
+        type: 'success',
+        url: 'haru://auth/social?socialTicket=ticket-relay-999',
+      });
     const exchangeSpy = jest
       .spyOn(haruApi, 'exchangeSocialTicket')
       .mockResolvedValue({
@@ -104,6 +108,12 @@ describe('Google Sign-In & Sign in with Apple (OIDC + PDPL Consent)', () => {
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith('/(tabs)');
     });
+    expect(browserSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'https://tunnel.example.com/api/auth/social/google/start?',
+      ),
+      'haru://auth/social',
+    );
     expect(exchangeSpy).toHaveBeenCalledWith({
       ticket: 'ticket-relay-999',
       acceptedPrivacy: undefined,

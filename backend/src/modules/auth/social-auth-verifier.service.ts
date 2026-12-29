@@ -132,10 +132,19 @@ export class SocialAuthVerifierService {
     const googleRelayConfigured = Boolean(
       googleWebClientId && this.getEnv('GOOGLE_CLIENT_SECRET'),
     );
+    const backendPublic = (this.getEnv('BACKEND_PUBLIC_URL') || '').replace(
+      /\/+$/,
+      '',
+    );
+    const googleRelayStartUrl =
+      googleRelayConfigured && /^https:\/\//i.test(backendPublic)
+        ? `${backendPublic}/api/auth/social/google/start`
+        : null;
     return {
       googleEnabled: googleAudiences.length > 0,
       googleRelayEnabled: googleRelayConfigured,
       googleWebClientId,
+      googleRelayStartUrl,
       appleEnabled: true,
     };
   }

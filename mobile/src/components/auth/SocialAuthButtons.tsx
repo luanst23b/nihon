@@ -452,7 +452,10 @@ export function SocialAuthButtons({
         path: 'auth/social',
       });
       const privacyFlag = mode === 'register' && acceptedPrivacy ? '1' : '0';
-      const startUrl = `${API_BASE_URL}/auth/social/google/start?appRedirect=${encodeURIComponent(
+      const relayStartBase =
+        cfg.googleRelayStartUrl?.trim() ||
+        `${API_BASE_URL}/auth/social/google/start`;
+      const startUrl = `${relayStartBase}?appRedirect=${encodeURIComponent(
         appRedirect,
       )}&acceptedPrivacy=${privacyFlag}`;
 
