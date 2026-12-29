@@ -109,6 +109,7 @@ interface GoogleButtonViewProps {
 
 function GoogleButtonView({ label, busy, onPress }: GoogleButtonViewProps) {
   const { tokens, isDark } = useHaruTheme();
+  const [pressed, setPressed] = useState(false);
 
   return (
     <Pressable
@@ -117,43 +118,52 @@ function GoogleButtonView({ label, busy, onPress }: GoogleButtonViewProps) {
       accessibilityLabel={label}
       disabled={busy}
       onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 12,
-        height: 52,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: isDark ? '#323841' : '#DFD8CC',
-        backgroundColor: isDark ? '#22272D' : '#FFFFFF',
-        paddingHorizontal: 18,
-        opacity: busy ? 0.65 : pressed ? 0.88 : 1,
-        ...(isDark ? {} : HARU_CARD_SHADOW),
-      })}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={{ width: '100%' }}
     >
       <View
-        style={{
-          width: 30,
-          height: 30,
-          borderRadius: 15,
-          backgroundColor: isDark ? '#FFFFFF' : '#F8F6F1',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+        style={[
+          {
+            width: '100%',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            height: 52,
+            borderRadius: 16,
+            borderWidth: 1,
+            borderColor: isDark ? '#323841' : '#DFD8CC',
+            backgroundColor: isDark ? '#22272D' : '#FFFFFF',
+            paddingHorizontal: 18,
+            opacity: busy ? 0.65 : pressed ? 0.85 : 1,
+          },
+          isDark ? undefined : HARU_CARD_SHADOW,
+        ]}
       >
-        {busy ? (
-          <ActivityIndicator size="small" color={tokens.primary} />
-        ) : (
-          <GoogleLogoIcon size={18} />
-        )}
+        <View
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: 13,
+            backgroundColor: isDark ? '#FFFFFF' : 'transparent',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {busy ? (
+            <ActivityIndicator size="small" color={tokens.primary} />
+          ) : (
+            <GoogleLogoIcon size={20} />
+          )}
+        </View>
+        <Text
+          className="font-sans-semibold text-[15px]"
+          style={{ color: tokens.textPrimary }}
+        >
+          {label}
+        </Text>
       </View>
-      <Text
-        className="font-sans-semibold text-[15px]"
-        style={{ color: tokens.textPrimary }}
-      >
-        {label}
-      </Text>
     </Pressable>
   );
 }
@@ -432,7 +442,7 @@ export function SocialAuthButtons({
         setNotice({
           tone: 'info',
           message:
-            'Đăng nhập bằng Google hiện chưa được kích hoạt trên máy chủ này. Bạn có thể đăng nhập bằng Email ở trên hoặc Apple ID.',
+            'Đăng nhập Google chưa được kích hoạt trên máy chủ này. Vui lòng dùng Apple ID hoặc Email ở trên.',
         });
         return;
       }
@@ -759,49 +769,58 @@ export function SocialAuthButtons({
                 setConsentChecked((v) => !v);
                 setConsentError(null);
               }}
-              className="flex-row items-start gap-2.5 rounded-xl border p-3"
-              style={{
-                borderColor: consentChecked ? tokens.primary : tokens.border,
-                backgroundColor: consentChecked
-                  ? tokens.primaryTint
-                  : tokens.background,
-              }}
+              style={{ width: '100%' }}
             >
               <View
                 style={{
-                  width: 20,
-                  height: 20,
-                  borderRadius: 6,
-                  borderWidth: 1.5,
+                  flexDirection: 'row',
+                  alignItems: 'flex-start',
+                  gap: 10,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  padding: 12,
                   borderColor: consentChecked ? tokens.primary : tokens.border,
                   backgroundColor: consentChecked
-                    ? tokens.primary
-                    : tokens.card,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginTop: 1,
+                    ? tokens.primaryTint
+                    : tokens.background,
                 }}
               >
-                {consentChecked ? <Check size={13} color="#FFFFFF" /> : null}
-              </View>
-              <Text
-                className="flex-1 text-xs leading-relaxed"
-                style={{ color: tokens.textSecondary }}
-              >
-                Tôi tự nguyện đồng ý với{' '}
-                <Text
-                  className="font-sans-bold text-xs underline"
-                  style={{ color: tokens.primary }}
-                  onPress={() => {
-                    setPendingConsent(null);
-                    router.push('/legal' as Href);
+                <View
+                  style={{
+                    width: 20,
+                    height: 20,
+                    borderRadius: 6,
+                    borderWidth: 1.5,
+                    borderColor: consentChecked ? tokens.primary : tokens.border,
+                    backgroundColor: consentChecked
+                      ? tokens.primary
+                      : tokens.card,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginTop: 1,
                   }}
                 >
-                  Điều khoản & Chính sách Bảo vệ Dữ liệu Cá nhân (Luật
-                  91/2025/QH15)
-                </Text>{' '}
-                của Haru Japanese để tạo tài khoản học tập.
-              </Text>
+                  {consentChecked ? <Check size={13} color="#FFFFFF" /> : null}
+                </View>
+                <Text
+                  className="flex-1 text-xs leading-relaxed"
+                  style={{ color: tokens.textSecondary }}
+                >
+                  Tôi tự nguyện đồng ý với{' '}
+                  <Text
+                    className="font-sans-bold text-xs underline"
+                    style={{ color: tokens.primary }}
+                    onPress={() => {
+                      setPendingConsent(null);
+                      router.push('/legal' as Href);
+                    }}
+                  >
+                    Điều khoản & Chính sách Bảo vệ Dữ liệu Cá nhân (Luật
+                    91/2025/QH15)
+                  </Text>{' '}
+                  của Haru Japanese để tạo tài khoản học tập.
+                </Text>
+              </View>
             </Pressable>
 
             <View className="flex-row gap-2.5">
