@@ -668,7 +668,7 @@ describe('BillingService & Verification Security', () => {
     it('synchronizes active RevenueCat entitlement synchronously when REVENUECAT_SECRET_API_KEY is configured', async () => {
       const prevKey = process.env.REVENUECAT_SECRET_API_KEY;
       const origFetch = global.fetch;
-      process.env.REVENUECAT_SECRET_API_KEY = 'sk_test_revenuecat_secret';
+      process.env.REVENUECAT_SECRET_API_KEY = 'unit-mock-rc-api-token';
 
       let currentPlan = 'FREE';
       let currentExp: Date | null = null;
