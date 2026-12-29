@@ -1,21 +1,37 @@
 import {
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
   Logger,
   Optional,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { PlanTier } from '@prisma/client';
+import { JlptLevel, PlanTier } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { RedisService } from '../../common/redis/redis.service';
+import { sanitizePlainText } from '../../common/security/security.util';
 import { TokenRevocationService } from '../../common/security/token-revocation.service';
 import { normalizeUserPlan } from '../../common/utils/access';
 import { PrismaService } from '../../prisma/prisma.service';
-import { LoginDto, OAuthSyncDto, RegisterDto } from './auth.schemas';
+import {
+  AppleSocialDto,
+  GoogleSocialDto,
+  LoginDto,
+  OAuthSyncDto,
+  RegisterDto,
+  SocialConsentDto,
+  SocialExchangeDto,
+} from './auth.schemas';
+import {
+  SocialAuthVerifierService,
+  type SocialProvider,
+  type VerifiedSocialIdentity,
+} from './social-auth-verifier.service';
 
 const MAX_FAILED_LOGINS = 5;
 const LOCK_DURATION_MS = 5 * 60_000;
@@ -52,6 +68,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly tokenRevocation?: TokenRevocationService,
+    @Optional() private readonly socialVerifier?: SocialAuthVerifierService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -164,6 +181,250 @@ export class AuthService {
     return {
       ...tokens,
       user: this.formatSafeUser(user),
+    };
+  }
+
+  getPublicSocialConfig() {
+    if (!this.socialVerifier) {
+      return {
+        googleEnabled: false,
+        googleRelayEnabled: false,
+        googleWebClientId: null,
+        appleEnabled: true,
+      };
+    }
+    return this.socialVerifier.getPublicSocialConfig();
+  }
+
+  async loginWithGoogleSocial(dto: GoogleSocialDto) {
+    if (!this.socialVerifier) {
+      throw new ServiceUnavailableException(
+        'Dịch vụ xác thực Google chưa được khởi tạo.',
+      );
+    }
+    const identity = await this.socialVerifier.verifyGoogleAuth({
+      idToken: dto.idToken,
+      code: dto.code,
+      codeVerifier: dto.codeVerifier,
+      redirectUri: dto.redirectUri,
+    });
+    return this.loginWithVerifiedSocial(
+      identity,
+      Boolean(dto.acceptedPrivacy),
+      dto.jlptLevel,
+    );
+  }
+
+  async loginWithAppleSocial(dto: AppleSocialDto) {
+    if (!this.socialVerifier) {
+      throw new ServiceUnavailableException(
+        'Dịch vụ xác thực Apple chưa được khởi tạo.',
+      );
+    }
+    const identity = await this.socialVerifier.verifyAppleIdentityToken({
+      identityToken: dto.identityToken,
+      nonce: dto.nonce,
+      fullName: dto.fullName,
+    });
+    return this.loginWithVerifiedSocial(
+      identity,
+      Boolean(dto.acceptedPrivacy),
+      dto.jlptLevel,
+    );
+  }
+
+  async exchangeGoogleRelayTicket(dto: SocialExchangeDto) {
+    if (!this.socialVerifier) {
+      throw new ServiceUnavailableException(
+        'Dịch vụ xác thực Google chưa được khởi tạo.',
+      );
+    }
+    const consumed = await this.socialVerifier.consumeExchangeTicket(
+      dto.ticket,
+    );
+    return this.loginWithVerifiedSocial(
+      consumed.identity,
+      Boolean(dto.acceptedPrivacy || consumed.acceptedPrivacy),
+      dto.jlptLevel,
+    );
+  }
+
+  async completeSocialConsent(dto: SocialConsentDto) {
+    let payload: {
+      typ?: string;
+      provider?: SocialProvider;
+      sub?: string;
+      email?: string;
+      name?: string;
+      avatarUrl?: string;
+    };
+    try {
+      payload = this.jwt.verify(dto.consentToken);
+    } catch {
+      throw new UnauthorizedException(
+        'Phiên xác nhận đăng ký đã hết hạn, vui lòng đăng nhập lại bằng Google/Apple.',
+      );
+    }
+
+    if (
+      payload?.typ !== 'social_consent' ||
+      (payload.provider !== 'google' && payload.provider !== 'apple') ||
+      !payload.sub ||
+      !payload.email
+    ) {
+      throw new UnauthorizedException('Consent token không hợp lệ.');
+    }
+
+    return this.loginWithVerifiedSocial(
+      {
+        provider: payload.provider,
+        sub: payload.sub,
+        email: payload.email,
+        name: payload.name,
+        avatarUrl: payload.avatarUrl,
+      },
+      true,
+      dto.jlptLevel,
+    );
+  }
+
+  async loginWithVerifiedSocial(
+    identity: VerifiedSocialIdentity,
+    acceptedPrivacy: boolean,
+    jlptLevel?: JlptLevel,
+  ) {
+    const email = identity.email.trim().toLowerCase();
+    const cleanName = identity.name
+      ? sanitizePlainText(identity.name).slice(0, 80)
+      : undefined;
+
+    const existing = await this.prisma.user.findFirst({
+      where:
+        identity.provider === 'google'
+          ? { OR: [{ googleSub: identity.sub }, { email }] }
+          : { OR: [{ appleSub: identity.sub }, { email }] },
+      select: {
+        ...this.userSelect(),
+        googleSub: true,
+        appleSub: true,
+      },
+    });
+
+    if (existing) {
+      if (
+        identity.provider === 'google' &&
+        existing.googleSub &&
+        existing.googleSub !== identity.sub
+      ) {
+        throw new ForbiddenException({
+          code: 'SOCIAL_ACCOUNT_CONFLICT',
+          message: 'Email này đã liên kết với một tài khoản Google khác.',
+        });
+      }
+      if (
+        identity.provider === 'apple' &&
+        existing.appleSub &&
+        existing.appleSub !== identity.sub
+      ) {
+        throw new ForbiddenException({
+          code: 'SOCIAL_ACCOUNT_CONFLICT',
+          message: 'Email này đã liên kết với một Apple ID khác.',
+        });
+      }
+
+      const needsBind =
+        (identity.provider === 'google' && !existing.googleSub) ||
+        (identity.provider === 'apple' && !existing.appleSub);
+      const needsName = !existing.name && Boolean(cleanName);
+      const needsAvatar = !existing.avatarUrl && Boolean(identity.avatarUrl);
+
+      let activeUser = existing;
+      if (needsBind || needsName || needsAvatar) {
+        activeUser = await this.prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            ...(identity.provider === 'google' && !existing.googleSub
+              ? { googleSub: identity.sub }
+              : {}),
+            ...(identity.provider === 'apple' && !existing.appleSub
+              ? { appleSub: identity.sub }
+              : {}),
+            ...(needsName ? { name: cleanName } : {}),
+            ...(needsAvatar ? { avatarUrl: identity.avatarUrl } : {}),
+          },
+          select: {
+            ...this.userSelect(),
+            googleSub: true,
+            appleSub: true,
+          },
+        });
+      }
+
+      const { googleSub: _g, appleSub: _a, ...safeUserSource } = activeUser;
+      void _g;
+      void _a;
+
+      const tokens = await this.issueTokenPair(
+        activeUser.id,
+        activeUser.email,
+        activeUser.role,
+        activeUser.tokenVersion,
+      );
+      return {
+        ...tokens,
+        isNewUser: false,
+        user: this.formatSafeUser(safeUserSource),
+      };
+    }
+
+    if (!acceptedPrivacy) {
+      const consentToken = this.jwt.sign(
+        {
+          typ: 'social_consent',
+          provider: identity.provider,
+          sub: identity.sub,
+          email,
+          ...(cleanName ? { name: cleanName } : {}),
+          ...(identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
+        },
+        { expiresIn: '5m' },
+      );
+
+      throw new ForbiddenException({
+        code: 'PRIVACY_CONSENT_REQUIRED',
+        message:
+          'Vui lòng tự nguyện đánh dấu đồng ý Chính sách Bảo vệ Dữ liệu Cá nhân (Luật 91/2025/QH15) trước khi tạo tài khoản Haru mới.',
+        consentToken,
+        provider: identity.provider,
+        email,
+        name: cleanName ?? null,
+      });
+    }
+
+    const created = await this.prisma.user.create({
+      data: {
+        email,
+        name: cleanName || email.split('@')[0],
+        avatarUrl: identity.avatarUrl || null,
+        jlptLevel: jlptLevel ?? JlptLevel.N5,
+        ...(identity.provider === 'google'
+          ? { googleSub: identity.sub }
+          : { appleSub: identity.sub }),
+      },
+      select: this.userSelect(),
+    });
+
+    const tokens = await this.issueTokenPair(
+      created.id,
+      created.email,
+      created.role,
+      created.tokenVersion,
+    );
+
+    return {
+      ...tokens,
+      isNewUser: true,
+      user: this.formatSafeUser(created),
     };
   }
 

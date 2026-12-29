@@ -162,3 +162,68 @@ jest.mock('expo-file-system', () => {
     Paths: { cache: 'file:///cache', document: 'file:///doc' },
   };
 });
+
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: {
+    SHA256: 'SHA-256',
+  },
+  randomUUID: jest.fn(() => 'mock-uuid-1234'),
+  digestStringAsync: jest.fn(async (_alg, input) => `sha256-${input}`),
+  getRandomBytesAsync: jest.fn(async (len) => new Uint8Array(len)),
+}));
+
+jest.mock('expo-web-browser', () => ({
+  maybeCompleteAuthSession: jest.fn(() => ({ type: 'dismiss' })),
+  openAuthSessionAsync: jest.fn().mockResolvedValue({ type: 'cancel' }),
+}));
+
+jest.mock('expo-auth-session', () => ({
+  makeRedirectUri: jest.fn(() => 'haru://auth/social'),
+  ResponseType: {
+    Code: 'code',
+    IdToken: 'id_token',
+    Token: 'token',
+  },
+}));
+
+jest.mock('expo-auth-session/providers/google', () => ({
+  useAuthRequest: jest.fn(() => [
+    null,
+    null,
+    jest.fn().mockResolvedValue({ type: 'cancel' }),
+  ]),
+  useIdTokenAuthRequest: jest.fn(() => [
+    null,
+    null,
+    jest.fn().mockResolvedValue({ type: 'cancel' }),
+  ]),
+}));
+
+jest.mock('expo-apple-authentication', () => {
+  const mockReact = require('react');
+  const { Pressable: MockPressable, Text: MockText } = require('react-native');
+  return {
+    AppleAuthenticationButtonType: {
+      SIGN_IN: 0,
+      CONTINUE: 1,
+      SIGN_UP: 2,
+    },
+    AppleAuthenticationButtonStyle: {
+      WHITE: 0,
+      WHITE_OUTLINE: 1,
+      BLACK: 2,
+    },
+    AppleAuthenticationScope: {
+      FULL_NAME: 0,
+      EMAIL: 1,
+    },
+    isAvailableAsync: jest.fn().mockResolvedValue(true),
+    signInAsync: jest.fn().mockRejectedValue({ code: 'ERR_REQUEST_CANCELED' }),
+    AppleAuthenticationButton: ({ onPress, testID, style }) =>
+      mockReact.createElement(
+        MockPressable,
+        { testID, onPress, style },
+        mockReact.createElement(MockText, null, 'Sign in with Apple'),
+      ),
+  };
+});

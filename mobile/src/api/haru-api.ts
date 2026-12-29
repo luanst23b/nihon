@@ -75,6 +75,15 @@ export interface AuthResponsePayload {
   accessToken: string;
   refreshToken?: string;
   user: MobileUser;
+  isNewUser?: boolean;
+  provider?: 'google' | 'apple';
+}
+
+export interface SocialAuthConfigPayload {
+  googleEnabled: boolean;
+  googleRelayEnabled: boolean;
+  googleWebClientId: string | null;
+  appleEnabled: boolean;
 }
 
 export const haruApi = {
@@ -88,6 +97,32 @@ export const haruApi = {
     jlptLevel?: JlptLevel;
     acceptedPrivacy?: boolean;
   }) => postData<AuthResponsePayload>('/auth/register', payload),
+  getSocialConfig: () => getData<SocialAuthConfigPayload>('/auth/social/config'),
+  loginWithGoogle: (payload: {
+    idToken?: string;
+    code?: string;
+    codeVerifier?: string;
+    redirectUri?: string;
+    acceptedPrivacy?: boolean;
+    jlptLevel?: JlptLevel;
+  }) => postData<AuthResponsePayload>('/auth/social/google', payload),
+  loginWithApple: (payload: {
+    identityToken: string;
+    nonce?: string;
+    fullName?: { givenName?: string | null; familyName?: string | null } | null;
+    acceptedPrivacy?: boolean;
+    jlptLevel?: JlptLevel;
+  }) => postData<AuthResponsePayload>('/auth/social/apple', payload),
+  exchangeSocialTicket: (payload: {
+    ticket: string;
+    acceptedPrivacy?: boolean;
+    jlptLevel?: JlptLevel;
+  }) => postData<AuthResponsePayload>('/auth/social/exchange', payload),
+  completeSocialConsent: (payload: {
+    consentToken: string;
+    acceptedPrivacy: true;
+    jlptLevel?: JlptLevel;
+  }) => postData<AuthResponsePayload>('/auth/social/complete-consent', payload),
   refreshToken: (refreshToken: string) =>
     postData<AuthResponsePayload>('/auth/refresh', { refreshToken }),
   logout: (refreshToken?: string | null) =>

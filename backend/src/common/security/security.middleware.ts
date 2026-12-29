@@ -32,6 +32,7 @@ function buildRateRules(): RateLimitRule[] {
     { prefix: '/api/auth/login', limit: 20, windowMs: 60_000 },
     { prefix: '/api/auth/register', limit: 15, windowMs: 60_000 },
     { prefix: '/api/auth/oauth', limit: 30, windowMs: 60_000 },
+    { prefix: '/api/auth/social/', limit: 30, windowMs: 60_000 },
     { prefix: '/api/billing/', limit: 40, windowMs: 60_000 },
     { prefix: '/api/admin/', limit: 80, windowMs: 60_000 },
     { prefix: '/api/ai/voice-roleplay', limit: 25, windowMs: 60_000 },

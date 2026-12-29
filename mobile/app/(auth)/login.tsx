@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { haruApi } from '@/src/api/haru-api';
+import { SocialAuthButtons } from '@/src/components/auth/SocialAuthButtons';
 import { HankoSeal } from '@/src/components/study/HankoSeal';
 import { HaruBackButton } from '@/src/components/study/HaruBackButton';
 import { SakuraBranch } from '@/src/components/study/SakuraBranch';
@@ -208,6 +209,8 @@ export default function LoginScreen() {
               >
                 <Text>Đăng nhập</Text>
               </Button>
+
+              <SocialAuthButtons mode="login" />
 
               <View className="flex-row items-center justify-center gap-1.5 pt-1">
                 <ShieldCheck size={13} color={tokens.textSecondary} />

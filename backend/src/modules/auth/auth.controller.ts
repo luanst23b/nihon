@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -6,10 +7,14 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
+  Req,
+  Res,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { Request, Response } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -19,26 +24,36 @@ import {
   timingSafeCompare,
 } from '../../common/security/security.util';
 import {
+  appleSocialSchema,
+  googleSocialSchema,
   loginSchema,
   logoutSchema,
   oauthSyncSchema,
   refreshTokenSchema,
   registerSchema,
+  socialConsentSchema,
+  socialExchangeSchema,
 } from './auth.schemas';
 import type {
+  AppleSocialDto,
+  GoogleSocialDto,
   LoginDto,
   LogoutDto,
   OAuthSyncDto,
   RefreshTokenDto,
   RegisterDto,
+  SocialConsentDto,
+  SocialExchangeDto,
 } from './auth.schemas';
 import { AuthService } from './auth.service';
+import { SocialAuthVerifierService } from './social-auth-verifier.service';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly config: ConfigService,
+    private readonly socialVerifier: SocialAuthVerifierService,
   ) {}
 
   @Post('register')
@@ -66,6 +81,80 @@ export class AuthController {
     return this.authService.logout(dto.refreshToken);
   }
 
+  @Get('social/config')
+  socialConfig() {
+    return this.authService.getPublicSocialConfig();
+  }
+
+  @Get('social/google/start')
+  async startGoogleRelay(
+    @Query('appRedirect') appRedirect: string | undefined,
+    @Query('acceptedPrivacy') acceptedPrivacy: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    if (!appRedirect?.trim()) {
+      throw new BadRequestException('Thiếu appRedirect');
+    }
+    const callbackUri = this.resolveGoogleCallbackUri(req);
+    const url = await this.socialVerifier.createGoogleRelayAuthorizationUrl({
+      appRedirect: appRedirect.trim(),
+      callbackUri,
+      acceptedPrivacy: acceptedPrivacy === '1' || acceptedPrivacy === 'true',
+    });
+    return res.redirect(302, url);
+  }
+
+  @Get('social/google/callback')
+  async finishGoogleRelay(
+    @Query('state') state: string | undefined,
+    @Query('code') code: string | undefined,
+    @Query('error') error: string | undefined,
+    @Res() res: Response,
+  ) {
+    if (!state?.trim()) {
+      throw new BadRequestException('Thiếu state xác thực Google');
+    }
+    const { redirectTo } = await this.socialVerifier.handleGoogleRelayCallback({
+      state: state.trim(),
+      code,
+      error,
+    });
+    return res.redirect(302, redirectTo);
+  }
+
+  @Post('social/exchange')
+  @HttpCode(HttpStatus.OK)
+  exchangeSocialTicket(
+    @Body(new ZodValidationPipe(socialExchangeSchema)) dto: SocialExchangeDto,
+  ) {
+    return this.authService.exchangeGoogleRelayTicket(dto);
+  }
+
+  @Post('social/google')
+  @HttpCode(HttpStatus.OK)
+  loginWithGoogle(
+    @Body(new ZodValidationPipe(googleSocialSchema)) dto: GoogleSocialDto,
+  ) {
+    return this.authService.loginWithGoogleSocial(dto);
+  }
+
+  @Post('social/apple')
+  @HttpCode(HttpStatus.OK)
+  loginWithApple(
+    @Body(new ZodValidationPipe(appleSocialSchema)) dto: AppleSocialDto,
+  ) {
+    return this.authService.loginWithAppleSocial(dto);
+  }
+
+  @Post('social/complete-consent')
+  @HttpCode(HttpStatus.OK)
+  completeSocialConsent(
+    @Body(new ZodValidationPipe(socialConsentSchema)) dto: SocialConsentDto,
+  ) {
+    return this.authService.completeSocialConsent(dto);
+  }
+
   @Post('oauth')
   syncOAuth(
     @Headers('x-oauth-bridge-secret') bridgeSecret: string | undefined,
@@ -87,5 +176,18 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.authService.getMe(user.id);
+  }
+
+  private resolveGoogleCallbackUri(req: Request): string {
+    const explicitPublic = this.config
+      .get<string>('BACKEND_PUBLIC_URL')
+      ?.trim()
+      .replace(/\/+$/, '');
+    if (explicitPublic) {
+      return `${explicitPublic}/api/auth/social/google/callback`;
+    }
+    const host = req.get('host') || 'localhost:3001';
+    const proto = req.protocol === 'https' ? 'https' : 'http';
+    return `${proto}://${host}/api/auth/social/google/callback`;
   }
 }

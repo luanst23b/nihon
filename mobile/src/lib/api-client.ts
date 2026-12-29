@@ -57,12 +57,19 @@ export const API_BASE_URL = resolveApiBaseUrl();
 export class ApiError extends Error {
   statusCode: number;
   code: string;
+  data?: Record<string, unknown>;
 
-  constructor(statusCode: number, message: string, code = 'API_ERROR') {
+  constructor(
+    statusCode: number,
+    message: string,
+    code = 'API_ERROR',
+    data?: Record<string, unknown>,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.statusCode = statusCode;
     this.code = code;
+    this.data = data;
   }
 }
 
@@ -93,6 +100,7 @@ const NON_SESSION_401_PATHS = [
   '/auth/login',
   '/auth/register',
   '/auth/oauth',
+  '/auth/social/',
   '/auth/refresh',
   '/auth/logout',
   '/users/me/password',
@@ -155,12 +163,18 @@ apiClient.interceptors.response.use(
     }
 
     const status = error.response?.status ?? 500;
+    const rawData =
+      error.response?.data && typeof error.response.data === 'object'
+        ? (error.response.data as Record<string, unknown>)
+        : undefined;
     const message =
-      error.response?.data?.message ||
+      (typeof rawData?.message === 'string' ? rawData.message : undefined) ||
       error.message ||
       'Không thể kết nối đến máy chủ Haru API';
-    const code = error.response?.data?.code || 'NETWORK_ERROR';
-    return Promise.reject(new ApiError(status, message, code));
+    const code =
+      (typeof rawData?.code === 'string' ? rawData.code : undefined) ||
+      'NETWORK_ERROR';
+    return Promise.reject(new ApiError(status, message, code, rawData));
   },
 );
 

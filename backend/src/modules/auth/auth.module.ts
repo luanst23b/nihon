@@ -6,6 +6,7 @@ import { resolveJwtSecret } from '../../common/security/security.util';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
+import { SocialAuthVerifierService } from './social-auth-verifier.service';
 
 @Module({
   imports: [
@@ -27,8 +28,8 @@ import { JwtStrategy } from './jwt.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
-  exports: [AuthService, JwtModule],
+  providers: [AuthService, JwtStrategy, SocialAuthVerifierService],
+  exports: [AuthService, JwtModule, SocialAuthVerifierService],
 })
 export class AuthModule implements OnModuleInit {
   constructor(private readonly config: ConfigService) {}
