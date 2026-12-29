@@ -119,7 +119,9 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Haru Japanese cần quyền micro khi bạn nhấn luyện nói tiếng Nhật với Gia sư AI Haru Sensei."
+          "microphonePermission": "Haru Japanese cần quyền micro khi bạn nhấn luyện nói tiếng Nhật với Gia sư AI Haru Sensei.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ],
       [
@@ -147,7 +149,11 @@
     },
     "extra": {
       "router": {},
-      "apiBaseUrl": "http://localhost:3001/api"
-    }
+      "apiBaseUrl": "http://localhost:3001/api",
+      "eas": {
+        "projectId": "22a054bb-12b8-4030-b8fc-c931c81da90c"
+      }
+    },
+    "owner": "luanlian"
   }
 }

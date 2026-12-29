@@ -1,0 +1,72 @@
+services:
+  - type: web
+    name: haru-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3001"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: ENABLE_APP_GZIP
+        value: "true"
+      - key: ENABLE_PRO_BILLING
+        value: "true"
+      - key: AUTO_SEED_EMPTY_DB
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: haru-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: haru-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: OAUTH_BRIDGE_SECRET
+        generateValue: true
+      - key: REVENUECAT_WEBHOOK_AUTH
+        generateValue: true
+      - key: REVENUECAT_PRODUCT_MONTHLY
+        value: haru_pro_monthly
+      - key: REVENUECAT_PRODUCT_YEARLY
+        value: haru_pro_yearly
+      - key: APPLE_CLIENT_IDS
+        value: com.harujapanese.app
+      - key: BACKEND_PUBLIC_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_WEB_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: REVENUECAT_SECRET_API_KEY
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_STUDENT_PASSWORD
+        sync: false
+
+  - type: keyvalue
+    name: haru-redis
+    plan: starter
+    region: singapore
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
+
+databases:
+  - name: haru-postgres
+    plan: basic-256mb
+    region: singapore
+    databaseName: nihon_db
+    user: nihon
+

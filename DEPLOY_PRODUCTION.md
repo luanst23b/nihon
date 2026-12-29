@@ -1,63 +1,70 @@
-# Hướng dẫn Deploy Production (Mobile Backend: Docker Compose + PostgreSQL + Redis)
+# Hướng dẫn Deploy Backend HTTPS Production (Haru Japanese)
 
-## 1. Chuẩn bị file biến môi trường
+Tài liệu này cung cấp 2 phương án đưa Backend NestJS + PostgreSQL + Redis lên HTTPS thật cho Google Play (CH Play) & Apple App Store.
 
-Trên VPS Linux đã cài Docker & Docker Compose v2, clone source và tạo file `.env.prod`:
+---
+
+## Phương án A (Khuyên dùng): VPS Ubuntu + Docker Compose + Caddy Auto-HTTPS
+
+Phù hợp nhất về chi phí (~150k–250k VNĐ/tháng) và tốc độ từ Việt Nam (VPS Singapore / Việt Nam), chạy trọn bộ API + PostgreSQL + Redis 512MB trong cùng mạng nội bộ không sleep.
+
+### 1. Chuẩn bị `.env.prod`
+Trên VPS Ubuntu đã cài Docker & Docker Compose v2, clone repo và tạo `.env.prod` từ [.env.prod.example](./.env.prod.example):
 
 ```bash
 cp .env.prod.example .env.prod
 nano .env.prod
 ```
 
-Cập nhật các giá trị bí mật thật (`POSTGRES_PASSWORD`, `DATABASE_URL` khớp mật khẩu đó, `JWT_SECRET`, `OAUTH_BRIDGE_SECRET`, `REVENUECAT_WEBHOOK_AUTH`, và API key AI).
+Bắt buộc điền đầy đủ:
+- `POSTGRES_PASSWORD` & `DATABASE_URL` khớp nhau
+- `JWT_SECRET`, `OAUTH_BRIDGE_SECRET`, `REVENUECAT_WEBHOOK_AUTH` (chuỗi ngẫu nhiên >= 32 ký tự)
+- `TRUST_PROXY_HOPS=1` (vì đứng sau Caddy HTTPS reverse proxy)
+- `BACKEND_PUBLIC_URL=https://api.<ten-mien-cua-ban>`
+- `GEMINI_API_KEY` (và/hoặc `GROQ_API_KEY`, `OPENAI_API_KEY`)
+- `SEED_ADMIN_PASSWORD` & `SEED_STUDENT_PASSWORD` (để lần đầu tự seed 80 bài học & tài khoản demo `hocvien@nihon.vn`)
+- (Nếu dùng Google Sign-In) `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+- `REVENUECAT_SECRET_API_KEY` (Secret API key từ RevenueCat Dashboard)
 
-## 2. Build và khởi chạy toàn bộ stack Backend
-
-```bash
-docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
-```
-
-Kiểm tra trạng thái 3 service (`backend`, `postgres`, `redis`) và healthcheck API:
-
-```bash
-docker compose -f docker-compose.prod.yml ps
-curl -fsS http://127.0.0.1:3001/api/health
-```
-
-Kết quả `/api/health` chuẩn cần trả `"db": "connected"` và `"redis": "connected"`.
-
-## 3. Khởi tạo / Migrate Schema Database
-
-- Nếu triển khai qua `prisma/migrations`:
+### 2. Trỏ DNS & Khởi chạy kèm Auto-HTTPS (Let's Encrypt)
+Trỏ bản ghi DNS `A` của `api.<ten-mien-cua-ban>` về IP công khai của VPS, chỉ mở cổng firewall `80` và `443`:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec backend npx prisma migrate deploy
+API_DOMAIN=api.tenmiencuaban.com ADMIN_EMAIL=support@tenmiencuaban.com \
+  docker compose -f docker-compose.prod.yml -f docker-compose.https.yml --env-file .env.prod up -d --build
 ```
 
-- Nếu khởi tạo trực tiếp từ `schema.prisma`:
+Container `backend` ([docker-entrypoint.sh](./backend/docker-entrypoint.sh)) tự động chạy `npx prisma migrate deploy` và tự seed giáo trình nếu DB rỗng.
 
+### 3. Kiểm tra HTTPS công khai
 ```bash
-docker compose -f docker-compose.prod.yml exec backend npx prisma db push
+curl -fsS https://api.tenmiencuaban.com/api/health
+curl -I https://api.tenmiencuaban.com/api/legal/privacy-policy
+curl -I https://api.tenmiencuaban.com/api/legal/account-deletion
 ```
+Kết quả `/api/health` chuẩn trả `"db": "connected"` và `"redis": "connected"`.
 
-## 4. Restore file backup `.sql` từ máy Windows lên VPS
+---
 
-Copy file backup từ Windows lên VPS bằng `scp`:
+## Phương án B (Không quản trị VPS): Render Blueprint (`render.yaml`)
 
-```bash
-scp backups/<backup_file>.sql user@your-vps-ip:~/nihon/backup.sql
-```
+Nếu chưa muốn thuê VPS hoặc mua tên miền riêng ngay, có thể deploy từ GitHub bằng file [render.yaml](./render.yaml) trên Render (`region: singapore`):
+1. Trên Render Dashboard → **New → Blueprint** → chọn repo GitHub `luanst23b/nihon`.
+2. Nhập các biến `sync: false` (`BACKEND_PUBLIC_URL` = URL `https://haru-api.onrender.com` sau khi tạo, `GEMINI_API_KEY`, `SEED_ADMIN_PASSWORD`, `SEED_STUDENT_PASSWORD`, `REVENUECAT_SECRET_API_KEY`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
+3. Hoặc tương tự trên **Railway** dùng trực tiếp `./backend/Dockerfile` kèm PostgreSQL + Redis plugin.
 
-Trên VPS, nạp file `.sql` vào container `postgres` (đổi `nihon` và `nihon_db` theo `.env.prod` nếu bạn tùy biến):
+---
 
-```bash
-docker compose -f docker-compose.prod.yml exec -T postgres psql -U nihon -d nihon_db < ~/nihon/backup.sql
-```
+## Kết nối Mobile App Production (EAS Build)
 
-Sau khi restore, chạy lại `npx prisma db push` (hoặc `migrate deploy`) và kiểm tra `/api/health`.
-
-## 5. Bật HTTPS & Trỏ Mobile App Production
-
-- Đặt **Nginx / Caddy / Cloudflare Tunnel** ở VPS proxy từ `https://api.ten-mien-cua-ban` về `http://127.0.0.1:3001`.
-- Chỉ mở cổng `80` và `443` trên firewall VPS (`postgres` và `redis` chỉ nằm trong mạng nội bộ `haru_net`).
-- Khi build Mobile App phát hành App Store & Google Play, đặt `EXPO_PUBLIC_API_URL=https://api.ten-mien-cua-ban/api` trong cấu hình EAS secrets/env và chạy `eas build --profile production`.
+Sau khi có URL HTTPS Backend thật (ví dụ `https://api.harujapanese.app/api`):
+1. Vào [Expo EAS Dashboard (`@luanlian/haru-japanese`)](https://expo.dev/accounts/luanlian/projects/haru-japanese) → **Environment variables** (`production` & `preview`), thêm:
+   - `EXPO_PUBLIC_API_URL` = `https://<domain-api-cua-ban>/api`
+   - `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` = `goog_...` (từ RevenueCat Android app)
+   - (Tùy chọn) `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` & `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
+2. Build file APK (test & quét MobSF) và file AAB (nộp CH Play):
+   ```bash
+   cd mobile
+   npx eas build --platform android --profile preview
+   npx eas build --platform android --profile production
+   ```
