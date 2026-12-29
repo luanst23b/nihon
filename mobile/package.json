@@ -68,7 +68,8 @@
   },
   "overrides": {
     "css-select": "^7.0.0",
-    "domutils": "^4.1.0"
+    "domutils": "^4.1.0",
+    "node-forge": "^1.5.0"
   },
   "private": true
 }
