@@ -465,13 +465,13 @@ export default function RegisterScreen() {
               >
                 <Text>Đăng ký miễn phí</Text>
               </Button>
-
-              <SocialAuthButtons
-                mode="register"
-                acceptedPrivacy={acceptedPrivacy}
-                jlptLevel={jlptLevel}
-              />
             </Card>
+
+            <SocialAuthButtons
+              mode="register"
+              acceptedPrivacy={acceptedPrivacy}
+              jlptLevel={jlptLevel}
+            />
 
             <View className="flex-row items-center justify-center gap-1.5">
               <Text className="text-sm" style={{ color: tokens.textSecondary }}>

@@ -93,12 +93,21 @@ export class AuthController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    if (!appRedirect?.trim()) {
+    const cleanRedirect = appRedirect?.trim();
+    if (!cleanRedirect) {
       throw new BadRequestException('Thiếu appRedirect');
+    }
+    if (!this.socialVerifier.isAllowedAppRedirect(cleanRedirect)) {
+      throw new BadRequestException('Địa chỉ appRedirect không được phép.');
+    }
+    if (!this.socialVerifier.getPublicSocialConfig().googleRelayEnabled) {
+      const target = new URL(cleanRedirect);
+      target.searchParams.set('socialError', 'google_not_configured');
+      return res.redirect(302, target.toString());
     }
     const callbackUri = this.resolveGoogleCallbackUri(req);
     const url = await this.socialVerifier.createGoogleRelayAuthorizationUrl({
-      appRedirect: appRedirect.trim(),
+      appRedirect: cleanRedirect,
       callbackUri,
       acceptedPrivacy: acceptedPrivacy === '1' || acceptedPrivacy === 'true',
     });

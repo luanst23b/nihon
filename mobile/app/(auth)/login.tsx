@@ -210,8 +210,6 @@ export default function LoginScreen() {
                 <Text>Đăng nhập</Text>
               </Button>
 
-              <SocialAuthButtons mode="login" />
-
               <View className="flex-row items-center justify-center gap-1.5 pt-1">
                 <ShieldCheck size={13} color={tokens.textSecondary} />
                 <Text
@@ -222,6 +220,8 @@ export default function LoginScreen() {
                 </Text>
               </View>
             </Card>
+
+            <SocialAuthButtons mode="login" />
 
             <View className="flex-row items-center justify-center gap-1.5">
               <Text className="text-sm" style={{ color: tokens.textSecondary }}>

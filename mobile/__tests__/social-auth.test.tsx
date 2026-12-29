@@ -114,6 +114,28 @@ describe('Google Sign-In & Sign in with Apple (OIDC + PDPL Consent)', () => {
     qc.clear();
   });
 
+  it('shows friendly non-technical notice when server Google OAuth is not yet enabled', async () => {
+    jest.spyOn(haruApi, 'getSocialConfig').mockResolvedValue({
+      googleEnabled: false,
+      googleRelayEnabled: false,
+      googleWebClientId: null,
+      appleEnabled: true,
+    });
+
+    const { unmount, qc } = await renderWithQuery(
+      <SocialAuthButtons mode="login" />,
+    );
+
+    await fireEvent.press(screen.getByTestId('google-signin-button'));
+
+    const notice = await screen.findByText(/chưa được kích hoạt/i);
+    expect(notice).toBeTruthy();
+    expect(screen.queryByText(/GOOGLE_WEB_CLIENT_ID/)).toBeNull();
+
+    unmount();
+    qc.clear();
+  });
+
   it('completes Sign in with Apple on iOS with SHA-256 nonce and redirects new users to placement welcome', async () => {
     jest.spyOn(AppleAuthentication, 'isAvailableAsync').mockResolvedValue(true);
     jest.spyOn(Crypto, 'randomUUID').mockReturnValue('raw-apple-nonce-abc');

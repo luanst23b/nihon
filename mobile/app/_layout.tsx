@@ -109,6 +109,7 @@ function RootNavigator() {
           name="(auth)/register"
           options={{ presentation: 'modal' }}
         />
+        <Stack.Screen name="auth/social" options={{ headerShown: false }} />
         <Stack.Screen name="lesson-0" />
         <Stack.Screen name="lessons/[slug]" />
         <Stack.Screen name="ai-tutor" />

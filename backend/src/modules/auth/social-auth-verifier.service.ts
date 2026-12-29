@@ -185,8 +185,7 @@ export class SocialAuthVerifierService {
     if (allowedAuds.length === 0) {
       throw new ServiceUnavailableException({
         code: 'GOOGLE_AUTH_NOT_CONFIGURED',
-        message:
-          'Đăng nhập Google chưa được cấu hình Client ID trên máy chủ (GOOGLE_WEB_CLIENT_ID / GOOGLE_CLIENT_IDS).',
+        message: 'Đăng nhập Google hiện chưa được kích hoạt trên máy chủ này.',
       });
     }
 
@@ -450,7 +449,7 @@ export class SocialAuthVerifierService {
     if (!clientId) {
       throw new ServiceUnavailableException({
         code: 'GOOGLE_AUTH_NOT_CONFIGURED',
-        message: 'Chưa cấu hình GOOGLE_WEB_CLIENT_ID trên máy chủ.',
+        message: 'Đăng nhập Google hiện chưa được kích hoạt trên máy chủ này.',
       });
     }
 

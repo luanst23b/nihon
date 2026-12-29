@@ -6,7 +6,7 @@ import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { router, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Check, ShieldCheck } from 'lucide-react-native';
+import { AlertCircle, Check, Info, ShieldCheck } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -21,7 +21,7 @@ import { Button, Card, Text } from '@/src/components/ui';
 import { API_BASE_URL, ApiError } from '@/src/lib/api-client';
 import { hapticError, hapticSelection, hapticSuccess } from '@/src/lib/haptics';
 import { useAuthStore } from '@/src/stores/auth-store';
-import { useHaruTheme } from '@/src/theme/tokens';
+import { HARU_CARD_SHADOW, useHaruTheme } from '@/src/theme/tokens';
 import type { JlptLevel } from '@/src/types';
 
 if (typeof WebBrowser.maybeCompleteAuthSession === 'function') {
@@ -46,24 +46,29 @@ interface PendingConsentState {
   name?: string;
 }
 
-function GoogleLogoIcon({ size = 18 }: { size?: number }) {
+interface FeedbackNotice {
+  tone: 'info' | 'error';
+  message: string;
+}
+
+function GoogleLogoIcon({ size = 20 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path
         fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89Z"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
       />
       <Path
         fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.94-2.91l-3.88-3.02c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.96H1.27v3.12A12 12 0 0 0 12 24Z"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
       />
       <Path
         fill="#FBBC05"
-        d="M5.28 14.26A7.19 7.19 0 0 1 4.9 12c0-.79.14-1.55.38-2.26V6.62H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4.01-3.12Z"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
       />
       <Path
         fill="#EA4335"
-        d="M12 4.78c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4.01 3.12c.95-2.85 3.6-4.96 6.72-4.96Z"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
       />
     </Svg>
   );
@@ -103,7 +108,7 @@ interface GoogleButtonViewProps {
 }
 
 function GoogleButtonView({ label, busy, onPress }: GoogleButtonViewProps) {
-  const { tokens } = useHaruTheme();
+  const { tokens, isDark } = useHaruTheme();
 
   return (
     <Pressable
@@ -116,23 +121,35 @@ function GoogleButtonView({ label, busy, onPress }: GoogleButtonViewProps) {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 10,
-        minHeight: 48,
-        borderRadius: 999,
+        gap: 12,
+        height: 52,
+        borderRadius: 16,
         borderWidth: 1,
-        borderColor: tokens.border,
-        backgroundColor: tokens.isDark ? tokens.warmSand : '#FFFFFF',
+        borderColor: isDark ? '#323841' : '#DFD8CC',
+        backgroundColor: isDark ? '#22272D' : '#FFFFFF',
         paddingHorizontal: 18,
-        opacity: busy ? 0.65 : pressed ? 0.85 : 1,
+        opacity: busy ? 0.65 : pressed ? 0.88 : 1,
+        ...(isDark ? {} : HARU_CARD_SHADOW),
       })}
     >
-      {busy ? (
-        <ActivityIndicator size="small" color={tokens.primary} />
-      ) : (
-        <GoogleLogoIcon size={18} />
-      )}
+      <View
+        style={{
+          width: 30,
+          height: 30,
+          borderRadius: 15,
+          backgroundColor: isDark ? '#FFFFFF' : '#F8F6F1',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {busy ? (
+          <ActivityIndicator size="small" color={tokens.primary} />
+        ) : (
+          <GoogleLogoIcon size={18} />
+        )}
+      </View>
       <Text
-        className="font-sans-semibold text-sm"
+        className="font-sans-semibold text-[15px]"
         style={{ color: tokens.textPrimary }}
       >
         {label}
@@ -255,7 +272,11 @@ function NativeGoogleSignInButton({
     onStart();
     try {
       const promptRes = await promptAsync();
-      if (promptRes.type === 'cancel' || promptRes.type === 'dismiss') {
+      if (
+        promptRes.type === 'cancel' ||
+        promptRes.type === 'dismiss' ||
+        promptRes.type === 'locked'
+      ) {
         onFinish();
       }
     } catch (err) {
@@ -287,7 +308,7 @@ export function SocialAuthButtons({
   const [busyProvider, setBusyProvider] = useState<'google' | 'apple' | null>(
     null,
   );
-  const [socialError, setSocialError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<FeedbackNotice | null>(null);
   const [pendingConsent, setPendingConsent] =
     useState<PendingConsentState | null>(null);
   const [consentChecked, setConsentChecked] = useState(false);
@@ -344,7 +365,7 @@ export function SocialAuthButtons({
   const useNativeGoogleHook = !isExpoGo && Boolean(nativeClientId);
 
   const googleLabel =
-    mode === 'register' ? 'Tiếp tục với Google' : 'Đăng nhập với Google';
+    mode === 'register' ? 'Tiếp tục với Google' : 'Đăng nhập bằng Google';
 
   const handleAuthSuccess = async (res: AuthResponsePayload) => {
     queryClient.clear();
@@ -367,7 +388,7 @@ export function SocialAuthButtons({
       typeof err.data?.consentToken === 'string'
     ) {
       hapticSelection();
-      setSocialError(null);
+      setNotice(null);
       setConsentChecked(false);
       setConsentError(null);
       setPendingConsent({
@@ -380,31 +401,47 @@ export function SocialAuthButtons({
     }
 
     hapticError();
-    setSocialError(
-      err instanceof Error
-        ? err.message
-        : 'Không thể hoàn tất đăng nhập nhanh. Vui lòng thử lại.',
-    );
+    if (
+      err instanceof ApiError &&
+      err.code === 'GOOGLE_AUTH_NOT_CONFIGURED'
+    ) {
+      setNotice({
+        tone: 'info',
+        message:
+          'Đăng nhập bằng Google chưa được kích hoạt trên máy chủ này. Vui lòng dùng Email hoặc Apple ID.',
+      });
+      return;
+    }
+
+    setNotice({
+      tone: 'error',
+      message:
+        err instanceof Error
+          ? err.message
+          : 'Không thể kết nối xác thực. Vui lòng thử lại.',
+    });
   };
 
   const handleGoogleRelayPress = async () => {
     hapticSelection();
-    setSocialError(null);
+    setNotice(null);
     setBusyProvider('google');
     try {
       const cfg = await haruApi.getSocialConfig();
       if (!cfg.googleRelayEnabled) {
-        throw new Error(
-          'Đăng nhập Google qua OAuth cần cấu hình GOOGLE_WEB_CLIENT_ID & GOOGLE_CLIENT_SECRET trên máy chủ backend.',
-        );
+        setNotice({
+          tone: 'info',
+          message:
+            'Đăng nhập bằng Google hiện chưa được kích hoạt trên máy chủ này. Bạn có thể đăng nhập bằng Email ở trên hoặc Apple ID.',
+        });
+        return;
       }
 
       const appRedirect = AuthSession.makeRedirectUri({
         scheme: 'haru',
         path: 'auth/social',
       });
-      const privacyFlag =
-        mode === 'register' && acceptedPrivacy ? '1' : '0';
+      const privacyFlag = mode === 'register' && acceptedPrivacy ? '1' : '0';
       const startUrl = `${API_BASE_URL}/auth/social/google/start?appRedirect=${encodeURIComponent(
         appRedirect,
       )}&acceptedPrivacy=${privacyFlag}`;
@@ -420,6 +457,14 @@ export function SocialAuthButtons({
       const query = parseRedirectParams(result.url);
       if (query.socialError) {
         if (query.socialError === 'access_denied') {
+          return;
+        }
+        if (query.socialError === 'google_not_configured') {
+          setNotice({
+            tone: 'info',
+            message:
+              'Đăng nhập bằng Google chưa được kích hoạt trên máy chủ này.',
+          });
           return;
         }
         throw new Error(
@@ -445,14 +490,16 @@ export function SocialAuthButtons({
 
   const handleApplePress = async () => {
     hapticSelection();
-    setSocialError(null);
+    setNotice(null);
     setBusyProvider('apple');
     try {
       const available = await AppleAuthentication.isAvailableAsync();
       if (!available) {
-        throw new Error(
-          'Sign in with Apple chỉ khả dụng trực tiếp trên thiết bị iOS 13+.',
-        );
+        setNotice({
+          tone: 'info',
+          message: 'Sign in with Apple chỉ khả dụng trên thiết bị iOS 13+.',
+        });
+        return;
       }
 
       const rawNonce = Crypto.randomUUID();
@@ -469,7 +516,7 @@ export function SocialAuthButtons({
       });
 
       if (!credential.identityToken) {
-        throw new Error('Apple ID không trả về mã xác thực (identityToken).');
+        throw new Error('Apple ID không trả về mã xác thực.');
       }
 
       const payload = await haruApi.loginWithApple({
@@ -532,8 +579,8 @@ export function SocialAuthButtons({
   };
 
   return (
-    <View className="mt-2 gap-3">
-      <View className="flex-row items-center gap-3 py-1">
+    <View className="gap-3">
+      <View className="flex-row items-center gap-3 px-1">
         <View
           style={{
             flex: 1,
@@ -542,10 +589,10 @@ export function SocialAuthButtons({
           }}
         />
         <Text
-          className="font-sans-semibold text-[11px]"
+          className="font-sans-medium text-xs"
           style={{ color: tokens.textSecondary }}
         >
-          HOẶC TIẾP TỤC NHANH BẰNG
+          Hoặc tiếp tục với
         </Text>
         <View
           style={{
@@ -556,20 +603,35 @@ export function SocialAuthButtons({
         />
       </View>
 
-      {socialError ? (
+      {notice ? (
         <View
-          className="flex-row items-start gap-2 rounded-xl border p-3"
+          className="flex-row items-start gap-2.5 rounded-2xl border p-3.5"
           style={{
-            backgroundColor: tokens.accentTint,
-            borderColor: tokens.accent + '44',
+            backgroundColor:
+              notice.tone === 'info' ? tokens.warmSand : tokens.accentTint,
+            borderColor:
+              notice.tone === 'info'
+                ? tokens.gold + '55'
+                : tokens.accent + '44',
           }}
         >
-          <AlertCircle size={16} color={tokens.accent} style={{ marginTop: 1 }} />
+          {notice.tone === 'info' ? (
+            <Info size={16} color={tokens.gold} style={{ marginTop: 1 }} />
+          ) : (
+            <AlertCircle
+              size={16}
+              color={tokens.accent}
+              style={{ marginTop: 1 }}
+            />
+          )}
           <Text
             className="flex-1 text-xs leading-relaxed"
-            style={{ color: tokens.accent }}
+            style={{
+              color:
+                notice.tone === 'info' ? tokens.textPrimary : tokens.accent,
+            }}
           >
-            {socialError}
+            {notice.message}
           </Text>
         </View>
       ) : null}
@@ -586,7 +648,7 @@ export function SocialAuthButtons({
             acceptedPrivacy={acceptedPrivacy}
             jlptLevel={jlptLevel}
             onStart={() => {
-              setSocialError(null);
+              setNotice(null);
               setBusyProvider('google');
             }}
             onFinish={() => setBusyProvider(null)}
@@ -618,19 +680,12 @@ export function SocialAuthButtons({
                   ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
                   : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
               }
-              cornerRadius={999}
-              style={{ width: '100%', height: 48 }}
+              cornerRadius={16}
+              style={{ width: '100%', height: 52 }}
               onPress={() => void handleApplePress()}
             />
           </View>
-        ) : (
-          <Text
-            className="text-center text-[11px]"
-            style={{ color: tokens.textSecondary }}
-          >
-            Đăng nhập Apple ID khả dụng trực tiếp trên iPhone / iPad (iOS 13+)
-          </Text>
-        )}
+        ) : null}
       </View>
 
       <Modal
